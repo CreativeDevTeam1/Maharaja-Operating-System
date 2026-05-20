@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "radix-vega",
+  "rsc": true,
+  "tsx": true,
+  "tailwind": {
+    "config": "",
+    "css": "packages/ui/src/styles/globals.css",
+    "baseColor": "taupe",
+    "cssVariables": true
+  },
+  "iconLibrary": "lucide",
+  "rtl": true,
+  "aliases": {
+    "components": "@/components",
+    "hooks": "@maharaja/ui/hooks",
+    "lib": "@/lib",
+    "utils": "@maharaja/ui/lib/utils",
+    "ui": "@maharaja/ui/components"
+  },
+  "menuColor": "default",
+  "menuAccent": "bold"
+}

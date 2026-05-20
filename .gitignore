@@ -1,0 +1,11 @@
+node_modules
+.next
+.turbo
+.idea
+dist
+coverage
+.env
+.env*.local
+*.tsbuildinfo
+tooling/logs
+tooling/preset-probe
