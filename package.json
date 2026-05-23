@@ -14,7 +14,9 @@
     "dev:finance": "npm run dev --workspace @maharaja/finance",
     "build": "turbo build",
     "lint": "turbo lint",
-    "typecheck": "turbo typecheck"
+    "typecheck": "turbo typecheck",
+    "storybook": "npm run dev --workspace @maharaja/storybook",
+    "storybook:build": "npm run build --workspace @maharaja/storybook"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.0",

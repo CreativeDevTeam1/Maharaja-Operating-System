@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "baseUrl": ".",
+    "paths": {
+      "@maharaja/ui": ["../../packages/ui/src/index.ts"],
+      "@maharaja/ui/*": ["../../packages/ui/src/*"],
+      "@maharaja/design-system": ["../../packages/design-system/src/index.ts"]
+    }
+  },
+  "include": ["**/*.ts", "**/*.tsx", ".storybook/**/*.ts", ".storybook/**/*.tsx"],
+  "exclude": ["node_modules", "storybook-static"]
+}
