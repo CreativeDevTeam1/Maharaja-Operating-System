@@ -62,18 +62,12 @@ function useLanguagePreference() {
   return context;
 }
 
+// ThemeProvider is intentionally excluded here — it must be rendered
+// in a Server Component (root layout) so its inline script executes correctly
+// in React 19. Use <ThemeProvider> from next-themes directly in layout.tsx.
 function AppPreferencesProvider({ children }: { children: React.ReactNode }) {
-  return (
-    <ThemeProvider
-      attribute="class"
-      defaultTheme="light"
-      enableSystem={false}
-      storageKey="maharaja-theme"
-    >
-      <LanguageProvider>{children}</LanguageProvider>
-    </ThemeProvider>
-  );
+  return <LanguageProvider>{children}</LanguageProvider>;
 }
 
-export { AppPreferencesProvider, useLanguagePreference };
+export { AppPreferencesProvider, LanguageProvider, useLanguagePreference };
 export type { Language };

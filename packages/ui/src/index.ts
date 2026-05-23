@@ -55,3 +55,4 @@ export * from "./components/toggle";
 export * from "./components/toggle-group";
 export * from "./components/tooltip";
 export * from "./providers/app-preferences-provider";
+export * from "./providers/theme-provider";
