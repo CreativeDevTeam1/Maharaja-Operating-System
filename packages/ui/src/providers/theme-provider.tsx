@@ -13,12 +13,17 @@ type ThemeContextValue = {
 const ThemeContext = React.createContext<ThemeContextValue | null>(null);
 
 const STORAGE_KEY = "maharaja-theme";
+const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
 function applyThemeClass(theme: Theme) {
   const root = document.documentElement;
   root.classList.remove("light", "dark");
   root.classList.add(theme);
   root.style.colorScheme = theme;
+}
+
+function writeThemeCookie(theme: Theme) {
+  document.cookie = `${STORAGE_KEY}=${theme}; path=/; max-age=${COOKIE_MAX_AGE}; samesite=lax`;
 }
 
 function ThemeProvider({
@@ -45,6 +50,7 @@ function ThemeProvider({
     setThemeState(next);
     try {
       window.localStorage.setItem(STORAGE_KEY, next);
+      writeThemeCookie(next);
     } catch {}
     applyThemeClass(next);
   }, []);

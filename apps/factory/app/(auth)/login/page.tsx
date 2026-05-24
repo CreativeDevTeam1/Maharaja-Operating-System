@@ -26,7 +26,6 @@ const copy = {
     emailPlaceholder: "name@maharaja.com",
     password: "Password",
     passwordPlaceholder: "Enter your password",
-    forgot: "Forgot password?",
     submit: "Sign in",
     signing: "Signing in…",
   },
@@ -39,7 +38,6 @@ const copy = {
     emailPlaceholder: "name@maharaja.com",
     password: "كلمة المرور",
     passwordPlaceholder: "أدخل كلمة المرور",
-    forgot: "نسيت كلمة المرور؟",
     submit: "تسجيل الدخول",
     signing: "جارٍ تسجيل الدخول…",
   },
@@ -66,8 +64,11 @@ export default function LoginPage() {
     e.preventDefault()
     setIsLoading(true)
     await new Promise((r) => setTimeout(r, 1200))
-    console.log({ email, password })
-    setIsLoading(false)
+    if (email === "admin@maharaja.com" && password === "Maharaja@2026") {
+      window.location.href = "/dashboard"
+    } else {
+      setIsLoading(false)
+    }
   }
 
   return (
@@ -195,15 +196,7 @@ export default function LoginPage() {
 
             {/* Password */}
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="password">{t.password}</Label>
-                <button
-                  type="button"
-                  className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  {t.forgot}
-                </button>
-              </div>
+              <Label htmlFor="password">{t.password}</Label>
               <InputGroup>
                 <InputGroupInput
                   id="password"

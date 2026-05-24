@@ -31,6 +31,7 @@ function LanguageProvider({ children }: { children: React.ReactNode }) {
   const setLanguage = React.useCallback((nextLanguage: Language) => {
     setLanguageState(nextLanguage);
     window.localStorage.setItem("maharaja-language", nextLanguage);
+    document.cookie = `maharaja-language=${nextLanguage}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
     applyDocumentLanguage(nextLanguage);
   }, []);
 
