@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Cairo } from "next/font/google";
 import { AppPreferencesProvider, ThemeProvider } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import "@maharaja/ui/globals.css";
@@ -8,6 +8,11 @@ import "./globals.css";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
+const cairo = Cairo({
+  subsets: ["arabic", "latin"],
+  weight: ["300", "400", "500", "600", "700", "800"],
+  variable: "--font-arabic",
+});
 
 export const metadata: Metadata = {
   title: "Maharaja Factory",
@@ -31,7 +36,7 @@ export default async function RootLayout({
     <html
       lang={lang}
       dir={dir}
-      className={cn(theme, "font-sans", geist.variable, geistMono.variable)}
+      className={cn(theme, "font-sans", geist.variable, geistMono.variable, cairo.variable)}
       style={{ colorScheme: theme }}
       suppressHydrationWarning
     >

@@ -12,6 +12,7 @@ import {
   Bell,
   Settings,
   ChevronRight,
+  MoreHorizontal,
   Sun,
   Moon,
   PackageCheck,
@@ -48,6 +49,12 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
   useTheme,
   useLanguagePreference,
 } from "@maharaja/ui"
@@ -82,7 +89,22 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [mounted, setMounted] = React.useState(false)
   React.useEffect(() => setMounted(true), [])
 
+  const [sidebarOpen, setSidebarOpen] = React.useState(true)
+  React.useEffect(() => {
+    const mql = window.matchMedia("(min-width: 1024px)")
+    setSidebarOpen(mql.matches)
+    const handler = (e: MediaQueryListEvent) => setSidebarOpen(e.matches)
+    mql.addEventListener("change", handler)
+    return () => mql.removeEventListener("change", handler)
+  }, [])
+
   const isRtl = language === "ar"
+
+  React.useEffect(() => {
+    document.documentElement.dir = isRtl ? "rtl" : "ltr"
+    document.documentElement.lang = isRtl ? "ar" : "en"
+  }, [isRtl])
+
   const logoSrc = mounted && theme === "dark"
     ? "/Responsive-logo-dark-mode.svg"
     : "/Responsive-logo-light-mode.svg"
@@ -101,7 +123,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <TooltipProvider delayDuration={150}>
-    <SidebarProvider>
+    <SidebarProvider open={sidebarOpen} onOpenChange={setSidebarOpen}>
       <Sidebar collapsible="icon" side={isRtl ? "right" : "left"}>
         {/* Header */}
         <SidebarHeader>
@@ -131,22 +153,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 {navItems.map((item) => (
                   <SidebarMenuItem key={item.href}>
                     <SidebarMenuButton
-                      asChild={!item.disabled}
+                      asChild
                       isActive={pathname === item.href}
                       tooltip={isRtl ? item.labelAr : item.label}
-                      className={cn(item.disabled && "cursor-not-allowed opacity-50")}
                     >
-                      {item.disabled ? (
-                        <span>
-                          <item.icon />
-                          <span>{isRtl ? item.labelAr : item.label}</span>
-                        </span>
-                      ) : (
-                        <a href={item.href}>
-                          <item.icon />
-                          <span>{isRtl ? item.labelAr : item.label}</span>
-                        </a>
-                      )}
+                      <a href={item.href}>
+                        <item.icon />
+                        <span>{isRtl ? item.labelAr : item.label}</span>
+                      </a>
                     </SidebarMenuButton>
                     {item.badge && (
                       <SidebarMenuBadge>{item.badge}</SidebarMenuBadge>
@@ -202,7 +216,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <SidebarMenuItem>
               <SidebarMenuButton size="lg" tooltip="Admin">
                 <Avatar size="sm" className="shrink-0">
-                  <AvatarFallback className="bg-[rgb(241,91,42)]/15 text-[rgb(241,91,42)] text-xs font-semibold">
+                  <AvatarFallback className="bg-blue-500/10 text-blue-700 dark:text-blue-400 text-xs font-semibold">
                     KH
                   </AvatarFallback>
                 </Avatar>
@@ -221,7 +235,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       <SidebarInset>
         {/* Top bar */}
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border/60 bg-background/80 backdrop-blur-sm px-4 sticky top-0 z-10">
+        <header className="flex h-14 shrink-0 items-center gap-2 sm:gap-3 border-b border-border/60 bg-background/80 backdrop-blur-sm px-3 sm:px-4 sticky top-0 z-10" dir={isRtl ? "rtl" : "ltr"}>
           <SidebarTrigger className="-ms-1" />
           <Separator orientation="vertical" className="h-4" />
 
@@ -250,7 +264,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <div className="flex-1" />
 
           {/* Controls */}
-          <div className="flex items-center gap-1">
+          <div className="hidden items-center gap-1 sm:flex">
             <Button
               variant="ghost"
               size="icon"
@@ -276,15 +290,66 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </Badge>
             </Button>
             <Avatar size="sm" className="ms-1 cursor-pointer">
-              <AvatarFallback className="bg-[rgb(241,91,42)]/15 text-[rgb(241,91,42)] text-xs font-semibold">
+              <AvatarFallback className="bg-blue-500/10 text-blue-700 dark:text-blue-400 text-xs font-semibold">
                 KH
               </AvatarFallback>
             </Avatar>
           </div>
+
+          <DropdownMenu dir={isRtl ? "rtl" : "ltr"}>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8 rounded-full text-muted-foreground sm:hidden"
+                aria-label={isRtl ? "فتح قائمة شريط التنقل" : "Open navigation menu"}
+              >
+                <MoreHorizontal className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-56">
+              <DropdownMenuLabel>{isRtl ? "إجراءات سريعة" : "Quick actions"}</DropdownMenuLabel>
+              <DropdownMenuItem onClick={toggleLanguage} className="cursor-pointer">
+                <span className="flex size-7 items-center justify-center rounded-full bg-muted text-xs font-semibold">
+                  {isRtl ? "EN" : "ع"}
+                </span>
+                <span>{isRtl ? "Switch to English" : "Switch to Arabic"}</span>
+              </DropdownMenuItem>
+              {mounted && (
+                <DropdownMenuItem onClick={toggleTheme} className="cursor-pointer">
+                  <span className="flex size-7 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                    {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+                  </span>
+                  <span>{theme === "dark" ? (isRtl ? "الوضع الفاتح" : "Light mode") : (isRtl ? "الوضع الداكن" : "Dark mode")}</span>
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem className="cursor-pointer">
+                <span className="relative flex size-7 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                  <Bell className="size-4" />
+                  <Badge className="absolute -top-1 -end-1 size-4 p-0 text-[10px] flex items-center justify-center">
+                    3
+                  </Badge>
+                </span>
+                <span>{isRtl ? "الإشعارات" : "Notifications"}</span>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="cursor-pointer">
+                <Avatar size="sm" className="shrink-0">
+                  <AvatarFallback className="bg-blue-500/10 text-blue-700 dark:text-blue-400 text-xs font-semibold">
+                    KH
+                  </AvatarFallback>
+                </Avatar>
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate text-sm font-medium text-foreground">Khalifa</span>
+                  <span className="truncate text-xs text-muted-foreground">Admin</span>
+                </span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </header>
 
         {/* Page content */}
-        <main className="flex-1 overflow-auto">
+        <main className="flex-1 overflow-auto" dir={isRtl ? "rtl" : "ltr"}>
           {children}
         </main>
       </SidebarInset>

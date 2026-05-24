@@ -54,10 +54,10 @@ import {
 } from "../../../lib/api"
 
 const CLASSIFICATION_COLORS: Record<string, string> = {
-  Raw: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
-  Packaging: "border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-400",
-  Finished: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-  Consumable: "border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-400",
+  Raw: "border-yellow-500/30 bg-yellow-500/10 text-yellow-700 dark:text-yellow-400",
+  Packaging: "border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-400",
+  Finished: "border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400",
+  Consumable: "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400",
 }
 
 const EMPTY_FORM: SkuCreate = {
@@ -237,23 +237,23 @@ export default function SkusPage() {
   }
 
   return (
-    <div className="p-4 sm:p-6 space-y-4">
+    <div className="p-3 sm:p-4 lg:p-6 space-y-3 sm:space-y-4">
       {/* Page header */}
-      <div className="flex items-center justify-between gap-4 flex-wrap">
+      <div className="flex items-center justify-between gap-2 sm:gap-4 flex-wrap">
         <div className="flex items-center gap-2.5">
-          <div className="flex items-center justify-center size-9 rounded-lg bg-primary/10 ring-1 ring-primary/20">
-            <Package className="size-5 text-primary" />
+          <div className="flex items-center justify-center size-9 rounded-lg bg-blue-500/10 ring-1 ring-blue-500/20">
+            <Package className="size-5 text-blue-700 dark:text-blue-400" />
           </div>
           <div>
-            <h1 className="text-xl font-semibold tracking-tight">{t("SKUs", "الوحدات")}</h1>
+            <h1 className="text-lg sm:text-xl font-semibold tracking-tight">{t("SKUs", "الوحدات")}</h1>
             <p className="text-xs text-muted-foreground">
               {t("Manage stock keeping units", "إدارة وحدات حفظ المخزون")}
             </p>
           </div>
         </div>
-        <Button onClick={openCreate} size="sm" className="gap-1.5 shrink-0">
+        <Button onClick={openCreate} size="sm" className="size-8 sm:w-auto sm:px-3 gap-0 sm:gap-1.5 shrink-0">
           <Plus className="size-4" />
-          {t("New SKU", "وحدة جديدة")}
+          <span className="hidden sm:inline">{t("New SKU", "وحدة جديدة")}</span>
         </Button>
       </div>
 
@@ -314,7 +314,7 @@ export default function SkusPage() {
           {loading ? (
             <div className="divide-y divide-border/60">
               {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="flex items-center gap-4 px-4 py-3.5">
+                <div key={i} className="flex items-center gap-3 sm:gap-4 px-3 sm:px-4 py-3 sm:py-3.5">
                   <Skeleton className="h-4 w-20 shrink-0" />
                   <Skeleton className="h-4 w-36" />
                   <Skeleton className="h-4 w-28 hidden sm:block" />
@@ -357,7 +357,7 @@ export default function SkusPage() {
               <TableBody>
                 {filtered.map((s) => (
                   <TableRow key={s.id} className={!s.isActive ? "opacity-60" : undefined}>
-                    <TableCell className="ps-4">
+                    <TableCell className="ps-2 sm:ps-2.5 lg:ps-4">
                       <span className="font-mono text-xs tabular-nums bg-muted text-muted-foreground px-1.5 py-0.5 rounded">
                         {s.code}
                       </span>
@@ -385,14 +385,14 @@ export default function SkusPage() {
                         variant="outline"
                         className={
                           s.isActive
-                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                            ? "border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400"
                             : "border-border text-muted-foreground"
                         }
                       >
                         {s.isActive ? t("Active", "نشط") : t("Inactive", "غير نشط")}
                       </Badge>
                     </TableCell>
-                    <TableCell className="pe-4">
+                    <TableCell className="pe-2 sm:pe-2.5 lg:pe-4">
                       <div className="flex items-center justify-end gap-1">
                         <Button
                           variant="ghost"
@@ -442,7 +442,7 @@ export default function SkusPage() {
               {dialogMode === "create" ? t("New SKU", "وحدة جديدة") : t("Edit SKU", "تعديل الوحدة")}
             </DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleSubmit} className="space-y-4 mt-1">
+          <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4 mt-1">
             {formError && <FieldError msg={formError} />}
 
             <div className="grid grid-cols-2 gap-3">
