@@ -23,7 +23,6 @@ import {
   ReceiptText,
   ShieldAlert,
   SlidersHorizontal,
-  Sparkles,
   Target,
   TrendingUp,
   Truck,
@@ -69,7 +68,6 @@ type AlertRow = {
   linkedHref: string
   linkedModule: string
   triggerReason: string
-  recommendedAction: string
   businessImpact: string
   currentValueLabel: string
   currentValue: string
@@ -102,13 +100,12 @@ const fallbackAlert: AlertRow = {
   status: "active",
   sku: "Heavy Cream · 1L",
   location: "Main Inventory",
-  message: "Batch B-3398 expires in 12 days — FEFO dispatch recommended.",
+  message: "Batch B-3398 expires in 12 days — FEFO dispatch window is open.",
   createdAt: "25/05/2026, 08:45",
   linkedRecord: "Batch B-3398",
   linkedHref: "/dashboard/inventory/kitchen-dispatch-queue",
   linkedModule: "Kitchen Dispatch Queue",
   triggerReason: "Batch B-3398 is within the 14-day near-expiry window.",
-  recommendedAction: "Prioritise dispatch of B-3398 via FEFO before newer batches.",
   businessImpact: "8,400 g of inventory at risk of write-off if not dispatched within the FEFO window.",
   currentValueLabel: "Days to expiry",
   currentValue: "12 days",
@@ -403,7 +400,6 @@ export default function AlertDetailPage() {
               </div>
 
               <OutcomeRow icon={ShieldAlert} label={t("Business impact", "الأثر التشغيلي")} value={alertItem.businessImpact} />
-              <OutcomeRow icon={Sparkles} label={t("Recommended action", "الإجراء الموصى به")} value={alertItem.recommendedAction} />
             </CardContent>
           </Card>
 
@@ -606,11 +602,11 @@ export default function AlertDetailPage() {
           <Card className="xl:sticky xl:top-20">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
-                <Sparkles className="size-4 text-muted-foreground" />
+                <SlidersHorizontal className="size-4 text-muted-foreground" />
                 {t("Actions", "الإجراءات")}
               </CardTitle>
               <CardDescription className="text-xs">
-                {t("Take the next step on this alert.", "اتخذ الإجراء التالي لهذا التنبيه.")}
+                {t("Available actions for this alert.", "اتخذ الإجراء التالي لهذا التنبيه.")}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2.5">
@@ -621,15 +617,6 @@ export default function AlertDetailPage() {
               >
                 <CheckCircle2 className="size-3.5" />
                 {t("Acknowledge", "اعتماد")}
-              </Button>
-              <Button
-                variant="outline"
-                className="w-full gap-1.5"
-                disabled={isResolved}
-                onClick={() => setStatus("snoozed")}
-              >
-                <BellOff className="size-3.5" />
-                {t("Snooze 24h", "تأجيل 24 س")}
               </Button>
               <Button variant="outline" className="w-full gap-1.5" asChild>
                 <a href={alertItem.linkedHref}>

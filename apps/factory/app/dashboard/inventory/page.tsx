@@ -102,6 +102,7 @@ export default function InventoryWorkspacePage() {
     <div className="p-3 sm:p-4 lg:p-6 space-y-10 sm:space-y-14 lg:space-y-20" dir={isRtl ? "rtl" : "ltr"}>
 
       {/* ── Header ── */}
+      <section className="space-y-4 sm:space-y-5">
       <div className="flex items-start justify-between gap-2 sm:gap-4 flex-wrap">
         <div>
           <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground rtl:text-right">
@@ -296,6 +297,7 @@ export default function InventoryWorkspacePage() {
       {/* ══════════════════════════════════════════════════════════════════════
           ROW 2 — Kitchen Dispatch Queue
       ══════════════════════════════════════════════════════════════════════ */}
+      </section>
       <Card>
         <CardHeader>
           <div className="flex items-center gap-3">

@@ -213,6 +213,7 @@ export default function DashboardPage() {
   return (
     <div className="p-3 sm:p-4 lg:p-6 space-y-10 sm:space-y-14 lg:space-y-20" dir={isRtl ? "rtl" : "ltr"}>
 
+      <section className="space-y-4 sm:space-y-5">
       {/* Page header */}
       <div>
         <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground rtl:text-right">
@@ -222,7 +223,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Critical alert banner */}
-      <section className="space-y-4 sm:space-y-5 lg:space-y-6">
+      <section className="space-y-4 sm:space-y-5">
       <Alert className="border-red-500/40 bg-red-500/[0.06] text-red-700 dark:text-red-400 [&>svg]:text-red-600 dark:[&>svg]:text-red-400">
         <AlertOctagon className="size-4" />
         <AlertTitle className="text-sm font-semibold">
@@ -276,6 +277,9 @@ export default function DashboardPage() {
       </div>
 
       </section>
+      </section>
+
+      <section className="space-y-3 sm:space-y-4">
 
       {/* ── Row 3: Primary Work Queue — full width ── */}
       <Card>
@@ -603,6 +607,7 @@ export default function DashboardPage() {
           </div>
         </CardContent>
       </Card>
+      </section>
 
     </div>
   )
