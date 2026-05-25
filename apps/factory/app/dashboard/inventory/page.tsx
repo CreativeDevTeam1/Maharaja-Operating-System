@@ -146,6 +146,7 @@ function AlertCard({
   tone,
   children,
   actionLabel,
+  actionHref,
 }: {
   icon: React.ElementType
   title: string
@@ -153,6 +154,7 @@ function AlertCard({
   tone: Tone
   children: React.ReactNode
   actionLabel: string
+  actionHref?: string
 }) {
   return (
     <Card className="flex flex-col">
@@ -167,9 +169,18 @@ function AlertCard({
       <CardContent className="!px-0 flex flex-col flex-1">
         <div className="flex-1">{children}</div>
         <div className="px-3 sm:px-4 lg:px-6 mt-auto pt-6 sm:pt-8 pb-3 sm:pb-4">
-          <Button variant="outline" size="sm" className="w-full h-9 text-xs gap-1.5">
-            {actionLabel}
-            <ArrowUpRight className="size-3.5" />
+          <Button variant="outline" size="sm" className="w-full h-9 text-xs gap-1.5" asChild={!!actionHref}>
+            {actionHref ? (
+              <a href={actionHref}>
+                {actionLabel}
+                <ArrowUpRight className="size-3.5" />
+              </a>
+            ) : (
+              <>
+                {actionLabel}
+                <ArrowUpRight className="size-3.5" />
+              </>
+            )}
           </Button>
         </div>
       </CardContent>
@@ -1004,7 +1015,8 @@ export default function InventoryWorkspacePage() {
 
           {/* Low Stock */}
           <AlertCard icon={AlertTriangle} title={t("Low Stock","مخزون منخفض")} count={18} tone="warning"
-            actionLabel={t("View all low-stock items","عرض جميع الأصناف المنخفضة")}>
+            actionLabel={t("View all low-stock items","عرض جميع الأصناف المنخفضة")}
+            actionHref="/dashboard/inventory/alerts-monitoring?category=LOW_STOCK">
             {[
               { name: t("Flour Type 55 · 25kg","دقيق 55 · 25kg"),    val: "8",  reorder: "20" },
               { name: t("Olive Oil EV · 5L",   "زيت زيتون · 5L"),  val: "3",  reorder: "10" },
@@ -1023,7 +1035,8 @@ export default function InventoryWorkspacePage() {
 
           {/* Expiry Alerts */}
           <AlertCard icon={Calendar} title={t("Expiry Alerts","تنبيهات الصلاحية")} count={7} tone="danger"
-            actionLabel={t("Review expiry queue","مراجعة قائمة الصلاحية")}>
+            actionLabel={t("Review expiry queue","مراجعة قائمة الصلاحية")}
+            actionHref="/dashboard/inventory/alerts-monitoring?category=NEAR_EXPIRY">
             {[
               { name: t("Cream Cheese · B-3318","كريم تشيز · B-3318"), val: t("Expired","منتهية"),   tone: "danger"  as Tone, units: "12" },
               { name: t("Mozzarella · B-3402",  "موزاريلا · B-3402"),   val: t("6 days", "6 days"),  tone: "warning" as Tone, units: "24" },
@@ -1045,7 +1058,8 @@ export default function InventoryWorkspacePage() {
 
           {/* WAC Price Spikes */}
           <AlertCard icon={TrendingUp} title={t("WAC Price Spikes","ارتفاع أسعار WAC")} count={4} tone="warning"
-            actionLabel={t("Review WAC variances","مراجعة انحرافات WAC")}>
+            actionLabel={t("Review WAC variances","مراجعة انحرافات WAC")}
+            actionHref="/dashboard/inventory/alerts-monitoring?category=WAC_SPIKE">
             {[
               { name: t("Saffron · 10g",      "زعفران · 10g"),    delta: "+18.4%", old: "SAR 24.00" },
               { name: t("Pistachios · 1kg",   "فستق · 1kg"),      delta: "+11.2%", old: "SAR 68.00" },
@@ -1064,7 +1078,8 @@ export default function InventoryWorkspacePage() {
 
           {/* Delivery Exceptions >48h */}
           <AlertCard icon={FileWarning} title={t("Delivery >48 h","توصيل >48 h")} count={2} tone="danger"
-            actionLabel={t("Review all exceptions","مراجعة الاستثناءات")}>
+            actionLabel={t("Review all exceptions","مراجعة الاستثناءات")}
+            actionHref="/dashboard/inventory/alerts-monitoring?category=DELIVERY_PARTIAL_48H">
             {[
               { ref: "EX-0442", party: t("Gulf Supply Co.","شركة الخليج"),  age: "62 h", lines: "3", note: t("Qty variance","انحراف كمية") },
               { ref: "EX-0440", party: t("Spice Route Co.","طريق التوابل"), age: "51 h", lines: "2", note: t("Short delivery","توصيل ناقص") },
@@ -1082,7 +1097,8 @@ export default function InventoryWorkspacePage() {
 
           {/* Finance Push Failures */}
           <AlertCard icon={AlertCircle} title={t("Finance Push Failures","فشل الدفع المالي")} count={1} tone="danger"
-            actionLabel={t("Retry failed push","إعادة الإرسال الفاشل")}>
+            actionLabel={t("Retry failed push","إعادة الإرسال الفاشل")}
+            actionHref="/dashboard/inventory/alerts-monitoring?category=FINANCE_PUSH_FAILURE">
             <div className="px-3 sm:px-5 py-3 sm:py-4">
               <div className="rounded-xl border border-red-500/30 bg-red-500/[0.06] p-3 sm:p-4 space-y-2">
                 <div className="flex items-center justify-between">

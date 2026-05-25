@@ -10,6 +10,8 @@ import {
   Package,
   Boxes,
   Bell,
+  BadgeAlert,
+  FileText,
   Settings,
   ChevronRight,
   MoreHorizontal,
@@ -55,6 +57,9 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DirectionToggle,
+  NotificationBell,
+  type NotificationItem,
   useTheme,
   useLanguagePreference,
 } from "@maharaja/ui"
@@ -65,6 +70,8 @@ const navItems = [
   { icon: Building2,       label: "Suppliers",     labelAr: "الموردون",  href: "/dashboard/suppliers" },
   { icon: Package,         label: "SKUs",          labelAr: "الوحدات",   href: "/dashboard/skus" },
   { icon: Boxes,           label: "Inventory Workspace", labelAr: "مساحة عمل المخزون", href: "/dashboard/inventory" },
+  { icon: BadgeAlert,      label: "Alerts & Monitoring", labelAr: "التنبيهات والمراقبة", href: "/dashboard/inventory/alerts-monitoring", badge: 7 },
+  { icon: FileText,        label: "Documents & Finance", labelAr: "المستندات والمالية", href: "/dashboard/inventory/documents-finance-status" },
   { icon: Bell,            label: "Notifications", labelAr: "الإشعارات", href: "/dashboard/notifications", badge: 3 },
 ]
 
@@ -85,6 +92,9 @@ const routeItems = [
   { label: "Employee Consumption Approval Status", labelAr: "حالة اعتماد استهلاك الموظفين", href: "/dashboard/inventory/employee-consumption-record/approval-status" },
   { label: "Inventory Adjustment", labelAr: "تسوية المخزون", href: "/dashboard/inventory/inventory-adjustment" },
   { label: "Inventory Adjustment Approval Status", labelAr: "حالة اعتماد تسوية المخزون", href: "/dashboard/inventory/inventory-adjustment/approval-status" },
+  { label: "Alerts & Monitoring", labelAr: "التنبيهات والمراقبة", href: "/dashboard/inventory/alerts-monitoring" },
+  { label: "Alert Detail", labelAr: "تفاصيل التنبيه", href: "/dashboard/inventory/alerts-monitoring/alert-detail" },
+  { label: "Documents & Finance Status", labelAr: "المستندات وحالة الدفع المالي", href: "/dashboard/inventory/documents-finance-status" },
 ]
 
 const quickActions = [
@@ -123,6 +133,66 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const logoSrc = mounted && theme === "dark"
     ? "/Responsive-logo-dark-mode.svg"
     : "/Responsive-logo-light-mode.svg"
+
+  const notificationItems: NotificationItem[] = React.useMemo(
+    () => [
+      {
+        id: "n-1",
+        kind: "urgent",
+        title: isRtl ? "فشل الدفع المالي على INV-9913" : "Finance push failed for INV-9913",
+        message: isRtl
+          ? "فشل ترحيل فاتورة الشراء INV-9913 ثلاث مرات (مهلة 504)."
+          : "PurchaseInvoice INV-9913 failed 3× with gateway timeout (504).",
+        time: isRtl ? "منذ 5 دقائق" : "5 min ago",
+        unread: true,
+        priority: "Critical",
+        href: "/dashboard/inventory/documents-finance-status?tab=push-log",
+      },
+      {
+        id: "n-2",
+        kind: "warning",
+        title: isRtl ? "تنبيه مخزون منخفض" : "Low stock alert",
+        message: isRtl
+          ? "زيت الزيتون البكر 5L انخفض إلى 3,200 جرام."
+          : "Olive Oil Extra Virgin · 5L dropped to 3,200 g.",
+        time: isRtl ? "منذ 12 دقيقة" : "12 min ago",
+        unread: true,
+        priority: "High",
+        href: "/dashboard/inventory/alerts-monitoring?category=LOW_STOCK",
+      },
+      {
+        id: "n-3",
+        kind: "warning",
+        title: isRtl ? "دفعة قرب الصلاحية" : "Near-expiry batch",
+        message: isRtl
+          ? "B-3398 (كريمة) ينتهي خلال 12 يوما."
+          : "B-3398 (Heavy Cream) expires in 12 days.",
+        time: isRtl ? "منذ 38 دقيقة" : "38 min ago",
+        unread: true,
+        priority: "High",
+        href: "/dashboard/inventory/alerts-monitoring?category=NEAR_EXPIRY",
+      },
+      {
+        id: "n-4",
+        kind: "success",
+        title: isRtl ? "تم تسجيل الصرف KR-2034" : "Dispatch recorded · KR-2034",
+        message: isRtl ? "تم صرف 48,000 جرام كريمة للمطبخ الرئيسي." : "48,000 g Heavy Cream dispatched to Main Kitchen.",
+        time: isRtl ? "منذ ساعة" : "1 h ago",
+        unread: false,
+        href: "/dashboard/inventory/kitchen-dispatch-queue/dispatch-result",
+      },
+      {
+        id: "n-5",
+        kind: "info",
+        title: isRtl ? "تم اعتماد تسوية المخزون" : "Inventory adjustment approved",
+        message: isRtl ? "اعتمد المدير العام تسوية ADJ-20260525-DEMO." : "GM approved adjustment ADJ-20260525-DEMO.",
+        time: isRtl ? "منذ ساعتين" : "2 h ago",
+        unread: false,
+        href: "/dashboard/inventory/inventory-adjustment/approval-status",
+      },
+    ],
+    [isRtl],
+  )
 
   // Build breadcrumb from current pathname
   const breadcrumbs = React.useMemo(() => {
@@ -290,14 +360,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
           {/* Controls */}
           <div className="hidden items-center gap-1 sm:flex">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-8 rounded-full text-muted-foreground"
-              onClick={toggleLanguage}
-            >
-              <span className="text-xs font-semibold">{isRtl ? "EN" : "ع"}</span>
-            </Button>
+            <DirectionToggle />
             {mounted && (
               <Button
                 variant="ghost"
@@ -308,12 +371,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
               </Button>
             )}
-            <Button variant="ghost" size="icon" className="size-8 rounded-full text-muted-foreground relative">
-              <Bell className="size-4" />
-              <Badge className="absolute -top-0.5 -end-0.5 size-4 p-0 text-[10px] flex items-center justify-center">
-                3
-              </Badge>
-            </Button>
+            <NotificationBell
+              items={notificationItems}
+              heading={isRtl ? "الإشعارات" : "Notifications"}
+              emptyLabel={isRtl ? "لا توجد إشعارات جديدة." : "You're all caught up."}
+              viewAllHref="/dashboard/notifications"
+              viewAllLabel={isRtl ? "عرض الكل" : "View all"}
+              markAllLabel={isRtl ? "تعليم الكل كمقروء" : "Mark all read"}
+              ariaLabel={isRtl ? "الإشعارات" : "Notifications"}
+              align={isRtl ? "start" : "end"}
+            />
             <Avatar size="sm" className="ms-1 cursor-pointer">
               <AvatarFallback className="bg-blue-500/10 text-blue-700 dark:text-blue-400 text-xs font-semibold">
                 KH
