@@ -72,15 +72,30 @@ const bottomItems = [
   { icon: Settings, label: "Settings", labelAr: "الإعدادات", href: "/dashboard/settings" },
 ]
 
-const quickActions = [
-  { icon: PackageCheck,     label: "New Goods Receipt",      labelAr: "استلام بضاعة" },
-  { icon: Send,             label: "Open Dispatch Queue",    labelAr: "قائمة الصرف" },
-  { icon: Truck,            label: "Record Branch Dispatch", labelAr: "صرف لفرع" },
-  { icon: UserMinus,        label: "Employee Consumption",   labelAr: "استهلاك موظف" },
-  { icon: SlidersHorizontal, label: "Create Adjustment",    labelAr: "تسوية جديدة" },
+const routeItems = [
+  { label: "New Goods Receipt", labelAr: "استلام بضاعة جديد", href: "/dashboard/inventory/new-goods-receipt" },
+  { label: "Goods Receipt Result", labelAr: "نتيجة استلام البضاعة", href: "/dashboard/inventory/goods-receipts/saved" },
+  { label: "Kitchen Dispatch Queue", labelAr: "قائمة صرف المطبخ", href: "/dashboard/inventory/kitchen-dispatch-queue" },
+  { label: "Record Dispatch", labelAr: "تسجيل الصرف", href: "/dashboard/inventory/kitchen-dispatch-queue/record-dispatch" },
+  { label: "Dispatch Result", labelAr: "نتيجة الصرف", href: "/dashboard/inventory/kitchen-dispatch-queue/dispatch-result" },
+  { label: "Branch Direct Distribution Queue", labelAr: "قائمة التوزيع المباشر للفروع", href: "/dashboard/inventory/branch-direct-distribution-queue" },
+  { label: "Record Branch Dispatch", labelAr: "تسجيل صرف الفرع", href: "/dashboard/inventory/branch-direct-distribution-queue/record-dispatch" },
+  { label: "Branch Dispatch Result", labelAr: "نتيجة صرف الفرع", href: "/dashboard/inventory/branch-direct-distribution-queue/dispatch-result" },
+  { label: "Employee Consumption Record", labelAr: "سجل استهلاك الموظفين", href: "/dashboard/inventory/employee-consumption-record" },
+  { label: "Employee Consumption Approval Status", labelAr: "حالة اعتماد استهلاك الموظفين", href: "/dashboard/inventory/employee-consumption-record/approval-status" },
+  { label: "Inventory Adjustment", labelAr: "تسوية المخزون", href: "/dashboard/inventory/inventory-adjustment" },
+  { label: "Inventory Adjustment Approval Status", labelAr: "حالة اعتماد تسوية المخزون", href: "/dashboard/inventory/inventory-adjustment/approval-status" },
 ]
 
-const allNavItems = [...navItems, ...bottomItems]
+const quickActions = [
+  { icon: PackageCheck,     label: "New Goods Receipt",      labelAr: "استلام بضاعة", href: "/dashboard/inventory/new-goods-receipt" },
+  { icon: Send,             label: "Open Dispatch Queue",    labelAr: "قائمة الصرف", href: "/dashboard/inventory/kitchen-dispatch-queue" },
+  { icon: Truck,            label: "Record Branch Dispatch", labelAr: "صرف لفرع", href: "/dashboard/inventory/branch-direct-distribution-queue" },
+  { icon: UserMinus,        label: "Employee Consumption",   labelAr: "استهلاك موظف", href: "/dashboard/inventory/employee-consumption-record" },
+  { icon: SlidersHorizontal, label: "Create Adjustment",    labelAr: "تسوية جديدة", href: "/dashboard/inventory/inventory-adjustment" },
+]
+
+const allNavItems = [...navItems, ...bottomItems, ...routeItems]
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
@@ -179,11 +194,21 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 {quickActions.map((action) => (
                   <SidebarMenuItem key={action.label}>
                     <SidebarMenuButton
+                      asChild={!!action.href}
                       tooltip={isRtl ? action.labelAr : action.label}
                       className="text-sidebar-foreground/70 hover:text-sidebar-foreground"
                     >
-                      <action.icon className="text-[rgb(241,91,42)]" />
-                      <span>{isRtl ? action.labelAr : action.label}</span>
+                      {action.href ? (
+                        <a href={action.href}>
+                          <action.icon className="text-[rgb(241,91,42)]" />
+                          <span>{isRtl ? action.labelAr : action.label}</span>
+                        </a>
+                      ) : (
+                        <>
+                          <action.icon className="text-[rgb(241,91,42)]" />
+                          <span>{isRtl ? action.labelAr : action.label}</span>
+                        </>
+                      )}
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 ))}

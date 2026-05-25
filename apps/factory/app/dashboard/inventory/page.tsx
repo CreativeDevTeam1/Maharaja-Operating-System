@@ -298,14 +298,24 @@ export default function InventoryWorkspacePage() {
                   ]}
                 />
               </div>
-              <Button size="sm" className="size-8 sm:h-8 sm:w-auto sm:px-3 gap-0 sm:gap-1.5 sm:text-xs shrink-0">
-                <Plus className="size-3.5" />
-                <span className="hidden sm:inline">{t("New Receipt", "استلام جديد")}</span>
+              <Button asChild size="sm" className="size-8 sm:h-8 sm:w-auto sm:px-3 gap-0 sm:gap-1.5 sm:text-xs shrink-0">
+                <a href="/dashboard/inventory/new-goods-receipt">
+                  <Plus className="size-3.5" />
+                  <span className="hidden sm:inline">{t("New Receipt", "استلام جديد")}</span>
+                </a>
               </Button>
             </div>
 
             <TabsContent value="new-receipt" className="mt-0">
-              <EmptyTab label={t("Start a new supplier receipt from here.", "ابدأ استلام مورد جديد من هنا.")} />
+              <div className="flex flex-col items-center justify-center py-12 text-center gap-3">
+                <EmptyTab label={t("Start a new supplier receipt from here.", "ابدأ استلام مورد جديد من هنا.")} />
+                <Button asChild size="sm" className="gap-1.5">
+                  <a href="/dashboard/inventory/new-goods-receipt">
+                    <Plus className="size-3.5" />
+                    {t("Open New Goods Receipt", "فتح استلام بضاعة جديد")}
+                  </a>
+                </Button>
+              </div>
             </TabsContent>
 
             <TabsContent value="receipt-lines" className="mt-0">
@@ -459,9 +469,11 @@ export default function InventoryWorkspacePage() {
                   ]}
                 />
               </div>
-              <Button variant="outline" size="sm" className="size-8 sm:h-8 sm:w-auto sm:px-3 gap-0 sm:gap-1.5 sm:text-xs shrink-0">
-                <Truck className="size-3.5" />
-                <span className="hidden sm:inline">{t("Open Queue", "فتح القائمة")}</span>
+              <Button asChild variant="outline" size="sm" className="size-8 sm:h-8 sm:w-auto sm:px-3 gap-0 sm:gap-1.5 sm:text-xs shrink-0">
+                <a href="/dashboard/inventory/kitchen-dispatch-queue">
+                  <Truck className="size-3.5" />
+                  <span className="hidden sm:inline">{t("Open Queue", "فتح القائمة")}</span>
+                </a>
               </Button>
             </div>
 
@@ -587,9 +599,11 @@ export default function InventoryWorkspacePage() {
                   ]}
                 />
               </div>
-              <Button size="sm" className="size-8 sm:h-8 sm:w-auto sm:px-3 gap-0 sm:gap-1.5 sm:text-xs shrink-0">
-                <Truck className="size-3.5" />
-                <span className="hidden sm:inline">{t("Record Dispatch", "تسجيل صرف")}</span>
+              <Button asChild size="sm" className="size-8 sm:h-8 sm:w-auto sm:px-3 gap-0 sm:gap-1.5 sm:text-xs shrink-0">
+                <a href="/dashboard/inventory/branch-direct-distribution-queue">
+                  <Truck className="size-3.5" />
+                  <span className="hidden sm:inline">{t("Record Dispatch", "تسجيل صرف")}</span>
+                </a>
               </Button>
             </div>
 
@@ -692,9 +706,11 @@ export default function InventoryWorkspacePage() {
                   ]}
                 />
               </div>
-              <Button size="sm" className="size-8 sm:h-8 sm:w-auto sm:px-3 gap-0 sm:gap-1.5 sm:text-xs shrink-0">
-                <Plus className="size-3.5" />
-                <span className="hidden sm:inline">{t("Record Consumption", "تسجيل استهلاك")}</span>
+              <Button asChild size="sm" className="size-8 sm:h-8 sm:w-auto sm:px-3 gap-0 sm:gap-1.5 sm:text-xs shrink-0">
+                <a href="/dashboard/inventory/employee-consumption-record">
+                  <Plus className="size-3.5" />
+                  <span className="hidden sm:inline">{t("Record Consumption", "تسجيل استهلاك")}</span>
+                </a>
               </Button>
             </div>
 
@@ -858,9 +874,11 @@ export default function InventoryWorkspacePage() {
                   ]}
                 />
               </div>
-              <Button size="sm" className="size-8 sm:h-8 sm:w-auto sm:px-3 gap-0 sm:gap-1.5 sm:text-xs shrink-0">
-                <Plus className="size-3.5" />
-                <span className="hidden sm:inline">{t("Create Adjustment", "إنشاء تسوية")}</span>
+              <Button asChild size="sm" className="size-8 sm:h-8 sm:w-auto sm:px-3 gap-0 sm:gap-1.5 sm:text-xs shrink-0">
+                <a href="/dashboard/inventory/inventory-adjustment">
+                  <Plus className="size-3.5" />
+                  <span className="hidden sm:inline">{t("Create Adjustment", "إنشاء تسوية")}</span>
+                </a>
               </Button>
             </div>
 
