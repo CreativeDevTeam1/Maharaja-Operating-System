@@ -3,9 +3,9 @@
 import { useMemo } from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 
-import { cn } from "@maharaja/ui/lib/utils"
-import { Label } from "@maharaja/ui/components/label"
-import { Separator } from "@maharaja/ui/components/separator"
+import { cn } from "#lib/utils"
+import { Label } from "#components/label"
+import { Separator } from "#components/separator"
 
 function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
   return (

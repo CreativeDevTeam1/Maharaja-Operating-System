@@ -27,6 +27,13 @@ const config = {
       },
       resolve: {
         alias: [
+          // Match the exports map in packages/ui/package.json. The canonical
+          // path `@maharaja/ui/globals.css` lives at src/styles/globals.css —
+          // the generic regex below would mis-resolve it, so list this first.
+          {
+            find: "@maharaja/ui/globals.css",
+            replacement: path.join(monorepoRoot, "packages/ui/src/styles/globals.css"),
+          },
           {
             find: /^@maharaja\/ui\/(.+)$/,
             replacement: path.join(monorepoRoot, "packages/ui/src/$1"),

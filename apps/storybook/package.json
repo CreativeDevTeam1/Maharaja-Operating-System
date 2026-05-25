@@ -3,9 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "storybook dev -p 6006",
-    "build": "storybook build",
-    "preview": "serve storybook-static"
+    "storybook:dev": "storybook dev -p 6006",
+    "storybook:build": "storybook build",
+    "preview": "serve storybook-static",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@maharaja/design-system": "*",
@@ -23,11 +24,11 @@
     "@storybook/react": "^8.6.12",
     "@storybook/react-vite": "^8.6.12",
     "@storybook/test": "^8.6.12",
-    "@types/react": "latest",
-    "@types/react-dom": "latest",
+    "@types/react": "19.2.15",
+    "@types/react-dom": "19.2.3",
     "@vitejs/plugin-react": "^4.3.4",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
     "storybook": "^8.6.12",
     "vite": "^6.3.5"
   }

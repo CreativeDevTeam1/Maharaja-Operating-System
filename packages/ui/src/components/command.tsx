@@ -3,18 +3,18 @@
 import * as React from "react"
 import { Command as CommandPrimitive } from "cmdk"
 
-import { cn } from "@maharaja/ui/lib/utils"
+import { cn } from "#lib/utils"
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@maharaja/ui/components/dialog"
+} from "#components/dialog"
 import {
   InputGroup,
   InputGroupAddon,
-} from "@maharaja/ui/components/input-group"
+} from "#components/input-group"
 import { SearchIcon, CheckIcon } from "lucide-react"
 
 function Command({

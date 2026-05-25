@@ -126,7 +126,7 @@ export default function SkusPage() {
   React.useEffect(() => {
     Promise.all([
       skusApi.classifications().catch(() => ["Raw", "Packaging", "Finished", "Consumable"]),
-      suppliersApi.list(false).catch(() => []),
+      suppliersApi.list({ includeInactive: false }).catch(() => []),
     ]).then(([cls, sups]) => {
       setClassifications(cls)
       setSuppliers(sups)

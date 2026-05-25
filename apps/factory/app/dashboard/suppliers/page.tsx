@@ -90,7 +90,7 @@ export default function SuppliersPage() {
     setLoading(true)
     setError(null)
     try {
-      const data = await suppliersApi.list(includeInactive)
+      const data = await suppliersApi.list({ includeInactive })
       setSuppliers(data)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load suppliers")

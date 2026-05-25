@@ -10,8 +10,8 @@ import {
   ShieldAlertIcon,
   TriangleAlertIcon,
 } from "lucide-react"
-import { Button } from "@maharaja/ui/components/button"
-import { cn } from "@maharaja/ui/lib/utils"
+import { Button } from "#components/button"
+import { cn } from "#lib/utils"
 
 type NotificationKind = "info" | "success" | "warning" | "urgent"
 

@@ -1,31 +1,51 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
-import { AppPreferencesProvider } from "@maharaja/ui";
+import { cookies } from "next/headers";
+import { Geist, Cairo } from "next/font/google";
+import { AppPreferencesProvider, AppToaster, ThemeProvider } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import "@maharaja/ui/globals.css";
 import "./globals.css";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
+const cairo = Cairo({
+  subsets: ["arabic", "latin"],
+  weight: ["300", "400", "500", "600", "700", "800"],
+  variable: "--font-arabic",
+});
 
 export const metadata: Metadata = {
   title: "Maharaja POS",
   description: "Point-of-sale workflows for Maharaja"
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const store = await cookies();
+  const themeCookie = store.get("maharaja-theme")?.value;
+  const langCookie = store.get("maharaja-language")?.value;
+
+  const theme = themeCookie === "dark" ? "dark" : "light";
+  const lang = langCookie === "ar" ? "ar" : "en";
+  const dir = lang === "ar" ? "rtl" : "ltr";
+
   return (
     <html
-      lang="en"
-      dir="ltr"
-      className={cn("font-sans", geist.variable)}
+      lang={lang}
+      dir={dir}
+      className={cn(theme, "font-sans", geist.variable, cairo.variable)}
+      style={{ colorScheme: theme }}
       suppressHydrationWarning
     >
       <body>
-        <AppPreferencesProvider>{children}</AppPreferencesProvider>
+        <ThemeProvider initialTheme={theme}>
+          <AppPreferencesProvider initialLanguage={lang}>
+            {children}
+            <AppToaster />
+          </AppPreferencesProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

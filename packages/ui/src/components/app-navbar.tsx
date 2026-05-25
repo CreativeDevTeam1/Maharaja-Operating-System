@@ -2,16 +2,15 @@
 
 import * as React from "react";
 import { LanguagesIcon, MoonIcon, SunIcon } from "lucide-react";
-import { useTheme } from "next-themes";
-
-import { Button } from "@maharaja/ui/components/button";
+import { Button } from "#components/button";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger
-} from "@maharaja/ui/components/tooltip";
-import { useLanguagePreference } from "@maharaja/ui/providers/app-preferences-provider";
+} from "#components/tooltip";
+import { useLanguagePreference } from "#providers/app-preferences-provider";
+import { useTheme } from "#providers/theme-provider";
 
 type AppNavbarProps = {
   appName: string;

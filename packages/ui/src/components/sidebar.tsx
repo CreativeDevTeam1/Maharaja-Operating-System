@@ -4,24 +4,24 @@ import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { Slot } from "radix-ui"
 
-import { useIsMobile } from "@maharaja/ui/hooks/use-mobile"
-import { cn } from "@maharaja/ui/lib/utils"
-import { Button } from "@maharaja/ui/components/button"
-import { Input } from "@maharaja/ui/components/input"
-import { Separator } from "@maharaja/ui/components/separator"
+import { useIsMobile } from "#hooks/use-mobile"
+import { cn } from "#lib/utils"
+import { Button } from "#components/button"
+import { Input } from "#components/input"
+import { Separator } from "#components/separator"
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from "@maharaja/ui/components/sheet"
-import { Skeleton } from "@maharaja/ui/components/skeleton"
+} from "#components/sheet"
+import { Skeleton } from "#components/skeleton"
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@maharaja/ui/components/tooltip"
+} from "#components/tooltip"
 import { PanelLeftIcon } from "lucide-react"
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state"

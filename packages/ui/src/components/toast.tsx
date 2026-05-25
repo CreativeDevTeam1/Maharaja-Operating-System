@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useTheme } from "next-themes"
+import { useTheme } from "#providers/theme-provider"
 import { Toaster as Sonner, toast as sonnerToast, type ToasterProps } from "sonner"
 import {
   CircleCheckIcon,
@@ -11,7 +11,7 @@ import {
   ShieldAlertIcon,
   TriangleAlertIcon,
 } from "lucide-react"
-import { useLanguagePreference } from "@maharaja/ui/providers/app-preferences-provider"
+import { useLanguagePreference } from "#providers/app-preferences-provider"
 
 type ToastAction = {
   label: React.ReactNode
@@ -30,13 +30,13 @@ type ToastOptions = {
  * appear on the leading edge in both directions. Mount once in the root layout.
  */
 function AppToaster(props: Omit<ToasterProps, "position" | "dir"> = {}) {
-  const { theme = "system" } = useTheme()
+  const { theme } = useTheme()
   const { language } = useLanguagePreference()
   const isRtl = language === "ar"
 
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
+      theme={theme}
       dir={isRtl ? "rtl" : "ltr"}
       position={isRtl ? "bottom-left" : "bottom-right"}
       className="toaster group"

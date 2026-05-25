@@ -1,8 +1,6 @@
-"use client"
-
 import * as React from "react"
-import { Spinner } from "@maharaja/ui/components/spinner"
-import { cn } from "@maharaja/ui/lib/utils"
+import { Spinner } from "#components/spinner"
+import { cn } from "#lib/utils"
 
 type InlineLoadingProps = React.ComponentProps<"span"> & {
   label?: React.ReactNode

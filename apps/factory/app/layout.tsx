@@ -41,8 +41,8 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <body>
-        <ThemeProvider>
-          <AppPreferencesProvider>
+        <ThemeProvider initialTheme={theme}>
+          <AppPreferencesProvider initialLanguage={lang}>
             {children}
             <AppToaster />
           </AppPreferencesProvider>

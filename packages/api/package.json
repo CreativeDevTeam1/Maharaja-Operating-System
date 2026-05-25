@@ -4,14 +4,21 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./factory": "./src/factory/index.ts",
+    "./errors": "./src/errors/index.ts",
+    "./client": "./src/clients/index.ts"
   },
   "scripts": {
     "build": "tsc --noEmit",
     "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "typescript": "^5.9.3"
+    "@maharaja/config": "*",
+    "typescript": "5.9.3",
+    "vitest": "4.1.7"
   }
 }

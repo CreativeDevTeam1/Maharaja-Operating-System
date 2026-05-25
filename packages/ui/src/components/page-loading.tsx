@@ -1,8 +1,6 @@
-"use client"
-
 import * as React from "react"
 import { Loader2Icon } from "lucide-react"
-import { cn } from "@maharaja/ui/lib/utils"
+import { cn } from "#lib/utils"
 
 type PageLoadingProps = React.ComponentProps<"div"> & {
   label?: React.ReactNode

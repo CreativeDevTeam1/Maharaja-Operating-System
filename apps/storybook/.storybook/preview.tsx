@@ -1,6 +1,6 @@
 import type { Preview, Decorator } from "@storybook/react"
 import React, { useEffect } from "react"
-import "@maharaja/ui/styles/globals.css"
+import "@maharaja/ui/globals.css"
 
 const withThemeAndDirection: Decorator = (Story, context) => {
   const theme = context.globals.theme ?? "light"

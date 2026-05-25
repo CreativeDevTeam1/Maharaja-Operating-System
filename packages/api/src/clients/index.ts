@@ -1,0 +1,177 @@
+import {
+  ApiError,
+  ConflictError,
+  UnauthorizedError,
+  ValidationError,
+} from "../errors";
+
+export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+export type ClientConfig = {
+  /** Absolute base URL, e.g. http://localhost:5000 */
+  baseUrl: string;
+  /** Returns the current bearer token, or null if not authenticated. */
+  getToken?: () => string | null | undefined;
+  /** Called when a 401 lands. Default: redirect browser to /login. */
+  onUnauthorized?: () => void;
+  /** Override fetch — useful for tests. */
+  fetchImpl?: typeof fetch;
+};
+
+export type RequestOptions = {
+  /** When true, attach Idempotency-Key header. Forced true for non-GET. */
+  idempotent?: boolean;
+  /** Override or supply explicit idempotency key (otherwise crypto.randomUUID). */
+  idempotencyKey?: string;
+  /** Extra headers — merged AFTER built-in headers, so callers can override. */
+  headers?: Record<string, string>;
+  /** Request signal. */
+  signal?: AbortSignal;
+};
+
+const MUTATING_METHODS: HttpMethod[] = ["POST", "PUT", "PATCH", "DELETE"];
+
+function makeIdempotencyKey(explicit?: string) {
+  if (explicit) return explicit;
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+function defaultOnUnauthorized() {
+  if (typeof window !== "undefined") {
+    window.location.href = "/login";
+  }
+}
+
+function isFormData(body: unknown): body is FormData {
+  return typeof FormData !== "undefined" && body instanceof FormData;
+}
+
+/**
+ * Typed HTTP client.
+ *
+ * Behaviour:
+ * - All non-GET requests carry an `Idempotency-Key` header by default. Pass
+ *   `idempotencyKey` to reuse a deterministic key when retrying.
+ * - `body: FormData` is passed through untouched; `Content-Type` is intentionally
+ *   omitted so the runtime sets the correct multipart boundary.
+ * - Non-2xx responses throw a typed `ApiError` subclass. The backend may use
+ *   either `{ message }` or `{ error }` for human-readable text — both are
+ *   recognised, in that order of preference.
+ */
+export class ApiClient {
+  private readonly config: Required<Pick<ClientConfig, "baseUrl">> &
+    Omit<ClientConfig, "baseUrl">;
+
+  constructor(config: ClientConfig) {
+    this.config = {
+      baseUrl: config.baseUrl.replace(/\/$/, ""),
+      getToken: config.getToken,
+      onUnauthorized: config.onUnauthorized ?? defaultOnUnauthorized,
+      fetchImpl: config.fetchImpl,
+    };
+  }
+
+  private headers(
+    method: HttpMethod,
+    body: unknown,
+    opts?: RequestOptions,
+  ): HeadersInit {
+    const headers: Record<string, string> = {
+      Accept: "application/json",
+    };
+    // Only set JSON content-type for non-FormData payloads. FormData boundaries
+    // are filled in by the runtime; setting Content-Type breaks multipart.
+    if (body !== undefined && !isFormData(body)) {
+      headers["Content-Type"] = "application/json";
+    }
+
+    const token = this.config.getToken?.();
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+
+    const mutating = MUTATING_METHODS.includes(method);
+    if (mutating || opts?.idempotent) {
+      headers["Idempotency-Key"] = makeIdempotencyKey(opts?.idempotencyKey);
+    }
+
+    // Caller-supplied headers win; this lets test code force a specific
+    // Idempotency-Key or override Authorization for a single call.
+    if (opts?.headers) Object.assign(headers, opts.headers);
+    return headers;
+  }
+
+  private async parseError(res: Response): Promise<never> {
+    let body: {
+      message?: string;
+      error?: string;
+      code?: string;
+      fieldErrors?: Record<string, string[]>;
+      details?: unknown;
+    } = {};
+    try {
+      body = await res.json();
+    } catch {
+      /* ignore JSON parse failure */
+    }
+    const message =
+      body.message ?? body.error ?? `Request failed (${res.status})`;
+    if (res.status === 401) {
+      this.config.onUnauthorized?.();
+      throw new UnauthorizedError(message);
+    }
+    if (res.status === 409) throw new ConflictError(message);
+    if (res.status === 422) throw new ValidationError(message, body.fieldErrors, body.details);
+    throw new ApiError(message, res.status, body.code, body.details);
+  }
+
+  async request<T = void>(
+    method: HttpMethod,
+    path: string,
+    init?: { body?: unknown } & RequestOptions,
+  ): Promise<T> {
+    const fetcher = this.config.fetchImpl ?? fetch;
+    const body = init?.body;
+
+    const res = await fetcher(`${this.config.baseUrl}${path}`, {
+      method,
+      headers: this.headers(method, body, init),
+      body:
+        body === undefined
+          ? undefined
+          : isFormData(body)
+            ? body
+            : JSON.stringify(body),
+      signal: init?.signal,
+    });
+
+    if (!res.ok) return this.parseError(res);
+
+    const ct = res.headers.get("content-type") ?? "";
+    if (res.status === 204 || !ct.includes("application/json")) {
+      return undefined as T;
+    }
+    return (await res.json()) as T;
+  }
+
+  get<T>(path: string, opts?: RequestOptions) {
+    return this.request<T>("GET", path, opts);
+  }
+
+  post<T>(path: string, body: unknown, opts?: RequestOptions) {
+    return this.request<T>("POST", path, { ...opts, body });
+  }
+
+  put<T>(path: string, body: unknown, opts?: RequestOptions) {
+    return this.request<T>("PUT", path, { ...opts, body });
+  }
+
+  patch<T>(path: string, body: unknown, opts?: RequestOptions) {
+    return this.request<T>("PATCH", path, { ...opts, body });
+  }
+
+  delete<T = void>(path: string, opts?: RequestOptions) {
+    return this.request<T>("DELETE", path, opts);
+  }
+}

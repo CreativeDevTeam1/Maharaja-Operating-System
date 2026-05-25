@@ -2,8 +2,8 @@
 
 import * as React from "react"
 import { AlertOctagonIcon, RefreshCwIcon } from "lucide-react"
-import { Button } from "@maharaja/ui/components/button"
-import { cn } from "@maharaja/ui/lib/utils"
+import { Button } from "#components/button"
+import { cn } from "#lib/utils"
 
 type ErrorStateProps = React.ComponentProps<"div"> & {
   icon?: React.ElementType

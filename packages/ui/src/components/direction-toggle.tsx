@@ -1,9 +1,9 @@
 "use client"
 
 import * as React from "react"
-import { Button } from "@maharaja/ui/components/button"
-import { useLanguagePreference } from "@maharaja/ui/providers/app-preferences-provider"
-import { cn } from "@maharaja/ui/lib/utils"
+import { Button } from "#components/button"
+import { useLanguagePreference } from "#providers/app-preferences-provider"
+import { cn } from "#lib/utils"
 
 type DirectionToggleProps = React.ComponentProps<typeof Button> & {
   variant?: React.ComponentProps<typeof Button>["variant"]

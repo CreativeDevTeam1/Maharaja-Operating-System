@@ -3,14 +3,14 @@
 import * as React from "react"
 import { Combobox as ComboboxPrimitive } from "@base-ui/react"
 
-import { cn } from "@maharaja/ui/lib/utils"
-import { Button } from "@maharaja/ui/components/button"
+import { cn } from "#lib/utils"
+import { Button } from "#components/button"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
-} from "@maharaja/ui/components/input-group"
+} from "#components/input-group"
 import { ChevronDownIcon, XIcon, CheckIcon } from "lucide-react"
 
 const Combobox = ComboboxPrimitive.Root

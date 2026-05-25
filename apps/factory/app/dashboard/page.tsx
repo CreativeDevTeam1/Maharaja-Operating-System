@@ -21,8 +21,6 @@ import {
   Calendar,
   CheckCircle2,
   XCircle,
-  ArrowUpRight,
-  ArrowDownRight,
   Send,
 } from "lucide-react"
 import {
@@ -33,6 +31,8 @@ import {
   CardDescription,
   Badge,
   Button,
+  KpiCard,
+  ResponsiveTabsList,
   Separator,
   Table,
   TableBody,
@@ -49,15 +49,10 @@ import {
   Alert,
   AlertTitle,
   AlertDescription,
+  type KpiTone,
   useLanguagePreference,
 } from "@maharaja/ui"
 import { cn } from "@maharaja/ui/lib/utils"
-import { ResponsiveTabsList } from "../../components/responsive-tabs-list"
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Types
-// ─────────────────────────────────────────────────────────────────────────────
-type KpiTone = "default" | "warning" | "danger" | "success"
 type WorkPriority = "high" | "medium" | "low"
 type WorkStatus = "approved" | "partial" | "exception" | "pending"
 type RiskKind = "low_stock" | "near_expiry" | "expired" | "price_spike" | "movement"
@@ -113,13 +108,6 @@ const kpisAlerts = [
     icon: FileWarning, tone: "danger" as KpiTone,
   },
 ]
-
-const toneStyles: Record<KpiTone, { bg: string; text: string; ring: string; header: string }> = {
-  default: { bg: "bg-muted",           text: "text-foreground",                         ring: "ring-border",          header: "bg-muted/40" },
-  success: { bg: "bg-green-500/10",  text: "text-green-600 dark:text-green-400",  ring: "ring-green-500/20",  header: "bg-green-500/5" },
-  warning: { bg: "bg-yellow-500/10",    text: "text-yellow-700 dark:text-yellow-400",      ring: "ring-yellow-500/25",    header: "bg-yellow-500/5" },
-  danger:  { bg: "bg-red-500/10",      text: "text-red-600 dark:text-red-400",          ring: "ring-red-500/25",      header: "bg-red-500/5" },
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Work queue
@@ -208,44 +196,6 @@ const docStatusCfg: Record<"pushed" | "failed" | "pending", { label: string; lab
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// KPI card sub-component
-// ─────────────────────────────────────────────────────────────────────────────
-function KpiCard({ k, isRtl }: { k: typeof kpisOperational[number]; isRtl: boolean }) {
-  const s = toneStyles[k.tone]
-  return (
-    <Card className="relative h-full items-stretch justify-start overflow-hidden py-0">
-      <CardContent className="flex h-full min-h-[128px] flex-col items-stretch justify-start p-3 sm:p-3.5 lg:p-4">
-        <div className="flex flex-col items-stretch justify-start gap-1.5">
-          <div className="flex items-start justify-between gap-2">
-            <div className={cn("flex items-center justify-center size-9 rounded-lg shrink-0", s.bg)}>
-              <k.icon className={cn("size-4", s.text)} />
-            </div>
-            {"delta" in k && k.delta && (
-              <span className={cn(
-                "inline-flex items-center gap-0.5 text-[11px] font-medium tabular-nums font-mono px-1.5 py-0.5 rounded-md",
-                k.delta.up ? "bg-red-500/10 text-red-700 dark:text-red-400" : "bg-green-500/10 text-green-700 dark:text-green-400"
-              )}>
-                {k.delta.up ? <ArrowUpRight className="size-3" /> : <ArrowDownRight className="size-3" />}
-                {k.delta.value}
-              </span>
-            )}
-          </div>
-          <p className="text-[11px] sm:text-[12px] font-medium leading-snug text-muted-foreground rtl:text-right">
-            {isRtl ? k.labelAr : k.label}
-          </p>
-          <p className="text-xl sm:text-2xl font-bold tracking-tight leading-none text-foreground font-mono tabular-nums rtl:text-right">
-            {k.value}
-          </p>
-        </div>
-        <p className="mt-auto pt-2 text-[10px] sm:text-[11px] leading-snug text-muted-foreground truncate rtl:text-right">
-          {isRtl ? k.subAr : k.sub}
-        </p>
-      </CardContent>
-    </Card>
-  )
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Page
 // ─────────────────────────────────────────────────────────────────────────────
 export default function DashboardPage() {
@@ -291,7 +241,17 @@ export default function DashboardPage() {
           {isRtl ? "الملخص التشغيلي" : "Operational Summary"}
         </p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
-          {kpisOperational.map((k) => <KpiCard key={k.label} k={k} isRtl={isRtl} />)}
+          {kpisOperational.map((k) => (
+            <KpiCard
+              key={k.label}
+              icon={k.icon}
+              label={isRtl ? k.labelAr : k.label}
+              value={k.value}
+              sub={isRtl ? k.subAr : k.sub}
+              tone={k.tone}
+              delta={"delta" in k && k.delta ? k.delta : undefined}
+            />
+          ))}
         </div>
       </div>
 
@@ -301,7 +261,17 @@ export default function DashboardPage() {
           {isRtl ? "تنبيهات المخزون" : "Inventory Alerts"}
         </p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
-          {kpisAlerts.map((k) => <KpiCard key={k.label} k={k} isRtl={isRtl} />)}
+          {kpisAlerts.map((k) => (
+            <KpiCard
+              key={k.label}
+              icon={k.icon}
+              label={isRtl ? k.labelAr : k.label}
+              value={k.value}
+              sub={isRtl ? k.subAr : k.sub}
+              tone={k.tone}
+              delta={"delta" in k && k.delta ? k.delta : undefined}
+            />
+          ))}
         </div>
       </div>
 

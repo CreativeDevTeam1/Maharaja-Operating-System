@@ -1,8 +1,6 @@
-"use client"
-
 import * as React from "react"
 import { InboxIcon } from "lucide-react"
-import { cn } from "@maharaja/ui/lib/utils"
+import { cn } from "#lib/utils"
 
 type EmptyStateProps = React.ComponentProps<"div"> & {
   icon?: React.ElementType

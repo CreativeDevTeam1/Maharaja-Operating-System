@@ -382,7 +382,7 @@ export default function NewGoodsReceiptPage() {
     let active = true
 
     Promise.all([
-      suppliersApi.list(true).catch(() => fallbackSuppliers),
+      suppliersApi.list({ includeInactive: true }).catch(() => fallbackSuppliers),
       skusApi.list({ includeInactive: true }).catch(() => [] as Sku[]),
     ]).then(([supplierRows, skuRows]) => {
       if (!active) return

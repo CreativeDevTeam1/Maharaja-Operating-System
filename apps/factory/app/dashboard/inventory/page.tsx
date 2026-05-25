@@ -38,6 +38,7 @@ import {
   Wheat,
 } from "lucide-react"
 import {
+  AlertCard,
   Card,
   CardContent,
   CardHeader,
@@ -45,6 +46,9 @@ import {
   CardDescription,
   Badge,
   Button,
+  DocCard,
+  ItemRow,
+  ResponsiveTabsList,
   Separator,
   Tabs,
   TabsContent,
@@ -54,76 +58,15 @@ import {
   TableHead,
   TableRow,
   TableCell,
+  toneBadge,
+  toneIcon,
+  type Tone,
   useLanguagePreference,
 } from "@maharaja/ui"
 import { cn } from "@maharaja/ui/lib/utils"
-import { ResponsiveTabsList } from "../../../components/responsive-tabs-list"
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Tone helpers
-// ─────────────────────────────────────────────────────────────────────────────
-type Tone = "default" | "warning" | "danger" | "success" | "info" | "muted"
-
-const toneBadge: Record<Tone, string> = {
-  default: "border-border bg-muted text-foreground",
-  muted:   "border-border bg-muted text-muted-foreground",
-  success: "border-green-500/15 bg-green-500/[0.05] text-green-700 dark:text-green-500",
-  warning: "border-yellow-500/15  bg-yellow-500/[0.05]  text-yellow-700  dark:text-yellow-500",
-  danger:  "border-red-500/15    bg-red-500/[0.05]    text-red-700    dark:text-red-500",
-  info:    "border-blue-500/15    bg-blue-500/[0.05]    text-blue-700    dark:text-blue-500",
-}
-
-const toneIcon: Record<Tone, string> = {
-  default: "bg-muted text-muted-foreground",
-  muted:   "bg-muted text-muted-foreground",
-  success: "bg-green-500/[0.08] text-green-600 dark:text-green-500",
-  warning: "bg-yellow-500/[0.08]  text-yellow-600   dark:text-yellow-500",
-  danger:  "bg-red-500/[0.08]    text-red-600     dark:text-red-500",
-  info:    "bg-blue-500/[0.08]    text-blue-600     dark:text-blue-500",
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Shared row component
-// ─────────────────────────────────────────────────────────────────────────────
-function ItemRow({
-  icon: Icon,
-  label,
-  meta,
-  right,
-  tone = "default",
-  onClick,
-}: {
-  icon?: React.ElementType
-  label: string
-  meta?: string
-  right?: React.ReactNode
-  tone?: Tone
-  onClick?: () => void
-}) {
-  return (
-    <div
-      className={cn(
-        "flex items-center gap-2 sm:gap-3 px-3 sm:px-5 py-3 sm:py-3.5 border-b border-border last:border-0 transition-colors",
-        onClick ? "cursor-pointer hover:bg-muted/40" : "",
-      )}
-      onClick={onClick}
-    >
-      {Icon && (
-        <div className={cn("flex items-center justify-center size-8 rounded-lg shrink-0", toneIcon[tone])}>
-          <Icon className="size-4" />
-        </div>
-      )}
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-foreground truncate rtl:text-right">{label}</p>
-        {meta && <p className="text-xs text-muted-foreground mt-0.5 truncate rtl:text-right">{meta}</p>}
-      </div>
-      {right && <div className="shrink-0">{right}</div>}
-    </div>
-  )
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Empty tab state
+// Empty tab state — local helper (specific to this page's tab layout)
 // ─────────────────────────────────────────────────────────────────────────────
 function EmptyTab({ label }: { label: string }) {
   return (
@@ -133,103 +76,6 @@ function EmptyTab({ label }: { label: string }) {
       </div>
       <p className="text-sm font-medium text-muted-foreground">{label}</p>
     </div>
-  )
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Alert card — used in Alerts section
-// ─────────────────────────────────────────────────────────────────────────────
-function AlertCard({
-  icon: Icon,
-  title,
-  count,
-  tone,
-  children,
-  actionLabel,
-  actionHref,
-}: {
-  icon: React.ElementType
-  title: string
-  count: number
-  tone: Tone
-  children: React.ReactNode
-  actionLabel: string
-  actionHref?: string
-}) {
-  return (
-    <Card className="flex flex-col">
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between gap-2">
-          <CardTitle className="text-sm">{title}</CardTitle>
-          <div className={cn("flex items-center justify-center size-9 rounded-lg shrink-0", toneIcon[tone])}>
-            <Icon className="size-4" />
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="!px-0 flex flex-col flex-1">
-        <div className="flex-1">{children}</div>
-        <div className="px-3 sm:px-4 lg:px-6 mt-auto pt-6 sm:pt-8 pb-3 sm:pb-4">
-          <Button variant="outline" size="sm" className="w-full h-9 text-xs gap-1.5" asChild={!!actionHref}>
-            {actionHref ? (
-              <a href={actionHref}>
-                {actionLabel}
-                <ArrowUpRight className="size-3.5" />
-              </a>
-            ) : (
-              <>
-                {actionLabel}
-                <ArrowUpRight className="size-3.5" />
-              </>
-            )}
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Document card
-// ─────────────────────────────────────────────────────────────────────────────
-function DocCard({
-  icon: Icon,
-  title,
-  description,
-  children,
-  actionLabel,
-}: {
-  icon: React.ElementType
-  title: string
-  description: string
-  children: React.ReactNode
-  actionLabel?: string
-}) {
-  return (
-    <Card className="flex flex-col">
-      <CardHeader className="pb-3">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <CardTitle className="text-sm">{title}</CardTitle>
-            <CardDescription className="text-[11px] mt-0.5">{description}</CardDescription>
-          </div>
-          <div className="flex items-center justify-center size-9 rounded-lg bg-muted shrink-0">
-            <Icon className="size-4 text-muted-foreground" />
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="!px-0 flex flex-col flex-1">
-        <div className="flex-1">{children}</div>
-        {actionLabel && (
-          <div className="px-3 sm:px-4 lg:px-6 mt-auto pt-6 sm:pt-8 pb-3 sm:pb-4">
-            <Button variant="outline" size="sm" className="w-full h-9 text-xs gap-1.5">
-              {actionLabel}
-              <ChevronRight className="size-3.5 rtl:hidden" />
-              <ChevronLeft  className="size-3.5 ltr:hidden" />
-            </Button>
-          </div>
-        )}
-      </CardContent>
-    </Card>
   )
 }
 

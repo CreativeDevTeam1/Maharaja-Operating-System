@@ -2,15 +2,15 @@
 
 import * as React from "react"
 import { BellIcon } from "lucide-react"
-import { Button } from "@maharaja/ui/components/button"
-import { Popover, PopoverContent, PopoverTrigger } from "@maharaja/ui/components/popover"
-import { UnreadBadge } from "@maharaja/ui/components/unread-badge"
+import { Button } from "#components/button"
+import { Popover, PopoverContent, PopoverTrigger } from "#components/popover"
+import { UnreadBadge } from "#components/unread-badge"
 import {
   NotificationDropdown,
   type NotificationDropdownProps,
   type NotificationItem,
-} from "@maharaja/ui/components/notification-dropdown"
-import { cn } from "@maharaja/ui/lib/utils"
+} from "#components/notification-dropdown"
+import { cn } from "#lib/utils"
 
 type NotificationBellProps = Omit<NotificationDropdownProps, "items" | "className"> & {
   items: NotificationItem[]

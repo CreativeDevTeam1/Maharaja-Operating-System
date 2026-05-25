@@ -1,7 +1,5 @@
-"use client"
-
 import * as React from "react"
-import { cn } from "@maharaja/ui/lib/utils"
+import { cn } from "#lib/utils"
 
 type UnreadBadgeProps = React.ComponentProps<"span"> & {
   count?: number

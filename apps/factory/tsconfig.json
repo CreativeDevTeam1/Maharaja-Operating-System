@@ -9,6 +9,9 @@
       "@maharaja/ui/*": ["../../packages/ui/src/*"],
       "@maharaja/auth": ["../../packages/auth/src/index.ts"],
       "@maharaja/api": ["../../packages/api/src/index.ts"],
+      "@maharaja/api/factory": ["../../packages/api/src/factory/index.ts"],
+      "@maharaja/api/errors": ["../../packages/api/src/errors/index.ts"],
+      "@maharaja/api/client": ["../../packages/api/src/clients/index.ts"],
       "@maharaja/types": ["../../packages/types/src/index.ts"],
       "@maharaja/utils": ["../../packages/utils/src/index.ts"]
     },

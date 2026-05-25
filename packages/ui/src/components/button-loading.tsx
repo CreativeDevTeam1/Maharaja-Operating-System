@@ -2,8 +2,8 @@
 
 import * as React from "react"
 import { Loader2Icon } from "lucide-react"
-import { Button } from "@maharaja/ui/components/button"
-import { cn } from "@maharaja/ui/lib/utils"
+import { Button } from "#components/button"
+import { cn } from "#lib/utils"
 
 type ButtonLoadingProps = React.ComponentProps<typeof Button> & {
   loading?: boolean

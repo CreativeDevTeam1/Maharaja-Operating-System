@@ -1,8 +1,6 @@
-"use client"
-
 import * as React from "react"
-import { Skeleton } from "@maharaja/ui/components/skeleton"
-import { cn } from "@maharaja/ui/lib/utils"
+import { Skeleton } from "#components/skeleton"
+import { cn } from "#lib/utils"
 
 type TableSkeletonProps = React.ComponentProps<"div"> & {
   rows?: number
