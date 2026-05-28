@@ -1,0 +1,21 @@
+import { suppliersApi } from "../../../lib/api";
+import type { SupplierRepository } from "../application/supplier-service";
+import type { ListSuppliersParams, Supplier, SupplierCreate, SupplierUpdate } from "../domain/types";
+
+export class ApiSupplierRepository implements SupplierRepository {
+  async list(params?: ListSuppliersParams): Promise<Supplier[]> {
+    return suppliersApi.list(params);
+  }
+
+  async create(data: SupplierCreate): Promise<Supplier> {
+    return suppliersApi.create(data);
+  }
+
+  async update(id: string, data: SupplierUpdate): Promise<Supplier> {
+    return suppliersApi.update(id, data);
+  }
+
+  async deactivate(id: string): Promise<void> {
+    await suppliersApi.deactivate(id);
+  }
+}
