@@ -8,6 +8,7 @@
       "@maharaja/ui": ["../../packages/ui/src/index.ts"],
       "@maharaja/ui/*": ["../../packages/ui/src/*"],
       "@maharaja/auth": ["../../packages/auth/src/index.ts"],
+      "@maharaja/auth/server": ["../../packages/auth/src/server.ts"],
       "@maharaja/api": ["../../packages/api/src/index.ts"],
       "@maharaja/api/factory": ["../../packages/api/src/factory/index.ts"],
       "@maharaja/api/errors": ["../../packages/api/src/errors/index.ts"],

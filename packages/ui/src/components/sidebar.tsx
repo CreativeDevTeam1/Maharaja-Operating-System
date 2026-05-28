@@ -30,6 +30,8 @@ const SIDEBAR_WIDTH = "16rem"
 const SIDEBAR_WIDTH_MOBILE = "18rem"
 const SIDEBAR_WIDTH_ICON = "3rem"
 const SIDEBAR_KEYBOARD_SHORTCUT = "b"
+const SIDEBAR_MOBILE_BREAKPOINT = 1024
+const SIDEBAR_EXPANDED_BREAKPOINT = 1280
 
 type SidebarContextProps = {
   state: "expanded" | "collapsed"
@@ -52,8 +54,31 @@ function useSidebar() {
   return context
 }
 
+function useMediaQuery(query: string) {
+  const [matches, setMatches] = React.useState(false)
+
+  React.useEffect(() => {
+    let cancelled = false
+    const mediaQuery = window.matchMedia(query)
+    const onChange = () => setMatches(mediaQuery.matches)
+
+    mediaQuery.addEventListener("change", onChange)
+    queueMicrotask(() => {
+      if (!cancelled) onChange()
+    })
+
+    return () => {
+      cancelled = true
+      mediaQuery.removeEventListener("change", onChange)
+    }
+  }, [query])
+
+  return matches
+}
+
 function SidebarProvider({
   defaultOpen = true,
+  autoResponsive = true,
   open: openProp,
   onOpenChange: setOpenProp,
   className,
@@ -62,10 +87,14 @@ function SidebarProvider({
   ...props
 }: React.ComponentProps<"div"> & {
   defaultOpen?: boolean
+  autoResponsive?: boolean
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }) {
-  const isMobile = useIsMobile()
+  const isMobile = useIsMobile(SIDEBAR_MOBILE_BREAKPOINT)
+  const shouldCollapseDesktop = useMediaQuery(
+    `(min-width: ${SIDEBAR_MOBILE_BREAKPOINT}px) and (max-width: ${SIDEBAR_EXPANDED_BREAKPOINT - 1}px)`
+  )
   const [openMobile, setOpenMobile] = React.useState(false)
 
   // This is the internal state of the sidebar.
@@ -86,6 +115,27 @@ function SidebarProvider({
     },
     [setOpenProp, open]
   )
+
+  React.useEffect(() => {
+    if (!autoResponsive || openProp !== undefined) return
+
+    let cancelled = false
+
+    queueMicrotask(() => {
+      if (cancelled) return
+
+      if (isMobile) {
+        setOpenMobile(false)
+        return
+      }
+
+      _setOpen(!shouldCollapseDesktop)
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [autoResponsive, isMobile, openProp, shouldCollapseDesktop])
 
   // Helper to toggle the sidebar.
   const toggleSidebar = React.useCallback(() => {
@@ -277,7 +327,11 @@ function SidebarTrigger({
 }
 
 function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
-  const { toggleSidebar } = useSidebar()
+  const { isMobile, toggleSidebar } = useSidebar()
+
+  if (isMobile) {
+    return null
+  }
 
   return (
     <button

@@ -1,0 +1,115 @@
+import type { LucideIcon } from "lucide-react";
+import {
+  BadgeAlert,
+  Bell,
+  Boxes,
+  Building2,
+  ClipboardList,
+  FileText,
+  LayoutDashboard,
+  Package,
+  PackageCheck,
+  Send,
+  Truck,
+} from "lucide-react";
+import type { PermissionCheck } from "@maharaja/auth";
+import { factoryRoutes } from "./routes";
+
+export type FactoryNavItem = {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  badge?: number;
+  check?: PermissionCheck;
+};
+
+export type FactoryNavGroup = {
+  label: string;
+  items: FactoryNavItem[];
+};
+
+export const factoryNavGroups: FactoryNavGroup[] = [
+  {
+    label: "Workspace",
+    items: [
+      {
+        label: "Dashboard",
+        href: factoryRoutes.dashboard,
+        icon: LayoutDashboard,
+        check: { allOf: ["factory.dashboard.read"] },
+      },
+      {
+        label: "Inventory",
+        href: factoryRoutes.inventory,
+        icon: Boxes,
+        check: { allOf: ["factory.inventory.read"] },
+      },
+      {
+        label: "Suppliers",
+        href: factoryRoutes.suppliers,
+        icon: Building2,
+        check: { allOf: ["factory.suppliers.read"] },
+      },
+      {
+        label: "SKUs",
+        href: factoryRoutes.skus,
+        icon: Package,
+        check: { allOf: ["factory.skus.read"] },
+      },
+    ],
+  },
+  {
+    label: "Control",
+    items: [
+      {
+        label: "Alerts",
+        href: "/dashboard/inventory/alerts-monitoring",
+        icon: BadgeAlert,
+        badge: 7,
+        check: { allOf: ["factory.inventory.read"] },
+      },
+      {
+        label: "Documents & Finance",
+        href: factoryRoutes.financeDocuments,
+        icon: FileText,
+        check: { allOf: ["factory.finance.read"] },
+      },
+      {
+        label: "Notifications",
+        href: factoryRoutes.notifications,
+        icon: Bell,
+        badge: 3,
+        check: { allOf: ["factory.notifications.read"] },
+      },
+    ],
+  },
+];
+
+export const factoryQuickActions: FactoryNavItem[] = [
+  {
+    label: "New Goods Receipt",
+    href: "/dashboard/inventory/new-goods-receipt",
+    icon: PackageCheck,
+    check: { allOf: ["factory.inventory.write"] },
+  },
+  {
+    label: "Dispatch Queue",
+    href: "/dashboard/inventory/kitchen-dispatch-queue",
+    icon: Send,
+    check: { allOf: ["factory.inventory.write"] },
+  },
+  {
+    label: "Branch Distribution",
+    href: "/dashboard/inventory/branch-direct-distribution-queue",
+    icon: Truck,
+    check: { allOf: ["factory.inventory.write"] },
+  },
+  {
+    label: "Adjustments",
+    href: "/dashboard/inventory/inventory-adjustment",
+    icon: ClipboardList,
+    check: { allOf: ["factory.inventory.write"] },
+  },
+];
+
+export const factoryBreadcrumbItems = [...factoryNavGroups.flatMap((group) => group.items), ...factoryQuickActions];

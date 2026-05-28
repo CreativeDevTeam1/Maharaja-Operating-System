@@ -1,0 +1,389 @@
+"use client";
+
+import * as React from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { Languages, LogOut, Moon, MoreHorizontal, Sun } from "lucide-react";
+import {
+  Avatar,
+  AvatarFallback,
+  Badge,
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+  NotificationBell,
+  Separator,
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarRail,
+  SidebarTrigger,
+  TooltipProvider,
+  useLanguagePreference,
+  useSidebar,
+  useTheme,
+} from "@maharaja/ui";
+import { useSession } from "@maharaja/auth";
+import { factoryBreadcrumbItems, factoryNavGroups, factoryQuickActions } from "../../config/navigation";
+import { factoryNotificationItems } from "../../features/notifications/infrastructure/mock-notifications";
+
+type FactoryLanguage = "en" | "ar";
+
+const LANGUAGE_OPTIONS: Record<FactoryLanguage, { label: string; description: string }> = {
+  en: {
+    label: "English",
+    description: "Left to right",
+  },
+  ar: {
+    label: "\u0627\u0644\u0639\u0631\u0628\u064a\u0629",
+    description: "\u0645\u0646 \u0627\u0644\u064a\u0645\u064a\u0646 \u0625\u0644\u0649 \u0627\u0644\u064a\u0633\u0627\u0631",
+  },
+};
+
+function initials(name: string | undefined) {
+  return (name ?? "User")
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+}
+
+function isActivePath(pathname: string, href: string) {
+  return pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
+}
+
+export function FactoryShell({ children }: { children: React.ReactNode }) {
+  return (
+    <TooltipProvider delayDuration={150}>
+      <SidebarProvider>
+        <FactoryShellContent>{children}</FactoryShellContent>
+      </SidebarProvider>
+    </TooltipProvider>
+  );
+}
+
+function FactoryShellContent({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { theme, toggleTheme } = useTheme();
+  const { language, setLanguage } = useLanguagePreference();
+  const { user, logout, can } = useSession();
+  const { isMobile, setOpenMobile } = useSidebar();
+  const isRtl = language === "ar";
+  const currentLanguage = LANGUAGE_OPTIONS[language as FactoryLanguage] ?? LANGUAGE_OPTIONS.en;
+
+  const visibleGroups = React.useMemo(
+    () =>
+      factoryNavGroups
+        .map((group) => ({
+          ...group,
+          items: group.items.filter((item) => can(item.check)),
+        }))
+        .filter((group) => group.items.length > 0),
+    [can],
+  );
+
+  const visibleQuickActions = React.useMemo(
+    () => factoryQuickActions.filter((item) => can(item.check)),
+    [can],
+  );
+
+  const breadcrumbs = React.useMemo(() => {
+    const segments = pathname.split("/").filter(Boolean);
+    return segments.map((segment, index) => {
+      const href = `/${segments.slice(0, index + 1).join("/")}`;
+      const found = factoryBreadcrumbItems.find((item) => item.href === href);
+      return {
+        href,
+        label: found?.label ?? segment.replaceAll("-", " "),
+        isLast: index === segments.length - 1,
+      };
+    });
+  }, [pathname]);
+
+  const currentPageLabel = breadcrumbs[breadcrumbs.length - 1]?.label ?? "dashboard";
+
+  const closeMobileSidebar = React.useCallback(() => {
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  }, [isMobile, setOpenMobile]);
+
+  const handleLanguageChange = React.useCallback(
+    (value: string) => {
+      setLanguage(value as FactoryLanguage);
+    },
+    [setLanguage],
+  );
+
+  const handleLogout = React.useCallback(async () => {
+    await logout();
+    router.replace("/login");
+  }, [logout, router]);
+
+  return (
+    <>
+      <Sidebar collapsible="icon" side={isRtl ? "right" : "left"} dir={isRtl ? "rtl" : "ltr"}>
+        <SidebarHeader>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton size="lg" asChild>
+                <Link href="/dashboard" onClick={closeMobileSidebar}>
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 ring-1 ring-primary/20">
+                    <Image
+                      src="/Responsive-logo-light-mode.svg"
+                      alt="Maharaja"
+                      width={20}
+                      height={20}
+                      className="dark:hidden"
+                    />
+                    <Image
+                      src="/Responsive-logo-dark-mode.svg"
+                      alt="Maharaja"
+                      width={20}
+                      height={20}
+                      className="hidden dark:block"
+                    />
+                  </span>
+                  <span className="flex min-w-0 flex-col leading-none">
+                    <span className="truncate text-sm font-semibold">Maharaja</span>
+                    <span className="truncate text-xs text-sidebar-foreground/50">Factory OS</span>
+                  </span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarHeader>
+
+        <SidebarContent>
+          {visibleGroups.map((group) => (
+            <SidebarGroup key={group.label}>
+              <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {group.items.map((item) => (
+                    <SidebarMenuItem key={item.href}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={isActivePath(pathname, item.href)}
+                        tooltip={item.label}
+                      >
+                        <Link href={item.href} onClick={closeMobileSidebar}>
+                          <item.icon />
+                          <span>{item.label}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                      {item.badge ? <SidebarMenuBadge>{item.badge}</SidebarMenuBadge> : null}
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          ))}
+
+          {visibleQuickActions.length ? (
+            <SidebarGroup>
+              <SidebarGroupLabel>Quick Actions</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {visibleQuickActions.map((item) => (
+                    <SidebarMenuItem key={item.href}>
+                      <SidebarMenuButton asChild tooltip={item.label}>
+                        <Link href={item.href} onClick={closeMobileSidebar}>
+                          <item.icon className="text-primary" />
+                          <span>{item.label}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          ) : null}
+        </SidebarContent>
+
+        <SidebarFooter>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton size="lg">
+                <Avatar size="sm">
+                  <AvatarFallback className="text-xs font-semibold">{initials(user?.name)}</AvatarFallback>
+                </Avatar>
+                <span className="flex min-w-0 flex-col leading-none">
+                  <span className="truncate text-sm font-medium">{user?.name}</span>
+                  <span className="truncate text-xs capitalize text-sidebar-foreground/50">
+                    {user?.role.replaceAll("_", " ")}
+                  </span>
+                </span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarFooter>
+        <SidebarRail />
+      </Sidebar>
+
+      <SidebarInset>
+        <header className="sticky top-0 z-20 flex h-14 min-w-0 items-center gap-2 border-b border-border/60 bg-background/90 px-3 backdrop-blur sm:px-4">
+          <SidebarTrigger className="shrink-0" />
+          <Separator orientation="vertical" className="hidden h-4 sm:block" />
+
+          <span className="min-w-0 truncate text-sm font-medium capitalize sm:hidden">{currentPageLabel}</span>
+
+          <Breadcrumb className="hidden min-w-0 overflow-hidden sm:block">
+            <BreadcrumbList className="text-xs">
+              {breadcrumbs.map((crumb, index) => (
+                <React.Fragment key={crumb.href}>
+                  {index > 0 ? <BreadcrumbSeparator /> : null}
+                  <BreadcrumbItem>
+                    {crumb.isLast ? (
+                      <BreadcrumbPage className="capitalize">{crumb.label}</BreadcrumbPage>
+                    ) : (
+                      <BreadcrumbLink href={crumb.href} className="capitalize">
+                        {crumb.label}
+                      </BreadcrumbLink>
+                    )}
+                  </BreadcrumbItem>
+                </React.Fragment>
+              ))}
+            </BreadcrumbList>
+          </Breadcrumb>
+
+          <div className="flex-1" />
+
+          <div className="hidden items-center gap-1 sm:flex">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 gap-2 rounded-full px-2.5 text-muted-foreground"
+                  aria-label="Select language"
+                >
+                  <Languages className="size-4" />
+                  <span className="text-xs font-semibold">{currentLanguage.label}</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-48">
+                <DropdownMenuLabel>Language</DropdownMenuLabel>
+                <DropdownMenuRadioGroup value={language} onValueChange={handleLanguageChange}>
+                  <DropdownMenuRadioItem value="en">
+                    <span className="flex min-w-0 flex-col">
+                      <span>{LANGUAGE_OPTIONS.en.label}</span>
+                      <span className="text-xs text-muted-foreground">{LANGUAGE_OPTIONS.en.description}</span>
+                    </span>
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="ar">
+                    <span className="flex min-w-0 flex-col">
+                      <span>{LANGUAGE_OPTIONS.ar.label}</span>
+                      <span className="text-xs text-muted-foreground">{LANGUAGE_OPTIONS.ar.description}</span>
+                    </span>
+                  </DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button variant="ghost" size="icon-sm" onClick={toggleTheme} aria-label="Toggle theme">
+              {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+            </Button>
+            <NotificationBell
+              items={factoryNotificationItems}
+              heading="Notifications"
+              emptyLabel="No unread notifications."
+              viewAllHref="/dashboard/notifications"
+              viewAllLabel="View all"
+              markAllLabel="Mark all read"
+              ariaLabel="Notifications"
+              align="end"
+            />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon-sm" aria-label="Open account menu">
+                  <Avatar size="sm">
+                    <AvatarFallback className="text-xs font-semibold">{initials(user?.name)}</AvatarFallback>
+                  </Avatar>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel>
+                  <span className="block truncate">{user?.name}</span>
+                  <span className="block truncate text-xs font-normal text-muted-foreground">{user?.email}</span>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleLogout} className="cursor-pointer">
+                  <LogOut className="size-4" />
+                  Sign out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon-sm" className="shrink-0 sm:hidden" aria-label="Open page actions">
+                <MoreHorizontal className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuLabel>Actions</DropdownMenuLabel>
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <Languages className="size-4" />
+                  Language
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent className="w-48">
+                  <DropdownMenuRadioGroup value={language} onValueChange={handleLanguageChange}>
+                    <DropdownMenuRadioItem value="en">{LANGUAGE_OPTIONS.en.label}</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="ar">{LANGUAGE_OPTIONS.ar.label}</DropdownMenuRadioItem>
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+              <DropdownMenuItem onClick={toggleTheme}>
+                {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+                Toggle theme
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/dashboard/notifications">
+                  <Badge className="size-5 p-0 text-[10px]">3</Badge>
+                  Notifications
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={handleLogout}>
+                <LogOut className="size-4" />
+                Sign out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </header>
+
+        <main className="min-w-0 flex-1 overflow-x-hidden">{children}</main>
+      </SidebarInset>
+    </>
+  );
+}

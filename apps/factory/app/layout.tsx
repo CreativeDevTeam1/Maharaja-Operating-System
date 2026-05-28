@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { Geist, Geist_Mono, Cairo } from "next/font/google";
 import { AppPreferencesProvider, AppToaster, ThemeProvider, DirectionProvider } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
+import { FactoryProviders } from "../providers/factory-providers";
 import "@maharaja/ui/globals.css";
 import "./globals.css";
 
@@ -44,8 +45,10 @@ export default async function RootLayout({
         <ThemeProvider initialTheme={theme}>
           <AppPreferencesProvider initialLanguage={lang}>
             <DirectionProvider dir={dir}>
-              {children}
-              <AppToaster />
+              <FactoryProviders>
+                {children}
+                <AppToaster />
+              </FactoryProviders>
             </DirectionProvider>
           </AppPreferencesProvider>
         </ThemeProvider>

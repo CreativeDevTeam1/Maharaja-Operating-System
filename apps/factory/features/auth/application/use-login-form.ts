@@ -1,0 +1,60 @@
+"use client";
+
+import * as React from "react";
+import { isAuthError, useSession } from "@maharaja/auth";
+import { validateLoginForm, type LoginFormErrors, type LoginFormValues } from "../domain/login-form";
+
+const initialValues: LoginFormValues = {
+  email: "",
+  password: "",
+};
+
+export function useLoginForm({ onSuccess }: { onSuccess: () => void }) {
+  const { login } = useSession();
+  const [values, setValues] = React.useState<LoginFormValues>(initialValues);
+  const [errors, setErrors] = React.useState<LoginFormErrors>({});
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+
+  const updateField = React.useCallback(
+    (field: keyof LoginFormValues, value: string) => {
+      setValues((current) => ({ ...current, [field]: value }));
+      setErrors((current) => ({ ...current, [field]: undefined, form: undefined }));
+    },
+    [],
+  );
+
+  const submit = React.useCallback(
+    async (event: React.FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+
+      const nextErrors = validateLoginForm(values);
+      if (Object.keys(nextErrors).length) {
+        setErrors(nextErrors);
+        return;
+      }
+
+      setIsSubmitting(true);
+      setErrors({});
+
+      try {
+        await login(values);
+        onSuccess();
+      } catch (error) {
+        setErrors({
+          form: isAuthError(error) ? error.message : "Unable to sign in. Try again.",
+        });
+      } finally {
+        setIsSubmitting(false);
+      }
+    },
+    [login, onSuccess, values],
+  );
+
+  return {
+    values,
+    errors,
+    isSubmitting,
+    updateField,
+    submit,
+  };
+}

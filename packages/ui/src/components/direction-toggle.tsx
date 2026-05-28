@@ -8,7 +8,7 @@ import { cn } from "#lib/utils"
 type DirectionToggleProps = React.ComponentProps<typeof Button> & {
   variant?: React.ComponentProps<typeof Button>["variant"]
   size?: React.ComponentProps<typeof Button>["size"]
-  /** Compact pill mode — single letter; default rendering shows the destination language label. */
+  /** Compact pill mode: single letter; default rendering shows the destination language label. */
   compact?: boolean
 }
 
@@ -21,8 +21,11 @@ function DirectionToggle({
 }: DirectionToggleProps) {
   const { language, toggleLanguage } = useLanguagePreference()
   const isRtl = language === "ar"
-  const destinationLabel = isRtl ? "EN" : "ع"
-  const fullDestination = isRtl ? "English" : "العربية"
+  const destinationLabel = isRtl ? "EN" : "\u0639"
+  const fullDestination = isRtl ? "English" : "\u0627\u0644\u0639\u0631\u0628\u064a\u0629"
+  const ariaLabel = isRtl
+    ? "Switch to English"
+    : "\u0627\u0644\u062a\u0628\u062f\u064a\u0644 \u0625\u0644\u0649 \u0627\u0644\u0639\u0631\u0628\u064a\u0629"
 
   return (
     <Button
@@ -31,7 +34,7 @@ function DirectionToggle({
       variant={variant}
       size={size}
       onClick={toggleLanguage}
-      aria-label={isRtl ? "Switch to English" : "التبديل إلى العربية"}
+      aria-label={ariaLabel}
       className={cn(size === "icon" && "size-8 rounded-full text-muted-foreground", className)}
       {...props}
     >

@@ -1,0 +1,79 @@
+import type { AuthRepository, LoginResult } from "../domain/contracts";
+import { InvalidCredentialsError } from "../domain/errors";
+import type { AuthSession, AuthUser, LoginCredentials } from "../domain/types";
+import { permissionsForRole } from "../permissions";
+
+type MockUserRecord = AuthUser & {
+  password: string;
+};
+
+const mockUsers: MockUserRecord[] = [
+  {
+    id: "usr_factory_admin",
+    name: "Khalifa Hassan",
+    email: "admin@maharaja.com",
+    password: "Maharaja@2026",
+    role: "factory_admin",
+    permissions: permissionsForRole("factory_admin"),
+  },
+  {
+    id: "usr_inventory_manager",
+    name: "Inventory Manager",
+    email: "inventory@maharaja.com",
+    password: "Maharaja@2026",
+    role: "inventory_manager",
+    permissions: permissionsForRole("inventory_manager"),
+  },
+];
+
+function createToken(prefix: string) {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
+    return `${prefix}_${crypto.randomUUID()}`;
+  }
+
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+}
+
+function createSession(user: AuthUser): AuthSession {
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + 1000 * 60 * 60 * 12);
+
+  return {
+    user,
+    issuedAt: now.toISOString(),
+    expiresAt: expiresAt.toISOString(),
+    tokens: {
+      accessToken: createToken("mock_access"),
+      refreshToken: createToken("mock_refresh"),
+      tokenType: "Bearer",
+      expiresAt: expiresAt.toISOString(),
+    },
+  };
+}
+
+export class MockAuthRepository implements AuthRepository {
+  async login(credentials: LoginCredentials): Promise<LoginResult> {
+    await new Promise((resolve) => setTimeout(resolve, 350));
+
+    const user = mockUsers.find(
+      (record) =>
+        record.email.toLowerCase() === credentials.email.toLowerCase() &&
+        record.password === credentials.password,
+    );
+
+    if (!user) {
+      throw new InvalidCredentialsError();
+    }
+
+    const { password: _password, ...safeUser } = user;
+    return { session: createSession(safeUser) };
+  }
+
+  async refresh(session: AuthSession): Promise<LoginResult> {
+    return { session: createSession(session.user) };
+  }
+
+  async revoke(): Promise<void> {
+    return Promise.resolve();
+  }
+}

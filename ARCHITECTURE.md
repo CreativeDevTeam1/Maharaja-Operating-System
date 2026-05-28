@@ -21,13 +21,29 @@ Maharaja-Operating-System/
 │   │   │       ├── notifications/
 │   │   │       ├── skus/
 │   │   │       └── suppliers/
-│   │   ├── components/              # Factory-only composite components
-│   │   ├── features/                # Feature-scoped logic and UI
+│   │   ├── components/              # Factory-only composite components (FactoryShell, app layouts)
+│   │   ├── features/                # Feature-scoped clean architecture modules
+│   │   │   ├── auth/
+│   │   │   │   ├── domain/
+│   │   │   │   ├── application/
+│   │   │   │   ├── infrastructure/
+│   │   │   │   └── ui/
+│   │   │   ├── dashboard/
+│   │   │   │   ├── domain/
+│   │   │   │   ├── application/
+│   │   │   │   ├── infrastructure/
+│   │   │   │   └── ui/
+│   │   │   └── <feature>/
+│   │   │       ├── domain/
+│   │   │       ├── application/
+│   │   │       ├── infrastructure/
+│   │   │       └── ui/
 │   │   ├── hooks/                   # Factory-only React hooks
 │   │   ├── lib/
 │   │   │   └── api.ts               # Typed API client for this app
-│   │   ├── providers/               # Factory-only context providers
-│   │   ├── config/                  # App-level config (nav items, routes)
+│   │   ├── providers/               # Factory-only provider composition
+│   │   ├── config/                  # App-level config (nav items, route constants, route policies)
+│   │   ├── proxy.ts                 # Next.js request boundary for protected routes
 │   │   └── styles/
 │   │
 │   ├── finance/                     # Finance & reporting app
@@ -88,12 +104,16 @@ Maharaja-Operating-System/
 │   │
 │   ├── auth/                        # @maharaja/auth — session, guards, role permissions
 │   │   └── src/
+│   │       ├── domain/
+│   │       ├── application/
+│   │       ├── infrastructure/
 │   │       ├── guards/
 │   │       ├── middleware/
 │   │       ├── permissions/
 │   │       ├── protected-routes/
 │   │       ├── roles/
-│   │       └── session/
+│   │       ├── session/
+│   │       └── server.ts
 │   │
 │   ├── types/                       # @maharaja/types — shared TypeScript types
 │   │   └── src/
@@ -168,6 +188,351 @@ Maharaja-Operating-System/
 ```
 
 **Rule:** arrows only point downward. Shared packages never import from apps. Apps never import from each other.
+
+---
+
+## Mandatory Application Architecture
+
+Every production app uses the same high-level layers. The Factory app is the reference implementation and must be used as the default pattern for new work.
+
+```
+apps/<app>/
+├── app/                         # Next.js App Router only
+├── components/                  # App-only composite components
+├── config/                      # App route, navigation, labels, static policies
+├── features/                    # Feature modules
+├── providers/                   # App-level provider composition
+├── hooks/                       # App-wide hooks only, not feature-specific hooks
+├── lib/                         # App-level infrastructure shims
+└── styles/                      # App-only CSS when needed
+```
+
+### App Router Layer
+
+`apps/<app>/app` is the routing boundary only. Route files must stay thin.
+
+Allowed in route files:
+
+- Import a feature UI component and render it.
+- Compose a route layout.
+- Export Next.js metadata, loading, error, not-found, and route config.
+- Perform route-level redirects when the redirect is a routing concern.
+
+Not allowed in route files:
+
+- Mock data arrays.
+- Business rules.
+- Form validation.
+- API calls directly from UI event handlers.
+- Role or permission matrices.
+- Large page components.
+- `localStorage`, `sessionStorage`, or token logic except through a feature/application service.
+
+Example:
+
+```tsx
+// apps/factory/app/dashboard/page.tsx
+import { FactoryDashboard } from "../../features/dashboard/ui/factory-dashboard"
+
+export default function Page() {
+  return <FactoryDashboard />
+}
+```
+
+### Feature Layer
+
+Each feature must use the following internal structure when it contains more than a single presentational component:
+
+```
+apps/<app>/features/<feature>/
+├── domain/                      # Types, entities, value objects, validation, pure rules
+├── application/                 # Use cases, services, hooks that orchestrate use cases
+├── infrastructure/              # Repositories, adapters, mappers, mock implementations
+└── ui/                          # Feature screens and feature-specific components
+```
+
+Layer rules:
+
+- `domain` is framework-agnostic and must not import React, Next.js, browser APIs, or API clients.
+- `application` may import domain contracts and orchestrate repositories/services. React hooks belong here when they coordinate feature state.
+- `infrastructure` implements contracts. Mock data is allowed only here.
+- `ui` renders state and delegates actions to application hooks/services.
+- `ui` may import shared UI from `@maharaja/ui`, but must not instantiate API clients or contain replaceable mock data.
+
+Feature modules may import shared packages and their own feature siblings downward:
+
+```
+ui -> application -> domain
+ui -> infrastructure only for wiring local adapters when no provider exists yet
+application -> domain
+infrastructure -> domain/application contracts
+```
+
+Feature modules must not import from another feature's internals. If two features need the same type or rule, move it to `packages/types`, `packages/utils`, `packages/auth`, or a clearly named shared app-level module.
+
+### App Components Layer
+
+`apps/<app>/components` contains app-only composites such as `FactoryShell`, `FactorySidebar`, `FactoryNavbar`, or complex layout surfaces.
+
+Rules:
+
+- App components assemble shared primitives from `@maharaja/ui`.
+- App components may read session/permission state through `@maharaja/auth`.
+- App components may read app config from `apps/<app>/config`.
+- App components must not define mock API data or persistence rules.
+
+### Config Layer
+
+`apps/<app>/config` is the source for static app policy and navigation:
+
+- Route constants.
+- Navigation groups.
+- Breadcrumb labels.
+- Permission checks attached to routes/nav items.
+- Feature flags that are static at build time.
+
+Dynamic settings from a backend do not belong here. They belong behind repositories or configuration services.
+
+### Providers Layer
+
+`apps/<app>/providers` composes app-level dependencies such as session providers, query clients, or app-only contexts.
+
+Providers wire implementations to contracts. They must not contain feature business rules.
+
+---
+
+## Authentication Architecture
+
+Authentication is a shared package responsibility because every app must consume the same session, token, guard, and RBAC model.
+
+```
+packages/auth/src/
+├── domain/                      # Auth types, contracts, errors
+├── application/                 # AuthService and auth use cases
+├── infrastructure/              # Replaceable auth repositories/adapters
+├── session/                     # Session storage, cookies, React provider
+├── permissions/                 # Permission matrix and access helpers
+├── roles/                       # Role labels and role-specific helpers
+├── guards/                      # Guard helpers
+├── protected-routes/            # Client protected route components
+├── middleware/                  # Server/proxy route helper predicates
+└── server.ts                    # Server-safe exports only
+```
+
+Rules:
+
+- UI must call `useSession()` or an app-level auth hook. UI must not read or write tokens directly.
+- Login flows must call an `AuthRepository` through `AuthService`.
+- Session persistence must go through `SessionStoragePort`.
+- Mock auth users and mock tokens must live only in auth infrastructure adapters.
+- Route protection must exist in both places:
+  - Server boundary: `proxy.ts` redirects unauthenticated protected paths.
+  - Client boundary: `ProtectedRoute` prevents protected UI from rendering during hydration.
+- Permissions must use explicit permission strings such as `factory.dashboard.read`, not ad hoc role-name checks in UI.
+- Roles are coarse identity groups. Permissions are the authorization surface used by routes, navigation, and actions.
+
+Future JWT support must fit the existing `AuthTokenSet` shape:
+
+```ts
+type AuthTokenSet = {
+  accessToken: string
+  refreshToken?: string
+  tokenType: "Bearer"
+  expiresAt: string
+}
+```
+
+Future refresh-token support must replace the repository implementation, not the UI:
+
+```ts
+interface AuthRepository {
+  login(credentials: LoginCredentials): Promise<LoginResult>
+  refresh(session: AuthSession): Promise<LoginResult>
+  revoke(session: AuthSession): Promise<void>
+}
+```
+
+---
+
+## API and Data Access Strategy
+
+`packages/api` owns reusable API clients, DTOs, error types, and service groups. Apps consume it through feature repositories or thin app-level shims.
+
+Rules:
+
+- UI components must not import `ApiClient` directly.
+- Route files must not call API services directly.
+- Feature `application` code depends on repository contracts, not concrete HTTP clients.
+- Feature `infrastructure` implements repository contracts using `@maharaja/api`.
+- Mock data must be implemented as a repository adapter, not as arrays inside UI.
+- API DTOs may differ from domain models. Use mappers in `infrastructure` when backend shapes differ from UI/domain needs.
+- Mutating API calls must support idempotency when the API layer exposes it.
+- API errors must be normalized before reaching UI. UI renders user-safe messages and does not branch on raw HTTP response bodies.
+
+Example repository pattern:
+
+```ts
+// features/dashboard/application/dashboard-service.ts
+export interface FactoryDashboardRepository {
+  getOverview(): Promise<FactoryDashboardOverview>
+}
+
+export class FactoryDashboardService {
+  constructor(private readonly repository: FactoryDashboardRepository) {}
+
+  getOverview() {
+    return this.repository.getOverview()
+  }
+}
+```
+
+```ts
+// features/dashboard/infrastructure/mock-dashboard-repository.ts
+export class MockFactoryDashboardRepository implements FactoryDashboardRepository {
+  async getOverview() {
+    return overview
+  }
+}
+```
+
+When the backend is ready, create an API-backed repository with the same interface and swap the provider/wiring only.
+
+---
+
+## State Management Strategy
+
+Use the smallest state owner that fits the data lifecycle.
+
+| State type | Owner |
+| --- | --- |
+| Local input state | Feature UI component or feature application hook |
+| Form validation state | Feature application hook + domain validation |
+| Auth session | `@maharaja/auth` session provider |
+| App preferences | `@maharaja/ui` providers |
+| Route protection | `proxy.ts` + `ProtectedRoute` |
+| Remote server state | Feature application hook backed by repository contract |
+| Cross-feature domain state | Shared package or app provider, only after clear reuse exists |
+
+Rules:
+
+- Do not introduce global state for page-local workflows.
+- Do not store server data in app components unless it is truly app-wide.
+- Do not put business decisions in React render blocks when they can be pure domain functions.
+- Loading and error states are part of feature application state and must be represented explicitly.
+
+---
+
+## Localization and RTL Strategy
+
+Language and direction are app preferences, not feature state.
+
+Rules:
+
+- Use `AppPreferencesProvider` from `@maharaja/ui` as the language source of truth.
+- Read language through `useLanguagePreference()`.
+- Switch language through `setLanguage("en" | "ar")` or `toggleLanguage()`.
+- The provider must update both `document.documentElement.lang` and `document.documentElement.dir`.
+- The root layout must seed language from the `maharaja-language` cookie so the first render has the correct `lang` and `dir`.
+- Arabic uses `dir="rtl"`; English uses `dir="ltr"`.
+- App shells must expose an explicit language selector. Do not rely only on a single-letter icon if users need to discover Arabic/RTL mode.
+- Use Tailwind logical properties for spacing and alignment: `ms`, `me`, `ps`, `pe`, `text-start`, `text-end`.
+- Keep numbers, IDs, codes, emails, SKU codes, and idempotency keys `dir="ltr"` even inside Arabic pages.
+- Feature pages may render Arabic copy, but must not own language persistence.
+
+Factory shell requirement:
+
+- Desktop top bar exposes a language dropdown with `English` and `العربية`.
+- Mobile actions menu exposes the same language options.
+- Sidebar side follows language direction: left for English, right for Arabic.
+
+---
+
+## Factory App Reference Structure
+
+The Factory app must follow this structure for all new and migrated modules:
+
+```
+apps/factory/
+├── app/
+│   ├── (auth)/login/page.tsx
+│   ├── dashboard/layout.tsx
+│   ├── dashboard/page.tsx
+│   ├── error.tsx
+│   ├── loading.tsx
+│   ├── not-found.tsx
+│   └── page.tsx
+├── components/
+│   └── FactoryShell/
+├── config/
+│   ├── navigation.ts
+│   └── routes.ts
+├── features/
+│   ├── auth/
+│   │   ├── application/
+│   │   ├── domain/
+│   │   ├── infrastructure/
+│   │   └── ui/
+│   ├── dashboard/
+│   │   ├── application/
+│   │   ├── domain/
+│   │   ├── infrastructure/
+│   │   └── ui/
+│   └── notifications/
+│       └── infrastructure/
+├── providers/
+│   └── factory-providers.tsx
+└── proxy.ts
+```
+
+Factory-specific rules:
+
+- `FactoryShell` owns shell composition only: sidebar, top bar, breadcrumb, account menu, notification entry point.
+- Factory navigation must come from `config/navigation.ts`.
+- Route constants and route permissions must come from `config/routes.ts`.
+- Dashboard data must be loaded through `features/dashboard/application`.
+- Login UI must be loaded through `features/auth/ui`.
+- Existing legacy pages under `app/dashboard/inventory`, `app/dashboard/skus`, `app/dashboard/suppliers`, and `app/dashboard/notifications` must be migrated into feature modules before backend integration is considered complete.
+
+---
+
+## Backend Synchronization Plan
+
+Backend integration must be adapter replacement, not UI refactoring.
+
+1. Define or confirm DTOs in `packages/api/src/<domain>/dto.ts`.
+2. Add API service functions in `packages/api/src/<domain>/services.ts`.
+3. Create a feature repository contract in `apps/<app>/features/<feature>/application`.
+4. Implement an API-backed repository in `apps/<app>/features/<feature>/infrastructure`.
+5. Replace mock repository wiring in the provider or service factory.
+6. Keep feature UI and route files unchanged.
+
+Do not start backend integration by importing API clients into pages. That bypasses the architecture and creates coupling.
+
+---
+
+## Migration Policy for Legacy Factory Pages
+
+Some existing Factory pages predate the stricter feature architecture. Migrate them opportunistically before connecting backend endpoints.
+
+For each legacy page:
+
+1. Move page-local types and pure rules to `features/<feature>/domain`.
+2. Move mock arrays and persistence adapters to `features/<feature>/infrastructure`.
+3. Move orchestration hooks to `features/<feature>/application`.
+4. Move rendered screen/components to `features/<feature>/ui`.
+5. Leave the route file as a thin wrapper.
+6. Add route/nav permissions in `config/routes.ts` and `config/navigation.ts`.
+7. Run typecheck and lint for the affected workspace.
+
+Priority order:
+
+1. Authentication and shell.
+2. Dashboard.
+3. Inventory overview.
+4. Suppliers and SKUs.
+5. Notifications.
+6. Inventory transaction workflows.
+7. Documents and finance status.
 
 ---
 
@@ -353,7 +718,7 @@ import {
   SidebarMenuBadge,
 } from "@maharaja/ui"
 import { usePathname } from "next/navigation"
-import { factoryNavItems } from "../../config/nav"  // factory-specific nav config
+import { factoryNavGroups } from "../../config/navigation"  // factory-specific nav config
 
 export function FactorySidebar() {
   const pathname = usePathname()
@@ -364,7 +729,7 @@ export function FactorySidebar() {
         {/* Logo */}
       </SidebarHeader>
       <SidebarContent>
-        {factoryNavItems.map((group) => (
+        {factoryNavGroups.map((group) => (
           <SidebarGroup key={group.label}>
             <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
             <SidebarGroupContent>
@@ -438,14 +803,14 @@ import type { InventoryFiltersProps } from "./types"
 
 Never import from another app. Never import from `packages/ui/src/components/...` directly — always go through `@maharaja/ui`.
 
-### Step 4 — Wire in the app's data layer
+### Step 4 — Wire in the feature data layer
 
 ```tsx
-import { useInventoryFilters } from "../../hooks/useInventoryFilters"
-import { useFactoryCategories } from "@maharaja/api/factory"
+import { useInventoryFilters } from "../../features/inventory/application/use-inventory-filters"
+import { useInventoryCategories } from "../../features/inventory/application/use-inventory-categories"
 ```
 
-Hooks that fetch data belong in `apps/<app>/hooks/` or inside a `features/` subfolder. Keep them out of the component file itself whenever possible.
+Hooks that fetch data belong in `apps/<app>/features/<feature>/application/`. `apps/<app>/hooks/` is only for app-wide browser or layout hooks that do not belong to one feature. Keep data loading and business orchestration out of component files.
 
 ### Step 5 — Use in a page or layout
 
@@ -481,7 +846,13 @@ Use CSS variable tokens (`bg-background`, `text-foreground`, `text-muted-foregro
 | A Finance component also needed by Factory? | Move it to `packages/ui/` (requires explicit agreement) |
 | A new icon needed everywhere? | `packages/design-system/src/icons/` |
 | A new shared TypeScript type? | `packages/types/src/<domain>/` |
-| A new API repository? | `packages/api/src/repositories/` |
-| App-only data-fetching hook? | `apps/<app>/hooks/` |
+| A reusable API client/service? | `packages/api/src/<domain>/` |
+| A feature repository contract or adapter? | `apps/<app>/features/<feature>/application/` for the contract, `infrastructure/` for the implementation |
+| App-only data-fetching hook? | `apps/<app>/features/<feature>/application/` by default; `apps/<app>/hooks/` only for app-wide hooks |
 | App-only config (nav items, routes)? | `apps/<app>/config/` |
 | Storybook story for an app composite? | No — stories are for shared components only |
+| Where does login validation live? | `apps/<app>/features/auth/domain/` |
+| Where does mock login live? | `packages/auth/src/infrastructure/` behind `AuthRepository` |
+| Where does route protection live? | `apps/<app>/proxy.ts` plus `@maharaja/auth` `ProtectedRoute` |
+| Where do feature mock datasets live? | `apps/<app>/features/<feature>/infrastructure/` behind repository contracts |
+| Where do route permissions live? | `apps/<app>/config/routes.ts` and navigation checks in `apps/<app>/config/navigation.ts` |
