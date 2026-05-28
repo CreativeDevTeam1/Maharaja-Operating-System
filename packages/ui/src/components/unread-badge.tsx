@@ -25,6 +25,7 @@ function UnreadBadge({
   return (
     <span
       data-slot="unread-badge"
+      role="status"
       aria-label={typeof display === "string" ? `${display} unread` : undefined}
       className={cn(
         asDot

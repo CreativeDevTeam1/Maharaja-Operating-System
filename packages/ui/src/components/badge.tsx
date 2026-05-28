@@ -9,16 +9,15 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
-        secondary:
-          "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
-        destructive:
-          "bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20",
-        outline:
-          "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
-        ghost:
-          "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
-        link: "text-primary underline-offset-4 hover:underline",
+        default:     "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
+        secondary:   "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
+        destructive: "border-red-500/15 bg-red-500/[0.05] text-red-700 focus-visible:ring-destructive/20 dark:text-red-500 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-red-500/10",
+        warning:     "border-yellow-500/15 bg-yellow-500/[0.05] text-yellow-700 dark:text-yellow-500 [a]:hover:bg-yellow-500/10",
+        success:     "border-green-500/15 bg-green-500/[0.05] text-green-700 dark:text-green-500 [a]:hover:bg-green-500/10",
+        info:        "border-blue-500/15 bg-blue-500/[0.05] text-blue-700 dark:text-blue-500 [a]:hover:bg-blue-500/10",
+        outline:     "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
+        ghost:       "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
+        link:        "text-primary underline-offset-4 hover:underline",
       },
     },
     defaultVariants: {

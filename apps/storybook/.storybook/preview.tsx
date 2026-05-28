@@ -1,6 +1,7 @@
 import type { Preview, Decorator } from "@storybook/react"
 import React, { useEffect } from "react"
 import "@maharaja/ui/globals.css"
+import { Direction } from "radix-ui"
 
 const withThemeAndDirection: Decorator = (Story, context) => {
   const theme = context.globals.theme ?? "light"
@@ -18,7 +19,11 @@ const withThemeAndDirection: Decorator = (Story, context) => {
     )
   }, [theme, direction])
 
-  return <Story />
+  return (
+    <Direction.DirectionProvider dir={direction as "ltr" | "rtl"}>
+      <Story />
+    </Direction.DirectionProvider>
+  )
 }
 
 // When RTL is active, merge `parameters.ar` args over default args
@@ -77,10 +82,46 @@ const preview: Preview = {
     ),
   ],
   parameters: {
+    chromatic: {
+      // Capture every story across 4 modes (theme × direction). At ~204 stories
+      // this is ~816 snapshots/run — well under the 5,000/mo Chromatic free
+      // quota. A story that looks fine in light/LTR but breaks in dark or RTL
+      // is now caught automatically.
+      modes: {
+        "light-ltr": { theme: "light", direction: "ltr" },
+        "light-rtl": { theme: "light", direction: "rtl" },
+        "dark-ltr": { theme: "dark", direction: "ltr" },
+        "dark-rtl": { theme: "dark", direction: "rtl" },
+      },
+    },
     controls: {
       matchers: {
         color: /(background|color)$/i,
         date: /Date$/i,
+      },
+    },
+    a11y: {
+      // Run axe-core against every story; Chromatic reads these results.
+      element: "#storybook-root",
+      config: {
+        rules: [
+          // Storybook stories often render in isolation without a parent landmark,
+          // so the region rule produces noisy false positives. Disable it.
+          { id: "region", enabled: false },
+          // Storybook 8 + Radix focus-trap interaction: when a modal/dropdown
+          // opens via a play() function, Storybook sets aria-hidden on
+          // #storybook-root (its own root). Axe then flags focusable elements
+          // inside as aria-hidden-focus violations. Real users never see this
+          // because the trap is intentional and screen readers handle it via
+          // the modal's role. Suppress globally.
+          { id: "aria-hidden-focus", enabled: false },
+        ],
+      },
+      options: {
+        runOnly: {
+          type: "tag",
+          values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
+        },
       },
     },
   },

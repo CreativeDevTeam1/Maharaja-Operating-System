@@ -1,0 +1,98 @@
+import { Meta } from "@storybook/blocks"
+
+<Meta title="Docs/2. Theming & RTL" />
+
+# Theming & RTL
+
+Every story in this Storybook can be toggled across **2 themes × 2 directions** using the toolbar dropdowns at the top. The same plumbing applies in production apps.
+
+## Theme (light / dark)
+
+Themes are CSS variables defined on `:root` (light) and `.dark` (dark) in `packages/ui/src/styles/globals.css`. The class is applied to `<html>`.
+
+```ts
+document.documentElement.classList.add("dark")   // enable dark mode
+document.documentElement.classList.remove("dark") // back to light
+```
+
+In Storybook, the toolbar decorator in `apps/storybook/.storybook/preview.tsx` toggles this for you. In an app, wire it to a theme switcher or system-preference listener.
+
+### What changes between themes
+
+All color tokens are theme-aware:
+
+- `--background`, `--foreground`
+- `--card`, `--popover`, `--primary`, `--secondary`, `--muted`, `--accent`, `--destructive`
+- `--border`, `--input`, `--ring`
+- Sidebar tokens (`--sidebar-*`)
+
+Use the Tailwind utility form (`bg-background`, `text-foreground`, etc.) — never hardcode `#fff` or `oklch(...)`. The token system ensures both themes pass WCAG AA.
+
+## Direction (LTR / RTL)
+
+Direction is set on `<html dir="ltr">` or `<html dir="rtl">`. **Radix UI's `DirectionProvider`** must also wrap your React tree, otherwise portaled content (dropdowns, dialogs, popovers) will misalign — they explicitly set `dir="ltr"` by default.
+
+In Storybook, both are applied by the preview decorator. In apps, the root layout does this:
+
+```tsx
+import { Direction } from "radix-ui"
+
+export default function RootLayout({ children }) {
+  const dir = isArabic ? "rtl" : "ltr"
+  return (
+    <html lang={dir === "rtl" ? "ar" : "en"} dir={dir}>
+      <body>
+        <Direction.DirectionProvider dir={dir}>
+          {children}
+        </Direction.DirectionProvider>
+      </body>
+    </html>
+  )
+}
+```
+
+### Writing RTL-friendly styles
+
+Use **CSS logical properties** instead of physical ones:
+
+| Don't use | Use |
+| --- | --- |
+| `text-left` / `text-right` | `text-start` / `text-end` |
+| `ml-*` / `mr-*` | `ms-*` / `me-*` |
+| `pl-*` / `pr-*` | `ps-*` / `pe-*` |
+| `left-*` / `right-*` | `start-*` / `end-*` |
+| `border-l` / `border-r` | `border-s` / `border-e` |
+
+In Tailwind v4 these are first-class. They automatically flip under `dir="rtl"`.
+
+For directional icons (chevrons, arrows), use `rtl:rotate-180` so they flip with the layout:
+
+```tsx
+<ChevronRightIcon className="rtl:rotate-180" />
+```
+
+### Story-level i18n
+
+Stories use a small `t()` helper:
+
+```tsx
+const isRtl = (context as any).globals?.direction === "rtl"
+const t = (en: string, ar: string) => (isRtl ? ar : en)
+
+return <Button>{t("Save", "حفظ")}</Button>
+```
+
+For args-based stories, set Arabic overrides via `parameters.ar`:
+
+```tsx
+export const Save: Story = {
+  args: { children: "Save" },
+  parameters: { ar: { children: "حفظ" } },
+}
+```
+
+The preview decorator merges `parameters.ar` over args when the RTL toolbar is active.
+
+## Sanity check
+
+Open any story → switch Direction to RTL → switch Theme to Dark. If something looks off (text running off the wrong edge, icons not flipping, colors washing out) it's a real bug — every story is required to look correct in all four modes.

@@ -5,12 +5,10 @@ import {
   AlertTriangle,
   ArrowLeft,
   BookOpen,
-  Boxes,
   Clock,
   Eye,
   FileWarning,
   Filter,
-  Flame,
   PackageSearch,
   ReceiptText,
   Search,
@@ -246,7 +244,7 @@ export default function KitchenDispatchQueuePage() {
   }
 
   return (
-    <div className="p-3 sm:p-4 lg:p-6 space-y-4 sm:space-y-5" dir={isRtl ? "rtl" : "ltr"}>
+    <div className="min-w-0 max-w-full space-y-4 overflow-hidden p-3 sm:space-y-5 sm:p-4 lg:p-6" dir={isRtl ? "rtl" : "ltr"}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-2.5">
           <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 ring-1 ring-blue-500/20">
@@ -282,7 +280,7 @@ export default function KitchenDispatchQueuePage() {
         </AlertDescription>
       </Alert>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">{t("Queued requests", "طلبات في القائمة")}</p>
@@ -320,7 +318,7 @@ export default function KitchenDispatchQueuePage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-4">
             <div className="space-y-1.5">
               <Label className="text-xs">{t("Kitchen", "المطبخ")}</Label>
               <Select value={kitchen} onValueChange={setKitchen}>
@@ -402,7 +400,7 @@ export default function KitchenDispatchQueuePage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
-          <div className="overflow-x-auto">
+          <div className="min-w-0 max-w-full overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">

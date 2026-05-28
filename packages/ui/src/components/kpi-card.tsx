@@ -29,7 +29,7 @@ function KpiCard({
   delta,
   className,
 }: KpiCardProps) {
-  const s = toneStyles[tone]
+  const s = toneStyles[tone] ?? toneStyles.default
 
   return (
     <Card
@@ -56,15 +56,15 @@ function KpiCard({
               </span>
             )}
           </div>
-          <p className="text-[11px] sm:text-[12px] font-medium leading-snug text-muted-foreground rtl:text-right">
+          <p className="text-[11px] sm:text-[12px] font-medium leading-snug text-muted-foreground text-start">
             {label}
           </p>
-          <p className="text-xl sm:text-2xl font-bold tracking-tight leading-none text-foreground font-mono tabular-nums rtl:text-right">
+          <p className="text-xl sm:text-2xl font-bold tracking-tight leading-none text-foreground font-mono tabular-nums text-start">
             {value}
           </p>
         </div>
         {sub && (
-          <p className="mt-auto pt-2 text-[10px] sm:text-[11px] leading-snug text-muted-foreground truncate rtl:text-right">
+          <p className="mt-auto pt-2 text-[10px] sm:text-[11px] leading-snug text-muted-foreground truncate text-start">
             {sub}
           </p>
         )}

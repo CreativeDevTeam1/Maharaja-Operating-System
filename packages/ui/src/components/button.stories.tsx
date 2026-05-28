@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react"
+import { within, userEvent, expect, fn } from "@storybook/test"
 import { Button } from "./button"
 
 const meta: Meta<typeof Button> = {
@@ -15,13 +16,16 @@ const meta: Meta<typeof Button> = {
       options: ["xs", "sm", "default", "lg", "icon", "icon-xs", "icon-sm", "icon-lg"],
     },
     disabled: { control: "boolean" },
+    loading: { control: "boolean" },
     children: { control: "text" },
+    loadingText: { control: "text" },
   },
   args: {
     children: "Button",
     variant: "default",
     size: "default",
     disabled: false,
+    loading: false,
   },
 }
 
@@ -29,8 +33,14 @@ export default meta
 type Story = StoryObj<typeof Button>
 
 export const Default: Story = {
-  args: { children: "Button" },
+  args: { children: "Button", onClick: fn() },
   parameters: { ar: { children: "زر" } },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    const button = canvas.getByRole("button")
+    await userEvent.click(button)
+    await expect(args.onClick).toHaveBeenCalledOnce()
+  },
 }
 
 export const Outline: Story = {
@@ -72,6 +82,36 @@ export const Sizes: Story = {
         <Button size="sm">{isRtl ? "صغير" : "Small"}</Button>
         <Button size="default">{isRtl ? "عادي" : "Default"}</Button>
         <Button size="lg">{isRtl ? "كبير" : "Large"}</Button>
+      </div>
+    )
+  },
+}
+
+export const Loading: Story = {
+  args: { loading: true, loadingText: "Saving…", onClick: fn() },
+  parameters: { ar: { loadingText: "جارٍ الحفظ…" } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const button = canvas.getByRole("button")
+    await expect(button).toHaveAttribute("aria-busy", "true")
+    await expect(button).toBeDisabled()
+  },
+}
+
+export const LoadingNoText: Story = {
+  args: { loading: true, children: "Dispatch" },
+  parameters: { ar: { children: "صرف" } },
+}
+
+export const LoadingVariants: Story = {
+  render: (_, context) => {
+    const isRtl = (context as any).globals?.direction === "rtl"
+    const t = (en: string, ar: string) => isRtl ? ar : en
+    return (
+      <div className="flex flex-wrap gap-3">
+        <Button loading>{t("Default", "افتراضي")}</Button>
+        <Button loading variant="outline">{t("Outline", "محدد")}</Button>
+        <Button loading variant="destructive">{t("Destructive", "حذف")}</Button>
       </div>
     )
   },

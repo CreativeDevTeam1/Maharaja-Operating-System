@@ -63,7 +63,6 @@ import {
   useTheme,
   useLanguagePreference,
 } from "@maharaja/ui"
-import { cn } from "@maharaja/ui/lib/utils"
 
 const navItems = [
   { icon: LayoutDashboard, label: "Dashboard",     labelAr: "الرئيسية",  href: "/dashboard" },
@@ -330,12 +329,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       <SidebarInset>
         {/* Top bar */}
-        <header className="flex h-14 shrink-0 items-center gap-2 sm:gap-3 border-b border-border/60 bg-background/80 backdrop-blur-sm px-3 sm:px-4 sticky top-0 z-10" dir={isRtl ? "rtl" : "ltr"}>
+        <header className="flex h-14 min-w-0 shrink-0 items-center gap-2 sm:gap-3 border-b border-border/60 bg-background/80 backdrop-blur-sm px-3 sm:px-4 sticky top-0 z-10" dir={isRtl ? "rtl" : "ltr"}>
           <SidebarTrigger className="-ms-1" />
           <Separator orientation="vertical" className="h-4" />
 
           {/* Breadcrumb */}
-          <Breadcrumb>
+          <Breadcrumb className="min-w-0 overflow-hidden">
             <BreadcrumbList className="text-xs">
               {breadcrumbs.map((crumb, i) => (
                 <React.Fragment key={crumb.href}>
@@ -388,7 +387,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </Avatar>
           </div>
 
-          <DropdownMenu dir={isRtl ? "rtl" : "ltr"}>
+          <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="ghost"
@@ -441,7 +440,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </header>
 
         {/* Page content */}
-        <main className="flex-1 overflow-auto" dir={isRtl ? "rtl" : "ltr"}>
+        <main className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto" dir={isRtl ? "rtl" : "ltr"}>
           {children}
         </main>
       </SidebarInset>

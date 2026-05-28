@@ -23,6 +23,9 @@ function Slider({
     [value, defaultValue, min, max]
   )
 
+  const ariaLabel = (props as Record<string, unknown>)["aria-label"] as string | undefined
+  const ariaLabelledBy = (props as Record<string, unknown>)["aria-labelledby"] as string | undefined
+
   return (
     <SliderPrimitive.Root
       data-slot="slider"
@@ -49,6 +52,8 @@ function Slider({
         <SliderPrimitive.Thumb
           data-slot="slider-thumb"
           key={index}
+          aria-label={ariaLabel}
+          aria-labelledby={ariaLabelledBy}
           className="block size-4 shrink-0 rounded-full border border-primary bg-white shadow-sm ring-ring/50 transition-[color,box-shadow] select-none hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
         />
       ))}

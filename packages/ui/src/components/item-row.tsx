@@ -45,8 +45,8 @@ function ItemRow({
         </div>
       )}
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-foreground truncate rtl:text-right">{label}</p>
-        {meta && <p className="text-xs text-muted-foreground mt-0.5 truncate rtl:text-right">{meta}</p>}
+        <p className="text-sm font-medium text-foreground truncate text-start">{label}</p>
+        {meta && <p className="text-xs text-muted-foreground mt-0.5 truncate text-start">{meta}</p>}
       </div>
       {right && <div className="shrink-0">{right}</div>}
     </div>

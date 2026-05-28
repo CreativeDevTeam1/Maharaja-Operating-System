@@ -45,7 +45,7 @@ function ErrorState({
         <p className="text-sm font-medium text-foreground">{title}</p>
         {description && <p className="text-xs text-muted-foreground">{description}</p>}
         {errorText && (
-          <p className="mt-1 break-words font-mono text-[11px] text-destructive">{errorText}</p>
+          <p className="mt-1 break-words font-mono text-[11px] text-red-700 dark:text-red-300">{errorText}</p>
         )}
       </div>
       {(onRetry || action) && (

@@ -189,11 +189,11 @@ function SummaryItem({
   tone?: "default" | "success" | "warning" | "info"
 }) {
   return (
-    <div className="rounded-md border border-border bg-muted/30 p-3">
+    <div className="min-w-0 rounded-md border border-border bg-muted/30 p-3">
       <p className="text-xs text-muted-foreground">{label}</p>
       <div
         className={cn(
-          "mt-2 text-sm font-semibold text-foreground",
+          "mt-2 break-words text-sm font-semibold text-foreground",
           tone === "success" && "text-green-700 dark:text-green-400",
           tone === "warning" && "text-yellow-700 dark:text-yellow-400",
           tone === "info" && "text-blue-700 dark:text-blue-400",
@@ -283,7 +283,7 @@ export default function RecordBranchDispatchPage() {
   }
 
   return (
-    <div className="p-3 sm:p-4 lg:p-6 space-y-4 sm:space-y-5" dir={isRtl ? "rtl" : "ltr"}>
+    <div className="min-w-0 max-w-full space-y-4 overflow-hidden p-3 sm:space-y-5 sm:p-4 lg:p-6" dir={isRtl ? "rtl" : "ltr"}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-2.5">
           <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 ring-1 ring-blue-500/20">
@@ -303,7 +303,7 @@ export default function RecordBranchDispatchPage() {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <Button variant="outline" size="sm" asChild>
             <a href="/dashboard/inventory/branch-direct-distribution-queue">
               <ArrowLeft className="size-3.5 rtl:rotate-180" />
@@ -327,7 +327,7 @@ export default function RecordBranchDispatchPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <SummaryItem label={t("Branch request ID", "رقم طلب الفرع")} value={branchLine.branchRequestId} />
             <SummaryItem label={t("Branch name", "اسم الفرع")} value={branchLine.branchName} />
             <SummaryItem label={t("SKU", "الصنف")} value={branchLine.sku} />
@@ -341,8 +341,8 @@ export default function RecordBranchDispatchPage() {
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="space-y-4">
+      <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0 space-y-4">
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
@@ -354,7 +354,7 @@ export default function RecordBranchDispatchPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">
                 <div className="space-y-1.5">
                   <Label className="text-xs">{t("Dispatched quantity in grams", "الكمية المصروفة بالجرام")}</Label>
                   <Input type="number" min="0" step="1" value={dispatchQuantity} onChange={(event) => setDispatchQuantity(event.target.value)} className="font-mono" dir="ltr" />
@@ -373,7 +373,7 @@ export default function RecordBranchDispatchPage() {
                 </div>
                 <div className="space-y-1.5 md:col-span-2">
                   <Label className="text-xs">{t("Optional attachment/evidence", "مرفق / إثبات اختياري")}</Label>
-                  <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
                     <Input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(event) => setAttachment(event.target.files?.[0] ?? null)} />
                     <FileUp className="size-4 shrink-0 text-muted-foreground" />
                   </div>
@@ -395,7 +395,7 @@ export default function RecordBranchDispatchPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <SummaryItem label={t("Current stock", "المخزون الحالي")} value={formatGrams(branchLine.currentStockGrams)} />
                 <div className="space-y-1.5 rounded-md border border-border bg-muted/30 p-3">
                   <Label className="text-xs">{t("FEFO batch selection", "اختيار دفعة FEFO")}</Label>
@@ -420,7 +420,7 @@ export default function RecordBranchDispatchPage() {
           </Card>
         </div>
 
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <Card className="xl:sticky xl:top-20">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-sm sm:text-base">

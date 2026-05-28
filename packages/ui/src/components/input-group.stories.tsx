@@ -64,7 +64,7 @@ export const WithButtonEnd: Story = {
       <InputGroup className="w-80">
         <InputGroupInput type="password" placeholder={isRtl ? "أدخل كلمة المرور" : "Enter password"} />
         <InputGroupAddon align="inline-end">
-          <InputGroupButton><Eye /></InputGroupButton>
+          <InputGroupButton aria-label={isRtl ? "إظهار كلمة المرور" : "Show password"}><Eye /></InputGroupButton>
         </InputGroupAddon>
       </InputGroup>
     )
@@ -149,7 +149,7 @@ export const Invalid: Story = {
         <InputGroupAddon align="inline-start">
           <InputGroupText><Mail /></InputGroupText>
         </InputGroupAddon>
-        <InputGroupInput aria-invalid value={isRtl ? "بريد@غير صحيح" : "invalid@"} />
+        <InputGroupInput aria-invalid aria-label={isRtl ? "البريد الإلكتروني" : "Email"} value={isRtl ? "بريد@غير صحيح" : "invalid@"} />
       </InputGroup>
     )
   },

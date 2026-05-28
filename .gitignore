@@ -9,3 +9,7 @@ coverage
 *.tsbuildinfo
 tooling/logs
 tooling/preset-probe
+storybook-static
+chromatic.log
+chromatic-build-*.xml
+build-storybook.log

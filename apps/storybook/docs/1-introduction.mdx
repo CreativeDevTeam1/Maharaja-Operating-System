@@ -1,0 +1,52 @@
+import { Meta } from "@storybook/blocks"
+
+<Meta title="Docs/1. Introduction" />
+
+# Maharaja UI
+
+`@maharaja/ui` is the shared component library for the Maharaja Operating System — used across the Factory, POS, and Finance apps in this monorepo. It is a shadcn-style library built on **Radix UI** and **Tailwind CSS v4**, with first-class support for **light/dark themes** and **LTR/RTL directions** (English/Arabic).
+
+## What's in the box
+
+- **59 components** with **204 stories**, all rendered live in this Storybook
+- **Light + dark themes** controlled via the toolbar (Theme dropdown, top)
+- **LTR + RTL directions** controlled via the toolbar (Direction dropdown, top)
+- **WCAG 2.1 AA accessibility** — every story passes Axe checks
+- **Visual regression** via Chromatic against light/dark × LTR/RTL baselines
+- **Interaction tests** on every interactive component (auto-run on story load — see the "Interactions" panel at the bottom of any story)
+
+## Using a component in an app
+
+Components are exported from `@maharaja/ui`:
+
+```tsx
+import { Button, Card, CardHeader, CardTitle } from "@maharaja/ui"
+
+export function ConfirmDispatch() {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Confirm dispatch?</CardTitle>
+      </CardHeader>
+      <Button variant="destructive">Dispatch now</Button>
+    </Card>
+  )
+}
+```
+
+Each app already imports global styles via `@maharaja/ui/globals.css`. You should not re-import Tailwind in app code.
+
+## Folder layout
+
+```
+packages/ui/src/components/        <-- Component source + .stories.tsx
+packages/ui/src/styles/globals.css <-- Tokens + Tailwind layer
+apps/storybook/                    <-- This Storybook app
+apps/storybook/docs/               <-- Guidance docs you're reading
+```
+
+## Where to go next
+
+- **Theming & RTL** — how the theme/direction toolbars work and how to keep your app aligned with the library's expectations.
+- **Accessibility** — what's guaranteed by the test suite and how to keep new components compliant.
+- **Testing** — how the local test-runner, visual regression, and accessibility checks all fit together.

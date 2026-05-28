@@ -4,25 +4,20 @@ import * as React from "react"
 import {
   AlertCircle,
   ArrowLeft,
-  ArrowUpRight,
   BookOpen,
   Building2,
   CheckCircle2,
   ClipboardCheck,
-  Clock,
   Download,
   ExternalLink,
   FileSpreadsheet,
   FileText,
-  Filter,
   Paperclip,
   PackageSearch,
   ReceiptText,
   RefreshCcw,
-  Search,
   Send,
   Truck,
-  Wallet,
   XCircle,
 } from "lucide-react"
 import {
@@ -31,23 +26,17 @@ import {
   AlertTitle,
   Badge,
   Button,
-  Calendar as CalendarComponent,
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-  Input,
   Label,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Separator,
   Table,
   TableBody,
   TableCell,
@@ -56,14 +45,16 @@ import {
   TableRow,
   Tabs,
   TabsContent,
-  TabsList,
-  TabsTrigger,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
   useLanguagePreference,
 } from "@maharaja/ui"
 import { cn } from "@maharaja/ui/lib/utils"
-import type { DateRange } from "react-day-picker"
 
 type FinancePushStatus = "Pushed" | "Pending" | "Failed" | "Not applicable"
+
+type DocumentFinanceTab = "invoices" | "vouchers" | "movements" | "ledgers" | "push-log"
 
 type DocStatus =
   | "Draft"
@@ -543,11 +534,6 @@ function formatGrams(value: number) {
   return `${new Intl.NumberFormat("en-US").format(Math.round(value))} g`
 }
 
-function formatDateLabel(date: Date | undefined, isRtl: boolean) {
-  if (!date) return ""
-  return new Intl.DateTimeFormat(isRtl ? "ar-EG" : "en-GB", { day: "2-digit", month: "short", year: "numeric" }).format(date)
-}
-
 function pushStatusBadgeClass(status: FinancePushStatus) {
   if (status === "Pushed") return "border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400"
   if (status === "Pending") return "border-yellow-500/30 bg-yellow-500/10 text-yellow-700 dark:text-yellow-400"
@@ -568,165 +554,80 @@ function statusBadgeClass(status: DocStatus) {
   return "border-border bg-muted text-muted-foreground"
 }
 
-function Metric({
-  icon: Icon,
-  label,
-  value,
-  tone = "default",
-}: {
-  icon: React.ElementType
-  label: string
-  value: React.ReactNode
-  tone?: "default" | "success" | "warning" | "danger" | "info"
-}) {
-  return (
-    <div className="rounded-md border border-border bg-muted/30 p-3">
-      <div className="flex items-center gap-2">
-        <span
-          className={cn(
-            "flex size-7 shrink-0 items-center justify-center rounded-md",
-            tone === "success" && "bg-green-500/10 text-green-700 dark:text-green-400",
-            tone === "warning" && "bg-yellow-500/10 text-yellow-700 dark:text-yellow-400",
-            tone === "danger" && "bg-red-500/10 text-red-700 dark:text-red-400",
-            tone === "info" && "bg-blue-500/10 text-blue-700 dark:text-blue-400",
-            tone === "default" && "bg-background text-muted-foreground",
-          )}
-        >
-          <Icon className="size-3.5" />
-        </span>
-        <p className="text-xs text-muted-foreground">{label}</p>
-      </div>
-      <div className="mt-3 break-words font-mono text-sm font-semibold tabular-nums text-foreground">
-        {value}
-      </div>
-    </div>
-  )
-}
-
 export default function DocumentsFinanceStatusPage() {
   const { language } = useLanguagePreference()
   const isRtl = language === "ar"
   const t = (en: string, ar: string) => (isRtl ? ar : en)
 
-  const [tab, setTab] = React.useState<
-    "invoices" | "vouchers" | "movements" | "ledgers" | "push-log"
-  >("invoices")
-  const [search, setSearch] = React.useState("")
-  const [dateRange, setDateRange] = React.useState<DateRange | undefined>(undefined)
+  const [tab, setTab] = React.useState<DocumentFinanceTab>("invoices")
   const [docTypeFilter, setDocTypeFilter] = React.useState("all")
   const [statusFilter, setStatusFilter] = React.useState("all")
   const [pushFilter, setPushFilter] = React.useState<FinancePushStatus | "all">("all")
-  const [selectedInvoiceId, setSelectedInvoiceId] = React.useState<string>(purchaseInvoices[0]?.invoiceId ?? "")
-  const [selectedVoucherId, setSelectedVoucherId] = React.useState<string>(transferVouchers[0]?.voucherId ?? "")
 
   React.useEffect(() => {
     if (typeof window === "undefined") return
     const params = new URLSearchParams(window.location.search)
-    const t = params.get("tab")
-    if (t === "invoices" || t === "vouchers" || t === "movements" || t === "ledgers" || t === "push-log") {
-      setTab(t)
+    const next = params.get("tab")
+    if (next === "invoices" || next === "vouchers" || next === "movements" || next === "ledgers" || next === "push-log") {
+      setTab(next)
     }
   }, [])
-
-  const within = React.useCallback(
-    (iso: string) => {
-      if (!dateRange?.from && !dateRange?.to) return true
-      const ts = new Date(iso.length === 10 ? `${iso}T00:00:00` : iso).getTime()
-      const fromOk = dateRange?.from ? ts >= dateRange.from.getTime() : true
-      const toOk = dateRange?.to ? ts <= dateRange.to.getTime() + 24 * 60 * 60 * 1000 - 1 : true
-      return fromOk && toOk
-    },
-    [dateRange],
-  )
-
-  const matchSearch = React.useCallback(
-    (haystack: string) => {
-      if (!search.trim()) return true
-      return haystack.toLowerCase().includes(search.trim().toLowerCase())
-    },
-    [search],
-  )
 
   const filteredInvoices = React.useMemo(
     () =>
       purchaseInvoices.filter((row) => {
-        if (!within(row.documentDate)) return false
         if (docTypeFilter !== "all" && row.invoiceType !== docTypeFilter) return false
         if (statusFilter !== "all" && row.status !== statusFilter) return false
         if (pushFilter !== "all" && row.financePushStatus !== pushFilter) return false
-        return matchSearch(`${row.invoiceNumber} ${row.invoiceId} ${row.supplier} ${row.movementSummary}`)
+        return true
       }),
-    [within, docTypeFilter, statusFilter, pushFilter, matchSearch],
+    [docTypeFilter, statusFilter, pushFilter],
   )
 
   const filteredVouchers = React.useMemo(
     () =>
       transferVouchers.filter((row) => {
-        if (!within(row.documentDate)) return false
         if (docTypeFilter !== "all" && row.reason !== docTypeFilter) return false
         if (statusFilter !== "all" && row.status !== statusFilter) return false
         if (pushFilter !== "all" && row.financePushStatus !== pushFilter) return false
-        return matchSearch(`${row.voucherNumber} ${row.voucherId} ${row.sourceLocation} ${row.destinationLocation} ${row.movementSummary}`)
+        return true
       }),
-    [within, docTypeFilter, statusFilter, pushFilter, matchSearch],
+    [docTypeFilter, statusFilter, pushFilter],
   )
 
   const filteredMovements = React.useMemo(
     () =>
       stockMovements.filter((row) => {
-        const iso = row.createdAt.slice(0, 10)
-        if (!within(iso)) return false
         if (docTypeFilter !== "all" && row.movementType !== docTypeFilter) return false
         if (statusFilter !== "all" && row.status !== statusFilter) return false
-        return matchSearch(`${row.movementId} ${row.sku} ${row.fromLocation} ${row.toLocation} ${row.linkedDocument}`)
+        return true
       }),
-    [within, docTypeFilter, statusFilter, matchSearch],
+    [docTypeFilter, statusFilter],
   )
 
   const filteredLedgers = React.useMemo(
     () =>
       deliveryLedgers.filter((row) => {
-        const iso = row.lastUpdate.slice(0, 10)
-        if (!within(iso)) return false
         if (docTypeFilter !== "all" && row.classification !== docTypeFilter) return false
         if (statusFilter !== "all" && row.status !== statusFilter) return false
-        return matchSearch(`${row.ledgerId} ${row.requestId} ${row.destination}`)
+        return true
       }),
-    [within, docTypeFilter, statusFilter, matchSearch],
+    [docTypeFilter, statusFilter],
   )
 
   const filteredPushLogs = React.useMemo(
     () =>
       financialPushLogs.filter((row) => {
-        const iso = row.pushedAt.slice(0, 10)
-        if (!within(iso)) return false
         if (docTypeFilter !== "all" && row.recordType !== docTypeFilter) return false
         if (pushFilter !== "all") {
           if (pushFilter === "Pushed" && row.pushStatus !== "Success") return false
           if (pushFilter === "Failed" && row.pushStatus !== "Failed") return false
           if (pushFilter === "Pending") return false
         }
-        return matchSearch(`${row.logId} ${row.recordId} ${row.errorMessage ?? ""}`)
+        return true
       }),
-    [within, docTypeFilter, pushFilter, matchSearch],
+    [docTypeFilter, pushFilter],
   )
-
-  const selectedInvoice = filteredInvoices.find((row) => row.invoiceId === selectedInvoiceId) ?? filteredInvoices[0] ?? purchaseInvoices[0]
-  const selectedVoucher = filteredVouchers.find((row) => row.voucherId === selectedVoucherId) ?? filteredVouchers[0] ?? transferVouchers[0]
-
-  React.useEffect(() => {
-    if (filteredInvoices.length === 0) return
-    if (!filteredInvoices.find((row) => row.invoiceId === selectedInvoiceId)) {
-      setSelectedInvoiceId(filteredInvoices[0].invoiceId)
-    }
-  }, [filteredInvoices, selectedInvoiceId])
-
-  React.useEffect(() => {
-    if (filteredVouchers.length === 0) return
-    if (!filteredVouchers.find((row) => row.voucherId === selectedVoucherId)) {
-      setSelectedVoucherId(filteredVouchers[0].voucherId)
-    }
-  }, [filteredVouchers, selectedVoucherId])
 
   React.useEffect(() => {
     setDocTypeFilter("all")
@@ -739,14 +640,83 @@ export default function DocumentsFinanceStatusPage() {
   const outstandingAP = purchaseInvoices.reduce((sum, row) => sum + Math.max(0, row.outstandingAmount), 0)
   const transferVoucherTotal = transferVouchers.reduce((sum, row) => sum + row.totalAmount, 0)
 
-  function dateLabel() {
-    if (!dateRange?.from) return t("Any date", "أي تاريخ")
-    if (dateRange.from && !dateRange.to) return formatDateLabel(dateRange.from, isRtl)
-    return `${formatDateLabel(dateRange.from, isRtl)} → ${formatDateLabel(dateRange.to, isRtl)}`
-  }
+  const tabOptions: {
+    value: DocumentFinanceTab
+    label: string
+    Icon: React.ElementType
+    count?: number
+    countClassName?: string
+  }[] = [
+    {
+      value: "invoices",
+      label: t("Invoices", "الفواتير"),
+      Icon: Building2,
+      count: purchaseInvoices.length,
+    },
+    {
+      value: "vouchers",
+      label: t("Vouchers", "السندات"),
+      Icon: Send,
+      count: transferVouchers.length,
+    },
+    {
+      value: "movements",
+      label: t("Movements", "الحركات"),
+      Icon: PackageSearch,
+      count: stockMovements.length,
+    },
+    {
+      value: "ledgers",
+      label: t("Ledgers", "الدفاتر"),
+      Icon: BookOpen,
+      count: deliveryLedgers.length,
+    },
+    {
+      value: "push-log",
+      label: t("Push log", "سجل الترحيل"),
+      Icon: ReceiptText,
+      count: pushFailures > 0 ? pushFailures : undefined,
+      countClassName:
+        pushFailures > 0
+          ? "border-red-500/30 bg-red-500/15 text-red-700 dark:text-red-400"
+          : undefined,
+    },
+  ]
+
+  const renderTabSelect = () => (
+    <div className="w-full min-w-0 space-y-1.5 text-start sm:w-56" dir={isRtl ? "rtl" : "ltr"}>
+      <Label className="block text-start text-xs">{t("View", "العرض")}</Label>
+      <Select dir={isRtl ? "rtl" : "ltr"} value={tab} onValueChange={(value) => setTab(value as DocumentFinanceTab)}>
+        <SelectTrigger className="w-full bg-background text-start *:data-[slot=select-value]:justify-start *:data-[slot=select-value]:text-start">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent align="start">
+          {tabOptions.map(({ value, label, Icon, count, countClassName }) => (
+            <SelectItem key={value} value={value}>
+              <span className="flex min-w-0 items-center gap-2">
+                <Icon className="size-3.5 shrink-0 text-muted-foreground" />
+                <span className="truncate">{label}</span>
+                {count !== undefined && (
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "ms-auto h-5 min-w-5 px-1.5 font-mono text-[10px]",
+                      countClassName,
+                    )}
+                  >
+                    {count}
+                  </Badge>
+                )}
+              </span>
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  )
 
   return (
-    <div className="p-3 sm:p-4 lg:p-6 space-y-4 sm:space-y-5" dir={isRtl ? "rtl" : "ltr"}>
+    <div className="min-w-0 max-w-full space-y-4 overflow-hidden p-3 sm:space-y-5 sm:p-4 lg:p-6" dir={isRtl ? "rtl" : "ltr"}>
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-2.5">
@@ -764,8 +734,8 @@ export default function DocumentsFinanceStatusPage() {
             </div>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {t(
-                "Review operational documents and check finance push status across all inventory activity.",
-                "راجع المستندات التشغيلية وحالة الدفع المالي لجميع أنشطة المخزون.",
+                "Operational documents and finance push status across inventory activity.",
+                "المستندات التشغيلية وحالة الدفع المالي عبر نشاط المخزون.",
               )}
             </p>
           </div>
@@ -794,15 +764,15 @@ export default function DocumentsFinanceStatusPage() {
           <AlertTitle>{t("Finance push failure", "فشل الدفع المالي")}</AlertTitle>
           <AlertDescription>
             {t(
-              `${pushFailures} record${pushFailures === 1 ? "" : "s"} failed to push to finance — open the Financial Push Log tab to review and retry.`,
-              `فشل ترحيل ${pushFailures} سجل إلى المالية — افتح سجل الدفع المالي للمراجعة وإعادة المحاولة.`,
+              `${pushFailures} record${pushFailures === 1 ? "" : "s"} failed to push to finance.`,
+              `فشل ترحيل ${pushFailures} سجل إلى المالية.`,
             )}
           </AlertDescription>
         </Alert>
       )}
 
       {/* Summary cards */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardContent className="p-3">
             <div className="flex items-center gap-2">
@@ -859,215 +829,15 @@ export default function DocumentsFinanceStatusPage() {
         </Card>
       </div>
 
-      {/* Filters */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
-            <Filter className="size-4 text-muted-foreground" />
-            {t("Filters", "الفلاتر")}
-          </CardTitle>
-          <CardDescription className="text-xs">
-            {t("Search and filter operational documents and finance push records.", "ابحث وصفِّ المستندات التشغيلية وسجلات الدفع المالي.")}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-            <div className="space-y-1.5">
-              <Label className="text-xs">{t("Search", "بحث")}</Label>
-              <div className="relative">
-                <Search className="absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder={t("Document ID, supplier, SKU, …", "رقم المستند، المورد، الصنف،…")}
-                  className="ps-8"
-                />
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">{t("Date range", "نطاق التاريخ")}</Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button variant="outline" className="w-full justify-start font-normal">
-                    <Clock className="size-3.5" />
-                    <span className="truncate">{dateLabel()}</span>
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent align="start" className="w-auto p-0">
-                  <CalendarComponent
-                    mode="range"
-                    selected={dateRange}
-                    onSelect={setDateRange}
-                    numberOfMonths={isRtl ? 1 : 2}
-                  />
-                  <div className="flex justify-end gap-2 border-t border-border p-2">
-                    <Button variant="ghost" size="sm" onClick={() => setDateRange(undefined)}>
-                      {t("Clear", "مسح")}
-                    </Button>
-                  </div>
-                </PopoverContent>
-              </Popover>
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">{t("Type", "النوع")}</Label>
-              <Select value={docTypeFilter} onValueChange={setDocTypeFilter}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t("All types", "كل الأنواع")}</SelectItem>
-                  {tab === "invoices" && (
-                    <>
-                      <SelectItem value="Standard">{t("Standard", "قياسي")}</SelectItem>
-                      <SelectItem value="Credit Note">{t("Credit Note", "إشعار دائن")}</SelectItem>
-                      <SelectItem value="Debit Note">{t("Debit Note", "إشعار مدين")}</SelectItem>
-                    </>
-                  )}
-                  {tab === "vouchers" && (
-                    <>
-                      <SelectItem value="Kitchen Dispatch">{t("Kitchen Dispatch", "صرف المطبخ")}</SelectItem>
-                      <SelectItem value="Branch Dispatch">{t("Branch Dispatch", "صرف الفرع")}</SelectItem>
-                      <SelectItem value="Employee Consumption">{t("Employee Consumption", "استهلاك الموظفين")}</SelectItem>
-                      <SelectItem value="Adjustment">{t("Adjustment", "تسوية")}</SelectItem>
-                    </>
-                  )}
-                  {tab === "movements" && (
-                    <>
-                      <SelectItem value="GOODS_RECEIPT">{t("Goods Receipt", "استلام بضاعة")}</SelectItem>
-                      <SelectItem value="KITCHEN_DISPATCH">{t("Kitchen Dispatch", "صرف المطبخ")}</SelectItem>
-                      <SelectItem value="BRANCH_DISPATCH">{t("Branch Dispatch", "صرف الفرع")}</SelectItem>
-                      <SelectItem value="EMPLOYEE_CONSUMPTION">{t("Employee Consumption", "استهلاك الموظفين")}</SelectItem>
-                      <SelectItem value="ADJUSTMENT">{t("Adjustment", "تسوية")}</SelectItem>
-                    </>
-                  )}
-                  {tab === "ledgers" && (
-                    <>
-                      <SelectItem value="Kitchen">{t("Kitchen", "مطبخ")}</SelectItem>
-                      <SelectItem value="Branch">{t("Branch", "فرع")}</SelectItem>
-                    </>
-                  )}
-                  {tab === "push-log" && (
-                    <>
-                      <SelectItem value="PurchaseInvoice">{t("PurchaseInvoice", "فاتورة شراء")}</SelectItem>
-                      <SelectItem value="TransferVoucher">{t("TransferVoucher", "سند تحويل")}</SelectItem>
-                      <SelectItem value="StockMovement">{t("StockMovement", "حركة مخزون")}</SelectItem>
-                    </>
-                  )}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">{tab === "push-log" ? t("Push status", "حالة الدفع") : t("Status", "الحالة")}</Label>
-              {tab === "push-log" ? (
-                <Select value={pushFilter} onValueChange={(value) => setPushFilter(value as FinancePushStatus | "all")}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{t("All", "الكل")}</SelectItem>
-                    <SelectItem value="Pushed">{t("Success", "نجاح")}</SelectItem>
-                    <SelectItem value="Failed">{t("Failed", "فشل")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              ) : (
-                <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{t("All statuses", "كل الحالات")}</SelectItem>
-                    {(tab === "invoices") && (
-                      <>
-                        <SelectItem value="Paid">{t("Paid", "مدفوع")}</SelectItem>
-                        <SelectItem value="Partially paid">{t("Partially paid", "مدفوع جزئيا")}</SelectItem>
-                        <SelectItem value="Overdue">{t("Overdue", "متأخر")}</SelectItem>
-                        <SelectItem value="Posted">{t("Posted", "مرحل")}</SelectItem>
-                      </>
-                    )}
-                    {(tab === "vouchers" || tab === "movements") && (
-                      <>
-                        <SelectItem value="Posted">{t("Posted", "مرحل")}</SelectItem>
-                        <SelectItem value="Open">{t("Open", "مفتوح")}</SelectItem>
-                        <SelectItem value="Variance">{t("Variance", "انحراف")}</SelectItem>
-                      </>
-                    )}
-                    {tab === "ledgers" && (
-                      <>
-                        <SelectItem value="Open balance">{t("Open balance", "رصيد مفتوح")}</SelectItem>
-                        <SelectItem value="Variance">{t("Variance", "انحراف")}</SelectItem>
-                        <SelectItem value="Closed">{t("Closed", "مغلق")}</SelectItem>
-                        <SelectItem value="Reconciled">{t("Reconciled", "متطابق")}</SelectItem>
-                      </>
-                    )}
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
-          </div>
-
-          {(tab === "invoices" || tab === "vouchers") && (
-            <>
-              <Separator />
-              <div className="space-y-1.5 md:max-w-xs">
-                <Label className="text-xs">{t("Finance push status", "حالة الدفع المالي")}</Label>
-                <Select value={pushFilter} onValueChange={(value) => setPushFilter(value as FinancePushStatus | "all")}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{t("All", "الكل")}</SelectItem>
-                    <SelectItem value="Pushed">{t("Pushed", "تم الترحيل")}</SelectItem>
-                    <SelectItem value="Pending">{t("Pending", "بانتظار")}</SelectItem>
-                    <SelectItem value="Failed">{t("Failed", "فشل")}</SelectItem>
-                    <SelectItem value="Not applicable">{t("Not applicable", "غير منطبق")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
-
       {/* Tabs */}
-      <Tabs value={tab} onValueChange={(value) => setTab(value as typeof tab)}>
-        <TabsList className="flex h-auto w-full flex-wrap gap-1 bg-muted/40 p-1">
-          <TabsTrigger value="invoices" className="gap-1.5">
-            <Building2 className="size-3.5" />
-            <span>{t("PurchaseInvoices", "فواتير الشراء")}</span>
-            <span className="font-mono text-[10px] font-semibold tabular-nums opacity-70">{purchaseInvoices.length}</span>
-          </TabsTrigger>
-          <TabsTrigger value="vouchers" className="gap-1.5">
-            <Send className="size-3.5" />
-            <span>{t("TransferVouchers", "سندات التحويل")}</span>
-            <span className="font-mono text-[10px] font-semibold tabular-nums opacity-70">{transferVouchers.length}</span>
-          </TabsTrigger>
-          <TabsTrigger value="movements" className="gap-1.5">
-            <PackageSearch className="size-3.5" />
-            <span>{t("StockMovements", "حركات المخزون")}</span>
-            <span className="font-mono text-[10px] font-semibold tabular-nums opacity-70">{stockMovements.length}</span>
-          </TabsTrigger>
-          <TabsTrigger value="ledgers" className="gap-1.5">
-            <BookOpen className="size-3.5" />
-            <span>{t("DeliveryLedgers", "دفاتر التسليم")}</span>
-            <span className="font-mono text-[10px] font-semibold tabular-nums opacity-70">{deliveryLedgers.length}</span>
-          </TabsTrigger>
-          <TabsTrigger value="push-log" className="gap-1.5">
-            <ReceiptText className="size-3.5" />
-            <span>{t("FinancialPushLog", "سجل الدفع المالي")}</span>
-            {pushFailures > 0 && (
-              <span className="rounded-full bg-red-500/15 px-1.5 text-[10px] font-semibold text-red-700 dark:text-red-400">
-                {pushFailures}
-              </span>
-            )}
-          </TabsTrigger>
-        </TabsList>
+      <Tabs value={tab} onValueChange={(value) => setTab(value as typeof tab)} className="min-w-0">
 
         {/* PurchaseInvoices */}
         <TabsContent value="invoices" className="mt-4 space-y-4">
-          <Alert className="border-blue-500/30 bg-blue-500/[0.06] text-blue-800 dark:text-blue-300">
+          <Alert className="border-blue-500/30 bg-blue-500/[0.06] text-start text-blue-800 dark:text-blue-300" dir={isRtl ? "rtl" : "ltr"}>
             <Building2 className="size-4" />
-            <AlertTitle>{t("Supplier / Accounts Payable documents", "مستندات الموردين / الحسابات الدائنة")}</AlertTitle>
-            <AlertDescription>
+            <AlertTitle className="text-start">{t("Supplier / Accounts Payable documents", "مستندات الموردين / الحسابات الدائنة")}</AlertTitle>
+            <AlertDescription className="text-start">
               {t(
                 "PurchaseInvoice is the supplier-facing AP document. It triggers a finance push to record the liability.",
                 "فاتورة الشراء هي مستند الحسابات الدائنة من المورد. تشغل عملية الدفع المالي لتسجيل الالتزام.",
@@ -1075,224 +845,163 @@ export default function DocumentsFinanceStatusPage() {
             </AlertDescription>
           </Alert>
 
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
-            <Card className="border-blue-500/20">
-              <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
-                  <Building2 className="size-4 text-blue-700 dark:text-blue-400" />
-                  {t("PurchaseInvoices", "فواتير الشراء")}
-                </CardTitle>
-                <CardDescription className="text-xs">
-                  {t(
-                    `Showing ${filteredInvoices.length} of ${purchaseInvoices.length} invoices.`,
-                    `عرض ${filteredInvoices.length} من ${purchaseInvoices.length} فاتورة.`,
-                  )}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="p-0">
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="hover:bg-transparent">
-                        <TableHead className="min-w-32 ps-4">{t("Document ID", "رقم المستند")}</TableHead>
-                        <TableHead className="min-w-36">{t("Invoice number", "رقم الفاتورة")}</TableHead>
-                        <TableHead className="min-w-40">{t("Supplier", "المورد")}</TableHead>
-                        <TableHead className="min-w-44">{t("SKU / summary", "الصنف / الملخص")}</TableHead>
-                        <TableHead className="min-w-32">{t("Total amount", "الإجمالي")}</TableHead>
-                        <TableHead className="min-w-28">{t("Status", "الحالة")}</TableHead>
-                        <TableHead className="min-w-32">{t("Pushed to Finance", "الدفع المالي")}</TableHead>
-                        <TableHead className="min-w-28">{t("Created date", "تاريخ الإنشاء")}</TableHead>
-                        <TableHead className="sticky end-0 z-20 min-w-60 bg-card pe-4 shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]">
-                          {t("Actions", "الإجراءات")}
-                        </TableHead>
+          <Card className="border-blue-500/20" dir={isRtl ? "rtl" : "ltr"}>
+            <CardHeader className="pb-3 text-start">
+              <CardTitle className="flex items-center justify-start gap-2 text-start text-sm sm:text-base">
+                <Building2 className="size-4 text-blue-700 dark:text-blue-400" />
+                {t("PurchaseInvoices", "فواتير الشراء")}
+              </CardTitle>
+              <CardDescription className="mt-1 text-start text-xs">
+                {t(
+                  `Showing ${filteredInvoices.length} of ${purchaseInvoices.length} invoices.`,
+                  `عرض ${filteredInvoices.length} من ${purchaseInvoices.length} فاتورة.`,
+                )}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="border-t border-border p-3 sm:p-4">
+                <div className="grid gap-3 lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-end" dir="ltr">
+                  {renderTabSelect()}
+                  <div
+                    className="grid min-w-0 gap-3 text-start sm:grid-cols-[10rem_10rem_10rem] lg:justify-self-end"
+                    dir={isRtl ? "rtl" : "ltr"}
+                  >
+                    <div className="w-full min-w-0 space-y-1.5">
+                      <Label className="block text-start text-xs">{t("Type", "النوع")}</Label>
+                      <Select dir={isRtl ? "rtl" : "ltr"} value={docTypeFilter} onValueChange={setDocTypeFilter}>
+                        <SelectTrigger className="w-full text-start *:data-[slot=select-value]:justify-start *:data-[slot=select-value]:text-start"><SelectValue /></SelectTrigger>
+                        <SelectContent align="start">
+                          <SelectItem value="all">{t("All types", "كل الأنواع")}</SelectItem>
+                          <SelectItem value="Standard">{t("Standard", "قياسي")}</SelectItem>
+                          <SelectItem value="Credit Note">{t("Credit Note", "إشعار دائن")}</SelectItem>
+                          <SelectItem value="Debit Note">{t("Debit Note", "إشعار مدين")}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="w-full min-w-0 space-y-1.5">
+                      <Label className="block text-start text-xs">{t("Status", "الحالة")}</Label>
+                      <Select dir={isRtl ? "rtl" : "ltr"} value={statusFilter} onValueChange={setStatusFilter}>
+                        <SelectTrigger className="w-full text-start *:data-[slot=select-value]:justify-start *:data-[slot=select-value]:text-start"><SelectValue /></SelectTrigger>
+                        <SelectContent align="start">
+                          <SelectItem value="all">{t("All statuses", "كل الحالات")}</SelectItem>
+                          <SelectItem value="Paid">{t("Paid", "مدفوع")}</SelectItem>
+                          <SelectItem value="Partially paid">{t("Partially paid", "مدفوع جزئيا")}</SelectItem>
+                          <SelectItem value="Overdue">{t("Overdue", "متأخر")}</SelectItem>
+                          <SelectItem value="Posted">{t("Posted", "مرحل")}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="w-full min-w-0 space-y-1.5">
+                      <Label className="block text-start text-xs">{t("Finance push", "الدفع المالي")}</Label>
+                      <Select dir={isRtl ? "rtl" : "ltr"} value={pushFilter} onValueChange={(value) => setPushFilter(value as FinancePushStatus | "all")}>
+                        <SelectTrigger className="w-full text-start *:data-[slot=select-value]:justify-start *:data-[slot=select-value]:text-start"><SelectValue /></SelectTrigger>
+                        <SelectContent align="start">
+                          <SelectItem value="all">{t("All", "الكل")}</SelectItem>
+                          <SelectItem value="Pushed">{t("Pushed", "تم الترحيل")}</SelectItem>
+                          <SelectItem value="Pending">{t("Pending", "بانتظار")}</SelectItem>
+                          <SelectItem value="Failed">{t("Failed", "فشل")}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="min-w-0 max-w-full overflow-x-auto border-t border-border">
+                <Table dir={isRtl ? "rtl" : "ltr"}>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="min-w-32 ps-4">{t("Document ID", "رقم المستند")}</TableHead>
+                      <TableHead className="min-w-36">{t("Invoice number", "رقم الفاتورة")}</TableHead>
+                      <TableHead className="min-w-40">{t("Supplier", "المورد")}</TableHead>
+                      <TableHead className="min-w-44">{t("SKU / summary", "الصنف / الملخص")}</TableHead>
+                      <TableHead className="min-w-32">{t("Total amount", "الإجمالي")}</TableHead>
+                      <TableHead className="min-w-28">{t("Status", "الحالة")}</TableHead>
+                      <TableHead className="min-w-32">{t("Pushed to Finance", "الدفع المالي")}</TableHead>
+                      <TableHead className="min-w-28">{t("Created date", "تاريخ الإنشاء")}</TableHead>
+                      <TableHead className="sticky end-0 z-20 min-w-40 bg-card pe-4 shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]">
+                        {t("Actions", "الإجراءات")}
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredInvoices.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={9} className="py-10 text-center text-xs text-muted-foreground">
+                          {t("No invoices match the current filters.", "لا توجد فواتير مطابقة للفلاتر.")}
+                        </TableCell>
                       </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {filteredInvoices.length === 0 && (
-                        <TableRow>
-                          <TableCell colSpan={9} className="py-10 text-center text-xs text-muted-foreground">
-                            {t("No invoices match the current filters.", "لا توجد فواتير مطابقة للفلاتر.")}
+                    )}
+                    {filteredInvoices.map((row) => {
+                      const isFailed = row.financePushStatus === "Failed"
+                      return (
+                        <TableRow key={row.invoiceId} className={cn(isFailed && "bg-red-500/[0.04] hover:bg-red-500/[0.07]")}>
+                          <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{row.invoiceId}</TableCell>
+                          <TableCell className="font-mono text-xs tabular-nums">{row.invoiceNumber}</TableCell>
+                          <TableCell className="text-xs">{row.supplier}</TableCell>
+                          <TableCell className="text-xs text-muted-foreground">{row.movementSummary}</TableCell>
+                          <TableCell className="font-mono text-xs font-semibold tabular-nums">{formatMoney(row.totalAmount)}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className={cn("h-5 text-[10px]", statusBadgeClass(row.status))}>
+                              {row.status}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className={cn("h-5 text-[10px]", pushStatusBadgeClass(row.financePushStatus))}>
+                              {row.financePushStatus}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="font-mono text-[11px] text-muted-foreground">{row.documentDate}</TableCell>
+                          <TableCell className="sticky end-0 z-10 bg-card pe-4 shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]">
+                            <div className="flex min-w-max items-center gap-1.5">
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button size="icon-xs" aria-label={t("Open document", "فتح المستند")} asChild>
+                                    <a href="/dashboard/inventory/goods-receipts/saved">
+                                      <ExternalLink className="size-3" />
+                                    </a>
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>{t("Open document", "فتح المستند")}</TooltipContent>
+                              </Tooltip>
+                              {row.attachment && (
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button size="icon-xs" variant="outline" aria-label={t("Download attachment", "تحميل المرفق")}>
+                                      <Paperclip className="size-3" />
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent>{t("Download attachment", "تحميل المرفق")}</TooltipContent>
+                                </Tooltip>
+                              )}
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button size="icon-xs" variant="outline" aria-label={t("Export PDF", "تصدير PDF")}>
+                                    <Download className="size-3" />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>{t("Export PDF", "تصدير PDF")}</TooltipContent>
+                              </Tooltip>
+                              {isFailed && (
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button size="icon-xs" variant="destructive" aria-label={t("Retry push", "إعادة الترحيل")}>
+                                      <RefreshCcw className="size-3" />
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent>{t("Retry push", "إعادة الترحيل")}</TooltipContent>
+                                </Tooltip>
+                              )}
+                            </div>
                           </TableCell>
                         </TableRow>
-                      )}
-                      {filteredInvoices.map((row) => {
-                        const isSelected = selectedInvoice?.invoiceId === row.invoiceId
-                        const isFailed = row.financePushStatus === "Failed"
-                        return (
-                          <TableRow
-                            key={row.invoiceId}
-                            onClick={() => setSelectedInvoiceId(row.invoiceId)}
-                            className={cn(
-                              "cursor-pointer",
-                              isFailed && "bg-red-500/[0.04] hover:bg-red-500/[0.07]",
-                              isSelected && "ring-1 ring-inset ring-blue-500/40",
-                            )}
-                          >
-                            <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{row.invoiceId}</TableCell>
-                            <TableCell className="font-mono text-xs tabular-nums">{row.invoiceNumber}</TableCell>
-                            <TableCell>{row.supplier}</TableCell>
-                            <TableCell className="text-xs text-muted-foreground">{row.movementSummary}</TableCell>
-                            <TableCell className="font-mono text-xs font-semibold tabular-nums">{formatMoney(row.totalAmount)}</TableCell>
-                            <TableCell>
-                              <Badge variant="outline" className={cn("h-5 text-[10px]", statusBadgeClass(row.status))}>
-                                {row.status}
-                              </Badge>
-                            </TableCell>
-                            <TableCell>
-                              <Badge variant="outline" className={cn("h-5 text-[10px]", pushStatusBadgeClass(row.financePushStatus))}>
-                                {row.financePushStatus}
-                              </Badge>
-                            </TableCell>
-                            <TableCell className="font-mono text-[11px] text-muted-foreground">{row.documentDate}</TableCell>
-                            <TableCell
-                              className="sticky end-0 z-10 bg-card pe-4 shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]"
-                              onClick={(event) => event.stopPropagation()}
-                            >
-                              <div className="flex min-w-max items-center gap-1.5">
-                                <Button size="xs" variant="outline" className="gap-1" asChild>
-                                  <a href="/dashboard/inventory/goods-receipts/saved">
-                                    <ExternalLink className="size-3" />
-                                    {t("View", "عرض")}
-                                  </a>
-                                </Button>
-                                {row.attachment && (
-                                  <Button size="icon-xs" variant="outline" aria-label={t("Download attachment", "تحميل المرفق")}>
-                                    <Paperclip className="size-3" />
-                                  </Button>
-                                )}
-                                <Button size="icon-xs" variant="outline" aria-label={t("Export PDF", "تصدير PDF")}>
-                                  <Download className="size-3" />
-                                </Button>
-                                {isFailed && (
-                                  <Button size="xs" variant="destructive" className="gap-1">
-                                    <RefreshCcw className="size-3" />
-                                    {t("Retry push", "إعادة الترحيل")}
-                                  </Button>
-                                )}
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        )
-                      })}
-                    </TableBody>
-                  </Table>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Invoice detail panel */}
-            <div className="space-y-4">
-              {selectedInvoice ? (
-                <Card className="border-blue-500/20 xl:sticky xl:top-20">
-                  <CardHeader className="pb-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
-                          <Building2 className="size-4 text-blue-700 dark:text-blue-400" />
-                          {t("PurchaseInvoice", "فاتورة الشراء")}
-                        </CardTitle>
-                        <CardDescription className="mt-1 text-xs">
-                          <span className="font-mono font-semibold">{selectedInvoice.invoiceNumber}</span> · {selectedInvoice.invoiceId}
-                        </CardDescription>
-                      </div>
-                      <Badge variant="outline" className={cn("h-5 text-[10px]", pushStatusBadgeClass(selectedInvoice.financePushStatus))}>
-                        {selectedInvoice.financePushStatus}
-                      </Badge>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div className="grid gap-2.5 sm:grid-cols-2">
-                      <Metric icon={Building2} label={t("Supplier", "المورد")} value={selectedInvoice.supplier} tone="info" />
-                      <Metric icon={FileText} label={t("Invoice type", "نوع الفاتورة")} value={selectedInvoice.invoiceType} />
-                      <Metric icon={Wallet} label={t("Tax status", "حالة الضريبة")} value={selectedInvoice.taxStatus} />
-                      <Metric icon={Clock} label={t("Payment terms", "شروط الدفع")} value={selectedInvoice.paymentTerms} />
-                      <Metric icon={Clock} label={t("Document date", "تاريخ المستند")} value={selectedInvoice.documentDate} />
-                      <Metric
-                        icon={Clock}
-                        label={t("Due date", "تاريخ الاستحقاق")}
-                        value={selectedInvoice.dueDate}
-                        tone={selectedInvoice.paymentStatus === "Overdue" ? "danger" : "default"}
-                      />
-                    </div>
-
-                    <Separator />
-
-                    <div className="grid gap-2.5 sm:grid-cols-3">
-                      <Metric icon={Wallet} label={t("Total amount", "الإجمالي")} value={formatMoney(selectedInvoice.totalAmount)} />
-                      <Metric icon={CheckCircle2} label={t("Paid amount", "المدفوع")} value={formatMoney(selectedInvoice.paidAmount)} tone="success" />
-                      <Metric
-                        icon={AlertCircle}
-                        label={t("Outstanding", "المستحق")}
-                        value={formatMoney(selectedInvoice.outstandingAmount)}
-                        tone={selectedInvoice.outstandingAmount > 0 ? "warning" : "default"}
-                      />
-                    </div>
-
-                    <div className="grid gap-2.5 sm:grid-cols-2">
-                      <Metric
-                        icon={Wallet}
-                        label={t("Payment status", "حالة الدفع")}
-                        value={selectedInvoice.paymentStatus}
-                        tone={
-                          selectedInvoice.paymentStatus === "Paid"
-                            ? "success"
-                            : selectedInvoice.paymentStatus === "Overdue"
-                              ? "danger"
-                              : "warning"
-                        }
-                      />
-                      <Metric
-                        icon={Paperclip}
-                        label={t("Attachment", "المرفق")}
-                        value={selectedInvoice.attachment ?? t("None", "بدون")}
-                      />
-                    </div>
-
-                    <Separator />
-
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      <Button className="gap-1.5" asChild>
-                        <a href="/dashboard/inventory/goods-receipts/saved">
-                          <ExternalLink className="size-3.5" />
-                          {t("View document", "عرض المستند")}
-                        </a>
-                      </Button>
-                      <Button variant="outline" className="gap-1.5" disabled={!selectedInvoice.attachment}>
-                        <Paperclip className="size-3.5" />
-                        {t("Download attachment", "تحميل المرفق")}
-                      </Button>
-                      <Button variant="outline" className="gap-1.5">
-                        <Download className="size-3.5" />
-                        {t("Export PDF", "تصدير PDF")}
-                      </Button>
-                      <Button variant="outline" className="gap-1.5">
-                        <FileSpreadsheet className="size-3.5" />
-                        {t("Export Excel", "تصدير Excel")}
-                      </Button>
-                      <Button variant="outline" className="gap-1.5 sm:col-span-2" asChild>
-                        <a href="/dashboard/inventory/goods-receipts/saved">
-                          <PackageSearch className="size-3.5" />
-                          {t("Open related stock movement", "فتح حركة المخزون المرتبطة")}
-                        </a>
-                      </Button>
-                      {selectedInvoice.financePushStatus === "Failed" && (
-                        <Button variant="destructive" className="gap-1.5 sm:col-span-2">
-                          <RefreshCcw className="size-3.5" />
-                          {t("Retry finance push", "إعادة الدفع المالي")}
-                        </Button>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              ) : (
-                <Card className="xl:sticky xl:top-20">
-                  <CardContent className="p-6 text-center text-xs text-muted-foreground">
-                    {t("Select an invoice to see details.", "اختر فاتورة لعرض التفاصيل.")}
-                  </CardContent>
-                </Card>
-              )}
-            </div>
-          </div>
+                      )
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         {/* TransferVouchers */}
@@ -1308,182 +1017,150 @@ export default function DocumentsFinanceStatusPage() {
             </AlertDescription>
           </Alert>
 
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
-            <Card className="border-purple-500/20">
-              <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
-                  <Send className="size-4 text-purple-700 dark:text-purple-400" />
-                  {t("TransferVouchers", "سندات التحويل")}
-                </CardTitle>
-                <CardDescription className="text-xs">
-                  {t(
-                    `Showing ${filteredVouchers.length} of ${transferVouchers.length} vouchers.`,
-                    `عرض ${filteredVouchers.length} من ${transferVouchers.length} سند.`,
-                  )}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="p-0">
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="hover:bg-transparent">
-                        <TableHead className="min-w-32 ps-4">{t("Document ID", "رقم المستند")}</TableHead>
-                        <TableHead className="min-w-40">{t("Voucher number", "رقم السند")}</TableHead>
-                        <TableHead className="min-w-36">{t("Source", "المصدر")}</TableHead>
-                        <TableHead className="min-w-36">{t("Destination", "الوجهة")}</TableHead>
-                        <TableHead className="min-w-44">{t("Movement summary", "ملخص الحركة")}</TableHead>
-                        <TableHead className="min-w-32">{t("Total amount", "الإجمالي")}</TableHead>
-                        <TableHead className="min-w-28">{t("Status", "الحالة")}</TableHead>
-                        <TableHead className="min-w-32">{t("Pushed to Finance", "الدفع المالي")}</TableHead>
-                        <TableHead className="min-w-28">{t("Created date", "تاريخ الإنشاء")}</TableHead>
-                        <TableHead className="sticky end-0 z-20 min-w-52 bg-card pe-4 shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]">
-                          {t("Actions", "الإجراءات")}
-                        </TableHead>
+          <Card className="border-purple-500/20">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
+                <Send className="size-4 text-purple-700 dark:text-purple-400" />
+                {t("TransferVouchers", "سندات التحويل")}
+              </CardTitle>
+              <CardDescription className="mt-1 text-xs">
+                {t(
+                  `Showing ${filteredVouchers.length} of ${transferVouchers.length} vouchers.`,
+                  `عرض ${filteredVouchers.length} من ${transferVouchers.length} سند.`,
+                )}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="border-t border-border p-3 sm:p-4">
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  {renderTabSelect()}
+                  <div className="flex w-full flex-wrap gap-3 sm:w-auto lg:ms-auto">
+                    <div className="w-full space-y-1.5 sm:w-40">
+                      <Label className="text-xs">{t("Reason", "السبب")}</Label>
+                      <Select value={docTypeFilter} onValueChange={setDocTypeFilter}>
+                        <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">{t("All reasons", "كل الأسباب")}</SelectItem>
+                          <SelectItem value="Kitchen Dispatch">{t("Kitchen Dispatch", "صرف المطبخ")}</SelectItem>
+                          <SelectItem value="Branch Dispatch">{t("Branch Dispatch", "صرف الفرع")}</SelectItem>
+                          <SelectItem value="Employee Consumption">{t("Employee Consumption", "استهلاك الموظفين")}</SelectItem>
+                          <SelectItem value="Adjustment">{t("Adjustment", "تسوية")}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="w-full space-y-1.5 sm:w-40">
+                      <Label className="text-xs">{t("Status", "الحالة")}</Label>
+                      <Select value={statusFilter} onValueChange={setStatusFilter}>
+                        <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">{t("All statuses", "كل الحالات")}</SelectItem>
+                          <SelectItem value="Posted">{t("Posted", "مرحل")}</SelectItem>
+                          <SelectItem value="Open">{t("Open", "مفتوح")}</SelectItem>
+                          <SelectItem value="Variance">{t("Variance", "انحراف")}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="w-full space-y-1.5 sm:w-40">
+                      <Label className="text-xs">{t("Finance push", "الدفع المالي")}</Label>
+                      <Select value={pushFilter} onValueChange={(value) => setPushFilter(value as FinancePushStatus | "all")}>
+                        <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">{t("All", "الكل")}</SelectItem>
+                          <SelectItem value="Pushed">{t("Pushed", "تم الترحيل")}</SelectItem>
+                          <SelectItem value="Pending">{t("Pending", "بانتظار")}</SelectItem>
+                          <SelectItem value="Failed">{t("Failed", "فشل")}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="min-w-0 max-w-full overflow-x-auto border-t border-border">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="min-w-32 ps-4">{t("Document ID", "رقم المستند")}</TableHead>
+                      <TableHead className="min-w-40">{t("Voucher number", "رقم السند")}</TableHead>
+                      <TableHead className="min-w-36">{t("Source", "المصدر")}</TableHead>
+                      <TableHead className="min-w-36">{t("Destination", "الوجهة")}</TableHead>
+                      <TableHead className="min-w-44">{t("Movement summary", "ملخص الحركة")}</TableHead>
+                      <TableHead className="min-w-32">{t("Total amount", "الإجمالي")}</TableHead>
+                      <TableHead className="min-w-28">{t("Status", "الحالة")}</TableHead>
+                      <TableHead className="min-w-32">{t("Pushed to Finance", "الدفع المالي")}</TableHead>
+                      <TableHead className="min-w-28">{t("Created date", "تاريخ الإنشاء")}</TableHead>
+                      <TableHead className="sticky end-0 z-20 min-w-36 bg-card pe-4 shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]">
+                        {t("Actions", "الإجراءات")}
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredVouchers.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={10} className="py-10 text-center text-xs text-muted-foreground">
+                          {t("No vouchers match the current filters.", "لا توجد سندات مطابقة للفلاتر.")}
+                        </TableCell>
                       </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {filteredVouchers.length === 0 && (
-                        <TableRow>
-                          <TableCell colSpan={10} className="py-10 text-center text-xs text-muted-foreground">
-                            {t("No vouchers match the current filters.", "لا توجد سندات مطابقة للفلاتر.")}
+                    )}
+                    {filteredVouchers.map((row) => {
+                      const isFailed = row.financePushStatus === "Failed"
+                      return (
+                        <TableRow key={row.voucherId} className={cn(isFailed && "bg-red-500/[0.04] hover:bg-red-500/[0.07]")}>
+                          <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{row.voucherId}</TableCell>
+                          <TableCell className="font-mono text-xs tabular-nums">{row.voucherNumber}</TableCell>
+                          <TableCell className="text-xs">{row.sourceLocation}</TableCell>
+                          <TableCell className="text-xs">{row.destinationLocation}</TableCell>
+                          <TableCell className="text-xs text-muted-foreground">{row.movementSummary}</TableCell>
+                          <TableCell className="font-mono text-xs font-semibold tabular-nums">{formatMoney(row.totalAmount)}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className={cn("h-5 text-[10px]", statusBadgeClass(row.status))}>
+                              {row.status}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className={cn("h-5 text-[10px]", pushStatusBadgeClass(row.financePushStatus))}>
+                              {row.financePushStatus}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="font-mono text-[11px] text-muted-foreground">{row.documentDate}</TableCell>
+                          <TableCell className="sticky end-0 z-10 bg-card pe-4 shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]">
+                            <div className="flex min-w-max items-center gap-1.5">
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button size="icon-xs" aria-label={t("Open document", "فتح المستند")} asChild>
+                                    <a href="/dashboard/inventory/kitchen-dispatch-queue/dispatch-result">
+                                      <ExternalLink className="size-3" />
+                                    </a>
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>{t("Open document", "فتح المستند")}</TooltipContent>
+                              </Tooltip>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button size="icon-xs" variant="outline" onClick={() => setTab("ledgers")} aria-label={t("Open delivery ledger", "فتح دفتر التسليم")}>
+                                    <BookOpen className="size-3" />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>{t("Open delivery ledger", "فتح دفتر التسليم")}</TooltipContent>
+                              </Tooltip>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button size="icon-xs" variant="outline" aria-label={t("Export PDF", "تصدير PDF")}>
+                                    <Download className="size-3" />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>{t("Export PDF", "تصدير PDF")}</TooltipContent>
+                              </Tooltip>
+                            </div>
                           </TableCell>
                         </TableRow>
-                      )}
-                      {filteredVouchers.map((row) => {
-                        const isSelected = selectedVoucher?.voucherId === row.voucherId
-                        const isFailed = row.financePushStatus === "Failed"
-                        return (
-                          <TableRow
-                            key={row.voucherId}
-                            onClick={() => setSelectedVoucherId(row.voucherId)}
-                            className={cn(
-                              "cursor-pointer",
-                              isFailed && "bg-red-500/[0.04] hover:bg-red-500/[0.07]",
-                              isSelected && "ring-1 ring-inset ring-purple-500/40",
-                            )}
-                          >
-                            <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{row.voucherId}</TableCell>
-                            <TableCell className="font-mono text-xs tabular-nums">{row.voucherNumber}</TableCell>
-                            <TableCell className="text-xs">{row.sourceLocation}</TableCell>
-                            <TableCell className="text-xs">{row.destinationLocation}</TableCell>
-                            <TableCell className="text-xs text-muted-foreground">{row.movementSummary}</TableCell>
-                            <TableCell className="font-mono text-xs font-semibold tabular-nums">{formatMoney(row.totalAmount)}</TableCell>
-                            <TableCell>
-                              <Badge variant="outline" className={cn("h-5 text-[10px]", statusBadgeClass(row.status))}>
-                                {row.status}
-                              </Badge>
-                            </TableCell>
-                            <TableCell>
-                              <Badge variant="outline" className={cn("h-5 text-[10px]", pushStatusBadgeClass(row.financePushStatus))}>
-                                {row.financePushStatus}
-                              </Badge>
-                            </TableCell>
-                            <TableCell className="font-mono text-[11px] text-muted-foreground">{row.documentDate}</TableCell>
-                            <TableCell
-                              className="sticky end-0 z-10 bg-card pe-4 shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]"
-                              onClick={(event) => event.stopPropagation()}
-                            >
-                              <div className="flex min-w-max items-center gap-1.5">
-                                <Button size="xs" variant="outline" className="gap-1" asChild>
-                                  <a href="/dashboard/inventory/kitchen-dispatch-queue/dispatch-result">
-                                    <ExternalLink className="size-3" />
-                                    {t("View", "عرض")}
-                                  </a>
-                                </Button>
-                                <Button size="icon-xs" variant="outline" aria-label={t("Open delivery ledger", "فتح دفتر التسليم")} onClick={() => setTab("ledgers")}>
-                                  <BookOpen className="size-3" />
-                                </Button>
-                                <Button size="icon-xs" variant="outline" aria-label={t("Export PDF", "تصدير PDF")}>
-                                  <Download className="size-3" />
-                                </Button>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        )
-                      })}
-                    </TableBody>
-                  </Table>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Voucher detail */}
-            <div className="space-y-4">
-              {selectedVoucher ? (
-                <Card className="border-purple-500/20 xl:sticky xl:top-20">
-                  <CardHeader className="pb-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
-                          <Send className="size-4 text-purple-700 dark:text-purple-400" />
-                          {t("TransferVoucher", "سند التحويل")}
-                        </CardTitle>
-                        <CardDescription className="mt-1 text-xs">
-                          <span className="font-mono font-semibold">{selectedVoucher.voucherNumber}</span> · {selectedVoucher.voucherId}
-                        </CardDescription>
-                      </div>
-                      <Badge variant="outline" className={cn("h-5 text-[10px]", pushStatusBadgeClass(selectedVoucher.financePushStatus))}>
-                        {selectedVoucher.financePushStatus}
-                      </Badge>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div className="grid gap-2.5 sm:grid-cols-2">
-                      <Metric icon={ReceiptText} label={t("Voucher number", "رقم السند")} value={selectedVoucher.voucherNumber} tone="info" />
-                      <Metric icon={Send} label={t("Reason", "السبب")} value={selectedVoucher.reason} />
-                      <Metric icon={Building2} label={t("Source location", "المصدر")} value={selectedVoucher.sourceLocation} />
-                      <Metric icon={Truck} label={t("Destination location", "الوجهة")} value={selectedVoucher.destinationLocation} />
-                      <Metric icon={Wallet} label={t("Total amount", "الإجمالي")} value={formatMoney(selectedVoucher.totalAmount)} />
-                      <Metric icon={Clock} label={t("Document date", "تاريخ المستند")} value={selectedVoucher.documentDate} />
-                    </div>
-
-                    <Separator />
-
-                    <div>
-                      <p className="text-xs text-muted-foreground">{t("Stock movement IDs", "أرقام حركات المخزون")}</p>
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {selectedVoucher.stockMovementIds.map((id) => (
-                          <Badge key={id} variant="outline" className="h-5 font-mono text-[10px]">
-                            <PackageSearch className="me-1 size-3" />
-                            {id}
-                          </Badge>
-                        ))}
-                      </div>
-                    </div>
-
-                    <Separator />
-
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      <Button className="gap-1.5" asChild>
-                        <a href="/dashboard/inventory/kitchen-dispatch-queue/dispatch-result">
-                          <ExternalLink className="size-3.5" />
-                          {t("View document", "عرض المستند")}
-                        </a>
-                      </Button>
-                      <Button variant="outline" className="gap-1.5" onClick={() => setTab("movements")}>
-                        <PackageSearch className="size-3.5" />
-                        {t("Open related stock movement", "فتح حركة المخزون المرتبطة")}
-                      </Button>
-                      <Button variant="outline" className="gap-1.5" onClick={() => setTab("ledgers")}>
-                        <BookOpen className="size-3.5" />
-                        {t("Open delivery ledger", "فتح دفتر التسليم")}
-                      </Button>
-                      <Button variant="outline" className="gap-1.5">
-                        <Download className="size-3.5" />
-                        {t("Export PDF", "تصدير PDF")}
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ) : (
-                <Card className="xl:sticky xl:top-20">
-                  <CardContent className="p-6 text-center text-xs text-muted-foreground">
-                    {t("Select a voucher to see details.", "اختر سندا لعرض التفاصيل.")}
-                  </CardContent>
-                </Card>
-              )}
-            </div>
-          </div>
+                      )
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         {/* StockMovements */}
@@ -1494,15 +1171,49 @@ export default function DocumentsFinanceStatusPage() {
                 <PackageSearch className="size-4 text-muted-foreground" />
                 {t("StockMovements", "حركات المخزون")}
               </CardTitle>
-              <CardDescription className="text-xs">
+              <CardDescription className="mt-1 text-xs">
                 {t(
-                  `Showing ${filteredMovements.length} of ${stockMovements.length} movements across all sources.`,
-                  `عرض ${filteredMovements.length} من ${stockMovements.length} حركة من جميع المصادر.`,
+                  `Showing ${filteredMovements.length} of ${stockMovements.length} movements.`,
+                  `عرض ${filteredMovements.length} من ${stockMovements.length} حركة.`,
                 )}
               </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
-              <div className="overflow-x-auto">
+              <div className="border-t border-border p-3 sm:p-4">
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  {renderTabSelect()}
+                  <div className="flex w-full flex-wrap gap-3 sm:w-auto lg:ms-auto">
+                    <div className="w-full space-y-1.5 sm:w-40">
+                      <Label className="text-xs">{t("Type", "النوع")}</Label>
+                      <Select value={docTypeFilter} onValueChange={setDocTypeFilter}>
+                        <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">{t("All types", "كل الأنواع")}</SelectItem>
+                          <SelectItem value="GOODS_RECEIPT">{t("Goods Receipt", "استلام بضاعة")}</SelectItem>
+                          <SelectItem value="KITCHEN_DISPATCH">{t("Kitchen Dispatch", "صرف المطبخ")}</SelectItem>
+                          <SelectItem value="BRANCH_DISPATCH">{t("Branch Dispatch", "صرف الفرع")}</SelectItem>
+                          <SelectItem value="EMPLOYEE_CONSUMPTION">{t("Employee Consumption", "استهلاك الموظفين")}</SelectItem>
+                          <SelectItem value="ADJUSTMENT">{t("Adjustment", "تسوية")}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="w-full space-y-1.5 sm:w-40">
+                      <Label className="text-xs">{t("Status", "الحالة")}</Label>
+                      <Select value={statusFilter} onValueChange={setStatusFilter}>
+                        <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">{t("All statuses", "كل الحالات")}</SelectItem>
+                          <SelectItem value="Posted">{t("Posted", "مرحل")}</SelectItem>
+                          <SelectItem value="Open">{t("Open", "مفتوح")}</SelectItem>
+                          <SelectItem value="Variance">{t("Variance", "انحراف")}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="min-w-0 max-w-full overflow-x-auto border-t border-border">
                 <Table>
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
@@ -1516,7 +1227,7 @@ export default function DocumentsFinanceStatusPage() {
                       <TableHead className="min-w-28">{t("Status", "الحالة")}</TableHead>
                       <TableHead className="min-w-32">{t("Linked", "مرتبط بـ")}</TableHead>
                       <TableHead className="min-w-36">{t("Created", "تاريخ الإنشاء")}</TableHead>
-                      <TableHead className="sticky end-0 z-20 min-w-40 bg-card pe-4 shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]">
+                      <TableHead className="sticky end-0 z-20 min-w-24 bg-card pe-4 shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]">
                         {t("Actions", "الإجراءات")}
                       </TableHead>
                     </TableRow>
@@ -1558,12 +1269,16 @@ export default function DocumentsFinanceStatusPage() {
                         <TableCell className="font-mono text-[11px] font-semibold">{row.linkedDocument}</TableCell>
                         <TableCell className="font-mono text-[11px] text-muted-foreground">{row.createdAt}</TableCell>
                         <TableCell className="sticky end-0 z-10 bg-card pe-4 shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]">
-                          <Button size="xs" variant="outline" className="gap-1" asChild>
-                            <a href={row.linkedDocumentHref}>
-                              <ArrowUpRight className="size-3" />
-                              {t("Open linked", "فتح المرتبط")}
-                            </a>
-                          </Button>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button size="icon-xs" aria-label={t("Open linked record", "فتح السجل المرتبط")} asChild>
+                                <a href={row.linkedDocumentHref}>
+                                  <ExternalLink className="size-3" />
+                                </a>
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>{t("Open linked record", "فتح السجل المرتبط")}</TooltipContent>
+                          </Tooltip>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -1582,7 +1297,7 @@ export default function DocumentsFinanceStatusPage() {
                 <BookOpen className="size-4 text-muted-foreground" />
                 {t("DeliveryLedgers", "دفاتر التسليم")}
               </CardTitle>
-              <CardDescription className="text-xs">
+              <CardDescription className="mt-1 text-xs">
                 {t(
                   `Showing ${filteredLedgers.length} of ${deliveryLedgers.length} ledgers.`,
                   `عرض ${filteredLedgers.length} من ${deliveryLedgers.length} دفتر.`,
@@ -1590,7 +1305,39 @@ export default function DocumentsFinanceStatusPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
-              <div className="overflow-x-auto">
+              <div className="border-t border-border p-3 sm:p-4">
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  {renderTabSelect()}
+                  <div className="flex w-full flex-wrap gap-3 sm:w-auto lg:ms-auto">
+                    <div className="w-full space-y-1.5 sm:w-40">
+                      <Label className="text-xs">{t("Type", "النوع")}</Label>
+                      <Select value={docTypeFilter} onValueChange={setDocTypeFilter}>
+                        <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">{t("All types", "كل الأنواع")}</SelectItem>
+                          <SelectItem value="Kitchen">{t("Kitchen", "مطبخ")}</SelectItem>
+                          <SelectItem value="Branch">{t("Branch", "فرع")}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="w-full space-y-1.5 sm:w-40">
+                      <Label className="text-xs">{t("Status", "الحالة")}</Label>
+                      <Select value={statusFilter} onValueChange={setStatusFilter}>
+                        <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">{t("All statuses", "كل الحالات")}</SelectItem>
+                          <SelectItem value="Open balance">{t("Open balance", "رصيد مفتوح")}</SelectItem>
+                          <SelectItem value="Variance">{t("Variance", "انحراف")}</SelectItem>
+                          <SelectItem value="Closed">{t("Closed", "مغلق")}</SelectItem>
+                          <SelectItem value="Reconciled">{t("Reconciled", "متطابق")}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="min-w-0 max-w-full overflow-x-auto border-t border-border">
                 <Table>
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
@@ -1604,7 +1351,7 @@ export default function DocumentsFinanceStatusPage() {
                       <TableHead className="min-w-32">{t("Remaining", "المتبقي")}</TableHead>
                       <TableHead className="min-w-28">{t("Status", "الحالة")}</TableHead>
                       <TableHead className="min-w-36">{t("Last update", "آخر تحديث")}</TableHead>
-                      <TableHead className="sticky end-0 z-20 min-w-44 bg-card pe-4 shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]">
+                      <TableHead className="sticky end-0 z-20 min-w-28 bg-card pe-4 shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]">
                         {t("Actions", "الإجراءات")}
                       </TableHead>
                     </TableRow>
@@ -1650,16 +1397,25 @@ export default function DocumentsFinanceStatusPage() {
                           <TableCell className="font-mono text-[11px] text-muted-foreground">{row.lastUpdate}</TableCell>
                           <TableCell className="sticky end-0 z-10 bg-card pe-4 shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]">
                             <div className="flex min-w-max items-center gap-1.5">
-                              <Button size="xs" variant="outline" className="gap-1" asChild>
-                                <a href={row.classification === "Kitchen" ? "/dashboard/inventory/kitchen-dispatch-queue/dispatch-result" : "/dashboard/inventory/branch-direct-distribution-queue/dispatch-result"}>
-                                  <ExternalLink className="size-3" />
-                                  {t("Open", "فتح")}
-                                </a>
-                              </Button>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button size="icon-xs" aria-label={t("Open", "فتح")} asChild>
+                                    <a href={row.classification === "Kitchen" ? "/dashboard/inventory/kitchen-dispatch-queue/dispatch-result" : "/dashboard/inventory/branch-direct-distribution-queue/dispatch-result"}>
+                                      <ExternalLink className="size-3" />
+                                    </a>
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>{t("Open", "فتح")}</TooltipContent>
+                              </Tooltip>
                               {isOpen && (
-                                <Button size="icon-xs" variant="outline" aria-label={t("Reconcile", "تسوية")}>
-                                  <ClipboardCheck className="size-3" />
-                                </Button>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button size="icon-xs" variant="outline" aria-label={t("Reconcile", "تسوية")}>
+                                      <ClipboardCheck className="size-3" />
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent>{t("Reconcile", "تسوية")}</TooltipContent>
+                                </Tooltip>
                               )}
                             </div>
                           </TableCell>
@@ -1681,7 +1437,7 @@ export default function DocumentsFinanceStatusPage() {
                 <ReceiptText className="size-4 text-muted-foreground" />
                 {t("FinancialPushLog", "سجل الدفع المالي")}
               </CardTitle>
-              <CardDescription className="text-xs">
+              <CardDescription className="mt-1 text-xs">
                 {t(
                   `Showing ${filteredPushLogs.length} of ${financialPushLogs.length} push records. Failed pushes are highlighted.`,
                   `عرض ${filteredPushLogs.length} من ${financialPushLogs.length} سجل ترحيل. الترحيلات الفاشلة مميزة.`,
@@ -1689,7 +1445,38 @@ export default function DocumentsFinanceStatusPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
-              <div className="overflow-x-auto">
+              <div className="border-t border-border p-3 sm:p-4">
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  {renderTabSelect()}
+                  <div className="flex w-full flex-wrap gap-3 sm:w-auto lg:ms-auto">
+                    <div className="w-full space-y-1.5 sm:w-40">
+                      <Label className="text-xs">{t("Record type", "نوع السجل")}</Label>
+                      <Select value={docTypeFilter} onValueChange={setDocTypeFilter}>
+                        <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">{t("All types", "كل الأنواع")}</SelectItem>
+                          <SelectItem value="PurchaseInvoice">{t("PurchaseInvoice", "فاتورة شراء")}</SelectItem>
+                          <SelectItem value="TransferVoucher">{t("TransferVoucher", "سند تحويل")}</SelectItem>
+                          <SelectItem value="StockMovement">{t("StockMovement", "حركة مخزون")}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="w-full space-y-1.5 sm:w-40">
+                      <Label className="text-xs">{t("Push status", "حالة الدفع")}</Label>
+                      <Select value={pushFilter} onValueChange={(value) => setPushFilter(value as FinancePushStatus | "all")}>
+                        <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">{t("All", "الكل")}</SelectItem>
+                          <SelectItem value="Pushed">{t("Success", "نجاح")}</SelectItem>
+                          <SelectItem value="Failed">{t("Failed", "فشل")}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="min-w-0 max-w-full overflow-x-auto border-t border-border">
                 <Table>
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
@@ -1701,7 +1488,7 @@ export default function DocumentsFinanceStatusPage() {
                       <TableHead className="min-w-24">{t("Retry count", "المحاولات")}</TableHead>
                       <TableHead className="min-w-72">{t("Error message", "رسالة الخطأ")}</TableHead>
                       <TableHead className="min-w-36">{t("Pushed at", "وقت الترحيل")}</TableHead>
-                      <TableHead className="sticky end-0 z-20 min-w-48 bg-card pe-4 shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]">
+                      <TableHead className="sticky end-0 z-20 min-w-28 bg-card pe-4 shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]">
                         {t("Actions", "الإجراءات")}
                       </TableHead>
                     </TableRow>
@@ -1762,17 +1549,25 @@ export default function DocumentsFinanceStatusPage() {
                           <TableCell className="font-mono text-[11px] text-muted-foreground">{row.pushedAt}</TableCell>
                           <TableCell className="sticky end-0 z-10 bg-card pe-4 shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]">
                             <div className="flex min-w-max items-center gap-1.5">
-                              <Button size="xs" variant="outline" className="gap-1" asChild>
-                                <a href={row.linkedHref}>
-                                  <ExternalLink className="size-3" />
-                                  {t("Open", "فتح")}
-                                </a>
-                              </Button>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button size="icon-xs" aria-label={t("Open linked record", "فتح السجل المرتبط")} asChild>
+                                    <a href={row.linkedHref}>
+                                      <ExternalLink className="size-3" />
+                                    </a>
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>{t("Open linked record", "فتح السجل المرتبط")}</TooltipContent>
+                              </Tooltip>
                               {isFailed && (
-                                <Button size="xs" variant="destructive" className="gap-1">
-                                  <RefreshCcw className="size-3" />
-                                  {t("Retry", "إعادة")}
-                                </Button>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button size="icon-xs" variant="destructive" aria-label={t("Retry", "إعادة")}>
+                                      <RefreshCcw className="size-3" />
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent>{t("Retry", "إعادة")}</TooltipContent>
+                                </Tooltip>
                               )}
                             </div>
                           </TableCell>

@@ -12,7 +12,7 @@ function Card({
       data-slot="card"
       data-size={size}
       className={cn(
-        "group/card flex flex-col gap-3 sm:gap-4 lg:gap-6 overflow-hidden rounded-xl bg-card py-3 sm:py-4 lg:py-6 text-sm text-card-foreground shadow-xs ring-1 ring-foreground/10 has-[>img:first-child]:pt-0 data-[size=sm]:gap-3 sm:data-[size=sm]:gap-4 data-[size=sm]:py-3 sm:data-[size=sm]:py-4 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
+        "group/card flex min-w-0 flex-col gap-3 overflow-hidden rounded-xl bg-card py-3 text-sm text-card-foreground shadow-xs ring-1 ring-foreground/10 has-[>img:first-child]:pt-0 sm:gap-4 sm:py-4 lg:gap-6 lg:py-6 data-[size=sm]:gap-3 data-[size=sm]:py-3 sm:data-[size=sm]:gap-4 sm:data-[size=sm]:py-4 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
         className
       )}
       {...props}
@@ -73,7 +73,7 @@ function CardContent({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-content"
-      className={cn("px-3 sm:px-4 lg:px-6 group-data-[size=sm]/card:px-3 sm:group-data-[size=sm]/card:px-4", className)}
+      className={cn("min-w-0 px-3 sm:px-4 lg:px-6 group-data-[size=sm]/card:px-3 sm:group-data-[size=sm]/card:px-4", className)}
       {...props}
     />
   )

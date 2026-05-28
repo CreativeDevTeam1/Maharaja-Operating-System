@@ -5,12 +5,15 @@ const monorepoRoot = path.resolve(__dirname, "../../..")
 /** @type {import('@storybook/react-vite').StorybookConfig} */
 const config = {
   stories: [
+    "../docs/**/*.mdx",
     "../../../packages/ui/src/**/*.stories.@(ts|tsx)",
   ],
   addons: [
     "@storybook/addon-essentials",
     "@storybook/addon-onboarding",
     "@storybook/addon-interactions",
+    "@storybook/addon-a11y",
+    "@chromatic-com/storybook",
   ],
   framework: {
     name: "@storybook/react-vite",

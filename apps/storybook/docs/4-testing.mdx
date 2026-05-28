@@ -1,0 +1,88 @@
+import { Meta } from "@storybook/blocks"
+
+<Meta title="Docs/4. Testing" />
+
+# Testing
+
+Three test layers run against this Storybook. Each catches a different class of bug.
+
+## 1. Interaction tests (Storybook play functions)
+
+Every interactive component has a `play()` function that executes click/keyboard/hover steps and asserts on the result. They auto-run when you load a story — the **Interactions panel** at the bottom shows pass/fail per step.
+
+**Run locally** (headless Chromium, all stories):
+
+```powershell
+# Storybook must be running on :6006 in another terminal
+npm run storybook
+
+# Then in a second terminal:
+npm run test-storybook --workspace @maharaja/storybook
+```
+
+**What to assert against**:
+
+- Click/keyboard interactions — use `userEvent` from `@storybook/test`.
+- Use **data-state attributes** (`data-state="open"`, `data-checked`, etc.) rather than `toBeVisible()` for animating Radix content. Visibility checks fight `fade-in`/`fade-out` keyframes; data-state is the authoritative signal.
+- Portaled content (Dialog, DropdownMenu, Popover, Select, etc.) is **not inside `canvasElement`**. Query it via `screen.findByRole(...)` instead of `within(canvasElement).getBy(...)`.
+
+**Example** — Dialog Default story:
+
+```tsx
+import { within, userEvent, expect, screen } from "@storybook/test"
+
+play: async ({ canvasElement }) => {
+  const canvas = within(canvasElement)
+  const trigger = canvas.getByRole("button")
+  await userEvent.click(trigger)
+  const dialog = await screen.findByRole("dialog")
+  await expect(dialog).toHaveAttribute("data-state", "open")
+}
+```
+
+## 2. Accessibility tests (Axe)
+
+Run automatically as part of `npm run test-storybook`. See the [Accessibility](?path=/docs/docs-3-accessibility--docs) doc for the rules enforced and the patterns to follow when fixing violations.
+
+## 3. Visual regression (Chromatic)
+
+Every story is screenshot-tested in 4 modes (light / dark × LTR / RTL = 816 snapshots per build) against the accepted baseline.
+
+**Run a build locally**:
+
+```powershell
+$env:CHROMATIC_PROJECT_TOKEN = "chpt_..."
+npm run chromatic --workspace @maharaja/storybook
+```
+
+This builds Storybook, uploads to chromatic.com, captures snapshots, and reports visual diffs. If a diff is intentional (e.g. a deliberate color change), accept it in the Chromatic dashboard. If it's a regression, the build URL takes you straight to the offending mode.
+
+The `chromatic:ci` variant adds `--fail-on-accessibility-changes` and `--only-changed` for CI environments.
+
+## Cheat sheet
+
+| Want to check | Command |
+| --- | --- |
+| All a11y rules + interactions locally | `npm run test-storybook --workspace @maharaja/storybook` |
+| Just open Storybook | `npm run storybook` |
+| Push a Chromatic build | `npm run chromatic --workspace @maharaja/storybook -- --project-token=...` |
+| Push a Chromatic build for CI (strict) | `npm run chromatic:ci --workspace @maharaja/storybook -- --project-token=...` |
+
+## Adding tests to a new component
+
+1. **Story renders OK + passes Axe** — happens automatically once the file is `*.stories.tsx` under `packages/ui/src/components/`. No extra setup.
+2. **Visual snapshot in 4 modes** — happens automatically via the global `chromatic.modes` config in `preview.tsx`.
+3. **Interaction test** — add a `play()` function to the most representative story:
+
+```tsx
+import { within, userEvent, expect } from "@storybook/test"
+
+export const Default: Story = {
+  args: { ... },
+  play: async ({ canvasElement }) => {
+    // your interactions + assertions
+  },
+}
+```
+
+Components that are purely presentational (Badge, Card, Skeleton, Spinner, Label, Separator, etc.) do not need a `play()` — there's nothing meaningful to interact with. Smoke + a11y is the right level for them.
