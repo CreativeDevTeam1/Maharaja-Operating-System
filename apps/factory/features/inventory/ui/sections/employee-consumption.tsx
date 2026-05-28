@@ -1,0 +1,191 @@
+"use client";
+
+import * as React from "react";
+import { Plus, UserMinus } from "lucide-react";
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  ResponsiveTabsList,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  Tabs,
+  TabsContent,
+  toneBadge,
+  toneIcon,
+} from "@maharaja/ui";
+import { cn } from "@maharaja/ui/lib/utils";
+import { pickLanguage, type EmployeeConsumptionSlice, type LanguageCode } from "../../domain/types";
+
+export function EmployeeConsumptionSection({ slice, language }: { slice: EmployeeConsumptionSlice; language: LanguageCode }) {
+  const [tab, setTab] = React.useState("todays-records");
+  const isRtl = language === "ar";
+  const t = (en: string, ar: string) => (isRtl ? ar : en);
+  const text = (value: { en: string; ar: string }) => pickLanguage(value, language);
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center gap-3">
+          <div className={cn("flex items-center justify-center size-9 rounded-lg", toneIcon["info"])}>
+            <UserMinus className="size-4" />
+          </div>
+          <div>
+            <CardTitle className="text-sm sm:text-base">{t("Employee Consumption", "استهلاك الموظفين")}</CardTitle>
+            <CardDescription className="text-xs mt-0.5">
+              {t("Daily consumption records by SKU quantity in grams", "سجلات الاستهلاك اليومي بالكمية بالجرام")}
+            </CardDescription>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="p-0 overflow-x-auto">
+        <Tabs value={tab} onValueChange={setTab} dir={isRtl ? "rtl" : "ltr"}>
+          <div className="flex items-center gap-2 px-2 sm:px-2.5 lg:px-3 py-2 sm:py-3 lg:py-4">
+            <div className="flex-1 min-w-0">
+              <ResponsiveTabsList
+                value={tab}
+                onValueChange={setTab}
+                size="sm"
+                tabs={[
+                  { value: "todays-records", label: t("Today's Records", "سجلات اليوم"), count: slice.todays.length },
+                  { value: "pending-gm", label: t("Pending GM Approval", "بانتظار المدير"), count: slice.pendingGm.length },
+                  { value: "approved-today", label: t("Approved Today", "معتمد اليوم"), count: slice.approvedToday.length },
+                  { value: "total-grams", label: t("Total Grams Today", "إجمالي الجرام") },
+                ]}
+              />
+            </div>
+            <Button asChild size="sm" className="size-8 sm:h-8 sm:w-auto sm:px-3 gap-0 sm:gap-1.5 sm:text-xs shrink-0">
+              <a href="/dashboard/inventory/employee-consumption-record">
+                <Plus className="size-3.5" />
+                <span className="hidden sm:inline">{t("Record Consumption", "تسجيل استهلاك")}</span>
+              </a>
+            </Button>
+          </div>
+
+          <TabsContent value="todays-records" className="mt-0">
+            <Table dir={isRtl ? "rtl" : "ltr"}>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("Employee", "الموظف")}</TableHead>
+                  <TableHead>{t("Item", "الصنف")}</TableHead>
+                  <TableHead className="text-end">{t("Grams", "الجرام")}</TableHead>
+                  <TableHead className="text-end">{t("Status", "الحالة")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {slice.todays.map((r, index) => (
+                  <TableRow key={`${r.employee.en}-${r.sku.en}-${index}`}>
+                    <TableCell className="font-medium text-sm">{text(r.employee)}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{text(r.sku)}</TableCell>
+                    <TableCell className="text-end font-mono text-xs font-semibold">{r.grams}</TableCell>
+                    <TableCell className="text-end">
+                      <Badge
+                        variant="outline"
+                        className={cn("text-[10px] h-5 px-1.5", {
+                          [toneBadge.success]: r.status === "approved",
+                          [toneBadge.warning]: r.status === "pending",
+                          [toneBadge.danger]: r.status === "rejected",
+                        })}
+                      >
+                        {r.status === "approved" ? t("Approved", "معتمد") : r.status === "rejected" ? t("Rejected", "مرفوض") : t("Pending", "معلق")}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TabsContent>
+
+          <TabsContent value="pending-gm" className="mt-0">
+            <Table dir={isRtl ? "rtl" : "ltr"}>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("Employee", "الموظف")}</TableHead>
+                  <TableHead>{t("Item", "الصنف")}</TableHead>
+                  <TableHead className="text-end">{t("Grams", "الجرام")}</TableHead>
+                  <TableHead className="text-end">{t("Submitted", "أُرسل")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {slice.pendingGm.map((r, index) => (
+                  <TableRow key={`${r.employee.en}-${r.sku.en}-${index}`}>
+                    <TableCell className="font-medium text-sm">{text(r.employee)}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{text(r.sku)}</TableCell>
+                    <TableCell className="text-end font-mono text-xs font-semibold text-yellow-700 dark:text-yellow-400">{r.grams}</TableCell>
+                    <TableCell className="text-end text-xs text-muted-foreground">{r.submitted}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TabsContent>
+
+          <TabsContent value="approved-today" className="mt-0">
+            <Table dir={isRtl ? "rtl" : "ltr"}>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("Employee", "الموظف")}</TableHead>
+                  <TableHead>{t("Item", "الصنف")}</TableHead>
+                  <TableHead className="text-end">{t("Grams", "الجرام")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {slice.approvedToday.map((r, index) => (
+                  <TableRow key={`${r.employee.en}-${r.sku.en}-${index}`}>
+                    <TableCell className="font-medium text-sm">{text(r.employee)}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{text(r.sku)}</TableCell>
+                    <TableCell className="text-end font-mono text-xs font-semibold text-green-700 dark:text-green-400">{r.grams}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TabsContent>
+
+          <TabsContent value="total-grams" className="mt-0">
+            <div className="p-3 sm:p-5 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+              {slice.totals.map((s) => (
+                <div
+                  key={s.label.en}
+                  className={cn("rounded-xl p-3 sm:p-4 border", {
+                    "bg-muted/40 border-border": s.tone === "default",
+                    "bg-green-500/10 border-green-500/20": s.tone === "success",
+                    "bg-yellow-500/10 border-yellow-500/20": s.tone === "warning",
+                    "bg-red-500/10 border-red-500/20": s.tone === "danger",
+                  })}
+                >
+                  <p
+                    className={cn("text-[11px] font-medium rtl:text-right", {
+                      "text-muted-foreground": s.tone === "default",
+                      "text-green-700 dark:text-green-400": s.tone === "success",
+                      "text-yellow-700 dark:text-yellow-400": s.tone === "warning",
+                      "text-red-700 dark:text-red-400": s.tone === "danger",
+                    })}
+                  >
+                    {text(s.label)}
+                  </p>
+                  <p
+                    className={cn("text-base sm:text-xl font-bold font-mono tabular-nums mt-1 rtl:text-right", {
+                      "text-foreground": s.tone === "default",
+                      "text-green-700 dark:text-green-400": s.tone === "success",
+                      "text-yellow-700 dark:text-yellow-400": s.tone === "warning",
+                      "text-red-700 dark:text-red-400": s.tone === "danger",
+                    })}
+                  >
+                    {s.value}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </TabsContent>
+        </Tabs>
+      </CardContent>
+    </Card>
+  );
+}
