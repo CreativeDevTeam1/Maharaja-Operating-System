@@ -1,0 +1,252 @@
+"use client";
+
+import * as React from "react";
+import { calculateTotals, detailLines, type LineDetail, type ReceiptTotals } from "../domain/calculations";
+import { calculateBlockingErrors, isDuplicateInvoiceNumber, isFinanceWarning } from "../domain/validation";
+import type {
+  BlockingErrorKey,
+  ReceiptDraft,
+  ReceiptLineInput,
+  ReceiptLookups,
+  SavedReceiptDetail,
+  SkuOption,
+  SupplierOption,
+} from "../domain/types";
+import { GoodsReceiptService } from "./goods-receipt-service";
+import { MockGoodsReceiptRepository, newLineId } from "../infrastructure/mock-goods-receipt-repository";
+
+const goodsReceiptService = new GoodsReceiptService(new MockGoodsReceiptRepository());
+
+const INITIAL_LOOKUPS: ReceiptLookups = { suppliers: [], skus: [], duplicateInvoiceNumbers: [] };
+
+function newReceiptLine(sku?: SkuOption): ReceiptLineInput {
+  return {
+    id: newLineId(),
+    skuId: sku?.id ?? "",
+    quantityGrams: "",
+    unitPrice: "",
+    expiryDate: "",
+    perishable: sku?.perishable ?? false,
+  };
+}
+
+function seedLines(skus: SkuOption[]): ReceiptLineInput[] {
+  if (skus.length === 0) return [newReceiptLine()];
+  const first = skus[0];
+  const second = skus[1] ?? skus[0];
+  return [
+    newReceiptLine(first),
+    {
+      ...newReceiptLine(second),
+      quantityGrams: "12000",
+      unitPrice: "0.101",
+      expiryDate: "2026-06-20",
+    },
+  ];
+}
+
+export type InvoiceTypeOption = {
+  value: ReceiptDraft["invoiceType"];
+  label: string;
+};
+
+export type ReceiptDraftController = {
+  loading: boolean;
+  lookups: ReceiptLookups;
+  draft: ReceiptDraft;
+  details: LineDetail[];
+  totals: ReceiptTotals;
+  supplier: SupplierOption | undefined;
+  blockingErrors: BlockingErrorKey[];
+  isDuplicateInvoice: boolean;
+  financeWarning: boolean;
+  validated: boolean;
+  saving: boolean;
+  saveResult: SavedReceiptDetail | null;
+  setSupplierId(id: string): void;
+  setInvoiceNumber(value: string): void;
+  setInvoiceType(value: ReceiptDraft["invoiceType"]): void;
+  setPaymentTerms(value: ReceiptDraft["paymentTerms"]): void;
+  setDueDate(value: string): void;
+  setAttachment(file: File | null): void;
+  updateLine(id: string, patch: Partial<ReceiptLineInput>): void;
+  addLine(): void;
+  removeLine(id: string): void;
+  setValidated(value: boolean): void;
+  save(invoiceTypeOptions: InvoiceTypeOption[]): Promise<SavedReceiptDetail | null>;
+};
+
+export function useReceiptDraft(): ReceiptDraftController {
+  const [loading, setLoading] = React.useState(true);
+  const [lookups, setLookups] = React.useState<ReceiptLookups>(INITIAL_LOOKUPS);
+  const [draft, setDraft] = React.useState<ReceiptDraft>({
+    supplierId: "",
+    invoiceNumber: "INV-NEW-001",
+    invoiceType: "cash-tax",
+    paymentTerms: "net-30",
+    dueDate: "",
+    attachment: null,
+    attachmentError: null,
+    lines: [newReceiptLine()],
+  });
+  const [validated, setValidated] = React.useState(false);
+  const [saving, setSaving] = React.useState(false);
+  const [saveResult, setSaveResult] = React.useState<SavedReceiptDetail | null>(null);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    goodsReceiptService
+      .getLookups()
+      .then((next) => {
+        if (cancelled) return;
+        setLookups(next);
+        setDraft((current) => ({
+          ...current,
+          supplierId: next.suppliers[0]?.id ?? "",
+          lines: seedLines(next.skus),
+        }));
+        setLoading(false);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const details = React.useMemo(() => detailLines(draft.lines, lookups.skus), [draft.lines, lookups.skus]);
+  const totals = React.useMemo(() => calculateTotals(details), [details]);
+  const supplier = lookups.suppliers.find((s) => s.id === draft.supplierId);
+  const isDuplicateInvoice = isDuplicateInvoiceNumber(draft.invoiceNumber, lookups.duplicateInvoiceNumbers);
+  const financeWarning = isFinanceWarning(totals.totalValue);
+  const blockingErrors = React.useMemo(
+    () => calculateBlockingErrors({ draft, details, supplier, isDuplicateInvoice }),
+    [draft, details, supplier, isDuplicateInvoice],
+  );
+
+  const clearSaveResult = React.useCallback(() => setSaveResult(null), []);
+
+  const setSupplierId = React.useCallback(
+    (id: string) => {
+      clearSaveResult();
+      setDraft((current) => ({ ...current, supplierId: id }));
+    },
+    [clearSaveResult],
+  );
+
+  const setInvoiceNumber = React.useCallback(
+    (value: string) => {
+      clearSaveResult();
+      setDraft((current) => ({ ...current, invoiceNumber: value }));
+    },
+    [clearSaveResult],
+  );
+
+  const setInvoiceType = React.useCallback((value: ReceiptDraft["invoiceType"]) => {
+    setDraft((current) => ({ ...current, invoiceType: value }));
+  }, []);
+
+  const setPaymentTerms = React.useCallback((value: ReceiptDraft["paymentTerms"]) => {
+    setDraft((current) => ({ ...current, paymentTerms: value }));
+  }, []);
+
+  const setDueDate = React.useCallback((value: string) => {
+    setDraft((current) => ({ ...current, dueDate: value }));
+  }, []);
+
+  const setAttachment = React.useCallback(
+    (file: File | null) => {
+      clearSaveResult();
+      setDraft((current) => ({
+        ...current,
+        attachment: file ? { name: file.name, size: file.size } : null,
+        attachmentError: file?.name.toLowerCase().includes("fail") ? "Upload failure" : null,
+      }));
+    },
+    [clearSaveResult],
+  );
+
+  const updateLine = React.useCallback(
+    (id: string, patch: Partial<ReceiptLineInput>) => {
+      clearSaveResult();
+      setDraft((current) => ({
+        ...current,
+        lines: current.lines.map((line) => {
+          if (line.id !== id) return line;
+          const next = { ...line, ...patch };
+          if (patch.skuId) {
+            const sku = lookups.skus.find((item) => item.id === patch.skuId);
+            next.perishable = sku?.perishable ?? false;
+            if (!next.perishable) next.expiryDate = "";
+          }
+          return next;
+        }),
+      }));
+    },
+    [clearSaveResult, lookups.skus],
+  );
+
+  const addLine = React.useCallback(() => {
+    setDraft((current) => ({ ...current, lines: [...current.lines, newReceiptLine()] }));
+  }, []);
+
+  const removeLine = React.useCallback((id: string) => {
+    setDraft((current) => ({
+      ...current,
+      lines: current.lines.length === 1 ? current.lines : current.lines.filter((line) => line.id !== id),
+    }));
+  }, []);
+
+  const save = React.useCallback(
+    async (invoiceTypeOptions: InvoiceTypeOption[]) => {
+      setValidated(true);
+      setSaveResult(null);
+      if (blockingErrors.length > 0) return null;
+      setSaving(true);
+      try {
+        const result = await goodsReceiptService.save({
+          draft,
+          supplier,
+          details,
+          totalQuantity: totals.totalQuantity,
+          totalValue: totals.totalValue,
+          financeWarning,
+          invoiceTypeLabel: invoiceTypeOptions.find((option) => option.value === draft.invoiceType)?.label ?? draft.invoiceType,
+        });
+        setSaveResult(result);
+        return result;
+      } finally {
+        setSaving(false);
+      }
+    },
+    [blockingErrors.length, details, draft, financeWarning, supplier, totals.totalQuantity, totals.totalValue],
+  );
+
+  return {
+    loading,
+    lookups,
+    draft,
+    details,
+    totals,
+    supplier,
+    blockingErrors,
+    isDuplicateInvoice,
+    financeWarning,
+    validated,
+    saving,
+    saveResult,
+    setSupplierId,
+    setInvoiceNumber,
+    setInvoiceType,
+    setPaymentTerms,
+    setDueDate,
+    setAttachment,
+    updateLine,
+    addLine,
+    removeLine,
+    setValidated,
+    save,
+  };
+}

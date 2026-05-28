@@ -1,0 +1,101 @@
+export type InvoiceType = "cash-tax" | "cash-no-tax" | "postponed-tax" | "postponed-no-tax";
+
+export type PaymentTerms = "net-30" | "net-60" | "custom";
+
+export type FinancialPushStatus = "Pushed" | "Queued retry";
+
+export type SupplierOption = {
+  id: string;
+  name: string;
+  isActive: boolean;
+};
+
+export type SkuOption = {
+  id: string;
+  code: string;
+  name: string;
+  isActive: boolean;
+  perishable: boolean;
+  currentWac: number;
+  currentStock: number;
+};
+
+export type ReceiptLookups = {
+  suppliers: SupplierOption[];
+  skus: SkuOption[];
+  duplicateInvoiceNumbers: string[];
+};
+
+export type ReceiptLineInput = {
+  id: string;
+  skuId: string;
+  quantityGrams: string;
+  unitPrice: string;
+  expiryDate: string;
+  perishable: boolean;
+};
+
+export type ReceiptAttachment = {
+  name: string;
+  size: number;
+};
+
+export type ReceiptDraft = {
+  supplierId: string;
+  invoiceNumber: string;
+  invoiceType: InvoiceType;
+  paymentTerms: PaymentTerms;
+  dueDate: string;
+  attachment: ReceiptAttachment | null;
+  attachmentError: string | null;
+  lines: ReceiptLineInput[];
+};
+
+export type SavedReceiptLine = {
+  skuCode: string;
+  skuName: string;
+  quantityGrams: number;
+  unitPricePerGram: number;
+  lineTotal: number;
+  generatedBatchId: string;
+  updatedStockQuantity: number;
+  previousWac: number;
+  newWac: number;
+  wacPriceSpike: boolean;
+};
+
+export type SavedReceiptDetail = {
+  receiptStatus: "Saved";
+  supplier: string;
+  invoiceNumber: string;
+  invoiceType: string;
+  paymentTerms: string;
+  dueDate: string | null;
+  uploadedInvoiceAttachment: string;
+  purchaseInvoiceId: string;
+  financialPushStatus: FinancialPushStatus;
+  auditReference: string;
+  totalQuantity: number;
+  totalValue: number;
+  lines: SavedReceiptLine[];
+};
+
+export const LINE_ERROR_KEYS = [
+  "SKU required",
+  "Inactive SKU",
+  "Quantity must be greater than zero",
+  "Unit price must be greater than zero",
+  "Expiry required",
+] as const;
+export type LineErrorKey = (typeof LINE_ERROR_KEYS)[number];
+
+export const BLOCKING_ERROR_KEYS = [
+  "Missing invoice attachment",
+  "Expiry missing for perishable SKU",
+  "Duplicate invoice",
+  "Invalid supplier/SKU",
+  "Quantity less than or equal to zero",
+  "Upload failure",
+  "Finance push failure warning",
+] as const;
+export type BlockingErrorKey = (typeof BLOCKING_ERROR_KEYS)[number];
