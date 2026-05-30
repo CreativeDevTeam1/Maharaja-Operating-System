@@ -25,5 +25,5 @@ export const protectedRoutes: FactoryRoutePolicy[] = [
   { href: factoryRoutes.suppliers, label: "Suppliers", permission: "factory.suppliers.read" },
   { href: factoryRoutes.skus, label: "SKUs", permission: "factory.skus.read" },
   { href: factoryRoutes.notifications, label: "Notifications", permission: "factory.notifications.read" },
-  { href: factoryRoutes.financeDocuments, label: "Documents & Finance", permission: "factory.finance.read" },
+  { href: factoryRoutes.financeDocuments, label: "Finance Export Status", permission: "factory.finance_export.read" },
 ];

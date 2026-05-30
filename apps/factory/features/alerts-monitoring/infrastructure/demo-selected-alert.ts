@@ -1,0 +1,25 @@
+import type { AlertRow } from "../domain/types";
+
+export const demoSelectedAlert: AlertRow = {
+  alertId: "ALT-7099",
+  category: "NEAR_EXPIRY",
+  priority: "High",
+  status: "active",
+  sku: "Heavy Cream · 1L",
+  location: "Main Inventory",
+  message: "Batch B-3398 expires in 12 days — FEFO dispatch window is open.",
+  createdAt: "25/05/2026, 08:45",
+  linkedRecord: "Batch B-3398",
+  linkedHref: "/dashboard/inventory/kitchen-dispatch-queue",
+  linkedModule: "Kitchen Dispatch Queue",
+  triggerReason: "Batch B-3398 is within the 14-day near-expiry window.",
+  businessImpact: "8,400 g of inventory at risk of write-off if not dispatched within the FEFO window.",
+  currentValueLabel: "Days to expiry",
+  currentValue: "12 days",
+  thresholdLabel: "Near-expiry window",
+  threshold: "14 days",
+  affectedEntity: "Batch B-3398 · 8,400 g remaining",
+  batchId: "B-3398",
+  expiryDate: "2026-06-06",
+  remainingQuantity: "8,400 g",
+};

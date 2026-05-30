@@ -37,7 +37,7 @@ import {
 import { cn } from "@maharaja/ui/lib/utils";
 import { useSavedReceipt } from "../application/use-saved-receipt";
 import { formatMoney, formatNumber } from "../domain/formatting";
-import { DetailMetric } from "./shared/detail-metric";
+import { Metric as DetailMetric } from "../../../components/data-display";
 
 export function SavedReceiptPage() {
   const { language } = useLanguagePreference();
@@ -49,28 +49,25 @@ export function SavedReceiptPage() {
 
   return (
     <div className="p-3 sm:p-4 lg:p-6 space-y-4 sm:space-y-5" dir={isRtl ? "rtl" : "ltr"}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-2.5">
           <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-green-500/10 ring-1 ring-green-500/20">
             <CheckCircle2 className="size-5 text-green-700 dark:text-green-400" />
           </div>
           <div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-col gap-2 [&>*]:w-full sm:flex-row sm:flex-wrap sm:items-center sm:[&>*]:w-auto">
               <h1 className="text-lg font-semibold tracking-tight sm:text-xl">{t("Goods Receipt Result", "نتيجة استلام البضاعة")}</h1>
-              <Badge variant="outline" className="border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400">
-                {t("Receipt status: Saved", "حالة الاستلام: محفوظ")}
-              </Badge>
             </div>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {t(
-                "Created inventory batches, updated stock, WAC, invoice, and finance push result.",
+                "Created inventory batches, updated stock, WAC, invoice, and finance export result.",
                 "الدفعات التي تم إنشاؤها، المخزون المحدث، متوسط التكلفة، الفاتورة، ونتيجة الإرسال المالي.",
               )}
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col gap-2 [&>*]:w-full sm:flex-row sm:flex-wrap sm:items-center sm:[&>*]:w-auto">
           <Button variant="outline" size="sm" asChild>
             <a href="/dashboard/inventory">
               <ArrowLeft className="size-3.5 rtl:rotate-180" />
@@ -96,7 +93,7 @@ export function SavedReceiptPage() {
         </Alert>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="space-y-4">
         <div className="space-y-4">
           <Card>
             <CardHeader className="pb-3">
@@ -193,7 +190,7 @@ export function SavedReceiptPage() {
         </div>
 
         <div className="space-y-4">
-          <Card className="xl:sticky xl:top-20">
+          <Card>
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
                 <ReceiptText className="size-4 text-muted-foreground" />

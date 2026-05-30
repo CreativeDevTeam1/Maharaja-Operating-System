@@ -1,12 +1,29 @@
 "use client";
 
 import { Bell, ChevronRight, Clock, Flag, Inbox } from "lucide-react";
-import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, EmptyState } from "@maharaja/ui";
+import {
+  Badge,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  EmptyState,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Switch,
+} from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import type { Notification, NotificationPriority, NotificationSource } from "../domain/types";
+import type { NotificationTab } from "../domain/filters";
 import { kindIconMap, kindRingClass, priorityBadgeClass, sourceIconMap } from "./styles";
 
 type LanguageCode = "en" | "ar";
+type TabCounts = Record<NotificationTab, number>;
 
 export function NotificationsFeed({
   rows,
@@ -17,6 +34,15 @@ export function NotificationsFeed({
   t,
   priorityLabel,
   sourceLabel,
+  tab,
+  onTabChange,
+  tabCounts,
+  priority,
+  onPriorityChange,
+  source,
+  onSourceChange,
+  unreadOnly,
+  onUnreadOnlyChange,
 }: {
   rows: Notification[];
   total: number;
@@ -26,17 +52,94 @@ export function NotificationsFeed({
   t: (en: string, ar: string) => string;
   priorityLabel(value: NotificationPriority): string;
   sourceLabel(value: NotificationSource): string;
+  tab: NotificationTab;
+  onTabChange(value: NotificationTab): void;
+  tabCounts: TabCounts;
+  priority: NotificationPriority | "all";
+  onPriorityChange(value: NotificationPriority | "all"): void;
+  source: NotificationSource | "all";
+  onSourceChange(value: NotificationSource | "all"): void;
+  unreadOnly: boolean;
+  onUnreadOnlyChange(value: boolean): void;
 }) {
+  const tabOptions: Array<{ value: NotificationTab; label: string }> = [
+    { value: "all", label: t("All", "الكل") },
+    { value: "unread", label: t("Unread", "غير مقروء") },
+    { value: "alerts", label: t("Alerts", "التنبيهات") },
+    { value: "operations", label: t("Operations", "العمليات") },
+    { value: "approvals", label: t("Approvals", "الاعتمادات") },
+    { value: "documents", label: t("Documents", "المستندات") },
+    { value: "system", label: t("System", "النظام") },
+  ];
+
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
-          <Inbox className="size-4 text-muted-foreground" />
-          {t("Notification feed", "قائمة الإشعارات")}
-        </CardTitle>
-        <CardDescription className="text-xs">
-          {t(`Showing ${rows.length} of ${total} notifications.`, `عرض ${rows.length} من ${total} إشعارًا.`)}
-        </CardDescription>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
+              <Inbox className="size-4 text-muted-foreground" />
+              {t("Notification feed", "قائمة الإشعارات")}
+            </CardTitle>
+            <CardDescription className="mt-1 text-xs">
+              {t(`Showing ${rows.length} of ${total} notifications.`, `عرض ${rows.length} من ${total} إشعارًا.`)}
+            </CardDescription>
+          </div>
+          <label className="flex h-8 cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+            <Switch checked={unreadOnly} onCheckedChange={onUnreadOnlyChange} />
+            {t("Unread only", "غير المقروءة فقط")}
+          </label>
+        </div>
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-3 border-t border-border pt-3">
+          <div className="w-full space-y-1.5 sm:w-56">
+            <Label className="text-xs">{t("View", "العرض")}</Label>
+            <Select value={tab} onValueChange={(value) => onTabChange(value as NotificationTab)}>
+              <SelectTrigger className="w-full" aria-label={t("Notification view", "عرض الإشعارات")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {tabOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label} ({tabCounts[option.value]})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex w-full flex-wrap items-end justify-start gap-3 sm:w-auto sm:justify-end">
+            <div className="w-full space-y-1.5 sm:w-52">
+              <Label className="text-xs">{t("Source", "المصدر")}</Label>
+              <Select value={source} onValueChange={(value) => onSourceChange(value as NotificationSource | "all")}>
+                <SelectTrigger className="w-full" aria-label={t("Source filter", "فلتر المصدر")}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t("All sources", "كل المصادر")}</SelectItem>
+                  <SelectItem value="Inventory">{t("Inventory", "المخزون")}</SelectItem>
+                  <SelectItem value="Alerts">{t("Alerts", "التنبيهات")}</SelectItem>
+                  <SelectItem value="Documents">{t("Documents", "المستندات")}</SelectItem>
+                  <SelectItem value="Approvals">{t("Approvals", "الاعتمادات")}</SelectItem>
+                  <SelectItem value="System">{t("System", "النظام")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="w-full space-y-1.5 sm:w-44">
+              <Label className="text-xs">{t("Priority", "الأولوية")}</Label>
+              <Select value={priority} onValueChange={(value) => onPriorityChange(value as NotificationPriority | "all")}>
+                <SelectTrigger className="w-full" aria-label={t("Priority filter", "فلتر الأولوية")}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t("All priorities", "كل الأولويات")}</SelectItem>
+                  <SelectItem value="Critical">{t("Critical", "حرجة")}</SelectItem>
+                  <SelectItem value="High">{t("High", "عالية")}</SelectItem>
+                  <SelectItem value="Normal">{t("Normal", "عادية")}</SelectItem>
+                  <SelectItem value="Low">{t("Low", "منخفضة")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </div>
       </CardHeader>
       <CardContent className="p-0">
         {rows.length === 0 ? (

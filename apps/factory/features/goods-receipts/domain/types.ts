@@ -96,6 +96,6 @@ export const BLOCKING_ERROR_KEYS = [
   "Invalid supplier/SKU",
   "Quantity less than or equal to zero",
   "Upload failure",
-  "Finance push failure warning",
+  "Finance export failure warning",
 ] as const;
 export type BlockingErrorKey = (typeof BLOCKING_ERROR_KEYS)[number];

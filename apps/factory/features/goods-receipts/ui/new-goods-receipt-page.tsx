@@ -48,9 +48,7 @@ import { cn } from "@maharaja/ui/lib/utils";
 import { useReceiptDraft, type InvoiceTypeOption } from "../application/use-receipt-draft";
 import { formatGrams, formatMoney } from "../domain/formatting";
 import type { BlockingErrorKey, LineErrorKey } from "../domain/types";
-import { DatePicker } from "./shared/date-picker";
-import { FieldBlock } from "./shared/field-block";
-import { ValidationPanel } from "./validation-panel";
+import { DatePicker, FieldBlock } from "../../../components/data-display";
 
 export function NewGoodsReceiptPage() {
   const { language } = useLanguagePreference();
@@ -78,7 +76,7 @@ export function NewGoodsReceiptPage() {
         "Invalid supplier/SKU": t("Invalid supplier/SKU", "مورد أو صنف غير صالح"),
         "Quantity less than or equal to zero": t("Quantity less than or equal to zero", "الكمية أقل من أو تساوي صفر"),
         "Upload failure": t("Upload failure", "فشل رفع المرفق"),
-        "Finance push failure warning": t("Finance push failure warning", "تحذير فشل الإرسال إلى المالية"),
+        "Finance export failure warning": t("Finance export failure warning", "تحذير فشل الإرسال إلى المالية"),
       };
       return labels[key];
     },
@@ -110,7 +108,7 @@ export function NewGoodsReceiptPage() {
 
   return (
     <div className="p-3 sm:p-4 lg:p-6 space-y-4 sm:space-y-5" dir={isRtl ? "rtl" : "ltr"}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-2.5">
           <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-green-500/10 ring-1 ring-green-500/20">
             <PackageCheck className="size-5 text-green-700 dark:text-green-400" />
@@ -118,12 +116,6 @@ export function NewGoodsReceiptPage() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-lg font-semibold tracking-tight sm:text-xl">{t("New Goods Receipt", "استلام بضاعة جديد")}</h1>
-              <Badge variant="outline" className="border-yellow-500/30 bg-yellow-500/10 text-yellow-700 dark:text-yellow-400">
-                {t("Draft", "مسودة")}
-              </Badge>
-              <Badge variant="outline" className="border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400">
-                {t("Main Inventory", "المخزن الرئيسي")}
-              </Badge>
             </div>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {t("Record supplier-delivered stock into Main Inventory.", "تسجيل المخزون الذي تم توريده من الموردين إلى المخزن الرئيسي.")}
@@ -152,7 +144,7 @@ export function NewGoodsReceiptPage() {
       {controller.financeWarning ? (
         <Alert className="border-yellow-500/30 bg-yellow-500/[0.06] text-yellow-800 dark:text-yellow-300">
           <AlertTriangle className="size-4" />
-          <AlertTitle>{t("Finance push failure warning", "تحذير فشل الإرسال إلى المالية")}</AlertTitle>
+          <AlertTitle>{t("Finance export failure warning", "تحذير فشل الإرسال إلى المالية")}</AlertTitle>
           <AlertDescription>
             {t(
               "High-value receipts are saved, then queued for Finance retry if the push times out.",
@@ -162,7 +154,7 @@ export function NewGoodsReceiptPage() {
         </Alert>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-1 gap-4">
         <div className="space-y-4">
           <Card>
             <CardHeader className="pb-3">
@@ -414,14 +406,14 @@ export function NewGoodsReceiptPage() {
                   [t("Current WAC", "متوسط التكلفة الحالي"), formatMoney(controller.totals.currentWac)],
                   [t("New estimated WAC", "متوسط التكلفة المتوقع"), formatMoney(controller.totals.newEstimatedWac)],
                 ].map(([label, value]) => (
-                  <div key={label} className="rounded-md border border-border bg-muted/30 p-3">
+                  <div key={label} className="rounded-md border border-border/60 p-3">
                     <p className="text-xs text-muted-foreground">{label}</p>
                     <p className="mt-2 font-mono text-sm font-semibold tabular-nums text-foreground">{value}</p>
                   </div>
                 ))}
               </div>
               <div className="grid gap-3 lg:grid-cols-2">
-                <div className={cn("rounded-md border p-3", controller.totals.wacSpike ? "border-yellow-500/30 bg-yellow-500/[0.06]" : "border-border bg-muted/30")}>
+                <div className={cn("rounded-md border p-3", controller.totals.wacSpike ? "border-yellow-500/30 bg-yellow-500/[0.06]" : "border-border/60")}>
                   <div className="flex items-start gap-2">
                     <AlertTriangle className={cn("mt-0.5 size-4 shrink-0", controller.totals.wacSpike ? "text-yellow-700 dark:text-yellow-400" : "text-muted-foreground")} />
                     <div>
@@ -442,7 +434,7 @@ export function NewGoodsReceiptPage() {
                     </div>
                   </div>
                 </div>
-                <div className="rounded-md border border-border bg-muted/30 p-3">
+                <div className="rounded-md border border-border/60 p-3">
                   <div className="flex items-start gap-2">
                     <BadgeCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                     <div>
@@ -494,7 +486,7 @@ export function NewGoodsReceiptPage() {
                 <div className="flex items-center gap-2 rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground">
                   <CalendarClock className="size-4" />
                   {t(
-                    "Save the draft to see IDs, recalculated stock, WAC, finance push, and attachment metadata.",
+                    "Save the draft to see IDs, recalculated stock, WAC, finance export, and attachment metadata.",
                     "احفظ المسودة لعرض الأرقام المرجعية والمخزون المحدث ومتوسط التكلفة وحالة الإرسال المالي وبيانات المرفق.",
                   )}
                 </div>
@@ -503,19 +495,6 @@ export function NewGoodsReceiptPage() {
           </Card>
         </div>
 
-        <div className="space-y-4">
-          <ValidationPanel
-            loading={controller.loading}
-            draft={controller.draft}
-            supplier={controller.supplier}
-            details={controller.details}
-            blockingErrors={controller.blockingErrors}
-            isDuplicateInvoice={controller.isDuplicateInvoice}
-            financeWarning={controller.financeWarning}
-            errorLabel={blockingErrorLabel}
-            t={t}
-          />
-        </div>
       </div>
     </div>
   );

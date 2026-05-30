@@ -12,6 +12,8 @@ export type AuthPermission =
   | "factory.suppliers.read"
   | "factory.skus.read"
   | "factory.notifications.read"
+  | "factory.finance_export.read"
+  | "factory.finance_export.retry"
   | "factory.finance.read"
   | "factory.admin";
 

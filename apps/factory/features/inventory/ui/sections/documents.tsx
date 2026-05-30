@@ -20,7 +20,7 @@ export function DocumentsSection({ slice, language }: { slice: DocumentsSlice; l
           <h2 className="text-sm sm:text-base font-semibold text-foreground rtl:text-right">{t("Documents", "المستندات")}</h2>
           <p className="text-xs text-muted-foreground rtl:text-right">
             {t(
-              "PurchaseInvoices, TransferVouchers, StockMovements, DeliveryLedgers & FinancialPushLog",
+              "PurchaseInvoices, TransferVouchers, StockMovements, DeliveryLedgers & FinanceExportLog",
               "فواتير الشراء، سندات التحويل، حركات المخزون، دفاتر التسليم وسجل الدفع",
             )}
           </p>
@@ -31,7 +31,7 @@ export function DocumentsSection({ slice, language }: { slice: DocumentsSlice; l
         <DocCard
           icon={ReceiptText}
           title={t("Purchase Invoices", "فواتير الشراء")}
-          description={t("Supplier invoices & finance status", "فواتير الموردين وحالة المالية")}
+          description={t("Supplier invoices & Finance app status", "فواتير الموردين وحالة المالية")}
           actionLabel={t("View all invoices", "عرض جميع الفواتير")}
         >
           <div className="divide-y divide-border">
@@ -133,7 +133,7 @@ export function DocumentsSection({ slice, language }: { slice: DocumentsSlice; l
           ))}
         </DocCard>
 
-        <DocCard icon={DollarSign} title={t("Financial Push Log", "سجل الدفع المالي")} description={t("Finance system push history & failures", "سجل الإرسال إلى المالية والأخطاء")}>
+        <DocCard icon={DollarSign} title={t("Finance Export Log", "سجل الدفع المالي")} description={t("Finance app delivery history & failures", "سجل الإرسال إلى المالية والأخطاء")}>
           {slice.financialPushLog.map((s) => (
             <div
               key={s.label.en}
@@ -154,7 +154,7 @@ export function DocumentsSection({ slice, language }: { slice: DocumentsSlice; l
           ))}
           <div className="px-3 sm:px-5 py-2.5 sm:py-3 border-t border-border">
             <Button size="sm" variant="outline" className="w-full h-8 text-xs gap-1.5 border-red-500/40 text-red-700 dark:text-red-400 hover:bg-red-500/10">
-              {t("Retry 1 failed push", "إعادة إرسال الفاشل")}
+              {t("View failed send", "عرض الإرسال الفاشل")}
               <ArrowUpRight className="size-3.5" />
             </Button>
           </div>

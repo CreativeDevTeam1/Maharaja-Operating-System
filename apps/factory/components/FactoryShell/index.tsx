@@ -44,7 +44,10 @@ import {
   SidebarProvider,
   SidebarRail,
   SidebarTrigger,
+  Tooltip,
+  TooltipContent,
   TooltipProvider,
+  TooltipTrigger,
   useLanguagePreference,
   useSidebar,
   useTheme,
@@ -97,6 +100,7 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
   const { user, logout, can } = useSession();
   const { isMobile, setOpenMobile } = useSidebar();
   const isRtl = language === "ar";
+  const t = React.useCallback((en: string, ar: string) => (isRtl ? ar : en), [isRtl]);
   const currentLanguage = LANGUAGE_OPTIONS[language as FactoryLanguage] ?? LANGUAGE_OPTIONS.en;
 
   const visibleGroups = React.useMemo(
@@ -127,8 +131,6 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
       };
     });
   }, [pathname]);
-
-  const currentPageLabel = breadcrumbs[breadcrumbs.length - 1]?.label ?? "dashboard";
 
   const closeMobileSidebar = React.useCallback(() => {
     if (isMobile) {
@@ -251,21 +253,24 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
 
       <SidebarInset>
         <header className="sticky top-0 z-20 flex h-14 min-w-0 items-center gap-2 border-b border-border/60 bg-background/90 px-3 backdrop-blur sm:px-4">
-          <SidebarTrigger className="shrink-0" />
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <SidebarTrigger className="shrink-0" />
+            </TooltipTrigger>
+            <TooltipContent>{t("Toggle sidebar", "تبديل الشريط الجانبي")}</TooltipContent>
+          </Tooltip>
           <Separator orientation="vertical" className="hidden h-4 sm:block" />
 
-          <span className="min-w-0 truncate text-sm font-medium capitalize sm:hidden">{currentPageLabel}</span>
-
-          <Breadcrumb className="hidden min-w-0 overflow-hidden sm:block">
-            <BreadcrumbList className="text-xs">
+          <Breadcrumb className="min-w-0 overflow-hidden">
+            <BreadcrumbList className="flex-nowrap text-xs">
               {breadcrumbs.map((crumb, index) => (
                 <React.Fragment key={crumb.href}>
-                  {index > 0 ? <BreadcrumbSeparator /> : null}
-                  <BreadcrumbItem>
+                  {index > 0 ? <BreadcrumbSeparator className="shrink-0" /> : null}
+                  <BreadcrumbItem className="min-w-0">
                     {crumb.isLast ? (
-                      <BreadcrumbPage className="capitalize">{crumb.label}</BreadcrumbPage>
+                      <BreadcrumbPage className="truncate capitalize">{crumb.label}</BreadcrumbPage>
                     ) : (
-                      <BreadcrumbLink href={crumb.href} className="capitalize">
+                      <BreadcrumbLink href={crumb.href} className="hidden truncate capitalize sm:inline">
                         {crumb.label}
                       </BreadcrumbLink>
                     )}
@@ -308,9 +313,14 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
                 </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button variant="ghost" size="icon-sm" onClick={toggleTheme} aria-label="Toggle theme">
-              {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
-            </Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="icon-sm" onClick={toggleTheme} aria-label={t("Toggle theme", "تبديل المظهر")}>
+                  {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{t("Toggle theme", "تبديل المظهر")}</TooltipContent>
+            </Tooltip>
             <NotificationBell
               items={factoryNotificationItems}
               heading="Notifications"
@@ -322,13 +332,18 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
               align="end"
             />
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon-sm" aria-label="Open account menu">
-                  <Avatar size="sm">
-                    <AvatarFallback className="text-xs font-semibold">{initials(user?.name)}</AvatarFallback>
-                  </Avatar>
-                </Button>
-              </DropdownMenuTrigger>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon-sm" aria-label={t("Open account menu", "فتح قائمة الحساب")}>
+                      <Avatar size="sm">
+                        <AvatarFallback className="text-xs font-semibold">{initials(user?.name)}</AvatarFallback>
+                      </Avatar>
+                    </Button>
+                  </DropdownMenuTrigger>
+                </TooltipTrigger>
+                <TooltipContent>{t("Account", "الحساب")}</TooltipContent>
+              </Tooltip>
               <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuLabel>
                   <span className="block truncate">{user?.name}</span>
@@ -344,11 +359,16 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
           </div>
 
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" className="shrink-0 sm:hidden" aria-label="Open page actions">
-                <MoreHorizontal className="size-4" />
-              </Button>
-            </DropdownMenuTrigger>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon-sm" className="shrink-0 sm:hidden" aria-label={t("Open page actions", "فتح إجراءات الصفحة")}>
+                    <MoreHorizontal className="size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+              </TooltipTrigger>
+              <TooltipContent>{t("Page actions", "إجراءات الصفحة")}</TooltipContent>
+            </Tooltip>
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel>Actions</DropdownMenuLabel>
               <DropdownMenuSub>

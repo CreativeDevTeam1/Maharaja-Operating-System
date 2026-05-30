@@ -8,6 +8,8 @@ export const rolePermissions: Record<AuthRole, AuthPermission[]> = {
     "factory.suppliers.read",
     "factory.skus.read",
     "factory.notifications.read",
+    "factory.finance_export.read",
+    "factory.finance_export.retry",
     "factory.finance.read",
     "factory.admin",
   ],
@@ -18,6 +20,8 @@ export const rolePermissions: Record<AuthRole, AuthPermission[]> = {
     "factory.suppliers.read",
     "factory.skus.read",
     "factory.notifications.read",
+    "factory.finance_export.read",
+    "factory.finance_export.retry",
     "factory.finance.read",
   ],
   inventory_manager: [
@@ -27,6 +31,8 @@ export const rolePermissions: Record<AuthRole, AuthPermission[]> = {
     "factory.suppliers.read",
     "factory.skus.read",
     "factory.notifications.read",
+    "factory.finance_export.read",
+    "factory.finance_export.retry",
   ],
   factory_operator: [
     "factory.dashboard.read",
@@ -37,6 +43,7 @@ export const rolePermissions: Record<AuthRole, AuthPermission[]> = {
     "factory.dashboard.read",
     "factory.inventory.read",
     "factory.notifications.read",
+    "factory.finance_export.read",
     "factory.finance.read",
   ],
 };

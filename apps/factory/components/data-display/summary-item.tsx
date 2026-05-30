@@ -1,0 +1,30 @@
+import * as React from "react";
+import { cn } from "@maharaja/ui/lib/utils";
+
+export type SummaryItemTone = "default" | "success" | "warning" | "info";
+
+export function SummaryItem({
+  label,
+  value,
+  tone = "default",
+}: {
+  label: string;
+  value: React.ReactNode;
+  tone?: SummaryItemTone;
+}) {
+  return (
+    <div className="min-w-0 rounded-md border border-border/60 p-2.5 sm:p-3">
+      <p className="text-[11px] text-muted-foreground sm:text-xs">{label}</p>
+      <div
+        className={cn(
+          "mt-1.5 break-words text-sm font-semibold text-foreground sm:mt-2",
+          tone === "success" && "text-green-700 dark:text-green-400",
+          tone === "warning" && "text-yellow-700 dark:text-yellow-400",
+          tone === "info" && "text-blue-700 dark:text-blue-400",
+        )}
+      >
+        {value}
+      </div>
+    </div>
+  );
+}

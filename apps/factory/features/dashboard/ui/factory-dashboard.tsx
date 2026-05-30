@@ -70,18 +70,20 @@ export function FactoryDashboard() {
   }
 
   return (
-    <div className="space-y-5 p-4 sm:p-6">
-      <section className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xs font-medium uppercase text-muted-foreground">Factory foundation</p>
-          <h1 className="mt-2 text-2xl font-semibold tracking-normal">Operations Dashboard</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+    <div className="p-3 sm:p-4 lg:p-6 space-y-4 sm:space-y-5">
+      <section className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <p className="text-[11px] font-medium uppercase text-muted-foreground sm:text-xs">Factory foundation</p>
+          <h1 className="mt-1.5 text-lg font-semibold tracking-tight sm:mt-2 sm:text-xl lg:text-2xl">Operations Dashboard</h1>
+          <p className="mt-1.5 max-w-2xl text-xs leading-6 text-muted-foreground sm:mt-2 sm:text-sm">
             Backend-ready dashboard data is loaded through a repository contract and currently served by a mock adapter.
           </p>
         </div>
-        <Button asChild>
-          <Link href="/dashboard/inventory/new-goods-receipt">New goods receipt</Link>
-        </Button>
+        <div className="flex flex-col gap-2 [&>*]:w-full sm:flex-row sm:flex-wrap sm:items-center sm:[&>*]:w-auto">
+          <Button asChild>
+            <Link href="/dashboard/inventory/new-goods-receipt">New goods receipt</Link>
+          </Button>
+        </div>
       </section>
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">

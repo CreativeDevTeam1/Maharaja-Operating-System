@@ -69,7 +69,7 @@ export function SuppliersPage() {
 
   return (
     <div className="p-3 sm:p-4 lg:p-6 space-y-3 sm:space-y-4">
-      <div className="flex items-center justify-between gap-2 sm:gap-4 flex-wrap">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-center gap-2.5">
           <div className="flex items-center justify-center size-9 rounded-lg bg-blue-500/10 ring-1 ring-blue-500/20">
             <Building2 className="size-5 text-blue-700 dark:text-blue-400" />
@@ -79,10 +79,12 @@ export function SuppliersPage() {
             <p className="text-xs text-muted-foreground">{t("Manage supplier records", "إدارة بيانات الموردين")}</p>
           </div>
         </div>
-        <Button onClick={openCreate} size="sm" className="size-8 sm:w-auto sm:px-3 gap-0 sm:gap-1.5 shrink-0">
-          <Plus className="size-4" />
-          <span className="hidden sm:inline">{t("New Supplier", "مورد جديد")}</span>
-        </Button>
+        <div className="flex flex-col gap-2 [&>*]:w-full sm:flex-row sm:flex-wrap sm:items-center sm:[&>*]:w-auto">
+          <Button onClick={openCreate} size="sm" className="gap-1.5">
+            <Plus className="size-4" />
+            {t("New Supplier", "مورد جديد")}
+          </Button>
+        </div>
       </div>
 
       <div className="flex items-center gap-3 flex-wrap">

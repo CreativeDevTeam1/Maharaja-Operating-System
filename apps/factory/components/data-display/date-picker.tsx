@@ -4,7 +4,20 @@ import * as React from "react";
 import { CalendarDays } from "lucide-react";
 import { Button, Calendar, Popover, PopoverContent, PopoverTrigger } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
-import { formatDateValue, parseDateValue } from "../../domain/formatting";
+
+export function parseDateValue(value: string): Date | undefined {
+  if (!value) return undefined;
+  const [year, month, day] = value.split("-").map(Number);
+  if (!year || !month || !day) return undefined;
+  return new Date(year, month - 1, day);
+}
+
+export function formatDateValue(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
 
 export function DatePicker({
   value,

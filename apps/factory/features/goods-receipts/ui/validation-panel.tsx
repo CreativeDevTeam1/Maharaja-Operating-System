@@ -5,7 +5,7 @@ import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, Separ
 import { cn } from "@maharaja/ui/lib/utils";
 import { BLOCKING_ERROR_KEYS, type BlockingErrorKey, type ReceiptDraft, type SupplierOption } from "../domain/types";
 import type { LineDetail } from "../domain/calculations";
-import { ValidationItem } from "./shared/validation-item";
+import { ValidationItem } from "../../../components/data-display";
 
 export type ValidationCheck = {
   label: string;
@@ -86,7 +86,7 @@ export function ValidationPanel({
   ];
 
   return (
-    <Card className="xl:sticky xl:top-20">
+    <Card>
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between gap-2">
           <div>
@@ -108,7 +108,7 @@ export function ValidationPanel({
         <div className="space-y-2">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("Error States", "حالات الخطأ")}</p>
           {BLOCKING_ERROR_KEYS.map((key) => {
-            const active = blockingErrors.includes(key) || (key === "Finance push failure warning" && financeWarning);
+            const active = blockingErrors.includes(key) || (key === "Finance export failure warning" && financeWarning);
             return (
               <div key={key} className="flex items-center justify-between gap-2 rounded-md border border-border px-3 py-2">
                 <span className="text-xs text-foreground">{errorLabel(key)}</span>

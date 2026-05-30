@@ -36,7 +36,7 @@ export function GoodsReceivingSection({ slice, language }: { slice: GoodsReceivi
           <div>
             <CardTitle className="text-sm sm:text-base">{t("Goods Receiving", "استلام البضاعة")}</CardTitle>
             <CardDescription className="text-xs mt-0.5">
-              {t("Supplier receipts, invoice upload, WAC & finance push", "استلام الموردين، رفع الفاتورة، WAC والدفع المالي")}
+              {t("Supplier receipts, invoice upload, WAC & finance export", "استلام الموردين، رفع الفاتورة، WAC والدفع المالي")}
             </CardDescription>
           </div>
         </div>
@@ -54,7 +54,7 @@ export function GoodsReceivingSection({ slice, language }: { slice: GoodsReceivi
                   { value: "receipt-lines", label: t("Receipt Lines", "أسطر الاستلام"), count: slice.receiptLines.length },
                   { value: "invoice-upload", label: t("Invoice Upload", "رفع الفاتورة"), count: slice.invoiceUploads.filter((r) => !r.uploaded).length },
                   { value: "wac", label: t("WAC Update", "تحديث WAC"), count: slice.wacUpdates.length },
-                  { value: "finance-push", label: t("Finance Push", "الدفع المالي"), count: slice.financePush.filter((r) => r.status === "failed").length },
+                  { value: "finance-push", label: t("Finance Export", "الدفع المالي"), count: slice.financePush.filter((r) => r.status === "failed").length },
                 ]}
               />
             </div>

@@ -7,16 +7,16 @@ const notifications: Notification[] = [
     kind: "urgent",
     source: "Documents",
     priority: "Critical",
-    title: { en: "Finance push failed for INV-9913", ar: "فشل الدفع المالي لـ INV-9913" },
+    title: { en: "Finance app export failed for INV-9913", ar: "فشل إرسال INV-9913 إلى تطبيق المالية" },
     message: {
-      en: "PurchaseInvoice INV-9913 failed 3× with gateway timeout (504). Retry from the Financial Push Log.",
-      ar: "فشل ترحيل فاتورة الشراء INV-9913 ثلاث مرات بسبب مهلة 504. أعد المحاولة من سجل الدفع المالي.",
+      en: "PurchaseInvoice INV-9913 failed 3 times with gateway timeout (504). Retry the send from the Finance Export Log.",
+      ar: "فشل إرسال فاتورة الشراء INV-9913 ثلاث مرات بسبب مهلة 504. أعد الإرسال من سجل التصدير إلى المالية.",
     },
     time: "5 min ago",
     timestamp: "25/05/2026, 09:55",
     unread: true,
     href: "/dashboard/inventory/documents-finance-status?tab=push-log",
-    category: "Finance push failure",
+    category: "Finance export failure",
   },
   {
     id: "N-7099",
@@ -105,7 +105,7 @@ const notifications: Notification[] = [
     priority: "Normal",
     title: { en: "Inventory adjustment approved", ar: "تم اعتماد تسوية المخزون" },
     message: {
-      en: "GM approved ADJ-20260525-DEMO. Stock deduction posted, finance push triggered.",
+      en: "GM approved ADJ-20260525-DEMO. Stock deduction posted, finance export triggered.",
       ar: "اعتمد المدير العام التسوية ADJ-20260525-DEMO. تم خصم المخزون وتشغيل الدفع المالي.",
     },
     time: "4 h ago",
@@ -201,19 +201,23 @@ const notifications: Notification[] = [
     priority: "Normal",
     title: { en: "PurchaseInvoice pushed · INV-9908", ar: "تم ترحيل فاتورة الشراء · INV-9908" },
     message: {
-      en: "Spice Route Co. invoice SAR 8,420 pushed to finance successfully.",
+      en: "Spice Route Co. invoice SAR 8,420 sent to the Finance app successfully.",
       ar: "تم ترحيل فاتورة Spice Route Co. بقيمة SAR 8,420 إلى المالية بنجاح.",
     },
     time: "2 days ago",
     timestamp: "23/05/2026, 10:30",
     unread: false,
     href: "/dashboard/inventory/documents-finance-status",
-    category: "Finance push success",
+    category: "Finance export success",
   },
 ];
 
 export class MockNotificationRepository implements NotificationRepository {
   async list() {
     return notifications;
+  }
+
+  async getById(id: string) {
+    return notifications.find((n) => n.id === id) ?? null;
   }
 }

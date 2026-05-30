@@ -2,16 +2,6 @@ import type { NotificationItem } from "@maharaja/ui";
 
 export const factoryNotificationItems: NotificationItem[] = [
   {
-    id: "finance-push-failed",
-    kind: "urgent",
-    title: "Finance push failed",
-    message: "Purchase invoice INV-9913 failed while waiting for the finance gateway.",
-    time: "5 min ago",
-    unread: true,
-    priority: "Critical",
-    href: "/dashboard/inventory/documents-finance-status",
-  },
-  {
     id: "low-stock",
     kind: "warning",
     title: "Low stock alert",

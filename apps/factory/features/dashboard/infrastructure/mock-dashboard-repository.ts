@@ -34,7 +34,7 @@ const overview: FactoryDashboardOverview = {
       id: "exceptions",
       label: "Open Exceptions",
       value: "12",
-      description: "Delivery, expiry, and finance issues",
+      description: "Delivery, expiry, and finance export issues",
       tone: "danger",
       icon: FileWarning,
       delta: { value: "4", up: true },
@@ -74,7 +74,7 @@ const overview: FactoryDashboardOverview = {
   ],
   health: [
     { id: "inventory-api", label: "Inventory API", value: "Mock adapter", state: "healthy" },
-    { id: "finance-sync", label: "Finance sync", value: "Gateway pending", state: "warning" },
+    { id: "finance-sync", label: "Finance export", value: "Gateway pending", state: "warning" },
     { id: "expiry-monitor", label: "Expiry monitor", value: "7 active alerts", state: "critical" },
   ],
 };

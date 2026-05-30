@@ -69,10 +69,10 @@ export const factoryNavGroups: FactoryNavGroup[] = [
         check: { allOf: ["factory.inventory.read"] },
       },
       {
-        label: "Documents & Finance",
+        label: "Finance Export Status",
         href: factoryRoutes.financeDocuments,
         icon: FileText,
-        check: { allOf: ["factory.finance.read"] },
+        check: { allOf: ["factory.finance_export.read"] },
       },
       {
         label: "Notifications",
