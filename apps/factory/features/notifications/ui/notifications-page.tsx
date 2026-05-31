@@ -33,7 +33,7 @@ export function NotificationsPage() {
 
   const handleMarkAllRead = React.useCallback(() => {
     markAllRead();
-    notify.success(t("All notifications marked as read", "تم تعليم كل الإشعارات كمقروءة"));
+    notify.success(t("notifications.allNotificationsMarkedAsRead"));
   }, [markAllRead, t]);
 
   const handleSelect = React.useCallback(
@@ -46,10 +46,10 @@ export function NotificationsPage() {
 
   const priorityLabel = React.useCallback(
     (value: NotificationPriority) => {
-      if (value === "Critical") return t("Critical", "حرجة");
-      if (value === "High") return t("High", "عالية");
-      if (value === "Low") return t("Low", "منخفضة");
-      return t("Normal", "عادية");
+      if (value === "Critical") return t("notifications.critical");
+      if (value === "High") return t("notifications.high");
+      if (value === "Low") return t("notifications.low");
+      return t("notifications.normal");
     },
     [t],
   );
@@ -57,11 +57,11 @@ export function NotificationsPage() {
   const sourceLabel = React.useCallback(
     (value: NotificationSource) => {
       const map: Record<NotificationSource, string> = {
-        Inventory: t("Inventory", "المخزون"),
-        Alerts: t("Alerts", "التنبيهات"),
-        Documents: t("Documents", "المستندات"),
-        Approvals: t("Approvals", "الاعتمادات"),
-        System: t("System", "النظام"),
+        Inventory: t("notifications.inventory"),
+        Alerts: t("notifications.alerts"),
+        Documents: t("notifications.documents"),
+        Approvals: t("notifications.approvals"),
+        System: t("notifications.system"),
       };
       return map[value];
     },
@@ -91,28 +91,25 @@ export function NotificationsPage() {
       <PageHeader
         icon={Bell}
         iconTone="info"
-        title={t("Notifications", "الإشعارات")}
-        description={t(
-          "Operational events, alerts, approvals, document push results, and system messages.",
-          "الأحداث التشغيلية والتنبيهات والاعتمادات ونتائج الترحيل ورسائل النظام.",
-        )}
+        title={t("notifications.notifications")}
+        description={t("notifications.operationalEventsAlertsApprovalsDocumentPush")}
         actions={
           <>
             <Button variant="outline" size="sm" asChild>
               <a href="/dashboard">
                 <ArrowLeft className="size-3.5 rtl:rotate-180" />
-                {t("Back to Dashboard", "العودة إلى لوحة التحكم")}
+                {t("notifications.backToDashboard")}
               </a>
             </Button>
             <Button variant="outline" size="sm" asChild>
               <a href="/dashboard/settings">
                 <Settings className="size-3.5" />
-                {t("Notification settings", "إعدادات الإشعارات")}
+                {t("notifications.notificationSettings")}
               </a>
             </Button>
             <Button size="sm" onClick={handleMarkAllRead} disabled={summary.unreadCount === 0}>
               <CheckCheck className="size-3.5" />
-              {t("Mark all read", "تعليم الكل كمقروء")}
+              {t("notifications.markAllRead")}
             </Button>
           </>
         }
@@ -122,7 +119,7 @@ export function NotificationsPage() {
         <StatusBanner
           tone="danger"
           icon={ShieldAlert}
-          title={t("Urgent notifications need attention", "هناك إشعارات حرجة تتطلب اهتمامًا")}
+          title={t("notifications.urgentNotificationsNeedAttention")}
           description={t(
             `${summary.urgentCount} urgent or critical notification${summary.urgentCount === 1 ? "" : "s"} are open. Review them before continuing other workflows.`,
             `${summary.urgentCount} إشعار عاجل أو حرج مفتوح. راجعها قبل متابعة المهام الأخرى.`,
@@ -131,10 +128,10 @@ export function NotificationsPage() {
       ) : null}
 
       <MiniKpiGrid>
-        <MiniKpi label={t("Unread", "غير مقروء")} value={summary.unreadCount} tone="info" />
-        <MiniKpi label={t("Urgent / critical", "عاجل / حرج")} value={summary.urgentCount} tone="danger" />
-        <MiniKpi label={t("Today", "اليوم")} value={summary.todayCount} />
-        <MiniKpi label={t("This week", "هذا الأسبوع")} value={summary.weekCount} />
+        <MiniKpi label={t("notifications.unread")} value={summary.unreadCount} tone="info" />
+        <MiniKpi label={t("notifications.urgentCritical")} value={summary.urgentCount} tone="danger" />
+        <MiniKpi label={t("notifications.today")} value={summary.todayCount} />
+        <MiniKpi label={t("notifications.thisWeek")} value={summary.weekCount} />
       </MiniKpiGrid>
 
       <NotificationsFeed

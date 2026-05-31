@@ -50,20 +50,22 @@ export function categoryIconClass(tone: CategoryTone): string {
   return "bg-blue-500/10 text-blue-700 ring-blue-500/20 dark:text-blue-400";
 }
 
-export type Translate = (en: string, ar: string) => string;
+import type { FactoryTranslator } from "@/lib";
+
+export type Translate = FactoryTranslator;
 
 export function priorityLabel(value: AlertPriority, t: Translate): string {
-  if (value === "Critical") return t("Critical", "حرجة");
-  if (value === "High") return t("High", "عالية");
-  if (value === "Low") return t("Low", "منخفضة");
-  return t("Normal", "عادية");
+  if (value === "Critical") return t("alertsMonitoring.critical");
+  if (value === "High") return t("alertsMonitoring.high");
+  if (value === "Low") return t("alertsMonitoring.low");
+  return t("alertsMonitoring.normal");
 }
 
 export function statusLabel(value: AlertStatus, t: Translate): string {
-  if (value === "unread") return t("Unread", "غير مقروء");
-  if (value === "active") return t("Active", "نشط");
-  if (value === "resolved") return t("Resolved", "تم الحل");
-  return t("Snoozed", "مؤجل");
+  if (value === "unread") return t("alertsMonitoring.unread");
+  if (value === "active") return t("alertsMonitoring.active");
+  if (value === "resolved") return t("alertsMonitoring.resolved");
+  return t("alertsMonitoring.snoozed");
 }
 
 export function categoryLabel(value: AlertCategory, isRtl: boolean): string {

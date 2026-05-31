@@ -74,12 +74,12 @@ export function SuppliersPage() {
       <PageHeader
         icon={Building2}
         iconTone="info"
-        title={t("Suppliers", "الموردون")}
-        description={t("Manage supplier records", "إدارة بيانات الموردين")}
+        title={t("suppliers.suppliers")}
+        description={t("suppliers.manageSupplierRecords")}
         actions={
           <Button onClick={openCreate} size="sm" className="gap-1.5">
             <Plus className="size-4" />
-            {t("New Supplier", "مورد جديد")}
+            {t("suppliers.newSupplier")}
           </Button>
         }
       />
@@ -89,17 +89,17 @@ export function SuppliersPage() {
           <SearchInput
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder={t("Search by name, code or email…", "بحث بالاسم أو الرمز…")}
-            ariaLabel={t("Search suppliers", "بحث الموردين")}
+            placeholder={t("suppliers.searchByNameCodeOrEmail")}
+            ariaLabel={t("suppliers.searchSuppliers")}
             className="h-9"
           />
         </div>
         <TogglePill
-          label={t("Show inactive", "عرض غير النشطين")}
+          label={t("suppliers.showInactive")}
           checked={includeInactive}
           onCheckedChange={setIncludeInactive}
         />
-        <Button variant="ghost" size="icon" className="size-9 shrink-0 text-muted-foreground" onClick={list.reload} aria-label={t("Reload", "إعادة تحميل")}>
+        <Button variant="ghost" size="icon" className="size-9 shrink-0 text-muted-foreground" onClick={list.reload} aria-label={t("suppliers.reload")}>
           <RefreshCw className="size-4" />
         </Button>
       </div>
@@ -129,9 +129,9 @@ export function SuppliersPage() {
                 <EmptyMedia variant="icon">
                   <Building2 />
                 </EmptyMedia>
-                <EmptyTitle>{t("No suppliers found", "لا يوجد موردون")}</EmptyTitle>
+                <EmptyTitle>{t("suppliers.noSuppliersFound")}</EmptyTitle>
                 <EmptyDescription>
-                  {search ? t("Try a different search term.", "جرّب بحثًا مختلفًا.") : t("Add your first supplier to get started.", "أضف أول مورد للبدء.")}
+                  {search ? t("suppliers.tryADifferentSearchTerm") : t("suppliers.addYourFirstSupplierToGet")}
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>
@@ -139,13 +139,13 @@ export function SuppliersPage() {
             <Table>
               <TableHeader>
                 <TableRow className="border-0 hover:bg-transparent">
-                  <TableHead className="ps-4 w-32">{t("Code", "الرمز")}</TableHead>
-                  <TableHead>{t("Name", "الاسم")}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t("Contact Person", "جهة الاتصال")}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t("Phone", "الهاتف")}</TableHead>
-                  <TableHead className="hidden lg:table-cell">{t("Email", "البريد")}</TableHead>
-                  <TableHead className="w-28 text-center">{t("Status", "الحالة")}</TableHead>
-                  <TableHead className="w-20 pe-4 text-end">{t("Actions", "إجراءات")}</TableHead>
+                  <TableHead className="ps-4 w-32">{t("suppliers.code")}</TableHead>
+                  <TableHead>{t("suppliers.name")}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t("suppliers.contactPerson")}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t("suppliers.phone")}</TableHead>
+                  <TableHead className="hidden lg:table-cell">{t("suppliers.email_2")}</TableHead>
+                  <TableHead className="w-28 text-center">{t("suppliers.status")}</TableHead>
+                  <TableHead className="w-20 pe-4 text-end">{t("suppliers.actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -169,7 +169,7 @@ export function SuppliersPage() {
                             : "border-border text-muted-foreground"
                         }
                       >
-                        {supplier.isActive ? t("Active", "نشط") : t("Inactive", "غير نشط")}
+                        {supplier.isActive ? t("suppliers.active") : t("suppliers.inactive")}
                       </Badge>
                     </TableCell>
                     <TableCell className="pe-2 sm:pe-2.5 lg:pe-4">
@@ -179,7 +179,7 @@ export function SuppliersPage() {
                           size="icon"
                           className="size-7 text-muted-foreground hover:text-foreground"
                           onClick={() => openEdit(supplier)}
-                          aria-label={t("Edit supplier", "تعديل المورد")}
+                          aria-label={t("suppliers.editSupplier_2")}
                         >
                           <Pencil className="size-3.5" />
                         </Button>
@@ -189,7 +189,7 @@ export function SuppliersPage() {
                             size="icon"
                             className="size-7 text-muted-foreground hover:text-destructive"
                             onClick={() => setDeactivateTarget(supplier)}
-                            aria-label={t("Deactivate supplier", "تعطيل المورد")}
+                            aria-label={t("suppliers.deactivateSupplier_2")}
                           >
                             <PowerOff className="size-3.5" />
                           </Button>

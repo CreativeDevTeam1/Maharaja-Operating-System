@@ -1,43 +1,45 @@
 import type { ConfirmationStatus, DirectLineStatus, Priority } from "../domain/types";
 
-export type Translate = (en: string, ar: string) => string;
+import type { FactoryTranslator } from "@/lib";
+
+export type Translate = FactoryTranslator;
 
 export function statusLabel(value: DirectLineStatus, t: Translate): string {
   switch (value) {
     case "GM_APPROVED":
-      return t("GM approved", "معتمد من المدير العام");
+      return t("branchDistribution.gmApproved");
     case "PARTIALLY_DISPATCHED":
-      return t("Partially dispatched", "مصروف جزئيا");
+      return t("branchDistribution.partiallyDispatched");
     case "DISPATCHED":
-      return t("Dispatched", "تم الصرف");
+      return t("branchDistribution.dispatched");
     case "DISCREPANCY":
-      return t("Discrepancy", "اختلاف");
+      return t("branchDistribution.discrepancy");
   }
 }
 
 export function confirmationLabel(value: ConfirmationStatus, t: Translate): string {
   switch (value) {
     case "PENDING":
-      return t("Pending", "معلق");
+      return t("branchDistribution.pending");
     case "CONFIRMED":
-      return t("Confirmed", "مؤكد");
+      return t("branchDistribution.confirmed");
     case "DELAYED":
-      return t("Delayed", "متأخر");
+      return t("branchDistribution.delayed");
     case "DISCREPANCY":
-      return t("Discrepancy", "اختلاف");
+      return t("branchDistribution.discrepancy");
   }
 }
 
 export function priorityLabel(value: Priority, t: Translate): string {
   switch (value) {
     case "Critical":
-      return t("Critical", "حرجة");
+      return t("branchDistribution.critical");
     case "High":
-      return t("High", "عالية");
+      return t("branchDistribution.high");
     case "Low":
-      return t("Low", "منخفضة");
+      return t("branchDistribution.low");
     case "Normal":
-      return t("Normal", "عادية");
+      return t("branchDistribution.normal");
   }
 }
 

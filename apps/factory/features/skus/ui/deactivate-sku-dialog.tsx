@@ -1,6 +1,7 @@
 "use client";
 
 import { ConfirmDialog } from "@/components";
+import type { FactoryTranslator } from "@/lib";
 import type { Sku } from "../domain/types";
 
 export function DeactivateSkuDialog({
@@ -12,7 +13,7 @@ export function DeactivateSkuDialog({
   target: Sku | null;
   onClose(): void;
   onConfirm(id: string): Promise<void>;
-  t: (en: string, ar: string) => string;
+  t: FactoryTranslator;
 }) {
   return (
     <ConfirmDialog
@@ -20,7 +21,7 @@ export function DeactivateSkuDialog({
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title={t("Deactivate SKU?", "تعطيل الوحدة؟")}
+      title={t("skus.deactivateSku")}
       description={
         target
           ? t(
@@ -29,8 +30,8 @@ export function DeactivateSkuDialog({
             )
           : null
       }
-      confirmLabel={t("Deactivate", "تعطيل")}
-      cancelLabel={t("Cancel", "إلغاء")}
+      confirmLabel={t("skus.deactivate")}
+      cancelLabel={t("skus.cancel")}
       variant="destructive"
       onConfirm={async () => {
         if (!target) return;

@@ -87,16 +87,13 @@ export function DispatchQueuePage() {
       <PageHeader
         icon={Send}
         iconTone="info"
-        title={t("Kitchen Dispatch Queue", "قائمة صرف المطبخ")}
-        description={t(
-          "Approved or partially fulfilled kitchen requests waiting for physical dispatch.",
-          "طلبات المطبخ المعتمدة أو المنفذة جزئيا والمنتظرة للصرف الفعلي.",
-        )}
+        title={t("kitchenDispatch.kitchenDispatchQueue")}
+        description={t("kitchenDispatch.approvedOrPartiallyFulfilledKitchenRequests")}
         actions={
           <Button variant="outline" size="sm" asChild>
             <a href="/dashboard/inventory">
               <ArrowLeft className="size-3.5 rtl:rotate-180" />
-              {t("Back to Goods Receiving", "العودة إلى استلام البضاعة")}
+              {t("kitchenDispatch.backToGoodsReceiving")}
             </a>
           </Button>
         }
@@ -105,76 +102,70 @@ export function DispatchQueuePage() {
       <StatusBanner
         tone="warning"
         icon={AlertTriangle}
-        title={t("Dispatch guardrail", "قاعدة حماية الصرف")}
-        description={t(
-          "Dispatch is disabled for cancelled, fulfilled, rejected, or discrepancy-terminal requests.",
-          "يتم تعطيل الصرف للطلبات الملغاة أو المكتملة أو المرفوضة أو المغلقة بسبب اختلاف.",
-        )}
+        title={t("kitchenDispatch.dispatchGuardrail")}
+        description={t("kitchenDispatch.dispatchIsDisabledForCancelledFulfilled")}
       />
 
       <MiniKpiGrid>
-        <MiniKpi label={t("Queued requests", "طلبات في القائمة")} value={summary.total} />
-        <MiniKpi label={t("Partially fulfilled", "منفذ جزئيا")} value={summary.partialCount} tone="warning" />
-        <MiniKpi label={t("Over 48h", "أكثر من 48 ساعة")} value={summary.overdueCount} tone="danger" />
-        <MiniKpi label={t("Remaining balance", "الرصيد المتبقي")} value={formatGrams(summary.totalRemaining)} />
+        <MiniKpi label={t("kitchenDispatch.queuedRequests")} value={summary.total} />
+        <MiniKpi label={t("kitchenDispatch.partiallyFulfilled")} value={summary.partialCount} tone="warning" />
+        <MiniKpi label={t("kitchenDispatch.over48h")} value={summary.overdueCount} tone="danger" />
+        <MiniKpi label={t("kitchenDispatch.remainingBalance")} value={formatGrams(summary.totalRemaining)} />
       </MiniKpiGrid>
 
       <SectionCard
         icon={Filter}
-        title={t("Filters", "الفلاتر")}
-        description={t(
-          "Filter by kitchen, status, SKU, priority, partial requests, or overdue requests.",
-          "فلترة حسب المطبخ أو الحالة أو الصنف أو الأولوية أو الطلبات الجزئية أو المتأخرة.",
-        )}
+        title={t("kitchenDispatch.filters")}
+        description={t("kitchenDispatch.filterByKitchenStatusSkuPriority")}
         contentClassName="space-y-3"
       >
         <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <FilterField label={t("Kitchen", "المطبخ")} width="auto">
+          <FilterField label={t("kitchenDispatch.kitchen")} width="auto">
             <Select value={filters.kitchen} onValueChange={(value) => patchFilter("kitchen", value as Kitchen | "all")}>
-              <SelectTrigger className="w-full" aria-label={t("Kitchen filter", "فلتر المطبخ")}>
+              <SelectTrigger className="w-full" aria-label={t("kitchenDispatch.kitchenFilter")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">{t("All kitchens", "كل المطابخ")}</SelectItem>
-                <SelectItem value="Main Kitchen">{t("Main Kitchen", "المطبخ الرئيسي")}</SelectItem>
-                <SelectItem value="Spices Kitchen">{t("Spices Kitchen", "مطبخ التوابل")}</SelectItem>
+                <SelectItem value="all">{t("kitchenDispatch.allKitchens")}</SelectItem>
+                <SelectItem value="Main Kitchen">{t("kitchenDispatch.mainKitchen")}</SelectItem>
+                <SelectItem value="Spices Kitchen">{t("kitchenDispatch.spicesKitchen")}</SelectItem>
               </SelectContent>
             </Select>
           </FilterField>
 
-          <FilterField label={t("Status", "الحالة")} width="auto">
+          <FilterField label={t("kitchenDispatch.status")} width="auto">
             <Select value={filters.status} onValueChange={(value) => patchFilter("status", value as RequestStatus | "all")}>
-              <SelectTrigger className="w-full" aria-label={t("Status filter", "فلتر الحالة")}>
+              <SelectTrigger className="w-full" aria-label={t("kitchenDispatch.statusFilter")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">{t("All statuses", "كل الحالات")}</SelectItem>
-                <SelectItem value="APPROVED">{t("APPROVED", "معتمد")}</SelectItem>
-                <SelectItem value="PARTIALLY_FULFILLED">{t("PARTIALLY_FULFILLED", "منفذ جزئيا")}</SelectItem>
+                <SelectItem value="all">{t("kitchenDispatch.allStatuses")}</SelectItem>
+                <SelectItem value="APPROVED">{t("kitchenDispatch.approved")}</SelectItem>
+                <SelectItem value="PARTIALLY_FULFILLED">{t("kitchenDispatch.partiallyFulfilled_2")}</SelectItem>
               </SelectContent>
             </Select>
           </FilterField>
 
-          <FilterField label={t("SKU", "الصنف")} width="auto">
+          <FilterField label={t("kitchenDispatch.sku")} width="auto">
             <SearchInput
               value={filters.sku}
               onChange={(event) => patchFilter("sku", event.target.value)}
-              placeholder={t("Search SKU", "بحث عن صنف")}
-              ariaLabel={t("SKU search", "بحث عن صنف")}
+              placeholder={t("kitchenDispatch.searchSku")}
+              ariaLabel={t("kitchenDispatch.skuSearch")}
             />
           </FilterField>
 
-          <FilterField label={t("Priority", "الأولوية")} width="auto">
+          <FilterField label={t("kitchenDispatch.priority")} width="auto">
             <Select value={filters.priority} onValueChange={(value) => patchFilter("priority", value as Priority | "all")}>
-              <SelectTrigger className="w-full" aria-label={t("Priority filter", "فلتر الأولوية")}>
+              <SelectTrigger className="w-full" aria-label={t("kitchenDispatch.priorityFilter")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">{t("All priorities", "كل الأولويات")}</SelectItem>
-                <SelectItem value="Critical">{t("Critical", "حرجة")}</SelectItem>
-                <SelectItem value="High">{t("High", "عالية")}</SelectItem>
-                <SelectItem value="Normal">{t("Normal", "عادية")}</SelectItem>
-                <SelectItem value="Low">{t("Low", "منخفضة")}</SelectItem>
+                <SelectItem value="all">{t("kitchenDispatch.allPriorities")}</SelectItem>
+                <SelectItem value="Critical">{t("kitchenDispatch.critical")}</SelectItem>
+                <SelectItem value="High">{t("kitchenDispatch.high")}</SelectItem>
+                <SelectItem value="Normal">{t("kitchenDispatch.normal")}</SelectItem>
+                <SelectItem value="Low">{t("kitchenDispatch.low")}</SelectItem>
               </SelectContent>
             </Select>
           </FilterField>
@@ -184,12 +175,12 @@ export function DispatchQueuePage() {
 
         <div className="flex flex-wrap items-center gap-4">
           <TogglePill
-            label={t("Partial only", "الجزئية فقط")}
+            label={t("kitchenDispatch.partialOnly")}
             checked={filters.partialOnly}
             onCheckedChange={(checked) => patchFilter("partialOnly", checked)}
           />
           <TogglePill
-            label={t("Over 48h only", "أكثر من 48 ساعة فقط")}
+            label={t("kitchenDispatch.over48hOnly")}
             checked={filters.over48Only}
             onCheckedChange={(checked) => patchFilter("over48Only", checked)}
           />
@@ -198,11 +189,8 @@ export function DispatchQueuePage() {
 
       <SectionCard
         icon={Truck}
-        title={t("Approved Dispatch Requests", "طلبات الصرف المعتمدة")}
-        description={t(
-          "Remaining balance and FEFO pick guidance are surfaced per request.",
-          "يتم عرض الرصيد المتبقي وإرشاد اختيار FEFO لكل طلب.",
-        )}
+        title={t("kitchenDispatch.approvedDispatchRequests")}
+        description={t("kitchenDispatch.remainingBalanceAndFefoPickGuidance")}
         contentPadding="bare"
       >
         {queue.status === "loading" ? (
@@ -216,19 +204,19 @@ export function DispatchQueuePage() {
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="min-w-28 ps-4">{t("Request ID", "رقم الطلب")}</TableHead>
-                  <TableHead className="min-w-36">{t("Kitchen", "المطبخ")}</TableHead>
-                  <TableHead className="min-w-36">{t("Requester", "مقدم الطلب")}</TableHead>
-                  <TableHead className="min-w-44">{t("Request status", "حالة الطلب")}</TableHead>
-                  <TableHead className="min-w-40">{t("Approved quantity in grams", "الكمية المعتمدة بالجرام")}</TableHead>
-                  <TableHead className="min-w-40">{t("Already dispatched quantity", "الكمية المصروفة مسبقا")}</TableHead>
-                  <TableHead className="min-w-40">{t("Remaining balance", "الرصيد المتبقي")}</TableHead>
-                  <TableHead className="min-w-36">{t("Classification", "التصنيف")}</TableHead>
-                  <TableHead className="min-w-56">{t("Earliest expiry / FEFO batch hint", "أقرب صلاحية / إرشاد FEFO")}</TableHead>
-                  <TableHead className="min-w-32">{t("SLA / waiting time", "SLA / وقت الانتظار")}</TableHead>
-                  <TableHead className="min-w-28">{t("Priority", "الأولوية")}</TableHead>
-                  <TableHead className="min-w-32">{t("Last update time", "آخر تحديث")}</TableHead>
-                  <StickyActionsHead minWidth="18rem">{t("Actions", "الإجراءات")}</StickyActionsHead>
+                  <TableHead className="min-w-28 ps-4">{t("kitchenDispatch.requestId")}</TableHead>
+                  <TableHead className="min-w-36">{t("kitchenDispatch.kitchen")}</TableHead>
+                  <TableHead className="min-w-36">{t("kitchenDispatch.requester")}</TableHead>
+                  <TableHead className="min-w-44">{t("kitchenDispatch.requestStatus")}</TableHead>
+                  <TableHead className="min-w-40">{t("kitchenDispatch.approvedQuantityInGrams")}</TableHead>
+                  <TableHead className="min-w-40">{t("kitchenDispatch.alreadyDispatchedQuantity")}</TableHead>
+                  <TableHead className="min-w-40">{t("kitchenDispatch.remainingBalance")}</TableHead>
+                  <TableHead className="min-w-36">{t("kitchenDispatch.classification")}</TableHead>
+                  <TableHead className="min-w-56">{t("kitchenDispatch.earliestExpiryFefoBatchHint")}</TableHead>
+                  <TableHead className="min-w-32">{t("kitchenDispatch.slaWaitingTime")}</TableHead>
+                  <TableHead className="min-w-28">{t("kitchenDispatch.priority")}</TableHead>
+                  <TableHead className="min-w-32">{t("kitchenDispatch.lastUpdateTime")}</TableHead>
+                  <StickyActionsHead minWidth="18rem">{t("kitchenDispatch.actions")}</StickyActionsHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -293,32 +281,32 @@ export function DispatchQueuePage() {
                       <StickyActionsCell>
                         <Button variant="outline" size="xs" className="gap-1">
                           <Eye className="size-3" />
-                          {t("View request", "عرض الطلب")}
+                          {t("kitchenDispatch.viewRequest")}
                         </Button>
                         <Button size="xs" className="gap-1" disabled={!canDispatch} asChild={canDispatch}>
                           {canDispatch ? (
                             <a href="/dashboard/inventory/kitchen-dispatch-queue/record-dispatch">
                               <Truck className="size-3" />
-                              {t("Record dispatch", "تسجيل الصرف")}
+                              {t("kitchenDispatch.recordDispatch")}
                             </a>
                           ) : (
                             <>
                               <Truck className="size-3" />
-                              {t("Record dispatch", "تسجيل الصرف")}
+                              {t("kitchenDispatch.recordDispatch")}
                             </>
                           )}
                         </Button>
-                        <Button variant="outline" size="icon-xs" aria-label={t("View DeliveryLedger", "عرض دفتر التسليم")}>
+                        <Button variant="outline" size="icon-xs" aria-label={t("kitchenDispatch.viewDeliveryledger")}>
                           <BookOpen className="size-3" />
                         </Button>
-                        <Button variant="outline" size="icon-xs" aria-label={t("View TransferVoucher", "عرض سند التحويل")}>
+                        <Button variant="outline" size="icon-xs" aria-label={t("kitchenDispatch.viewTransfervoucher")}>
                           <ReceiptText className="size-3" />
                         </Button>
                         <Button
                           variant="destructive"
                           size="icon-xs"
                           disabled={!isOverdue}
-                          aria-label={t("Open exception if overdue", "فتح استثناء إذا كان متأخرا")}
+                          aria-label={t("kitchenDispatch.openExceptionIfOverdue")}
                         >
                           <FileWarning className="size-3" />
                         </Button>

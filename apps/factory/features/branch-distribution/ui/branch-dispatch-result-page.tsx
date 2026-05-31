@@ -32,9 +32,9 @@ export function BranchDispatchResultPage() {
   const result = useBranchDispatchResult();
 
   const warningRows: Array<[string, boolean, "warning" | "danger"]> = [
-    [t("Waiting branch confirmation", "بانتظار تأكيد الفرع"), result.warnings.waitingBranchConfirmation, "warning"],
-    [t("Partial dispatch", "صرف جزئي"), result.warnings.partialDispatch, "warning"],
-    [t("Mismatch / discrepancy", "عدم تطابق / اختلاف"), result.warnings.mismatchDiscrepancy, "danger"],
+    [t("branchDistribution.waitingBranchConfirmation"), result.warnings.waitingBranchConfirmation, "warning"],
+    [t("branchDistribution.partialDispatch"), result.warnings.partialDispatch, "warning"],
+    [t("branchDistribution.mismatchDiscrepancy"), result.warnings.mismatchDiscrepancy, "danger"],
   ];
 
   return (
@@ -42,13 +42,13 @@ export function BranchDispatchResultPage() {
       <PageHeader
         icon={CheckCircle2}
         iconTone="success"
-        title={t("Branch Dispatch Result", "نتيجة صرف الفرع")}
-        description={t("Direct-distribution branch dispatch recorded and waiting for branch confirmation.", "تم تسجيل صرف التوزيع المباشر للفرع وبانتظار تأكيد الفرع.")}
+        title={t("branchDistribution.branchDispatchResult")}
+        description={t("branchDistribution.directDistributionBranchDispatchRecordedAnd")}
         actions={
           <Button variant="outline" size="sm" asChild>
             <a href="/dashboard/inventory/branch-direct-distribution-queue">
               <ArrowLeft className="size-3.5 rtl:rotate-180" />
-              {t("Back to Branch Queue", "العودة إلى قائمة الفروع")}
+              {t("branchDistribution.backToBranchQueue")}
             </a>
           </Button>
         }
@@ -58,11 +58,8 @@ export function BranchDispatchResultPage() {
         <StatusBanner
           tone="info"
           icon={Clock}
-          title={t("Waiting branch confirmation", "بانتظار تأكيد الفرع")}
-          description={t(
-            "The branch has not confirmed receipt yet. Received and discrepancy quantities remain pending.",
-            "لم يؤكد الفرع الاستلام بعد. كميات الاستلام والاختلاف ما زالت معلقة.",
-          )}
+          title={t("branchDistribution.waitingBranchConfirmation")}
+          description={t("branchDistribution.theBranchHasNotConfirmedReceipt")}
         />
       ) : null}
 
@@ -70,8 +67,8 @@ export function BranchDispatchResultPage() {
         <StatusBanner
           tone="warning"
           icon={AlertTriangle}
-          title={t("Partial dispatch", "صرف جزئي")}
-          description={t("Only part of the approved quantity was dispatched.", "تم صرف جزء فقط من الكمية المعتمدة.")}
+          title={t("branchDistribution.partialDispatch")}
+          description={t("branchDistribution.onlyPartOfTheApprovedQuantity")}
         />
       ) : null}
 
@@ -79,75 +76,75 @@ export function BranchDispatchResultPage() {
         <StatusBanner
           tone="danger"
           icon={FileWarning}
-          title={t("Mismatch / discrepancy", "عدم تطابق / اختلاف")}
-          description={t("Received quantity differs from dispatched quantity.", "الكمية المستلمة تختلف عن الكمية المصروفة.")}
+          title={t("branchDistribution.mismatchDiscrepancy")}
+          description={t("branchDistribution.receivedQuantityDiffersFromDispatchedQuantity")}
         />
       ) : null}
 
-      <SectionCard icon={Truck} title={t("Dispatch Result", "نتيجة الصرف")}>
+      <SectionCard icon={Truck} title={t("branchDistribution.dispatchResult")}>
         <MetricGrid columns={4}>
-          <Metric icon={CheckCircle2} label={t("Status", "الحالة")} value={result.status} tone="success" />
-          <Metric icon={PackageCheck} label={t("Branch request ID", "رقم طلب الفرع")} value={result.branchRequestId} />
-          <Metric icon={PackageCheck} label={t("Branch name", "اسم الفرع")} value={result.branchName} />
-          <Metric icon={PackageCheck} label={t("SKU", "الصنف")} value={result.sku} />
-          <Metric icon={Truck} label={t("Dispatched quantity in grams", "الكمية المصروفة بالجرام")} value={formatGrams(result.dispatchedQuantityGrams)} tone="info" />
-          <Metric icon={PackageCheck} label={t("Dispatched by", "تم الصرف بواسطة")} value={result.dispatchedBy} />
-          <Metric icon={Clock} label={t("Dispatched at", "وقت الصرف")} value={result.dispatchedAt} />
-          <Metric icon={Truck} label={t("Package / courier note", "ملاحظة العبوات / الشحن")} value={`${result.packageCount} pkg / ${result.packageCourierNote}`} />
+          <Metric icon={CheckCircle2} label={t("branchDistribution.status")} value={result.status} tone="success" />
+          <Metric icon={PackageCheck} label={t("branchDistribution.branchRequestId")} value={result.branchRequestId} />
+          <Metric icon={PackageCheck} label={t("branchDistribution.branchName")} value={result.branchName} />
+          <Metric icon={PackageCheck} label={t("branchDistribution.sku")} value={result.sku} />
+          <Metric icon={Truck} label={t("branchDistribution.dispatchedQuantityInGrams")} value={formatGrams(result.dispatchedQuantityGrams)} tone="info" />
+          <Metric icon={PackageCheck} label={t("branchDistribution.dispatchedBy")} value={result.dispatchedBy} />
+          <Metric icon={Clock} label={t("branchDistribution.dispatchedAt")} value={result.dispatchedAt} />
+          <Metric icon={Truck} label={t("branchDistribution.packageCourierNote")} value={`${result.packageCount} pkg / ${result.packageCourierNote}`} />
         </MetricGrid>
       </SectionCard>
 
       <SectionCard
         icon={BookOpen}
-        title={t("Delivery Tracking", "تتبع التسليم")}
-        description={t("Branch receipt confirmation and discrepancy state.", "تأكيد استلام الفرع وحالة الاختلاف.")}
+        title={t("branchDistribution.deliveryTracking")}
+        description={t("branchDistribution.branchReceiptConfirmationAndDiscrepancyState")}
       >
         <MetricGrid columns={3}>
-          <Metric icon={Clock} label={t("Branch confirmation status", "حالة تأكيد الفرع")} value={t(result.branchConfirmationStatus, "بانتظار التأكيد")} tone="warning" />
-          <Metric icon={CheckCircle2} label={t("Received quantity", "الكمية المستلمة")} value={formatGrams(result.receivedQuantityGrams)} />
-          <Metric icon={FileWarning} label={t("Discrepancy quantity", "كمية الاختلاف")} value={formatGrams(result.discrepancyQuantityGrams)} tone={result.discrepancyQuantityGrams ? "danger" : "default"} />
-          <Metric icon={Truck} label={t("Delivery status", "حالة التسليم")} value={t(result.deliveryStatus, "بانتظار التأكيد")} tone="info" />
-          <Metric icon={Clock} label={t("Last updated time", "آخر وقت تحديث")} value={result.lastUpdatedTime} />
+          <Metric icon={Clock} label={t("branchDistribution.branchConfirmationStatus")} value={t(result.branchConfirmationStatus, "بانتظار التأكيد")} tone="warning" />
+          <Metric icon={CheckCircle2} label={t("branchDistribution.receivedQuantity")} value={formatGrams(result.receivedQuantityGrams)} />
+          <Metric icon={FileWarning} label={t("branchDistribution.discrepancyQuantity")} value={formatGrams(result.discrepancyQuantityGrams)} tone={result.discrepancyQuantityGrams ? "danger" : "default"} />
+          <Metric icon={Truck} label={t("branchDistribution.deliveryStatus")} value={t(result.deliveryStatus, "بانتظار التأكيد")} tone="info" />
+          <Metric icon={Clock} label={t("branchDistribution.lastUpdatedTime")} value={result.lastUpdatedTime} />
         </MetricGrid>
       </SectionCard>
 
-      <SectionCard icon={ReceiptText} title={t("System Records", "سجلات النظام")}>
+      <SectionCard icon={ReceiptText} title={t("branchDistribution.systemRecords")}>
         <div className="grid gap-2.5 md:grid-cols-2">
-          <OutcomeRow icon={Truck} label={t("BranchDeliveryRecord created", "تم إنشاء سجل تسليم الفرع")} value={result.systemRecords.branchDeliveryRecord} />
-          <OutcomeRow icon={PackageCheck} label={t("Request line status updated", "تم تحديث حالة سطر الطلب")} value={result.systemRecords.requestLineStatus} />
-          <OutcomeRow icon={ReceiptText} label={t("TransferVoucher linked", "تم ربط سند التحويل")} value={result.systemRecords.transferVoucherLinked} />
-          <OutcomeRow icon={Bell} label={t("Real-time tracking update sent", "تم إرسال تحديث تتبع فوري")} value={result.systemRecords.realtimeTrackingUpdate} />
+          <OutcomeRow icon={Truck} label={t("branchDistribution.branchdeliveryrecordCreated")} value={result.systemRecords.branchDeliveryRecord} />
+          <OutcomeRow icon={PackageCheck} label={t("branchDistribution.requestLineStatusUpdated")} value={result.systemRecords.requestLineStatus} />
+          <OutcomeRow icon={ReceiptText} label={t("branchDistribution.transfervoucherLinked")} value={result.systemRecords.transferVoucherLinked} />
+          <OutcomeRow icon={Bell} label={t("branchDistribution.realTimeTrackingUpdateSent")} value={result.systemRecords.realtimeTrackingUpdate} />
         </div>
       </SectionCard>
 
-      <SectionCard icon={PackageCheck} title={t("Primary Actions", "الإجراءات الأساسية")} contentClassName="space-y-2">
+      <SectionCard icon={PackageCheck} title={t("branchDistribution.primaryActions")} contentClassName="space-y-2">
         <Button variant="outline" className="w-full justify-start gap-1.5" asChild>
           <a href="/dashboard/inventory/branch-direct-distribution-queue">
             <ArrowLeft className="size-3.5 rtl:rotate-180" />
-            {t("Back to Branch Queue", "العودة إلى قائمة الفروع")}
+            {t("branchDistribution.backToBranchQueue")}
           </a>
         </Button>
         <Button variant="outline" className="w-full justify-start gap-1.5" asChild>
           <a href={`#${result.systemRecords.branchDeliveryRecord}`}>
             <BookOpen className="size-3.5" />
-            {t("View Delivery Record", "عرض سجل التسليم")}
+            {t("branchDistribution.viewDeliveryRecord")}
           </a>
         </Button>
         <Button variant="outline" className="w-full justify-start gap-1.5" asChild>
           <a href={`#${result.systemRecords.transferVoucherLinked}`}>
             <ReceiptText className="size-3.5" />
-            {t("View TransferVoucher", "عرض سند التحويل")}
+            {t("branchDistribution.viewTransfervoucher")}
           </a>
         </Button>
         <Button variant="destructive" className="w-full justify-start gap-1.5" disabled={!result.warnings.mismatchDiscrepancy}>
           <FileWarning className="size-3.5" />
-          {t("Open Discrepancy", "فتح اختلاف")}
+          {t("branchDistribution.openDiscrepancy")}
         </Button>
 
         <Separator className="my-3" />
 
         <div className="rounded-md border border-border/60 p-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("Warnings", "التحذيرات")}</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("branchDistribution.warnings")}</p>
           <div className="mt-3 space-y-2">
             {warningRows.map(([label, active, tone]) => (
               <div key={label} className="flex items-center justify-between gap-2">
@@ -161,7 +158,7 @@ export function BranchDispatchResultPage() {
                     !active && "border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400",
                   )}
                 >
-                  {active ? t("Triggered", "تم التفعيل") : t("Clear", "سليم")}
+                  {active ? t("branchDistribution.triggered") : t("branchDistribution.clear")}
                 </Badge>
               </div>
             ))}

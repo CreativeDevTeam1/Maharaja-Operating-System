@@ -87,12 +87,12 @@ export function SkusPage() {
       <PageHeader
         icon={Package}
         iconTone="info"
-        title={t("SKUs", "الوحدات")}
-        description={t("Manage stock keeping units", "إدارة وحدات حفظ المخزون")}
+        title={t("skus.skus")}
+        description={t("skus.manageStockKeepingUnits")}
         actions={
           <Button onClick={openCreate} size="sm" className="gap-1.5">
             <Plus className="size-4" />
-            {t("New SKU", "وحدة جديدة")}
+            {t("skus.newSku")}
           </Button>
         }
       />
@@ -102,18 +102,18 @@ export function SkusPage() {
           <SearchInput
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder={t("Search by name or code…", "بحث بالاسم أو الرمز…")}
-            ariaLabel={t("Search SKUs", "بحث الأصناف")}
+            placeholder={t("skus.searchByNameOrCode")}
+            ariaLabel={t("skus.searchSkus")}
             className="h-9"
           />
         </div>
 
         <Select value={classFilter} onValueChange={setClassFilter}>
-          <SelectTrigger className="h-9 w-40 shrink-0" aria-label={t("Classification filter", "فلتر التصنيف")}>
-            <SelectValue placeholder={t("All types", "كل التصنيفات")} />
+          <SelectTrigger className="h-9 w-40 shrink-0" aria-label={t("skus.classificationFilter")}>
+            <SelectValue placeholder={t("skus.allTypes")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">{t("All types", "كل التصنيفات")}</SelectItem>
+            <SelectItem value="all">{t("skus.allTypes")}</SelectItem>
             {classifications.map((cls) => (
               <SelectItem key={cls} value={cls}>
                 {classificationLabel(cls, language)}
@@ -123,12 +123,12 @@ export function SkusPage() {
         </Select>
 
         <TogglePill
-          label={t("Show inactive", "عرض غير النشطة")}
+          label={t("skus.showInactive")}
           checked={includeInactive}
           onCheckedChange={setIncludeInactive}
         />
 
-        <Button variant="ghost" size="icon" className="size-9 shrink-0 text-muted-foreground" onClick={list.reload} aria-label={t("Reload", "إعادة تحميل")}>
+        <Button variant="ghost" size="icon" className="size-9 shrink-0 text-muted-foreground" onClick={list.reload} aria-label={t("skus.reload")}>
           <RefreshCw className="size-4" />
         </Button>
       </div>
@@ -158,11 +158,11 @@ export function SkusPage() {
                 <EmptyMedia variant="icon">
                   <Package />
                 </EmptyMedia>
-                <EmptyTitle>{t("No SKUs found", "لا توجد وحدات")}</EmptyTitle>
+                <EmptyTitle>{t("skus.noSkusFound")}</EmptyTitle>
                 <EmptyDescription>
                   {search || classFilter !== "all"
-                    ? t("Try adjusting your filters.", "جرّب تعديل الفلاتر.")
-                    : t("Add your first SKU to get started.", "أضف أول وحدة للبدء.")}
+                    ? t("skus.tryAdjustingYourFilters")
+                    : t("skus.addYourFirstSkuToGet")}
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>
@@ -170,14 +170,14 @@ export function SkusPage() {
             <Table>
               <TableHeader>
                 <TableRow className="border-0 hover:bg-transparent">
-                  <TableHead className="ps-4 w-32">{t("Code", "الرمز")}</TableHead>
-                  <TableHead>{t("English Name", "الاسم الإنجليزي")}</TableHead>
-                  <TableHead className="hidden sm:table-cell">{t("Arabic Name", "الاسم العربي")}</TableHead>
-                  <TableHead className="hidden md:table-cell w-36">{t("Classification", "التصنيف")}</TableHead>
-                  <TableHead className="hidden md:table-cell w-24">{t("Unit", "الوحدة")}</TableHead>
-                  <TableHead className="hidden lg:table-cell">{t("Supplier", "المورد")}</TableHead>
-                  <TableHead className="w-28 text-center">{t("Status", "الحالة")}</TableHead>
-                  <TableHead className="w-20 pe-4 text-end">{t("Actions", "إجراءات")}</TableHead>
+                  <TableHead className="ps-4 w-32">{t("skus.code")}</TableHead>
+                  <TableHead>{t("skus.englishName")}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{t("skus.arabicName")}</TableHead>
+                  <TableHead className="hidden md:table-cell w-36">{t("skus.classification")}</TableHead>
+                  <TableHead className="hidden md:table-cell w-24">{t("skus.unit")}</TableHead>
+                  <TableHead className="hidden lg:table-cell">{t("skus.supplier")}</TableHead>
+                  <TableHead className="w-28 text-center">{t("skus.status")}</TableHead>
+                  <TableHead className="w-20 pe-4 text-end">{t("skus.actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -206,7 +206,7 @@ export function SkusPage() {
                             : "border-border text-muted-foreground"
                         }
                       >
-                        {sku.isActive ? t("Active", "نشط") : t("Inactive", "غير نشط")}
+                        {sku.isActive ? t("skus.active") : t("skus.inactive")}
                       </Badge>
                     </TableCell>
                     <TableCell className="pe-2 sm:pe-2.5 lg:pe-4">
@@ -216,7 +216,7 @@ export function SkusPage() {
                           size="icon"
                           className="size-7 text-muted-foreground hover:text-foreground"
                           onClick={() => openEdit(sku)}
-                          aria-label={t("Edit SKU", "تعديل الوحدة")}
+                          aria-label={t("skus.editSku")}
                         >
                           <Pencil className="size-3.5" />
                         </Button>
@@ -226,7 +226,7 @@ export function SkusPage() {
                             size="icon"
                             className="size-7 text-muted-foreground hover:text-destructive"
                             onClick={() => setDeactivateTarget(sku)}
-                            aria-label={t("Deactivate SKU", "تعطيل الوحدة")}
+                            aria-label={t("skus.deactivateSku_2")}
                           >
                             <PowerOff className="size-3.5" />
                           </Button>

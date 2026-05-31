@@ -18,12 +18,13 @@ import {
   toneIcon,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
+import { translateKey } from "@/lib";
 import { pickLanguage, type KitchenDispatchSlice, type LanguageCode } from "../../domain/types";
 
 export function KitchenDispatchSection({ slice, language }: { slice: KitchenDispatchSlice; language: LanguageCode }) {
   const [tab, setTab] = React.useState("approved-requests");
   const isRtl = language === "ar";
-  const t = (en: string, ar: string) => (isRtl ? ar : en);
+  const t = (key: string, params?: Record<string, string | number>) => translateKey(language, key, params);
   const text = (value: { en: string; ar: string }) => pickLanguage(value, language);
 
   return (
@@ -34,9 +35,9 @@ export function KitchenDispatchSection({ slice, language }: { slice: KitchenDisp
             <Utensils className="size-4" />
           </div>
           <div>
-            <CardTitle className="text-sm sm:text-base">{t("Kitchen Dispatch Queue", "قائمة صرف المطبخ")}</CardTitle>
+            <CardTitle className="text-sm sm:text-base">{t("inventory.kitchenDispatchQueue")}</CardTitle>
             <CardDescription className="text-xs mt-0.5">
-              {t("Approved requests, partial fulfillments & physical dispatch", "الطلبات المعتمدة، التنفيذ الجزئي والصرف الفعلي")}
+              {t("inventory.approvedRequestsPartialFulfillmentsPhysicalDispatch")}
             </CardDescription>
           </div>
         </div>
@@ -50,17 +51,17 @@ export function KitchenDispatchSection({ slice, language }: { slice: KitchenDisp
                 onValueChange={setTab}
                 size="sm"
                 tabs={[
-                  { value: "approved-requests", label: t("Approved Requests", "الطلبات المعتمدة"), count: slice.approved.length },
-                  { value: "partial-fulfillments", label: t("Partial Fulfillments", "تنفيذ جزئي"), count: slice.partial.length },
-                  { value: "pending-dispatch", label: t("Pending Physical Dispatch", "صرف فعلي معلق"), count: slice.pending.length },
-                  { value: "delivery-ledger", label: t("DeliveryLedger Balance", "دفتر التسليم"), count: slice.deliveryLedger.length },
+                  { value: "approved-requests", label: t("inventory.approvedRequests"), count: slice.approved.length },
+                  { value: "partial-fulfillments", label: t("inventory.partialFulfillments"), count: slice.partial.length },
+                  { value: "pending-dispatch", label: t("inventory.pendingPhysicalDispatch"), count: slice.pending.length },
+                  { value: "delivery-ledger", label: t("inventory.deliveryledgerBalance"), count: slice.deliveryLedger.length },
                 ]}
               />
             </div>
             <Button asChild variant="outline" size="sm" className="size-8 sm:h-8 sm:w-auto sm:px-3 gap-0 sm:gap-1.5 sm:text-xs shrink-0">
               <a href="/dashboard/inventory/kitchen-dispatch-queue">
                 <Truck className="size-3.5" />
-                <span className="hidden sm:inline">{t("Open Queue", "فتح القائمة")}</span>
+                <span className="hidden sm:inline">{t("inventory.openQueue")}</span>
               </a>
             </Button>
           </div>
@@ -71,7 +72,7 @@ export function KitchenDispatchSection({ slice, language }: { slice: KitchenDisp
                 key={r.ref}
                 icon={CheckCircle2}
                 label={text(r.station)}
-                meta={`${r.ref} · ${r.lines} ${t("lines", "lines")}`}
+                meta={`${r.ref} · ${r.lines} ${t("inventory.lines")}`}
                 tone={r.aged ? "danger" : "success"}
                 right={
                   <div className="flex items-center gap-2 shrink-0">
@@ -80,7 +81,7 @@ export function KitchenDispatchSection({ slice, language }: { slice: KitchenDisp
                       {r.age}
                     </span>
                     <Button variant="outline" size="sm" className="h-7 text-xs">
-                      {t("Dispatch", "صرف")}
+                      {t("inventory.dispatch")}
                     </Button>
                   </div>
                 }
@@ -94,7 +95,7 @@ export function KitchenDispatchSection({ slice, language }: { slice: KitchenDisp
                 key={r.ref}
                 icon={CircleDashed}
                 label={text(r.station)}
-                meta={`${r.ref} · ${t("Missing", "ناقص")}: ${text(r.missing)}`}
+                meta={`${r.ref} · ${t("inventory.missing")}: ${text(r.missing)}`}
                 tone="info"
                 right={
                   <div className="flex items-center gap-2 shrink-0">
@@ -102,7 +103,7 @@ export function KitchenDispatchSection({ slice, language }: { slice: KitchenDisp
                       {r.issued}/{r.total}
                     </span>
                     <Badge variant="outline" className={cn("h-5 text-[10px] px-1.5", toneBadge.info)}>
-                      {t("Partial", "جزئي")}
+                      {t("inventory.partial")}
                     </Badge>
                   </div>
                 }
@@ -116,11 +117,11 @@ export function KitchenDispatchSection({ slice, language }: { slice: KitchenDisp
                 key={r.ref}
                 icon={Truck}
                 label={text(r.station)}
-                meta={`${r.ref} · ${t("Approved", "معتمد")} ${text(r.approved)}`}
+                meta={`${r.ref} · ${t("inventory.approved")} ${text(r.approved)}`}
                 tone="danger"
                 right={
                   <Button variant="outline" size="sm" className="h-7 text-xs">
-                    {t("Record Dispatch", "تسجيل الصرف")}
+                    {t("inventory.recordDispatch_2")}
                   </Button>
                 }
               />
@@ -137,7 +138,7 @@ export function KitchenDispatchSection({ slice, language }: { slice: KitchenDisp
                 tone={r.tone}
                 right={
                   <Badge variant="outline" className={cn("h-5 text-[10px] px-1.5 shrink-0", toneBadge[r.tone])}>
-                    {r.tone === "warning" ? t("Open", "مفتوح") : t("Settled", "مُسوَّى")}
+                    {r.tone === "warning" ? t("inventory.open") : t("inventory.settled")}
                   </Badge>
                 }
               />

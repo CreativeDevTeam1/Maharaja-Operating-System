@@ -58,10 +58,10 @@ export function NewGoodsReceiptPage() {
 
   const invoiceTypeOptions: InvoiceTypeOption[] = React.useMemo(
     () => [
-      { value: "cash-tax", label: t("Cash with tax", "نقدي شامل الضريبة") },
-      { value: "cash-no-tax", label: t("Cash without tax", "نقدي بدون ضريبة") },
-      { value: "postponed-tax", label: t("Postponed with tax", "آجل شامل الضريبة") },
-      { value: "postponed-no-tax", label: t("Postponed without tax", "آجل بدون ضريبة") },
+      { value: "cash-tax", label: t("goodsReceipts.cashWithTax") },
+      { value: "cash-no-tax", label: t("goodsReceipts.cashWithoutTax") },
+      { value: "postponed-tax", label: t("goodsReceipts.postponedWithTax") },
+      { value: "postponed-no-tax", label: t("goodsReceipts.postponedWithoutTax") },
     ],
     [t],
   );
@@ -69,13 +69,13 @@ export function NewGoodsReceiptPage() {
   const blockingErrorLabel = React.useCallback(
     (key: BlockingErrorKey) => {
       const labels: Record<BlockingErrorKey, string> = {
-        "Missing invoice attachment": t("Missing invoice attachment", "مرفق الفاتورة غير موجود"),
-        "Expiry missing for perishable SKU": t("Expiry missing for perishable SKU", "تاريخ الصلاحية غير موجود لصنف قابل للتلف"),
-        "Duplicate invoice": t("Duplicate invoice", "فاتورة مكررة"),
-        "Invalid supplier/SKU": t("Invalid supplier/SKU", "مورد أو صنف غير صالح"),
-        "Quantity less than or equal to zero": t("Quantity less than or equal to zero", "الكمية أقل من أو تساوي صفر"),
-        "Upload failure": t("Upload failure", "فشل رفع المرفق"),
-        "Finance export failure warning": t("Finance export failure warning", "تحذير فشل الإرسال إلى المالية"),
+        "Missing invoice attachment": t("goodsReceipts.missingInvoiceAttachment"),
+        "Expiry missing for perishable SKU": t("goodsReceipts.expiryMissingForPerishableSku"),
+        "Duplicate invoice": t("goodsReceipts.duplicateInvoice"),
+        "Invalid supplier/SKU": t("goodsReceipts.invalidSupplierSku"),
+        "Quantity less than or equal to zero": t("goodsReceipts.quantityLessThanOrEqualTo"),
+        "Upload failure": t("goodsReceipts.uploadFailure"),
+        "Finance export failure warning": t("goodsReceipts.financeExportFailureWarning"),
       };
       return labels[key];
     },
@@ -85,11 +85,11 @@ export function NewGoodsReceiptPage() {
   const lineErrorLabel = React.useCallback(
     (key: LineErrorKey) => {
       const labels: Record<LineErrorKey, string> = {
-        "SKU required": t("SKU required", "الصنف مطلوب"),
-        "Inactive SKU": t("Inactive SKU", "الصنف غير نشط"),
-        "Quantity must be greater than zero": t("Quantity must be greater than zero", "يجب أن تكون الكمية أكبر من صفر"),
-        "Unit price must be greater than zero": t("Unit price must be greater than zero", "يجب أن يكون سعر الوحدة أكبر من صفر"),
-        "Expiry required": t("Expiry required", "تاريخ الصلاحية مطلوب"),
+        "SKU required": t("goodsReceipts.skuRequired"),
+        "Inactive SKU": t("goodsReceipts.inactiveSku"),
+        "Quantity must be greater than zero": t("goodsReceipts.quantityMustBeGreaterThanZero"),
+        "Unit price must be greater than zero": t("goodsReceipts.unitPriceMustBeGreaterThan"),
+        "Expiry required": t("goodsReceipts.expiryRequired"),
       };
       return labels[key];
     },
@@ -110,16 +110,16 @@ export function NewGoodsReceiptPage() {
       <PageHeader
         icon={PackageCheck}
         iconTone="success"
-        title={t("New Goods Receipt", "استلام بضاعة جديد")}
-        description={t("Record supplier-delivered stock into Main Inventory.", "تسجيل المخزون الذي تم توريده من الموردين إلى المخزن الرئيسي.")}
+        title={t("goodsReceipts.newGoodsReceipt")}
+        description={t("goodsReceipts.recordSupplierDeliveredStockIntoMain")}
         actions={
           <>
             <Button variant="outline" size="sm" asChild>
-              <a href="/dashboard/inventory">{t("Cancel", "إلغاء")}</a>
+              <a href="/dashboard/inventory">{t("goodsReceipts.cancel")}</a>
             </Button>
             <Button size="sm" className="gap-1.5" onClick={handleSave} disabled={controller.saving}>
               {controller.saving ? <Spinner className="size-3.5" /> : <Save className="size-3.5" />}
-              {t("Save Receipt", "حفظ الاستلام")}
+              {t("goodsReceipts.saveReceipt")}
             </Button>
           </>
         }
@@ -128,7 +128,7 @@ export function NewGoodsReceiptPage() {
       {controller.validated && controller.blockingErrors.length > 0 ? (
         <StatusBanner
           tone="danger"
-          title={t("Receipt cannot be saved", "لا يمكن حفظ الاستلام")}
+          title={t("goodsReceipts.receiptCannotBeSaved")}
           description={Array.from(new Set(controller.blockingErrors)).map(blockingErrorLabel).join(", ")}
         />
       ) : null}
@@ -137,27 +137,21 @@ export function NewGoodsReceiptPage() {
         <StatusBanner
           tone="warning"
           icon={AlertTriangle}
-          title={t("Finance export failure warning", "تحذير فشل الإرسال إلى المالية")}
-          description={t(
-            "High-value receipts are saved, then queued for Finance retry if the push times out.",
-            "يتم حفظ الاستلامات عالية القيمة ثم وضعها في قائمة إعادة المحاولة المالية إذا انتهت مهلة الإرسال.",
-          )}
+          title={t("goodsReceipts.financeExportFailureWarning")}
+          description={t("goodsReceipts.highValueReceiptsAreSavedThen")}
         />
       ) : null}
 
       <SectionCard
         icon={FileText}
-        title={t("Supplier & Invoice", "المورد والفاتورة")}
-        description={t(
-          "Supplier, invoice classification, terms, due date, and source document.",
-          "المورد، نوع الفاتورة، شروط الدفع، تاريخ الاستحقاق، ومستند الفاتورة.",
-        )}
+        title={t("goodsReceipts.supplierInvoice")}
+        description={t("goodsReceipts.supplierInvoiceClassificationTermsDueDate")}
       >
         <FormGrid columns={3}>
-          <FieldBlock label={t("Supplier dropdown", "قائمة المورد")} required>
+          <FieldBlock label={t("goodsReceipts.supplierDropdown")} required>
             <Select value={controller.draft.supplierId} onValueChange={controller.setSupplierId}>
               <SelectTrigger className="w-full">
-                <SelectValue placeholder={t("Select supplier", "اختر المورد")} />
+                <SelectValue placeholder={t("goodsReceipts.selectSupplier")} />
               </SelectTrigger>
               <SelectContent>
                 {controller.lookups.suppliers.map((supplier) => (
@@ -169,7 +163,7 @@ export function NewGoodsReceiptPage() {
             </Select>
           </FieldBlock>
 
-          <FieldBlock label={t("Invoice number", "رقم الفاتورة")} required>
+          <FieldBlock label={t("goodsReceipts.invoiceNumber")} required>
             <Input
               value={controller.draft.invoiceNumber}
               onChange={(event) => controller.setInvoiceNumber(event.target.value)}
@@ -178,7 +172,7 @@ export function NewGoodsReceiptPage() {
             />
           </FieldBlock>
 
-          <FieldBlock label={t("Invoice type", "نوع الفاتورة")} required>
+          <FieldBlock label={t("goodsReceipts.invoiceType")} required>
             <Select value={controller.draft.invoiceType} onValueChange={(value) => controller.setInvoiceType(value as typeof controller.draft.invoiceType)}>
               <SelectTrigger className="w-full">
                 <SelectValue />
@@ -193,31 +187,31 @@ export function NewGoodsReceiptPage() {
             </Select>
           </FieldBlock>
 
-          <FieldBlock label={t("Payment terms", "شروط الدفع")}>
+          <FieldBlock label={t("goodsReceipts.paymentTerms")}>
             <Select value={controller.draft.paymentTerms} onValueChange={(value) => controller.setPaymentTerms(value as typeof controller.draft.paymentTerms)}>
               <SelectTrigger className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="net-30">{t("Net 30", "صافي 30")}</SelectItem>
-                <SelectItem value="net-60">{t("Net 60", "صافي 60")}</SelectItem>
-                <SelectItem value="custom">{t("Custom due date", "تاريخ استحقاق مخصص")}</SelectItem>
+                <SelectItem value="net-30">{t("goodsReceipts.net30")}</SelectItem>
+                <SelectItem value="net-60">{t("goodsReceipts.net60")}</SelectItem>
+                <SelectItem value="custom">{t("goodsReceipts.customDueDate")}</SelectItem>
               </SelectContent>
             </Select>
           </FieldBlock>
 
           {isPostponed ? (
-            <FieldBlock label={t("Due date", "تاريخ الاستحقاق")} required>
+            <FieldBlock label={t("goodsReceipts.dueDate")} required>
               <DatePicker
                 value={controller.draft.dueDate}
                 onChange={controller.setDueDate}
-                placeholder={t("Select due date", "اختر تاريخ الاستحقاق")}
+                placeholder={t("goodsReceipts.selectDueDate")}
                 dir={dir}
               />
             </FieldBlock>
           ) : null}
 
-          <FieldBlock label={t("Invoice attachment upload", "رفع مرفق الفاتورة")} required>
+          <FieldBlock label={t("goodsReceipts.invoiceAttachmentUpload")} required>
             <div className="flex items-center gap-2">
               <Input
                 type="file"
@@ -235,17 +229,17 @@ export function NewGoodsReceiptPage() {
 
       <SectionCard
         icon={PackagePlus}
-        title={t("Receipt Lines", "أسطر الاستلام")}
-        description={t("Editable supplier stock lines. Quantities are recorded in grams.", "أسطر مخزون قابلة للتعديل من المورد. يتم تسجيل الكميات بالجرام.")}
+        title={t("goodsReceipts.receiptLines")}
+        description={t("goodsReceipts.editableSupplierStockLinesQuantitiesAre")}
         headerActions={
           <>
             <Button variant="outline" size="sm" className="gap-1.5" onClick={() => controller.setValidated(true)}>
               <ShieldCheck className="size-3.5" />
-              {t("Validate lines", "تحقق من الأسطر")}
+              {t("goodsReceipts.validateLines")}
             </Button>
             <Button size="sm" className="gap-1.5" onClick={controller.addLine}>
               <Plus className="size-3.5" />
-              {t("Add line", "إضافة سطر")}
+              {t("goodsReceipts.addLine")}
             </Button>
           </>
         }
@@ -255,14 +249,14 @@ export function NewGoodsReceiptPage() {
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className="min-w-52 ps-4">{t("SKU dropdown", "قائمة الصنف")}</TableHead>
-                <TableHead className="min-w-32">{t("Quantity in grams", "الكمية بالجرام")}</TableHead>
-                <TableHead className="min-w-36">{t("Unit price per gram", "سعر الجرام")}</TableHead>
-                <TableHead className="min-w-36">{t("Expiry date", "تاريخ الصلاحية")}</TableHead>
-                <TableHead className="min-w-32">{t("Perishable indicator", "قابل للتلف")}</TableHead>
-                <TableHead className="min-w-28">{t("Line total", "إجمالي السطر")}</TableHead>
-                <TableHead className="min-w-36">{t("Validation status", "حالة التحقق")}</TableHead>
-                <StickyActionsHead minWidth="4rem" className="text-end">{t("Remove", "حذف")}</StickyActionsHead>
+                <TableHead className="min-w-52 ps-4">{t("goodsReceipts.skuDropdown")}</TableHead>
+                <TableHead className="min-w-32">{t("goodsReceipts.quantityInGrams")}</TableHead>
+                <TableHead className="min-w-36">{t("goodsReceipts.unitPricePerGram")}</TableHead>
+                <TableHead className="min-w-36">{t("goodsReceipts.expiryDate")}</TableHead>
+                <TableHead className="min-w-32">{t("goodsReceipts.perishableIndicator")}</TableHead>
+                <TableHead className="min-w-28">{t("goodsReceipts.lineTotal")}</TableHead>
+                <TableHead className="min-w-36">{t("goodsReceipts.validationStatus")}</TableHead>
+                <StickyActionsHead minWidth="4rem" className="text-end">{t("goodsReceipts.remove")}</StickyActionsHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -271,7 +265,7 @@ export function NewGoodsReceiptPage() {
                   <TableCell className="ps-4">
                     <Select value={line.skuId} onValueChange={(value) => controller.updateLine(line.id, { skuId: value })}>
                       <SelectTrigger className="h-8 w-full">
-                        <SelectValue placeholder={t("Choose SKU", "اختر الصنف")} />
+                        <SelectValue placeholder={t("goodsReceipts.chooseSku")} />
                       </SelectTrigger>
                       <SelectContent>
                         {controller.lookups.skus.map((item) => (
@@ -308,7 +302,7 @@ export function NewGoodsReceiptPage() {
                     <DatePicker
                       value={line.expiryDate}
                       onChange={(value) => controller.updateLine(line.id, { expiryDate: value })}
-                      placeholder={t("Select expiry", "اختر الصلاحية")}
+                      placeholder={t("goodsReceipts.selectExpiry")}
                       disabled={!line.perishable}
                       dir={dir}
                     />
@@ -321,7 +315,7 @@ export function NewGoodsReceiptPage() {
                           controller.updateLine(line.id, { perishable: checked, expiryDate: checked ? line.expiryDate : "" })
                         }
                       />
-                      <span className="text-xs text-muted-foreground">{line.perishable ? t("Perishable", "قابل للتلف") : t("No", "لا")}</span>
+                      <span className="text-xs text-muted-foreground">{line.perishable ? t("goodsReceipts.perishable") : t("goodsReceipts.no")}</span>
                     </div>
                   </TableCell>
                   <TableCell className="font-mono text-xs tabular-nums">{formatMoney(lineTotal)}</TableCell>
@@ -335,7 +329,7 @@ export function NewGoodsReceiptPage() {
                           : "border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400",
                       )}
                     >
-                      {errors.length ? lineErrorLabel(errors[0]) : sku?.isActive ? t("Valid", "صالح") : t("Pending", "معلق")}
+                      {errors.length ? lineErrorLabel(errors[0]) : sku?.isActive ? t("goodsReceipts.valid") : t("goodsReceipts.pending")}
                     </Badge>
                   </TableCell>
                   <StickyActionsCell contentAlign="end">
@@ -345,7 +339,7 @@ export function NewGoodsReceiptPage() {
                       className="text-muted-foreground hover:text-destructive"
                       onClick={() => controller.removeLine(line.id)}
                       disabled={controller.draft.lines.length === 1}
-                      aria-label={t("Remove line", "حذف السطر")}
+                      aria-label={t("goodsReceipts.removeLine")}
                     >
                       <Trash2 className="size-3.5" />
                     </Button>
@@ -359,19 +353,16 @@ export function NewGoodsReceiptPage() {
 
       <SectionCard
         icon={CircleDollarSign}
-        title={t("Cost & Stock Preview", "معاينة التكلفة والمخزون")}
-        description={t(
-          "Calculated before save from the receipt lines and current WAC.",
-          "يتم الحساب قبل الحفظ من أسطر الاستلام ومتوسط التكلفة المرجح الحالي.",
-        )}
+        title={t("goodsReceipts.costStockPreview")}
+        description={t("goodsReceipts.calculatedBeforeSaveFromTheReceipt")}
         contentClassName="space-y-4"
       >
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            [t("Total received quantity", "إجمالي الكمية المستلمة"), formatGrams(controller.totals.totalQuantity)],
-            [t("Total receipt value", "إجمالي قيمة الاستلام"), formatMoney(controller.totals.totalValue)],
-            [t("Current WAC", "متوسط التكلفة الحالي"), formatMoney(controller.totals.currentWac)],
-            [t("New estimated WAC", "متوسط التكلفة المتوقع"), formatMoney(controller.totals.newEstimatedWac)],
+            [t("goodsReceipts.totalReceivedQuantity"), formatGrams(controller.totals.totalQuantity)],
+            [t("goodsReceipts.totalReceiptValue"), formatMoney(controller.totals.totalValue)],
+            [t("goodsReceipts.currentWac"), formatMoney(controller.totals.currentWac)],
+            [t("goodsReceipts.newEstimatedWac"), formatMoney(controller.totals.newEstimatedWac)],
           ].map(([label, value]) => (
             <div key={label} className="rounded-md border border-border/60 p-3">
               <p className="text-xs text-muted-foreground">{label}</p>
@@ -385,7 +376,7 @@ export function NewGoodsReceiptPage() {
               <AlertTriangle className={cn("mt-0.5 size-4 shrink-0", controller.totals.wacSpike ? "text-yellow-700 dark:text-yellow-400" : "text-muted-foreground")} />
               <div>
                 <p className="text-sm font-medium">
-                  {t("WAC price spike warning if over threshold", "تحذير ارتفاع متوسط التكلفة عند تجاوز الحد")}
+                  {t("goodsReceipts.wacPriceSpikeWarningIfOver")}
                 </p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   {controller.totals.wacSpike
@@ -405,7 +396,7 @@ export function NewGoodsReceiptPage() {
             <div className="flex items-start gap-2">
               <BadgeCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
               <div>
-                <p className="text-sm font-medium">{t("Batch creation preview", "معاينة إنشاء الدفعات")}</p>
+                <p className="text-sm font-medium">{t("goodsReceipts.batchCreationPreview")}</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   {t(
                     `${controller.details.length} inventory batch${controller.details.length === 1 ? "" : "es"} will be created in Main Inventory.`,
@@ -420,21 +411,21 @@ export function NewGoodsReceiptPage() {
 
       <SectionCard
         icon={FileCheck2}
-        title={t("Save Result", "نتيجة الحفظ")}
-        description={t("Returned system result after the receipt save is accepted.", "نتيجة النظام بعد قبول حفظ الاستلام.")}
+        title={t("goodsReceipts.saveResult")}
+        description={t("goodsReceipts.returnedSystemResultAfterTheReceipt")}
       >
         {controller.saveResult ? (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {[
-              [t("PurchaseInvoice ID", "رقم فاتورة الشراء"), controller.saveResult.purchaseInvoiceId],
-              [t("Updated stock", "المخزون بعد التحديث"), formatGrams(controller.totals.currentStockQty + controller.totals.totalQuantity)],
-              [t("Recalculated WAC", "متوسط التكلفة بعد إعادة الحساب"), formatMoney(controller.totals.newEstimatedWac)],
+              [t("goodsReceipts.purchaseinvoiceId"), controller.saveResult.purchaseInvoiceId],
+              [t("goodsReceipts.updatedStock"), formatGrams(controller.totals.currentStockQty + controller.totals.totalQuantity)],
+              [t("goodsReceipts.recalculatedWac"), formatMoney(controller.totals.newEstimatedWac)],
               [
-                t("Financial push status", "حالة الإرسال إلى المالية"),
-                controller.saveResult.financialPushStatus === "Pushed" ? t("Pushed", "تم الإرسال") : t("Queued retry", "في قائمة إعادة المحاولة"),
+                t("goodsReceipts.financialPushStatus"),
+                controller.saveResult.financialPushStatus === "Pushed" ? t("goodsReceipts.pushed") : t("goodsReceipts.queuedRetry"),
               ],
-              [t("Audit reference", "مرجع التدقيق"), controller.saveResult.auditReference],
-              [t("Attachment metadata", "بيانات المرفق"), controller.saveResult.uploadedInvoiceAttachment],
+              [t("goodsReceipts.auditReference"), controller.saveResult.auditReference],
+              [t("goodsReceipts.attachmentMetadata"), controller.saveResult.uploadedInvoiceAttachment],
             ].map(([label, value]) => (
               <div key={label} className="rounded-md border border-border bg-background p-3">
                 <p className="text-xs text-muted-foreground">{label}</p>
@@ -445,10 +436,7 @@ export function NewGoodsReceiptPage() {
         ) : (
           <div className="flex items-center gap-2 rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground">
             <CalendarClock className="size-4" />
-            {t(
-              "Save the draft to see IDs, recalculated stock, WAC, finance export, and attachment metadata.",
-              "احفظ المسودة لعرض الأرقام المرجعية والمخزون المحدث ومتوسط التكلفة وحالة الإرسال المالي وبيانات المرفق.",
-            )}
+            {t("goodsReceipts.saveTheDraftToSeeIds")}
           </div>
         )}
       </SectionCard>

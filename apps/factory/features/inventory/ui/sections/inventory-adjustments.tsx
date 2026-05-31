@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { translateKey } from "@/lib";
 import { Plus, SlidersHorizontal } from "lucide-react";
 import {
   Badge,
@@ -28,7 +29,7 @@ import { pickLanguage, type InventoryAdjustmentsSlice, type LanguageCode } from 
 export function InventoryAdjustmentsSection({ slice, language }: { slice: InventoryAdjustmentsSlice; language: LanguageCode }) {
   const [tab, setTab] = React.useState("pending");
   const isRtl = language === "ar";
-  const t = (en: string, ar: string) => (isRtl ? ar : en);
+  const t = (key: string, params?: Record<string, string | number>) => translateKey(isRtl ? "ar" : "en", key, params);
   const text = (value: { en: string; ar: string }) => pickLanguage(value, language);
 
   return (
@@ -39,9 +40,9 @@ export function InventoryAdjustmentsSection({ slice, language }: { slice: Invent
             <SlidersHorizontal className="size-4" />
           </div>
           <div>
-            <CardTitle className="text-sm sm:text-base">{t("Inventory Adjustments", "تسويات المخزون")}</CardTitle>
+            <CardTitle className="text-sm sm:text-base">{t("inventory.inventoryAdjustments")}</CardTitle>
             <CardDescription className="text-xs mt-0.5">
-              {t("Spoilage, count variance, expiry write-offs & other adjustments", "تلف، انحراف جرد، شطب الصلاحية، وتسويات أخرى")}
+              {t("inventory.spoilageCountVarianceExpiryWriteOffs")}
             </CardDescription>
           </div>
         </div>
@@ -55,16 +56,16 @@ export function InventoryAdjustmentsSection({ slice, language }: { slice: Invent
                 onValueChange={setTab}
                 size="sm"
                 tabs={[
-                  { value: "pending", label: t("Pending Approvals", "بانتظار الموافقة"), count: slice.pending.length },
-                  { value: "approved-week", label: t("Approved This Week", "معتمد هذا الأسبوع"), count: slice.approvedWeek.length },
-                  { value: "rejected-week", label: t("Rejected This Week", "مرفوض هذا الأسبوع"), count: slice.rejectedWeek.length },
+                  { value: "pending", label: t("inventory.pendingApprovals"), count: slice.pending.length },
+                  { value: "approved-week", label: t("inventory.approvedThisWeek"), count: slice.approvedWeek.length },
+                  { value: "rejected-week", label: t("inventory.rejectedThisWeek"), count: slice.rejectedWeek.length },
                 ]}
               />
             </div>
             <Button asChild size="sm" className="size-8 sm:h-8 sm:w-auto sm:px-3 gap-0 sm:gap-1.5 sm:text-xs shrink-0">
               <a href="/dashboard/inventory/inventory-adjustment">
                 <Plus className="size-3.5" />
-                <span className="hidden sm:inline">{t("Create Adjustment", "إنشاء تسوية")}</span>
+                <span className="hidden sm:inline">{t("inventory.createAdjustment")}</span>
               </a>
             </Button>
           </div>
@@ -73,11 +74,11 @@ export function InventoryAdjustmentsSection({ slice, language }: { slice: Invent
             <Table dir={isRtl ? "rtl" : "ltr"}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t("Ref", "المرجع")}</TableHead>
-                  <TableHead>{t("Type", "النوع")}</TableHead>
-                  <TableHead>{t("Description", "الوصف")}</TableHead>
-                  <TableHead className="text-end">{t("Qty", "الكمية")}</TableHead>
-                  <TableHead className="text-end">{t("Status", "الحالة")}</TableHead>
+                  <TableHead>{t("inventory.ref")}</TableHead>
+                  <TableHead>{t("inventory.type")}</TableHead>
+                  <TableHead>{t("inventory.description")}</TableHead>
+                  <TableHead className="text-end">{t("inventory.qty")}</TableHead>
+                  <TableHead className="text-end">{t("inventory.status")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -93,7 +94,7 @@ export function InventoryAdjustmentsSection({ slice, language }: { slice: Invent
                     </TableCell>
                     <TableCell className="text-end">
                       <Badge variant="outline" className={cn("text-[10px] h-5 px-1.5", toneBadge.warning)}>
-                        {t("Pending", "معلق")}
+                        {t("inventory.pending")}
                       </Badge>
                     </TableCell>
                   </TableRow>
@@ -106,11 +107,11 @@ export function InventoryAdjustmentsSection({ slice, language }: { slice: Invent
             <Table dir={isRtl ? "rtl" : "ltr"}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t("Ref", "المرجع")}</TableHead>
-                  <TableHead>{t("Type", "النوع")}</TableHead>
-                  <TableHead>{t("Description", "الوصف")}</TableHead>
-                  <TableHead className="text-end">{t("Qty", "الكمية")}</TableHead>
-                  <TableHead className="text-end">{t("Approved By", "اعتمده")}</TableHead>
+                  <TableHead>{t("inventory.ref")}</TableHead>
+                  <TableHead>{t("inventory.type")}</TableHead>
+                  <TableHead>{t("inventory.description")}</TableHead>
+                  <TableHead className="text-end">{t("inventory.qty")}</TableHead>
+                  <TableHead className="text-end">{t("inventory.approvedBy")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -135,12 +136,12 @@ export function InventoryAdjustmentsSection({ slice, language }: { slice: Invent
             <Table dir={isRtl ? "rtl" : "ltr"}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t("Ref", "المرجع")}</TableHead>
-                  <TableHead>{t("Type", "النوع")}</TableHead>
-                  <TableHead>{t("Description", "الوصف")}</TableHead>
-                  <TableHead className="text-end">{t("Qty", "الكمية")}</TableHead>
-                  <TableHead>{t("Reason", "السبب")}</TableHead>
-                  <TableHead className="text-end">{t("Action", "إجراء")}</TableHead>
+                  <TableHead>{t("inventory.ref")}</TableHead>
+                  <TableHead>{t("inventory.type")}</TableHead>
+                  <TableHead>{t("inventory.description")}</TableHead>
+                  <TableHead className="text-end">{t("inventory.qty")}</TableHead>
+                  <TableHead>{t("inventory.reason")}</TableHead>
+                  <TableHead className="text-end">{t("inventory.action")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -153,7 +154,7 @@ export function InventoryAdjustmentsSection({ slice, language }: { slice: Invent
                     <TableCell className="text-xs text-muted-foreground">{text(r.reason)}</TableCell>
                     <TableCell className="text-end">
                       <Button size="sm" variant="outline" className="h-7 text-xs">
-                        {t("Resubmit", "إعادة إرسال")}
+                        {t("inventory.resubmit")}
                       </Button>
                     </TableCell>
                   </TableRow>

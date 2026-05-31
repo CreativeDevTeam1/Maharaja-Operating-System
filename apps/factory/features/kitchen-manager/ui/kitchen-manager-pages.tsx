@@ -69,8 +69,6 @@ import type {
   KitchenRequestStatus,
 } from "../domain/types";
 
-type Bilingual = readonly [string, string];
-
 const kpiIcon: Record<KitchenKpiIconKey, LucideIcon> = {
   requests: ClipboardList,
   approved: PackageCheck,
@@ -78,44 +76,44 @@ const kpiIcon: Record<KitchenKpiIconKey, LucideIcon> = {
   sla: Timer,
 };
 
-const kpiLabel: Record<KitchenKpiIconKey, Bilingual> = {
-  requests: ["Pending requests", "طلبات قيد الانتظار"],
-  approved: ["Approved for dispatch", "معتمد للصرف"],
-  deliveries: ["Delivery confirmations", "تأكيدات التسليم"],
-  sla: ["Request SLA risk", "مخاطر مهلة الطلب"],
+const kpiLabelKey: Record<KitchenKpiIconKey, string> = {
+  requests: "kitchenManager.kpi.requests",
+  approved: "kitchenManager.kpi.approved",
+  deliveries: "kitchenManager.kpi.deliveries",
+  sla: "kitchenManager.kpi.sla",
 };
 
-const areaLabel: Record<KitchenArea, Bilingual> = {
-  "Main Kitchen": ["Main Kitchen", "المطبخ الرئيسي"],
-  Spices: ["Spices", "التوابل"],
+const areaKey: Record<KitchenArea, string> = {
+  "Main Kitchen": "kitchenManager.area.mainKitchen",
+  Spices: "kitchenManager.area.spices",
 };
 
-const requestStatusLabel: Record<KitchenRequestStatus, Bilingual> = {
-  Draft: ["Draft", "مسودة"],
-  "Pending GM Approval": ["Pending GM Approval", "بانتظار اعتماد المدير العام"],
-  Approved: ["Approved", "معتمد"],
-  "Partially Fulfilled": ["Partially Fulfilled", "منفذ جزئيا"],
-  Fulfilled: ["Fulfilled", "منفذ بالكامل"],
-  Rejected: ["Rejected", "مرفوض"],
+const requestStatusKey: Record<KitchenRequestStatus, string> = {
+  Draft: "kitchenManager.requestStatus.draft",
+  "Pending GM Approval": "kitchenManager.requestStatus.pendingGmApproval",
+  Approved: "kitchenManager.requestStatus.approved",
+  "Partially Fulfilled": "kitchenManager.requestStatus.partiallyFulfilled",
+  Fulfilled: "kitchenManager.requestStatus.fulfilled",
+  Rejected: "kitchenManager.requestStatus.rejected",
 };
 
-const deliveryStatusLabel: Record<KitchenDeliveryStatus, Bilingual> = {
-  "Ready for confirmation": ["Ready for confirmation", "جاهز للتأكيد"],
-  Partial: ["Partial", "جزئي"],
-  Confirmed: ["Confirmed", "مؤكد"],
-  Exception: ["Exception", "استثناء"],
+const deliveryStatusKey: Record<KitchenDeliveryStatus, string> = {
+  "Ready for confirmation": "kitchenManager.deliveryStatus.ready",
+  Partial: "kitchenManager.deliveryStatus.partial",
+  Confirmed: "kitchenManager.deliveryStatus.confirmed",
+  Exception: "kitchenManager.deliveryStatus.exception",
 };
 
-const priorityLabel: Record<KitchenAlertPriority, Bilingual> = {
-  Critical: ["Critical", "حرجة"],
-  High: ["High", "عالية"],
-  Medium: ["Medium", "متوسطة"],
+const priorityKey: Record<KitchenAlertPriority, string> = {
+  Critical: "kitchenManager.priority.critical",
+  High: "kitchenManager.priority.high",
+  Medium: "kitchenManager.priority.medium",
 };
 
-const consumptionStatusLabel: Record<KitchenConsumption["status"], Bilingual> = {
-  "On plan": ["On plan", "ضمن الخطة"],
-  "Over plan": ["Over plan", "أعلى من الخطة"],
-  "Under plan": ["Under plan", "أقل من الخطة"],
+const consumptionStatusKey: Record<KitchenConsumption["status"], string> = {
+  "On plan": "kitchenManager.consumptionStatus.onPlan",
+  "Over plan": "kitchenManager.consumptionStatus.overPlan",
+  "Under plan": "kitchenManager.consumptionStatus.underPlan",
 };
 
 const requestTone: Record<KitchenRequestStatus, Tone> = {
@@ -159,12 +157,12 @@ function KitchenHeader({ title, description }: { title: string; description: str
       actions={
         <>
           <Button variant="outline" size="sm" asChild>
-            <Link href="/dashboard/kitchen/requests">{t("Request queue", "قائمة الطلبات")}</Link>
+            <Link href="/dashboard/kitchen/requests">{t("kitchenManager.requestQueue")}</Link>
           </Button>
           <Button size="sm" asChild>
             <Link href="/dashboard/kitchen/new-request">
               <Plus className="size-3.5" />
-              {t("New request", "طلب جديد")}
+              {t("kitchenManager.newRequest")}
             </Link>
           </Button>
         </>
@@ -187,7 +185,7 @@ export function KitchenManagerDashboardPage() {
   if (workspace.status === "error") {
     return (
       <ProtectedRoute check={{ allOf: ["factory.kitchen.read"] }}>
-        <PageError title={t("Couldn't load kitchen workspace", "تعذر تحميل مساحة عمل المطبخ")} message={workspace.error} />
+        <PageError title={t("kitchenManager.couldnTLoadKitchenWorkspace")} message={workspace.error} />
       </ProtectedRoute>
     );
   }
@@ -197,53 +195,47 @@ export function KitchenManagerDashboardPage() {
     <ProtectedRoute check={{ allOf: ["factory.kitchen.read"] }}>
       <PageContainer spacing="loose">
         <KitchenHeader
-          title={t("Kitchen Manager Dashboard", "لوحة مدير المطبخ")}
-          description={t(
-            "Daily control surface for Main Kitchen and Spices requests, deliveries, consumption, and exceptions.",
-            "سطح التحكم اليومي لطلبات المطبخ الرئيسي والتوابل والتسليمات والاستهلاك والاستثناءات.",
-          )}
+          title={t("kitchenManager.kitchenManagerDashboard")}
+          description={t("kitchenManager.dailyControlSurfaceForMainKitchen")}
         />
 
         <StatusBanner
           tone="warning"
-          title={t("3 kitchen items need action before service window", "3 عناصر للمطبخ تحتاج إجراء قبل نافذة الخدمة")}
-          description={t(
-            "Prioritise GM approval follow-up, partial delivery confirmation, and over-plan consumption review.",
-            "أعط الأولوية لمتابعة اعتماد المدير العام وتأكيد التسليم الجزئي ومراجعة الاستهلاك الزائد عن الخطة.",
-          )}
+          title={t("kitchenManager.3KitchenItemsNeedActionBefore")}
+          description={t("kitchenManager.prioritiseGmApprovalFollowUpPartial")}
         />
 
         <MiniKpiGrid>
           {data.kpis.map((item) => (
-            <MiniKpi key={item.id} icon={kpiIcon[item.iconKey]} label={t(...kpiLabel[item.iconKey])} value={item.value} sub={item.sub} tone={item.tone} />
+            <MiniKpi key={item.id} icon={kpiIcon[item.iconKey]} label={t(kpiLabelKey[item.iconKey])} value={item.value} sub={item.sub} tone={item.tone} />
           ))}
         </MiniKpiGrid>
 
         <SectionCard
           icon={ClipboardList}
-          title={t("Active Kitchen Requests", "طلبات المطبخ النشطة")}
-          description={t("Main Kitchen and Spices demand, approval, and fulfillment state.", "حالة الطلب والاعتماد والتنفيذ للمطبخ الرئيسي والتوابل.")}
+          title={t("kitchenManager.activeKitchenRequests")}
+          description={t("kitchenManager.mainKitchenAndSpicesDemandApproval")}
           contentPadding="bare"
         >
           <DataTableScroll>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="ps-4">{t("Request", "الطلب")}</TableHead>
-                  <TableHead>{t("Area", "المنطقة")}</TableHead>
-                  <TableHead>{t("Station / SKUs", "المحطة / الأصناف")}</TableHead>
-                  <TableHead>{t("Requested", "المطلوب")}</TableHead>
-                  <TableHead>{t("Approved", "المعتمد")}</TableHead>
-                  <TableHead>{t("Needed by", "مطلوب بحلول")}</TableHead>
-                  <TableHead>{t("Status", "الحالة")}</TableHead>
-                  <StickyActionsHead minWidth="7rem">{t("Actions", "الإجراءات")}</StickyActionsHead>
+                  <TableHead className="ps-4">{t("kitchenManager.request")}</TableHead>
+                  <TableHead>{t("kitchenManager.area")}</TableHead>
+                  <TableHead>{t("kitchenManager.stationSkus")}</TableHead>
+                  <TableHead>{t("kitchenManager.requested")}</TableHead>
+                  <TableHead>{t("kitchenManager.approved")}</TableHead>
+                  <TableHead>{t("kitchenManager.neededBy")}</TableHead>
+                  <TableHead>{t("kitchenManager.status")}</TableHead>
+                  <StickyActionsHead minWidth="7rem">{t("kitchenManager.actions")}</StickyActionsHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {data.requestQueue.map((row) => (
                   <TableRow key={row.id} className={toneRowBg[requestTone[row.status]]}>
                     <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
-                    <TableCell>{t(...areaLabel[row.area])}</TableCell>
+                    <TableCell>{t(areaKey[row.area])}</TableCell>
                     <TableCell>
                       <div className="text-sm font-medium">{row.station}</div>
                       <div className="text-xs text-muted-foreground">{row.skuSummary}</div>
@@ -251,7 +243,7 @@ export function KitchenManagerDashboardPage() {
                     <TableCell className="font-mono text-xs">{formatGrams(row.requestedGrams)}</TableCell>
                     <TableCell className="font-mono text-xs">{row.approvedGrams ? formatGrams(row.approvedGrams) : "-"}</TableCell>
                     <TableCell className="text-xs">{row.neededBy}</TableCell>
-                    <TableCell><StatusBadge label={t(...requestStatusLabel[row.status])} tone={requestTone[row.status]} /></TableCell>
+                    <TableCell><StatusBadge label={t(requestStatusKey[row.status])} tone={requestTone[row.status]} /></TableCell>
                     <StickyActionsCell>
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -259,7 +251,7 @@ export function KitchenManagerDashboardPage() {
                             <Link href="/dashboard/kitchen/requests"><ExternalLink className="size-3" /></Link>
                           </Button>
                         </TooltipTrigger>
-                        <TooltipContent>{t("Open request", "فتح الطلب")}</TooltipContent>
+                        <TooltipContent>{t("kitchenManager.openRequest")}</TooltipContent>
                       </Tooltip>
                     </StickyActionsCell>
                   </TableRow>
@@ -271,22 +263,22 @@ export function KitchenManagerDashboardPage() {
 
         <ValidationPanel
           icon={ShieldCheck}
-          title={t("Operational Checks", "الفحوصات التشغيلية")}
-          description={t("Required controls before kitchen work can proceed.", "الضوابط المطلوبة قبل أن يستمر عمل المطبخ.")}
+          title={t("kitchenManager.operationalChecks")}
+          description={t("kitchenManager.requiredControlsBeforeKitchenWorkCan")}
           actions={
             <>
               <Button className="w-full gap-1.5" asChild>
-                <Link href="/dashboard/kitchen/deliveries"><Truck className="size-3.5" />{t("Confirm deliveries", "تأكيد التسليمات")}</Link>
+                <Link href="/dashboard/kitchen/deliveries"><Truck className="size-3.5" />{t("kitchenManager.confirmDeliveries")}</Link>
               </Button>
               <Button className="w-full gap-1.5" variant="outline" asChild>
-                <Link href="/dashboard/kitchen/alerts"><BellRing className="size-3.5" />{t("Review alerts", "مراجعة التنبيهات")}</Link>
+                <Link href="/dashboard/kitchen/alerts"><BellRing className="size-3.5" />{t("kitchenManager.reviewAlerts")}</Link>
               </Button>
             </>
           }
         >
-          <ValidationItem label={t("Approved requests only reach inventory dispatch", "الطلبات المعتمدة فقط تصل إلى صرف المخزون")} ok detail={t("Pending GM approval stays blocked.", "يبقى ما ينتظر اعتماد المدير العام محظورا.")} />
-          <ValidationItem label={t("Partial deliveries require receiver note", "التسليمات الجزئية تتطلب ملاحظة المستلم")} ok={false} detail={t("KR-2036 has a 1,500 g variance.", "الطلب KR-2036 به فرق 1,500 جم.")} />
-          <ValidationItem label={t("Expired stock never appears in FEFO issue", "المخزون المنتهي لا يظهر في صرف FEFO")} ok detail={t("Inventory dispatch uses unexpired batches.", "يستخدم صرف المخزون الدفعات غير المنتهية.")} />
+          <ValidationItem label={t("kitchenManager.approvedRequestsOnlyReachInventoryDispatch")} ok detail={t("kitchenManager.pendingGmApprovalStaysBlocked")} />
+          <ValidationItem label={t("kitchenManager.partialDeliveriesRequireReceiverNote")} ok={false} detail={t("kitchenManager.kr2036HasA1500")} />
+          <ValidationItem label={t("kitchenManager.expiredStockNeverAppearsInFefo")} ok detail={t("kitchenManager.inventoryDispatchUsesUnexpiredBatches")} />
         </ValidationPanel>
       </PageContainer>
     </ProtectedRoute>
@@ -307,7 +299,7 @@ export function KitchenRequestsPage() {
   if (workspace.status === "error") {
     return (
       <ProtectedRoute check={{ allOf: ["factory.kitchen.read"] }}>
-        <PageError title={t("Couldn't load kitchen requests", "تعذر تحميل طلبات المطبخ")} message={workspace.error} />
+        <PageError title={t("kitchenManager.couldnTLoadKitchenRequests")} message={workspace.error} />
       </ProtectedRoute>
     );
   }
@@ -317,45 +309,42 @@ export function KitchenRequestsPage() {
     <ProtectedRoute check={{ allOf: ["factory.kitchen.read"] }}>
       <PageContainer>
         <KitchenHeader
-          title={t("Kitchen Request Queue", "قائمة طلبات المطبخ")}
-          description={t(
-            "Track request lifecycle from draft to GM approval, inventory dispatch, partial fulfilment, and closure.",
-            "تتبع دورة حياة الطلب من المسودة إلى اعتماد المدير العام وصرف المخزون والتنفيذ الجزئي والإغلاق.",
-          )}
+          title={t("kitchenManager.kitchenRequestQueue")}
+          description={t("kitchenManager.trackRequestLifecycleFromDraftTo")}
         />
         <SectionCard
           icon={ClipboardList}
-          title={t("Requests", "الطلبات")}
-          description={t("Role-separated request ownership for Main Kitchen and Spices.", "ملكية الطلبات مفصولة حسب الدور للمطبخ الرئيسي والتوابل.")}
+          title={t("kitchenManager.requests")}
+          description={t("kitchenManager.roleSeparatedRequestOwnershipForMain")}
           contentPadding="bare"
         >
           <FilterBar
             divider
             primary={
-              <FilterField label={t("Search", "بحث")}>
-                <Input aria-label={t("Search requests", "بحث في الطلبات")} placeholder="KR-2038 / station / SKU" />
+              <FilterField label={t("kitchenManager.search")}>
+                <Input aria-label={t("kitchenManager.searchRequests")} placeholder="KR-2038 / station / SKU" />
               </FilterField>
             }
             secondary={
               <>
-                <FilterField label={t("Area", "المنطقة")} width="sm">
+                <FilterField label={t("kitchenManager.area")} width="sm">
                   <Select defaultValue="all">
-                    <SelectTrigger aria-label={t("Area", "المنطقة")}><SelectValue /></SelectTrigger>
+                    <SelectTrigger aria-label={t("kitchenManager.area")}><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">{t("All", "الكل")}</SelectItem>
-                      <SelectItem value="main">{t("Main Kitchen", "المطبخ الرئيسي")}</SelectItem>
-                      <SelectItem value="spices">{t("Spices", "التوابل")}</SelectItem>
+                      <SelectItem value="all">{t("kitchenManager.all")}</SelectItem>
+                      <SelectItem value="main">{t("kitchenManager.mainKitchen")}</SelectItem>
+                      <SelectItem value="spices">{t("kitchenManager.spices")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </FilterField>
-                <FilterField label={t("Status", "الحالة")} width="md">
+                <FilterField label={t("kitchenManager.status")} width="md">
                   <Select defaultValue="all">
-                    <SelectTrigger aria-label={t("Status", "الحالة")}><SelectValue /></SelectTrigger>
+                    <SelectTrigger aria-label={t("kitchenManager.status")}><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">{t("All", "الكل")}</SelectItem>
-                      <SelectItem value="pending">{t("Pending GM Approval", "بانتظار اعتماد المدير العام")}</SelectItem>
-                      <SelectItem value="approved">{t("Approved", "معتمد")}</SelectItem>
-                      <SelectItem value="partial">{t("Partially Fulfilled", "منفذ جزئيا")}</SelectItem>
+                      <SelectItem value="all">{t("kitchenManager.all")}</SelectItem>
+                      <SelectItem value="pending">{t("kitchenManager.pendingGmApproval")}</SelectItem>
+                      <SelectItem value="approved">{t("kitchenManager.approved_2")}</SelectItem>
+                      <SelectItem value="partial">{t("kitchenManager.partiallyFulfilled")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </FilterField>
@@ -366,31 +355,31 @@ export function KitchenRequestsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="ps-4">{t("Request", "الطلب")}</TableHead>
-                  <TableHead>{t("Owner", "المسؤول")}</TableHead>
-                  <TableHead>{t("Area", "المنطقة")}</TableHead>
-                  <TableHead>{t("SKUs", "الأصناف")}</TableHead>
-                  <TableHead>{t("Requested", "المطلوب")}</TableHead>
-                  <TableHead>{t("Approved", "المعتمد")}</TableHead>
-                  <TableHead>{t("Priority", "الأولوية")}</TableHead>
-                  <TableHead>{t("Status", "الحالة")}</TableHead>
-                  <StickyActionsHead minWidth="8rem">{t("Actions", "الإجراءات")}</StickyActionsHead>
+                  <TableHead className="ps-4">{t("kitchenManager.request")}</TableHead>
+                  <TableHead>{t("kitchenManager.owner")}</TableHead>
+                  <TableHead>{t("kitchenManager.area")}</TableHead>
+                  <TableHead>{t("kitchenManager.skus")}</TableHead>
+                  <TableHead>{t("kitchenManager.requested")}</TableHead>
+                  <TableHead>{t("kitchenManager.approved")}</TableHead>
+                  <TableHead>{t("kitchenManager.priority")}</TableHead>
+                  <TableHead>{t("kitchenManager.status")}</TableHead>
+                  <StickyActionsHead minWidth="8rem">{t("kitchenManager.actions")}</StickyActionsHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data.requestQueue.length === 0 ? <TableEmptyRow colSpan={9} message={t("No requests match the current filters.", "لا توجد طلبات تطابق الفلاتر الحالية.")} /> : null}
+                {data.requestQueue.length === 0 ? <TableEmptyRow colSpan={9} message={t("kitchenManager.noRequestsMatchTheCurrentFilters")} /> : null}
                 {data.requestQueue.map((row) => (
                   <TableRow key={row.id}>
                     <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
                     <TableCell>{row.owner}</TableCell>
-                    <TableCell>{t(...areaLabel[row.area])}</TableCell>
+                    <TableCell>{t(areaKey[row.area])}</TableCell>
                     <TableCell className="text-xs text-muted-foreground">{row.skuSummary}</TableCell>
                     <TableCell className="font-mono text-xs">{formatGrams(row.requestedGrams)}</TableCell>
                     <TableCell className="font-mono text-xs">{row.approvedGrams ? formatGrams(row.approvedGrams) : "-"}</TableCell>
-                    <TableCell><StatusBadge label={t(...priorityLabel[row.priority])} tone={priorityTone[row.priority]} /></TableCell>
-                    <TableCell><StatusBadge label={t(...requestStatusLabel[row.status])} tone={requestTone[row.status]} /></TableCell>
+                    <TableCell><StatusBadge label={t(priorityKey[row.priority])} tone={priorityTone[row.priority]} /></TableCell>
+                    <TableCell><StatusBadge label={t(requestStatusKey[row.status])} tone={requestTone[row.status]} /></TableCell>
                     <StickyActionsCell>
-                      <Button size="xs" variant="outline" asChild><Link href="/dashboard/kitchen/new-request">{t("Duplicate", "نسخ")}</Link></Button>
+                      <Button size="xs" variant="outline" asChild><Link href="/dashboard/kitchen/new-request">{t("kitchenManager.duplicate")}</Link></Button>
                     </StickyActionsCell>
                   </TableRow>
                 ))}
@@ -410,32 +399,29 @@ export function NewKitchenRequestPage() {
     <ProtectedRoute check={{ allOf: ["factory.kitchen.write"] }}>
       <PageContainer>
         <KitchenHeader
-          title={t("New Kitchen Request", "طلب مطبخ جديد")}
-          description={t(
-            "Create a governed ingredient request for Main Kitchen or Spices. High-risk or unusual requests go to GM approval.",
-            "أنشئ طلب مكونات خاضعا للحوكمة للمطبخ الرئيسي أو التوابل. الطلبات عالية الخطورة أو غير المعتادة تذهب لاعتماد المدير العام.",
-          )}
+          title={t("kitchenManager.newKitchenRequest")}
+          description={t("kitchenManager.createAGovernedIngredientRequestFor")}
         />
         <SectionCard
           icon={Plus}
-          title={t("Request Details", "تفاصيل الطلب")}
-          description={t("All quantities are captured in grams for canonical inventory processing.", "تُسجل جميع الكميات بالجرام للمعالجة المعيارية للمخزون.")}
+          title={t("kitchenManager.requestDetails")}
+          description={t("kitchenManager.allQuantitiesAreCapturedInGrams")}
         >
           <FormGrid columns={3}>
-            <FieldBlock label={t("Kitchen area", "منطقة المطبخ")} required>
+            <FieldBlock label={t("kitchenManager.kitchenArea")} required>
               <Select defaultValue="main">
-                <SelectTrigger aria-label={t("Kitchen area", "منطقة المطبخ")}><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label={t("kitchenManager.kitchenArea")}><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="main">{t("Main Kitchen", "المطبخ الرئيسي")}</SelectItem>
-                  <SelectItem value="spices">{t("Spices", "التوابل")}</SelectItem>
+                  <SelectItem value="main">{t("kitchenManager.mainKitchen")}</SelectItem>
+                  <SelectItem value="spices">{t("kitchenManager.spices")}</SelectItem>
                 </SelectContent>
               </Select>
             </FieldBlock>
-            <FieldBlock label={t("Station", "المحطة")} required><Input placeholder={t("Bakery line", "خط المخبوزات")} /></FieldBlock>
-            <FieldBlock label={t("Needed by", "مطلوب بحلول")} required><Input type="datetime-local" dir="ltr" /></FieldBlock>
-            <FieldBlock label={t("SKU", "الصنف")} required>
+            <FieldBlock label={t("kitchenManager.station")} required><Input placeholder={t("kitchenManager.bakeryLine")} /></FieldBlock>
+            <FieldBlock label={t("kitchenManager.neededBy")} required><Input type="datetime-local" dir="ltr" /></FieldBlock>
+            <FieldBlock label={t("kitchenManager.sku")} required>
               <Select defaultValue="flour">
-                <SelectTrigger aria-label={t("SKU", "الصنف")}><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label={t("kitchenManager.sku")}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="flour">Flour Type 55</SelectItem>
                   <SelectItem value="cream">Heavy Cream</SelectItem>
@@ -443,47 +429,44 @@ export function NewKitchenRequestPage() {
                 </SelectContent>
               </Select>
             </FieldBlock>
-            <FieldBlock label={t("Quantity in grams", "الكمية بالجرام")} required><Input type="number" min="1" step="1" defaultValue="24000" dir="ltr" /></FieldBlock>
-            <FieldBlock label={t("Priority", "الأولوية")} required>
+            <FieldBlock label={t("kitchenManager.quantityInGrams")} required><Input type="number" min="1" step="1" defaultValue="24000" dir="ltr" /></FieldBlock>
+            <FieldBlock label={t("kitchenManager.priority")} required>
               <Select defaultValue="high">
-                <SelectTrigger aria-label={t("Priority", "الأولوية")}><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label={t("kitchenManager.priority")}><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="medium">{t("Medium", "متوسطة")}</SelectItem>
-                  <SelectItem value="high">{t("High", "عالية")}</SelectItem>
-                  <SelectItem value="critical">{t("Critical", "حرجة")}</SelectItem>
+                  <SelectItem value="medium">{t("kitchenManager.medium")}</SelectItem>
+                  <SelectItem value="high">{t("kitchenManager.high")}</SelectItem>
+                  <SelectItem value="critical">{t("kitchenManager.critical")}</SelectItem>
                 </SelectContent>
               </Select>
             </FieldBlock>
           </FormGrid>
           <div className="mt-4">
-            <Label className="text-xs">{t("Operational reason", "السبب التشغيلي")}</Label>
-            <Textarea className="mt-1 min-h-24" placeholder={t("Production batch, shortage, menu need, or replacement reason", "دفعة إنتاج أو نقص أو حاجة قائمة أو سبب استبدال")} />
+            <Label className="text-xs">{t("kitchenManager.operationalReason")}</Label>
+            <Textarea className="mt-1 min-h-24" placeholder={t("kitchenManager.productionBatchShortageMenuNeedOr")} />
           </div>
         </SectionCard>
 
         <ValidationPanel
-          title={t("Submission Rules", "قواعد الإرسال")}
-          description={t("The system decides whether this can go directly to inventory or needs GM approval.", "يقرر النظام ما إذا كان هذا يذهب مباشرة إلى المخزون أو يحتاج اعتماد المدير العام.")}
+          title={t("kitchenManager.submissionRules")}
+          description={t("kitchenManager.theSystemDecidesWhetherThisCan")}
           banner={
             <StatusBanner
               tone="warning"
-              title={t("GM approval may be required", "قد يتطلب اعتماد المدير العام")}
-              description={t(
-                "Critical priority, high-value spices, and unusual quantities are routed to the General Manager.",
-                "الأولوية الحرجة والتوابل عالية القيمة والكميات غير المعتادة تُحال إلى المدير العام.",
-              )}
+              title={t("kitchenManager.gmApprovalMayBeRequired")}
+              description={t("kitchenManager.criticalPriorityHighValueSpicesAnd")}
             />
           }
           actions={
             <>
-              <Button className="w-full gap-1.5"><Send className="size-3.5" />{t("Submit request", "إرسال الطلب")}</Button>
-              <Button variant="outline" className="w-full gap-1.5" asChild><Link href="/dashboard/kitchen/requests">{t("Cancel", "إلغاء")}</Link></Button>
+              <Button className="w-full gap-1.5"><Send className="size-3.5" />{t("kitchenManager.submitRequest")}</Button>
+              <Button variant="outline" className="w-full gap-1.5" asChild><Link href="/dashboard/kitchen/requests">{t("kitchenManager.cancel")}</Link></Button>
             </>
           }
         >
-          <ValidationItem label={t("Quantity must be greater than zero", "يجب أن تكون الكمية أكبر من صفر")} ok detail={t("Request will be stored in grams.", "سيُخزن الطلب بالجرام.")} />
-          <ValidationItem label={t("SKU must be active and requestable by kitchen", "يجب أن يكون الصنف نشطا وقابلا للطلب من المطبخ")} ok detail={t("Supplier-only or inactive SKUs are blocked.", "الأصناف الخاصة بالموردين فقط أو غير النشطة محظورة.")} />
-          <ValidationItem label={t("Approval logic applied before dispatch", "يُطبق منطق الاعتماد قبل الصرف")} ok detail={t("Inventory sees only approved requests.", "يرى المخزون الطلبات المعتمدة فقط.")} />
+          <ValidationItem label={t("kitchenManager.quantityMustBeGreaterThanZero")} ok detail={t("kitchenManager.requestWillBeStoredInGrams")} />
+          <ValidationItem label={t("kitchenManager.skuMustBeActiveAndRequestable")} ok detail={t("kitchenManager.supplierOnlyOrInactiveSkusAre")} />
+          <ValidationItem label={t("kitchenManager.approvalLogicAppliedBeforeDispatch")} ok detail={t("kitchenManager.inventorySeesOnlyApprovedRequests")} />
         </ValidationPanel>
       </PageContainer>
     </ProtectedRoute>
@@ -504,7 +487,7 @@ export function KitchenDeliveriesPage() {
   if (workspace.status === "error") {
     return (
       <ProtectedRoute check={{ allOf: ["factory.kitchen.confirm"] }}>
-        <PageError title={t("Couldn't load deliveries", "تعذر تحميل التسليمات")} message={workspace.error} />
+        <PageError title={t("kitchenManager.couldnTLoadDeliveries")} message={workspace.error} />
       </ProtectedRoute>
     );
   }
@@ -514,28 +497,28 @@ export function KitchenDeliveriesPage() {
     <ProtectedRoute check={{ allOf: ["factory.kitchen.confirm"] }}>
       <PageContainer>
         <KitchenHeader
-          title={t("Delivery Confirmation", "تأكيد التسليم")}
-          description={t("Confirm dispatched quantities, record variances, and trigger delivery exceptions.", "أكد الكميات المصروفة وسجل الفروقات وأطلق استثناءات التسليم.")}
+          title={t("kitchenManager.deliveryConfirmation")}
+          description={t("kitchenManager.confirmDispatchedQuantitiesRecordVariancesAnd")}
         />
         <SectionCard
           icon={Truck}
-          title={t("Inbound Dispatches", "الصرفيات الواردة")}
-          description={t("Kitchen-side acknowledgement of inventory dispatches.", "إقرار جانب المطبخ بصرفيات المخزون.")}
+          title={t("kitchenManager.inboundDispatches")}
+          description={t("kitchenManager.kitchenSideAcknowledgementOfInventoryDispatches")}
           contentPadding="bare"
         >
           <DataTableScroll>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="ps-4">{t("Ledger", "السجل")}</TableHead>
-                  <TableHead>{t("Request", "الطلب")}</TableHead>
-                  <TableHead>{t("Area", "المنطقة")}</TableHead>
-                  <TableHead>{t("Dispatched", "المصروف")}</TableHead>
-                  <TableHead>{t("Received", "المستلم")}</TableHead>
-                  <TableHead>{t("Variance", "الفرق")}</TableHead>
-                  <TableHead>{t("Status", "الحالة")}</TableHead>
-                  <TableHead>{t("Note", "ملاحظة")}</TableHead>
-                  <StickyActionsHead minWidth="10rem">{t("Actions", "الإجراءات")}</StickyActionsHead>
+                  <TableHead className="ps-4">{t("kitchenManager.ledger")}</TableHead>
+                  <TableHead>{t("kitchenManager.request")}</TableHead>
+                  <TableHead>{t("kitchenManager.area")}</TableHead>
+                  <TableHead>{t("kitchenManager.dispatched")}</TableHead>
+                  <TableHead>{t("kitchenManager.received")}</TableHead>
+                  <TableHead>{t("kitchenManager.variance")}</TableHead>
+                  <TableHead>{t("kitchenManager.status")}</TableHead>
+                  <TableHead>{t("kitchenManager.note")}</TableHead>
+                  <StickyActionsHead minWidth="10rem">{t("kitchenManager.actions")}</StickyActionsHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -543,15 +526,15 @@ export function KitchenDeliveriesPage() {
                   <TableRow key={row.id} className={toneRowBg[deliveryTone[row.status]]}>
                     <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
                     <TableCell className="font-mono text-xs">{row.requestId}</TableCell>
-                    <TableCell>{t(...areaLabel[row.area])}</TableCell>
+                    <TableCell>{t(areaKey[row.area])}</TableCell>
                     <TableCell className="font-mono text-xs">{formatGrams(row.dispatchedGrams)}</TableCell>
                     <TableCell className="font-mono text-xs">{formatGrams(row.receivedGrams)}</TableCell>
                     <TableCell className="font-mono text-xs">{formatGrams(row.varianceGrams)}</TableCell>
-                    <TableCell><StatusBadge label={t(...deliveryStatusLabel[row.status])} tone={deliveryTone[row.status]} /></TableCell>
+                    <TableCell><StatusBadge label={t(deliveryStatusKey[row.status])} tone={deliveryTone[row.status]} /></TableCell>
                     <TableCell className="text-xs text-muted-foreground">{row.driverNote}</TableCell>
                     <StickyActionsCell>
                       <Button size="xs" variant={row.status === "Confirmed" ? "outline" : "default"}>
-                        {row.status === "Confirmed" ? t("View", "عرض") : t("Confirm", "تأكيد")}
+                        {row.status === "Confirmed" ? t("kitchenManager.view") : t("kitchenManager.confirm")}
                       </Button>
                     </StickyActionsCell>
                   </TableRow>
@@ -579,7 +562,7 @@ export function KitchenConsumptionPage() {
   if (workspace.status === "error") {
     return (
       <ProtectedRoute check={{ allOf: ["factory.kitchen.read"] }}>
-        <PageError title={t("Couldn't load consumption", "تعذر تحميل الاستهلاك")} message={workspace.error} />
+        <PageError title={t("kitchenManager.couldnTLoadConsumption")} message={workspace.error} />
       </ProtectedRoute>
     );
   }
@@ -589,27 +572,27 @@ export function KitchenConsumptionPage() {
     <ProtectedRoute check={{ allOf: ["factory.kitchen.read"] }}>
       <PageContainer>
         <KitchenHeader
-          title={t("Kitchen Consumption Monitoring", "مراقبة استهلاك المطبخ")}
-          description={t("Compare planned versus actual usage by area, SKU, and FEFO batch.", "قارن الاستخدام المخطط مقابل الفعلي حسب المنطقة والصنف ودفعة FEFO.")}
+          title={t("kitchenManager.kitchenConsumptionMonitoring")}
+          description={t("kitchenManager.comparePlannedVersusActualUsageBy")}
         />
         <SectionCard
           icon={PackageCheck}
-          title={t("Consumption Variance", "فروق الاستهلاك")}
-          description={t("Supports operational review without directly changing stock.", "يدعم المراجعة التشغيلية دون تغيير المخزون مباشرة.")}
+          title={t("kitchenManager.consumptionVariance")}
+          description={t("kitchenManager.supportsOperationalReviewWithoutDirectlyChanging")}
           contentPadding="bare"
         >
           <DataTableScroll>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="ps-4">{t("Record", "السجل")}</TableHead>
-                  <TableHead>{t("Area", "المنطقة")}</TableHead>
-                  <TableHead>{t("SKU", "الصنف")}</TableHead>
-                  <TableHead>{t("Batch", "الدفعة")}</TableHead>
-                  <TableHead>{t("Planned", "المخطط")}</TableHead>
-                  <TableHead>{t("Actual", "الفعلي")}</TableHead>
-                  <TableHead>{t("Variance", "الفرق")}</TableHead>
-                  <TableHead>{t("Status", "الحالة")}</TableHead>
+                  <TableHead className="ps-4">{t("kitchenManager.record")}</TableHead>
+                  <TableHead>{t("kitchenManager.area")}</TableHead>
+                  <TableHead>{t("kitchenManager.sku")}</TableHead>
+                  <TableHead>{t("kitchenManager.batch")}</TableHead>
+                  <TableHead>{t("kitchenManager.planned")}</TableHead>
+                  <TableHead>{t("kitchenManager.actual")}</TableHead>
+                  <TableHead>{t("kitchenManager.variance")}</TableHead>
+                  <TableHead>{t("kitchenManager.status")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -618,13 +601,13 @@ export function KitchenConsumptionPage() {
                   return (
                     <TableRow key={row.id} className={toneRowBg[tone]}>
                       <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
-                      <TableCell>{t(...areaLabel[row.area])}</TableCell>
+                      <TableCell>{t(areaKey[row.area])}</TableCell>
                       <TableCell>{row.sku}</TableCell>
                       <TableCell className="font-mono text-xs">{row.batch}</TableCell>
                       <TableCell className="font-mono text-xs">{formatGrams(row.plannedGrams)}</TableCell>
                       <TableCell className="font-mono text-xs">{formatGrams(row.actualGrams)}</TableCell>
                       <TableCell className="font-mono text-xs">{formatGrams(row.varianceGrams)}</TableCell>
-                      <TableCell><StatusBadge label={t(...consumptionStatusLabel[row.status])} tone={tone} /></TableCell>
+                      <TableCell><StatusBadge label={t(consumptionStatusKey[row.status])} tone={tone} /></TableCell>
                     </TableRow>
                   );
                 })}
@@ -651,7 +634,7 @@ export function KitchenAlertsPage() {
   if (workspace.status === "error") {
     return (
       <ProtectedRoute check={{ allOf: ["factory.kitchen.read"] }}>
-        <PageError title={t("Couldn't load kitchen alerts", "تعذر تحميل تنبيهات المطبخ")} message={workspace.error} />
+        <PageError title={t("kitchenManager.couldnTLoadKitchenAlerts")} message={workspace.error} />
       </ProtectedRoute>
     );
   }
@@ -661,47 +644,47 @@ export function KitchenAlertsPage() {
     <ProtectedRoute check={{ allOf: ["factory.kitchen.read"] }}>
       <PageContainer>
         <KitchenHeader
-          title={t("Kitchen Alerts", "تنبيهات المطبخ")}
-          description={t("Exceptions, blocked requests, variance notes, and service-window risks.", "الاستثناءات والطلبات المحظورة وملاحظات الفروقات ومخاطر نافذة الخدمة.")}
+          title={t("kitchenManager.kitchenAlerts")}
+          description={t("kitchenManager.exceptionsBlockedRequestsVarianceNotesAnd")}
         />
         <StatusBanner
           tone="danger"
-          title={t("Critical Spices request blocked", "طلب توابل حرج محظور")}
-          description={t("KR-2037 needs GM approval before inventory can dispatch saffron.", "يحتاج الطلب KR-2037 اعتماد المدير العام قبل أن يصرف المخزون الزعفران.")}
+          title={t("kitchenManager.criticalSpicesRequestBlocked")}
+          description={t("kitchenManager.kr2037NeedsGmApprovalBefore")}
         />
         <SectionCard
           icon={AlertTriangle}
-          title={t("Alert Queue", "قائمة التنبيهات")}
-          description={t("Prioritised kitchen-side operational exceptions.", "الاستثناءات التشغيلية لجانب المطبخ مرتبة حسب الأولوية.")}
+          title={t("kitchenManager.alertQueue")}
+          description={t("kitchenManager.prioritisedKitchenSideOperationalExceptions")}
           contentPadding="bare"
         >
           <DataTableScroll>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="ps-4">{t("Alert", "التنبيه")}</TableHead>
-                  <TableHead>{t("Area", "المنطقة")}</TableHead>
-                  <TableHead>{t("Priority", "الأولوية")}</TableHead>
-                  <TableHead>{t("Title", "العنوان")}</TableHead>
-                  <TableHead>{t("Owner", "المسؤول")}</TableHead>
-                  <TableHead>{t("Age", "العمر")}</TableHead>
-                  <TableHead>{t("Linked record", "السجل المرتبط")}</TableHead>
-                  <StickyActionsHead minWidth="8rem">{t("Actions", "الإجراءات")}</StickyActionsHead>
+                  <TableHead className="ps-4">{t("kitchenManager.alert")}</TableHead>
+                  <TableHead>{t("kitchenManager.area")}</TableHead>
+                  <TableHead>{t("kitchenManager.priority")}</TableHead>
+                  <TableHead>{t("kitchenManager.title")}</TableHead>
+                  <TableHead>{t("kitchenManager.owner")}</TableHead>
+                  <TableHead>{t("kitchenManager.age")}</TableHead>
+                  <TableHead>{t("kitchenManager.linkedRecord")}</TableHead>
+                  <StickyActionsHead minWidth="8rem">{t("kitchenManager.actions")}</StickyActionsHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {data.alerts.map((row) => (
                   <TableRow key={row.id} className={toneRowBg[priorityTone[row.priority]]}>
                     <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
-                    <TableCell>{t(...areaLabel[row.area])}</TableCell>
-                    <TableCell><StatusBadge label={t(...priorityLabel[row.priority])} tone={priorityTone[row.priority]} /></TableCell>
+                    <TableCell>{t(areaKey[row.area])}</TableCell>
+                    <TableCell><StatusBadge label={t(priorityKey[row.priority])} tone={priorityTone[row.priority]} /></TableCell>
                     <TableCell>{row.title}</TableCell>
                     <TableCell>{row.owner}</TableCell>
                     <TableCell className="font-mono text-xs">{row.age}</TableCell>
                     <TableCell className="font-mono text-xs">{row.linkedRecord}</TableCell>
                     <StickyActionsCell>
                       <Button size="xs" variant="outline" asChild>
-                        <Link href="/dashboard/kitchen/requests"><FileWarning className="size-3" />{t("Review", "مراجعة")}</Link>
+                        <Link href="/dashboard/kitchen/requests"><FileWarning className="size-3" />{t("kitchenManager.review")}</Link>
                       </Button>
                     </StickyActionsCell>
                   </TableRow>
