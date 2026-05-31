@@ -1,17 +1,17 @@
-import type { LucideIcon } from "lucide-react";
 import type { Tone } from "@/lib";
 
 export type GmApprovalType = "Kitchen Request" | "Inventory Adjustment" | "Employee Consumption" | "Branch Distribution" | "Spoilage / Theft";
 export type GmApprovalStatus = "Pending" | "Approved" | "Rejected" | "Escalated";
 export type GmRisk = "Critical" | "High" | "Medium" | "Low";
+export type GmKpiIconKey = "approvals" | "risk" | "exposure" | "resolved";
 
 export type GmKpi = {
   id: string;
+  iconKey: GmKpiIconKey;
   label: string;
   value: string;
   sub: string;
   tone: Tone;
-  icon: LucideIcon;
 };
 
 export type GmApproval = {

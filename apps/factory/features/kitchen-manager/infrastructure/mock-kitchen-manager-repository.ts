@@ -1,13 +1,13 @@
-import { ClipboardList, PackageCheck, Timer, Truck } from "lucide-react";
+import type { KitchenManagerRepository } from "../application/kitchen-manager-service";
 import type { KitchenManagerWorkspace } from "../domain/types";
 
 export const kitchenManagerWorkspace: KitchenManagerWorkspace = {
   generatedAt: "2026-05-31 10:45",
   kpis: [
-    { id: "pending", label: "Pending requests", value: "8", sub: "4 Main Kitchen / 4 Spices", tone: "warning", icon: ClipboardList },
-    { id: "approved", label: "Approved for dispatch", value: "6", sub: "Awaiting inventory issue", tone: "info", icon: PackageCheck },
-    { id: "deliveries", label: "Delivery confirmations", value: "5", sub: "2 require variance notes", tone: "danger", icon: Truck },
-    { id: "sla", label: "Request SLA risk", value: "3", sub: "Needed within 2 hours", tone: "danger", icon: Timer },
+    { id: "pending", iconKey: "requests", label: "Pending requests", value: "8", sub: "4 Main Kitchen / 4 Spices", tone: "warning" },
+    { id: "approved", iconKey: "approved", label: "Approved for dispatch", value: "6", sub: "Awaiting inventory issue", tone: "info" },
+    { id: "deliveries", iconKey: "deliveries", label: "Delivery confirmations", value: "5", sub: "2 require variance notes", tone: "danger" },
+    { id: "sla", iconKey: "sla", label: "Request SLA risk", value: "3", sub: "Needed within 2 hours", tone: "danger" },
   ],
   requestQueue: [
     { id: "KR-2038", area: "Main Kitchen", station: "Bakery line", skuSummary: "Flour Type 55, Butter, Heavy Cream", requestedGrams: 86000, approvedGrams: 74000, status: "Approved", priority: "High", neededBy: "Today 13:00", owner: "Main Kitchen Manager" },
@@ -32,8 +32,8 @@ export const kitchenManagerWorkspace: KitchenManagerWorkspace = {
   ],
 };
 
-export class MockKitchenManagerRepository {
-  getWorkspace(): KitchenManagerWorkspace {
+export class MockKitchenManagerRepository implements KitchenManagerRepository {
+  async getWorkspace(): Promise<KitchenManagerWorkspace> {
     return kitchenManagerWorkspace;
   }
 }

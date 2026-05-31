@@ -1,13 +1,13 @@
-import { Boxes, CheckCircle2, ClipboardCheck, ShieldAlert } from "lucide-react";
+import type { GeneralManagerRepository } from "../application/general-manager-service";
 import type { GeneralManagerWorkspace } from "../domain/types";
 
 export const generalManagerWorkspace: GeneralManagerWorkspace = {
   generatedAt: "2026-05-31 10:45",
   kpis: [
-    { id: "pending-approvals", label: "Pending approvals", value: "9", sub: "3 critical", tone: "danger", icon: ClipboardCheck },
-    { id: "ops-risk", label: "Operational risk", value: "7", sub: "Stock, delivery, kitchen", tone: "warning", icon: ShieldAlert },
-    { id: "inventory-value", label: "Inventory exposure", value: "SAR 48.2k", sub: "Pending governed actions", tone: "info", icon: Boxes },
-    { id: "resolved", label: "Resolved today", value: "14", sub: "Approvals and exceptions", tone: "success", icon: CheckCircle2 },
+    { id: "pending-approvals", iconKey: "approvals", label: "Pending approvals", value: "9", sub: "3 critical", tone: "danger" },
+    { id: "ops-risk", iconKey: "risk", label: "Operational risk", value: "7", sub: "Stock, delivery, kitchen", tone: "warning" },
+    { id: "inventory-value", iconKey: "exposure", label: "Inventory exposure", value: "SAR 48.2k", sub: "Pending governed actions", tone: "info" },
+    { id: "resolved", iconKey: "resolved", label: "Resolved today", value: "14", sub: "Approvals and exceptions", tone: "success" },
   ],
   approvals: [
     { id: "KR-2037", type: "Kitchen Request", requester: "Spices Kitchen Manager", department: "Spices", summary: "Saffron Strands for urgent spice batch", amountImpact: 12600, quantityGrams: 4200, risk: "Critical", status: "Pending", age: "48 min" },
@@ -32,8 +32,8 @@ export const generalManagerWorkspace: GeneralManagerWorkspace = {
   ],
 };
 
-export class MockGeneralManagerRepository {
-  getWorkspace(): GeneralManagerWorkspace {
+export class MockGeneralManagerRepository implements GeneralManagerRepository {
+  async getWorkspace(): Promise<GeneralManagerWorkspace> {
     return generalManagerWorkspace;
   }
 }

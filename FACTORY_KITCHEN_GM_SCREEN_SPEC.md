@@ -76,7 +76,7 @@ The role does not receive direct inventory posting, finance export retry, or sup
 
 ### Responsive Behavior
 
-- Wide screens use two-column operational layouts with action panels on the right.
+- Content stacks in a single full-width column; `ValidationPanel` and `OutcomeList` sit full-width beneath the section they relate to (no right-hand side panels).
 - Tables remain horizontally scrollable through `DataTableScroll`.
 - Cards collapse into a single column on smaller screens.
 - Controls retain touch-friendly spacing and stable sizing.
@@ -157,7 +157,7 @@ Restricted finance actions remain outside Factory OS and belong to the standalon
 
 ### Responsive Behavior
 
-- Wide screens use two-column governance layouts with context panels on the right.
+- Content stacks in a single full-width column; governance/decision panels (`ValidationPanel`, `OutcomeList`) sit full-width beneath the table they relate to (no right-hand context panels).
 - Approval and signal tables use horizontal scrolling with sticky actions.
 - Metric grids adapt from three columns to compact single-column presentation.
 - Header actions remain compact and accessible on smaller screens.
