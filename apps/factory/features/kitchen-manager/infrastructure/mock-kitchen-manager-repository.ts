@@ -1,0 +1,39 @@
+import { ClipboardList, PackageCheck, Timer, Truck } from "lucide-react";
+import type { KitchenManagerWorkspace } from "../domain/types";
+
+export const kitchenManagerWorkspace: KitchenManagerWorkspace = {
+  generatedAt: "2026-05-31 10:45",
+  kpis: [
+    { id: "pending", label: "Pending requests", value: "8", sub: "4 Main Kitchen / 4 Spices", tone: "warning", icon: ClipboardList },
+    { id: "approved", label: "Approved for dispatch", value: "6", sub: "Awaiting inventory issue", tone: "info", icon: PackageCheck },
+    { id: "deliveries", label: "Delivery confirmations", value: "5", sub: "2 require variance notes", tone: "danger", icon: Truck },
+    { id: "sla", label: "Request SLA risk", value: "3", sub: "Needed within 2 hours", tone: "danger", icon: Timer },
+  ],
+  requestQueue: [
+    { id: "KR-2038", area: "Main Kitchen", station: "Bakery line", skuSummary: "Flour Type 55, Butter, Heavy Cream", requestedGrams: 86000, approvedGrams: 74000, status: "Approved", priority: "High", neededBy: "Today 13:00", owner: "Main Kitchen Manager" },
+    { id: "KR-2037", area: "Spices", station: "Spice prep", skuSummary: "Saffron, Cardamom, Cinnamon", requestedGrams: 4200, approvedGrams: 0, status: "Pending GM Approval", priority: "Critical", neededBy: "Today 12:00", owner: "Spices Kitchen Manager" },
+    { id: "KR-2036", area: "Main Kitchen", station: "Cold desserts", skuSummary: "Cream Cheese, Yogurt, Pistachios", requestedGrams: 39000, approvedGrams: 18000, status: "Partially Fulfilled", priority: "Medium", neededBy: "Today 15:00", owner: "Main Kitchen Manager" },
+    { id: "KR-2035", area: "Spices", station: "Masala batch", skuSummary: "Cumin, Turmeric, Black Pepper", requestedGrams: 12000, approvedGrams: 12000, status: "Fulfilled", priority: "Medium", neededBy: "Today 09:00", owner: "Spices Kitchen Manager" },
+  ],
+  deliveries: [
+    { id: "DL-KR-2038", requestId: "KR-2038", area: "Main Kitchen", dispatchedGrams: 74000, receivedGrams: 74000, varianceGrams: 0, status: "Confirmed", driverNote: "Delivered to bakery cold room", updatedAt: "10:20" },
+    { id: "DL-KR-2036", requestId: "KR-2036", area: "Main Kitchen", dispatchedGrams: 18000, receivedGrams: 16500, varianceGrams: -1500, status: "Partial", driverNote: "Cream Cheese carton short by 1.5kg", updatedAt: "09:55" },
+    { id: "DL-KR-2034", requestId: "KR-2034", area: "Spices", dispatchedGrams: 3200, receivedGrams: 0, varianceGrams: -3200, status: "Ready for confirmation", driverNote: "Waiting for Spices receiver", updatedAt: "09:30" },
+  ],
+  consumption: [
+    { id: "KC-551", area: "Main Kitchen", sku: "Heavy Cream", plannedGrams: 42000, actualGrams: 43800, varianceGrams: 1800, batch: "B-3398", status: "Over plan" },
+    { id: "KC-552", area: "Spices", sku: "Saffron Strands", plannedGrams: 620, actualGrams: 590, varianceGrams: -30, batch: "B-SF-091", status: "Under plan" },
+    { id: "KC-553", area: "Main Kitchen", sku: "Flour Type 55", plannedGrams: 120000, actualGrams: 120000, varianceGrams: 0, batch: "B-FL-455", status: "On plan" },
+  ],
+  alerts: [
+    { id: "KA-902", area: "Spices", priority: "Critical", title: "Saffron request blocked by GM approval", owner: "Spices Kitchen Manager", age: "48 min", linkedRecord: "KR-2037" },
+    { id: "KA-901", area: "Main Kitchen", priority: "High", title: "Partial delivery variance requires receiver note", owner: "Main Kitchen Manager", age: "1 h 12 min", linkedRecord: "DL-KR-2036" },
+    { id: "KA-900", area: "Main Kitchen", priority: "Medium", title: "Heavy Cream usage over plan by 1,800 g", owner: "Main Kitchen Manager", age: "2 h", linkedRecord: "KC-551" },
+  ],
+};
+
+export class MockKitchenManagerRepository {
+  getWorkspace(): KitchenManagerWorkspace {
+    return kitchenManagerWorkspace;
+  }
+}

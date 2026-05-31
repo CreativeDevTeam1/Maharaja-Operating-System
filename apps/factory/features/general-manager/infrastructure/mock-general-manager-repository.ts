@@ -1,0 +1,39 @@
+import { Boxes, CheckCircle2, ClipboardCheck, ShieldAlert } from "lucide-react";
+import type { GeneralManagerWorkspace } from "../domain/types";
+
+export const generalManagerWorkspace: GeneralManagerWorkspace = {
+  generatedAt: "2026-05-31 10:45",
+  kpis: [
+    { id: "pending-approvals", label: "Pending approvals", value: "9", sub: "3 critical", tone: "danger", icon: ClipboardCheck },
+    { id: "ops-risk", label: "Operational risk", value: "7", sub: "Stock, delivery, kitchen", tone: "warning", icon: ShieldAlert },
+    { id: "inventory-value", label: "Inventory exposure", value: "SAR 48.2k", sub: "Pending governed actions", tone: "info", icon: Boxes },
+    { id: "resolved", label: "Resolved today", value: "14", sub: "Approvals and exceptions", tone: "success", icon: CheckCircle2 },
+  ],
+  approvals: [
+    { id: "KR-2037", type: "Kitchen Request", requester: "Spices Kitchen Manager", department: "Spices", summary: "Saffron Strands for urgent spice batch", amountImpact: 12600, quantityGrams: 4200, risk: "Critical", status: "Pending", age: "48 min" },
+    { id: "ADJ-0118", type: "Inventory Adjustment", requester: "Inventory Manager", department: "Inventory", summary: "Cold storage cycle-count variance", amountImpact: 3948, quantityGrams: 42000, risk: "High", status: "Pending", age: "1 h 20 min" },
+    { id: "EC-20260531", type: "Employee Consumption", requester: "Inventory Manager", department: "Warehouse", summary: "Daily pantry consumption record", amountImpact: 412, quantityGrams: 6800, risk: "Medium", status: "Pending", age: "2 h" },
+    { id: "BR-1817", type: "Branch Distribution", requester: "Branch Operations", department: "Inventory", summary: "Direct distribution to Riyadh branch", amountImpact: 7280, quantityGrams: 52000, risk: "High", status: "Escalated", age: "3 h" },
+    { id: "TH-004", type: "Spoilage / Theft", requester: "Warehouse Staff", department: "Warehouse", summary: "Missing premium nuts after shift close", amountImpact: 1840, quantityGrams: 9000, risk: "Critical", status: "Pending", age: "35 min" },
+  ],
+  signals: [
+    { id: "SIG-01", area: "Inventory", title: "Low stock below reorder threshold", owner: "Inventory Manager", status: "Action required", tone: "danger", linkedRoute: "/dashboard/inventory/alerts-monitoring" },
+    { id: "SIG-02", area: "Main Kitchen", title: "Partial delivery variance awaiting confirmation", owner: "Kitchen Manager", status: "Waiting receiver note", tone: "warning", linkedRoute: "/dashboard/kitchen/deliveries" },
+    { id: "SIG-03", area: "Finance Export", title: "Invoice export failed after retries", owner: "Inventory Manager", status: "Technical retry required", tone: "danger", linkedRoute: "/dashboard/inventory/documents-finance-status" },
+    { id: "SIG-04", area: "Delivery", title: "Branch partial balance open over 48 hours", owner: "Inventory Manager", status: "Escalate", tone: "warning", linkedRoute: "/dashboard/inventory/branch-direct-distribution-queue/dispatch-result" },
+  ],
+  analytics: [
+    { label: "Approval SLA", value: "82%", target: "Target 95%", tone: "warning" },
+    { label: "Kitchen fulfillment", value: "91%", target: "Target 97%", tone: "warning" },
+    { label: "Inventory exceptions", value: "12", target: "Target < 6", tone: "danger" },
+    { label: "Finance export health", value: "96%", target: "Target 99%", tone: "info" },
+    { label: "Delivery closure", value: "88%", target: "Target 96%", tone: "warning" },
+    { label: "Governed stock impact", value: "SAR 48.2k", target: "Review daily", tone: "info" },
+  ],
+};
+
+export class MockGeneralManagerRepository {
+  getWorkspace(): GeneralManagerWorkspace {
+    return generalManagerWorkspace;
+  }
+}

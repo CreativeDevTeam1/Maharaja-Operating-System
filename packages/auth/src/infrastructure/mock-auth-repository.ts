@@ -24,6 +24,22 @@ const mockUsers: MockUserRecord[] = [
     role: "inventory_manager",
     permissions: permissionsForRole("inventory_manager"),
   },
+  {
+    id: "usr_kitchen_manager",
+    name: "Kitchen Manager",
+    email: "kitchen@maharaja.com",
+    password: "Maharaja@2026",
+    role: "kitchen_manager",
+    permissions: permissionsForRole("kitchen_manager"),
+  },
+  {
+    id: "usr_general_manager",
+    name: "General Manager",
+    email: "gm@maharaja.com",
+    password: "Maharaja@2026",
+    role: "general_manager",
+    permissions: permissionsForRole("general_manager"),
+  },
 ];
 
 function createToken(prefix: string) {

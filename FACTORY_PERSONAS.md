@@ -12,9 +12,16 @@ This document defines the primary factory-side personas and the boundary between
 - Maintain control over cost-impacting and compliance-sensitive workflows.
 
 **Core permissions**
-- Read operational dashboards and reports.
-- Approve or reject governed workflows.
-- View audit history and linked operational documents.
+- `factory.gm.read`
+- `factory.gm.approve`
+- `factory.inventory.read`
+- `factory.inventory.write`
+- `factory.kitchen.read`
+- `factory.kitchen.write`
+- `factory.kitchen.confirm`
+- `factory.notifications.read`
+- `factory.finance_export.read`
+- `factory.finance_export.retry`
 
 **Restricted from**
 - Directly editing accounting records in Factory OS.
@@ -64,10 +71,10 @@ This document defines the primary factory-side personas and the boundary between
 - Report partial deliveries, delivery exceptions, and operational shortages.
 
 **Core permissions**
-- Read kitchen request status.
-- Create kitchen requests.
-- Confirm received quantities where required.
-- View notifications related to kitchen fulfillment.
+- `factory.kitchen.read`
+- `factory.kitchen.write`
+- `factory.kitchen.confirm`
+- `factory.notifications.read`
 
 **Restricted from**
 - Changing main inventory stock directly.

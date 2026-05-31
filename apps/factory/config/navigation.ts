@@ -5,11 +5,16 @@ import {
   Boxes,
   Building2,
   ClipboardList,
+  ClipboardCheck,
   FileText,
+  Gauge,
+  ChefHat,
   LayoutDashboard,
   Package,
   PackageCheck,
+  ShieldCheck,
   Send,
+  SquarePen,
   Truck,
 } from "lucide-react";
 import type { PermissionCheck } from "@maharaja/auth";
@@ -45,6 +50,18 @@ export const factoryNavGroups: FactoryNavGroup[] = [
         check: { allOf: ["factory.inventory.read"] },
       },
       {
+        label: "Kitchen",
+        href: factoryRoutes.kitchen,
+        icon: ChefHat,
+        check: { allOf: ["factory.kitchen.read"] },
+      },
+      {
+        label: "General Manager",
+        href: factoryRoutes.generalManager,
+        icon: ShieldCheck,
+        check: { allOf: ["factory.gm.read"] },
+      },
+      {
         label: "Suppliers",
         href: factoryRoutes.suppliers,
         icon: Building2,
@@ -66,7 +83,14 @@ export const factoryNavGroups: FactoryNavGroup[] = [
         href: "/dashboard/inventory/alerts-monitoring",
         icon: BadgeAlert,
         badge: 7,
-        check: { allOf: ["factory.inventory.read"] },
+        check: { anyOf: ["factory.inventory.read", "factory.kitchen.read", "factory.gm.read"] },
+      },
+      {
+        label: "GM Approvals",
+        href: factoryRoutes.gmApprovals,
+        icon: ClipboardCheck,
+        badge: 9,
+        check: { allOf: ["factory.gm.approve"] },
       },
       {
         label: "Finance Export Status",
@@ -109,6 +133,18 @@ export const factoryQuickActions: FactoryNavItem[] = [
     href: "/dashboard/inventory/inventory-adjustment",
     icon: ClipboardList,
     check: { allOf: ["factory.inventory.write"] },
+  },
+  {
+    label: "New Kitchen Request",
+    href: factoryRoutes.kitchenNewRequest,
+    icon: SquarePen,
+    check: { allOf: ["factory.kitchen.write"] },
+  },
+  {
+    label: "GM Approval Queue",
+    href: factoryRoutes.gmApprovals,
+    icon: Gauge,
+    check: { allOf: ["factory.gm.approve"] },
   },
 ];
 
