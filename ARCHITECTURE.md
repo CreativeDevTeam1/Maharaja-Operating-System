@@ -12,92 +12,92 @@ This is a **npm workspaces + Turborepo monorepo** containing three production Ne
 Maharaja-Operating-System/
 │
 ├── apps/
-│   ├── factory/                     # Inventory & operations management app (port 3000)
-│   │   ├── app/                     # Next.js App Router pages (thin route wrappers only)
+│   ├── factory/                              # Inventory & operations management app (port 3000)
+│   │   ├── app/                              # Next.js App Router pages (thin route wrappers only)
 │   │   │   ├── (auth)/login/
 │   │   │   └── dashboard/
-│   │   │       ├── layout.tsx       # App shell: FactoryShell composite
-│   │   │       ├── inventory/       # Routes: overview + workflow sub-routes (each ~6 lines, renders a feature UI)
+│   │   │       ├── layout.tsx                # App shell: FactoryShell composite
+│   │   │       ├── inventory/                # Routes: overview + workflow sub-routes (each ~6 lines, renders a feature UI)
 │   │   │       ├── notifications/
 │   │   │       ├── skus/
 │   │   │       └── suppliers/
-│   │   ├── components/              # Factory UI Framework — categorized composite library
-│   │   │   ├── FactoryShell/        # App shell (sidebar + top bar + breadcrumb + account menu)
-│   │   │   ├── layout/              # PageContainer, PageSection, ActionGroup
-│   │   │   ├── page-header/         # PageHeader (toned icon + title + actions)
-│   │   │   ├── feedback/            # StatusBanner, PageLoading, PageError, FieldError
-│   │   │   ├── cards/               # SectionCard, MiniKpi
-│   │   │   ├── data-display/        # Metric/MetricGrid, SummaryItem/SummaryGrid, OutcomeRow,
-│   │   │   │                        # ValidationItem, FieldBlock, DatePicker
-│   │   │   ├── data-table/          # DataTableScroll, StickyActions, TableEmptyRow
-│   │   │   ├── filters/             # FilterBar, FilterField, SearchInput, TogglePill
-│   │   │   ├── forms/               # FormGrid
-│   │   │   ├── workflow/            # ValidationPanel, OutcomeList, ApprovalStatusBadge, approval-state
-│   │   │   ├── dialogs/             # ConfirmDialog
-│   │   │   └── index.ts             # Public barrel — feature UIs import from here
-│   │   ├── features/                # Feature-scoped clean architecture modules
-│   │   │   ├── auth/                # domain / application / infrastructure / ui
+│   │   ├── components/                       # Factory UI Framework — categorized composite library
+│   │   │   ├── FactoryShell/                 # App shell (sidebar + top bar + breadcrumb + account menu)
+│   │   │   ├── layout/                       # PageContainer, PageSection, ActionGroup
+│   │   │   ├── page-header/                  # PageHeader (toned icon + title + actions)
+│   │   │   ├── feedback/                     # StatusBanner, PageLoading, PageError, FieldError
+│   │   │   ├── cards/                        # SectionCard, MiniKpi
+│   │   │   ├── data-display/                 # Metric/MetricGrid, SummaryItem/SummaryGrid, OutcomeRow,
+│   │   │   │                                 # ValidationItem, FieldBlock, DatePicker
+│   │   │   ├── data-table/                   # DataTableScroll, StickyActions, TableEmptyRow
+│   │   │   ├── filters/                      # FilterBar, FilterField, SearchInput, TogglePill
+│   │   │   ├── forms/                        # FormGrid
+│   │   │   ├── workflow/                     # ValidationPanel, OutcomeList, ApprovalStatusBadge, approval-state
+│   │   │   ├── dialogs/                      # ConfirmDialog
+│   │   │   └── index.ts                      # Public barrel — feature UIs import from here
+│   │   ├── features/                         # Feature-scoped clean architecture modules
+│   │   │   ├── auth/                         # domain / application / infrastructure / ui
 │   │   │   ├── dashboard/
-│   │   │   ├── inventory/           # Inventory overview workspace
-│   │   │   ├── goods-receipts/      # New goods receipt + saved receipt detail
-│   │   │   ├── kitchen-dispatch/    # Dispatch queue, record, result
-│   │   │   ├── branch-distribution/ # Branch direct distribution queue, record, result
-│   │   │   ├── employee-consumption/# Consumption record + GM approval status
-│   │   │   ├── inventory-adjustment/# Adjustment form + GM approval status
-│   │   │   ├── alerts-monitoring/   # Alerts triage queue + alert detail
-│   │   │   ├── documents-finance/   # Documents & finance export status
+│   │   │   ├── inventory/                    # Inventory overview workspace
+│   │   │   ├── goods-receipts/               # New goods receipt + saved receipt detail
+│   │   │   ├── kitchen-dispatch/             # Dispatch queue, record, result
+│   │   │   ├── branch-distribution/          # Branch direct distribution queue, record, result
+│   │   │   ├── employee-consumption/         # Consumption record + GM approval status
+│   │   │   ├── inventory-adjustment/         # Adjustment form + GM approval status
+│   │   │   ├── alerts-monitoring/            # Alerts triage queue + alert detail
+│   │   │   ├── documents-finance/            # Documents & finance export status
 │   │   │   ├── notifications/
 │   │   │   ├── skus/
 │   │   │   └── suppliers/
-│   │   ├── hooks/                   # App-wide hooks only (not feature-specific)
-│   │   ├── lib/                     # Cross-cutting Factory helpers
-│   │   │   ├── api.ts               # Typed API client for this app
-│   │   │   ├── formatting.ts        # formatMoney, formatGrams, formatNumber, formatPercent
-│   │   │   ├── tones.ts             # Tone type + tone class maps
-│   │   │   ├── use-factory-translation.ts  # { t, isRtl, dir, language }
-│   │   │   └── index.ts             # Public barrel
-│   │   ├── providers/               # Factory-only provider composition
-│   │   ├── config/                  # App-level config (nav items, route constants, route policies)
-│   │   ├── proxy.ts                 # Next.js request boundary for protected routes
+│   │   ├── hooks/                            # App-wide hooks only (not feature-specific)
+│   │   ├── lib/                              # Cross-cutting Factory helpers
+│   │   │   ├── api.ts                        # Typed API client for this app
+│   │   │   ├── formatting.ts                 # formatMoney, formatGrams, formatNumber, formatPercent
+│   │   │   ├── tones.ts                      # Tone type + tone class maps
+│   │   │   ├── use-factory-translation.ts    # { t, isRtl, dir, language }
+│   │   │   └── index.ts                      # Public barrel
+│   │   ├── providers/                        # Factory-only provider composition
+│   │   ├── config/                           # App-level config (nav items, route constants, route policies)
+│   │   ├── proxy.ts                          # Next.js request boundary for protected routes
 │   │   └── styles/
 │   │
-│   ├── finance/                     # Finance & reporting app
+│   ├── finance/                              # Finance & reporting app
 │   │   ├── app/
-│   │   ├── components/              # Finance-only composite components
+│   │   ├── components/                       # Finance-only composite components
 │   │   ├── features/
 │   │   ├── lib/
 │   │   ├── providers/
 │   │   └── styles/
 │   │
-│   ├── pos/                         # Point-of-sale app
+│   ├── pos/                                  # Point-of-sale app
 │   │   ├── app/
-│   │   ├── components/              # POS-only composite components
+│   │   ├── components/                       # POS-only composite components
 │   │   ├── features/
 │   │   ├── lib/
 │   │   ├── providers/
 │   │   └── styles/
 │   │
-│   └── storybook/                   # Component development & documentation
+│   └── storybook/                            # Component development & documentation
 │       ├── .storybook/
-│       │   ├── main.cjs             # Storybook config, Vite, story globs
-│       │   ├── preview.tsx          # Global decorators, a11y config, Chromatic modes
-│       │   └── test-runner.ts       # axe-playwright a11y test runner
-│       └── docs/                    # MDX guidance docs
+│       │   ├── main.cjs                      # Storybook config, Vite, story globs
+│       │   ├── preview.tsx                   # Global decorators, a11y config, Chromatic modes
+│       │   └── test-runner.ts                # axe-playwright a11y test runner
+│       └── docs/                             # MDX guidance docs
 │           ├── 1-introduction.mdx
 │           ├── 2-theming-and-rtl.mdx
 │           ├── 3-accessibility.mdx
 │           └── 4-testing.mdx
 │
 ├── packages/
-│   ├── ui/                          # @maharaja/ui — shared atomic & molecule components
+│   ├── ui/                                   # @maharaja/ui — shared atomic & molecule components
 │   │   └── src/
-│   │       ├── components/          # 59 components + .stories.tsx files
+│   │       ├── components/                   # 59 components + .stories.tsx files
 │   │       ├── styles/
-│   │       │   └── globals.css      # Design tokens (CSS variables) + Tailwind v4 layers
-│   │       ├── lib/                 # cn(), tone(), shared utilities
-│   │       └── providers/           # ThemeProvider, AppPreferencesProvider
+│   │       │   └── globals.css               # Design tokens (CSS variables) + Tailwind v4 layers
+│   │       ├── lib/                          # cn(), tone(), shared utilities
+│   │       └── providers/                    # ThemeProvider, AppPreferencesProvider
 │   │
-│   ├── design-system/               # @maharaja/design-system — raw tokens, icons, typography
+│   ├── design-system/                        # @maharaja/design-system — raw tokens, icons, typography
 │   │   └── src/
 │   │       ├── icons/
 │   │       ├── styles/
@@ -105,7 +105,7 @@ Maharaja-Operating-System/
 │   │       ├── tokens/
 │   │       └── typography/
 │   │
-│   ├── api/                         # @maharaja/api — typed API clients and DTOs
+│   ├── api/                                  # @maharaja/api — typed API clients and DTOs
 │   │   └── src/
 │   │       ├── clients/
 │   │       ├── dto/
@@ -117,7 +117,7 @@ Maharaja-Operating-System/
 │   │       ├── repositories/
 │   │       └── services/
 │   │
-│   ├── auth/                        # @maharaja/auth — session, guards, role permissions
+│   ├── auth/                                 # @maharaja/auth — session, guards, role permissions
 │   │   └── src/
 │   │       ├── domain/
 │   │       ├── application/
@@ -130,14 +130,14 @@ Maharaja-Operating-System/
 │   │       ├── session/
 │   │       └── server.ts
 │   │
-│   ├── types/                       # @maharaja/types — shared TypeScript types
+│   ├── types/                                # @maharaja/types — shared TypeScript types
 │   │   └── src/
 │   │       ├── common/
 │   │       ├── factory/
 │   │       ├── finance/
 │   │       └── pos/
 │   │
-│   ├── utils/                       # @maharaja/utils — pure utility functions
+│   ├── utils/                                # @maharaja/utils — pure utility functions
 │   │   └── src/
 │   │       ├── currency/
 │   │       ├── date/
@@ -145,13 +145,13 @@ Maharaja-Operating-System/
 │   │       ├── guards/
 │   │       └── validation/
 │   │
-│   ├── config/                      # @maharaja/config — shared ESLint, Prettier, TS, Tailwind configs
-│   └── resources/                   # @maharaja/resources — shared images, fonts
+│   ├── config/                               # @maharaja/config — shared ESLint, Prettier, TS, Tailwind configs
+│   └── resources/                            # @maharaja/resources — shared images, fonts
 │
 ├── tooling/
 ├── scripts/
 ├── turbo.json
-└── package.json                     # Root workspace config
+└── package.json                              # Root workspace config
 ```
 
 ---
