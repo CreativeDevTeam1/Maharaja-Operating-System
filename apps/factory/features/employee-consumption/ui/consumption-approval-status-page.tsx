@@ -12,19 +12,10 @@ import {
   ReceiptText,
   ShieldCheck,
   UserMinus,
-  XCircle,
 } from "lucide-react";
 import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
   Badge,
   Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
   Separator,
   Table,
   TableBody,
@@ -32,243 +23,210 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  useLanguagePreference,
 } from "@maharaja/ui";
-import { cn } from "@maharaja/ui/lib/utils";
+import {
+  ApprovalStatusBadge,
+  DataTableScroll,
+  Metric,
+  MetricGrid,
+  OutcomeList,
+  OutcomeRow,
+  PageContainer,
+  PageHeader,
+  SectionCard,
+  StatusBanner,
+  approvalStateVisual,
+} from "@/components";
+import type { ApprovalState } from "@/components";
+import { useFactoryTranslation } from "../../../lib";
 import { useConsumptionResult } from "../application/use-consumption-result";
 import { formatGrams, formatMoney } from "../domain/formatting";
-import { Metric, OutcomeRow as StatusRecord } from "../../../components/data-display";
 
 export function ConsumptionApprovalStatusPage() {
-  const { language } = useLanguagePreference();
-  const isRtl = language === "ar";
-  const t = (en: string, ar: string) => (isRtl ? ar : en);
+  const { t } = useFactoryTranslation();
   const result = useConsumptionResult();
 
-  const isPending = result.status === "Pending GM Approval";
-  const isApproved = result.status === "Approved";
-  const isRejected = result.status === "Rejected";
-  const statusTone = isApproved ? "success" : isRejected ? "danger" : "warning";
-  const StatusIcon = isApproved ? CheckCircle2 : isRejected ? XCircle : Clock;
+  const state: ApprovalState =
+    result.status === "Approved" ? "approved" : result.status === "Rejected" ? "rejected" : "pending";
+  const visual = approvalStateVisual(state);
+  const StatusIcon = visual.icon;
+
+  const isPending = state === "pending";
+  const isApproved = state === "approved";
+  const isRejected = state === "rejected";
 
   return (
-    <div className="p-3 sm:p-4 lg:p-6 space-y-4 sm:space-y-5" dir={isRtl ? "rtl" : "ltr"}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex items-start gap-2.5">
-          <div
-            className={cn(
-              "flex size-9 shrink-0 items-center justify-center rounded-lg ring-1",
-              isApproved && "bg-green-500/10 text-green-700 ring-green-500/20 dark:text-green-400",
-              isPending && "bg-yellow-500/10 text-yellow-700 ring-yellow-500/20 dark:text-yellow-400",
-              isRejected && "bg-red-500/10 text-red-700 ring-red-500/20 dark:text-red-400",
-            )}
-          >
-            <StatusIcon className="size-5" />
-          </div>
-          <div>
-            <div className="flex flex-col gap-2 [&>*]:w-full sm:flex-row sm:flex-wrap sm:items-center sm:[&>*]:w-auto">
-              <h1 className="text-lg font-semibold tracking-tight sm:text-xl">{t("Employee Consumption Approval Status", "حالة اعتماد استهلاك الموظفين")}</h1>
-              <Badge
-                variant="outline"
-                className={cn(
-                  "border-current/30 bg-current/10",
-                  isApproved && "text-green-700 dark:text-green-400",
-                  isPending && "text-yellow-700 dark:text-yellow-400",
-                  isRejected && "text-red-700 dark:text-red-400",
-                )}
-              >
-                {t(`Status: ${result.status}`, `الحالة: ${result.status}`)}
-              </Badge>
-            </div>
-            <p className="mt-0.5 text-xs text-muted-foreground">{t("Submitted employee consumption record and approval outcome.", "سجل استهلاك الموظفين المرسل ونتيجة الاعتماد.")}</p>
-          </div>
-        </div>
-        <div className="flex flex-col gap-2 [&>*]:w-full sm:flex-row sm:flex-wrap sm:items-center sm:[&>*]:w-auto">
-          <Button variant="outline" size="sm" asChild>
-            <a href="/dashboard">
-              <LayoutDashboard className="size-3.5" />
-              {t("Back to Dashboard", "العودة إلى لوحة التحكم")}
-            </a>
-          </Button>
-          <Button size="sm" asChild>
-            <a href="/dashboard/inventory/employee-consumption-record">
-              <Plus className="size-3.5" />
-              {t("Record Another Consumption", "تسجيل استهلاك آخر")}
-            </a>
-          </Button>
-        </div>
-      </div>
+    <PageContainer>
+      <PageHeader
+        icon={StatusIcon}
+        iconTone={visual.iconTone}
+        title={t("Employee Consumption Approval Status", "حالة اعتماد استهلاك الموظفين")}
+        description={t("Submitted employee consumption record and approval outcome.", "سجل استهلاك الموظفين المرسل ونتيجة الاعتماد.")}
+        badges={<ApprovalStatusBadge state={state}>{t(`Status: ${result.status}`, `الحالة: ${result.status}`)}</ApprovalStatusBadge>}
+        actions={
+          <>
+            <Button variant="outline" size="sm" asChild>
+              <a href="/dashboard">
+                <LayoutDashboard className="size-3.5" />
+                {t("Back to Dashboard", "العودة إلى لوحة التحكم")}
+              </a>
+            </Button>
+            <Button size="sm" asChild>
+              <a href="/dashboard/inventory/employee-consumption-record">
+                <Plus className="size-3.5" />
+                {t("Record Another Consumption", "تسجيل استهلاك آخر")}
+              </a>
+            </Button>
+          </>
+        }
+      />
 
       {isPending ? (
-        <Alert className="border-yellow-500/30 bg-yellow-500/[0.06] text-yellow-800 dark:text-yellow-300">
-          <Clock className="size-4" />
-          <AlertTitle>{t("Waiting for GM approval", "بانتظار اعتماد المدير العام")}</AlertTitle>
-          <AlertDescription>
-            {t(
-              "No stock has been deducted yet. The General Manager must approve this record before FEFO deduction, StockMovement creation, and finance export.",
-              "لم يتم خصم أي مخزون بعد. يجب أن يعتمد المدير العام هذا السجل قبل خصم FEFO وإنشاء حركة المخزون والدفع المالي.",
-            )}
-          </AlertDescription>
-        </Alert>
+        <StatusBanner
+          tone="warning"
+          icon={Clock}
+          title={t("Waiting for GM approval", "بانتظار اعتماد المدير العام")}
+          description={t(
+            "No stock has been deducted yet. The General Manager must approve this record before FEFO deduction, StockMovement creation, and finance export.",
+            "لم يتم خصم أي مخزون بعد. يجب أن يعتمد المدير العام هذا السجل قبل خصم FEFO وإنشاء حركة المخزون والدفع المالي.",
+          )}
+        />
       ) : null}
 
       {isApproved ? (
-        <Alert className="border-green-500/30 bg-green-500/[0.06] text-green-800 dark:text-green-300">
-          <CheckCircle2 className="size-4" />
-          <AlertTitle>{t("Consumption approved", "تم اعتماد الاستهلاك")}</AlertTitle>
-          <AlertDescription>
-            {t(
-              "Stock was deducted via FEFO, StockMovement was created, TransferVoucher was generated, and the Financial Department push was triggered.",
-              "تم خصم المخزون بواسطة FEFO، وإنشاء حركة المخزون، وتوليد سند التحويل، وتشغيل الدفع إلى الإدارة المالية.",
-            )}
-          </AlertDescription>
-        </Alert>
+        <StatusBanner
+          tone="success"
+          icon={CheckCircle2}
+          title={t("Consumption approved", "تم اعتماد الاستهلاك")}
+          description={t(
+            "Stock was deducted via FEFO, StockMovement was created, TransferVoucher was generated, and the Financial Department push was triggered.",
+            "تم خصم المخزون بواسطة FEFO، وإنشاء حركة المخزون، وتوليد سند التحويل، وتشغيل الدفع إلى الإدارة المالية.",
+          )}
+        />
       ) : null}
 
       {isRejected ? (
-        <Alert className="border-red-500/30 bg-red-500/[0.06] text-red-800 dark:text-red-300">
-          <AlertCircle className="size-4" />
-          <AlertTitle>{t("Consumption rejected", "تم رفض الاستهلاك")}</AlertTitle>
-          <AlertDescription>{t("Stock is unchanged. Rejection reason is mandatory and shown below.", "المخزون لم يتغير. سبب الرفض إلزامي ويظهر أدناه.")}</AlertDescription>
-        </Alert>
+        <StatusBanner
+          tone="danger"
+          icon={AlertCircle}
+          title={t("Consumption rejected", "تم رفض الاستهلاك")}
+          description={t("Stock is unchanged. Rejection reason is mandatory and shown below.", "المخزون لم يتغير. سبب الرفض إلزامي ويظهر أدناه.")}
+        />
       ) : null}
 
-      <div className="space-y-4">
-        <div className="space-y-4">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
-                <UserMinus className="size-4 text-muted-foreground" />
-                {t("Status Summary", "ملخص الحالة")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <Metric icon={FileText} label={t("Consumption record ID", "رقم سجل الاستهلاك")} value={result.recordId} />
-                <Metric icon={StatusIcon} label={t("Status", "الحالة")} value={result.status} tone={statusTone} />
-                <Metric icon={UserMinus} label={t("Submitted by", "تم الإرسال بواسطة")} value={result.submittedBy} />
-                <Metric icon={Clock} label={t("Submitted at", "وقت الإرسال")} value={result.submittedAt} />
-                <Metric icon={ShieldCheck} label={t("Approved/rejected by", "اعتمد/رفض بواسطة")} value={result.decidedBy ?? t("Waiting", "بانتظار")} tone={isPending ? "warning" : "default"} />
-                <Metric icon={Clock} label={t("Decision time", "وقت القرار")} value={result.decisionTime ?? t("Not decided", "لم يتم القرار")} tone={isPending ? "warning" : "default"} />
-              </div>
+      <SectionCard icon={UserMinus} title={t("Status Summary", "ملخص الحالة")}>
+        <MetricGrid columns={3}>
+          <Metric icon={FileText} label={t("Consumption record ID", "رقم سجل الاستهلاك")} value={result.recordId} />
+          <Metric icon={StatusIcon} label={t("Status", "الحالة")} value={result.status} tone={visual.tone} />
+          <Metric icon={UserMinus} label={t("Submitted by", "تم الإرسال بواسطة")} value={result.submittedBy} />
+          <Metric icon={Clock} label={t("Submitted at", "وقت الإرسال")} value={result.submittedAt} />
+          <Metric icon={ShieldCheck} label={t("Approved/rejected by", "اعتمد/رفض بواسطة")} value={result.decidedBy ?? t("Waiting", "بانتظار")} tone={isPending ? "warning" : "default"} />
+          <Metric icon={Clock} label={t("Decision time", "وقت القرار")} value={result.decisionTime ?? t("Not decided", "لم يتم القرار")} tone={isPending ? "warning" : "default"} />
+        </MetricGrid>
 
-              {isRejected ? (
-                <>
-                  <Separator className="my-4" />
-                  <StatusRecord icon={AlertCircle} label={t("Rejection reason", "سبب الرفض")} value={result.rejectionReason ?? t("Missing mandatory rejection reason", "سبب الرفض الإلزامي غير مسجل")} />
-                </>
-              ) : null}
-            </CardContent>
-          </Card>
+        {isRejected ? (
+          <>
+            <Separator className="my-4" />
+            <OutcomeRow icon={AlertCircle} label={t("Rejection reason", "سبب الرفض")} value={result.rejectionReason ?? t("Missing mandatory rejection reason", "سبب الرفض الإلزامي غير مسجل")} />
+          </>
+        ) : null}
+      </SectionCard>
 
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
-                <PackageCheck className="size-4 text-muted-foreground" />
-                {t("Consumption Details", "تفاصيل الاستهلاك")}
-              </CardTitle>
-              <CardDescription className="text-xs">
-                {t("Date, employee/group, SKU lines, grams, classification, WAC cost, and notes.", "التاريخ والموظف/المجموعة وأصناف SKU والجرامات والتصنيف وتكلفة WAC والملاحظات.")}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-3">
-                <Metric icon={Clock} label={t("Date", "التاريخ")} value={result.date} />
-                <Metric icon={PackageCheck} label={t("Total quantity", "إجمالي الكمية")} value={formatGrams(result.totalQuantity)} />
-                <Metric icon={ReceiptText} label={t("Estimated or final WAC cost", "تكلفة WAC التقديرية أو النهائية")} value={formatMoney(result.totalEstimatedCost)} />
-              </div>
+      <SectionCard
+        icon={PackageCheck}
+        title={t("Consumption Details", "تفاصيل الاستهلاك")}
+        description={t("Date, employee/group, SKU lines, grams, classification, WAC cost, and notes.", "التاريخ والموظف/المجموعة وأصناف SKU والجرامات والتصنيف وتكلفة WAC والملاحظات.")}
+        contentClassName="space-y-4"
+      >
+        <MetricGrid columns={3}>
+          <Metric icon={Clock} label={t("Date", "التاريخ")} value={result.date} />
+          <Metric icon={PackageCheck} label={t("Total quantity", "إجمالي الكمية")} value={formatGrams(result.totalQuantity)} />
+          <Metric icon={ReceiptText} label={t("Estimated or final WAC cost", "تكلفة WAC التقديرية أو النهائية")} value={formatMoney(result.totalEstimatedCost)} />
+        </MetricGrid>
 
-              <div className="overflow-x-auto rounded-md border border-border">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="hover:bg-transparent">
-                      <TableHead className="min-w-44 ps-4">{t("Employee / group", "الموظف / المجموعة")}</TableHead>
-                      <TableHead className="min-w-44">{t("SKU", "الصنف")}</TableHead>
-                      <TableHead className="min-w-36">{t("Quantity in grams", "الكمية بالجرام")}</TableHead>
-                      <TableHead className="min-w-44">{t("Classification", "التصنيف")}</TableHead>
-                      <TableHead className="min-w-36">{t("WAC cost", "تكلفة WAC")}</TableHead>
-                      <TableHead className="min-w-52">{t("Notes", "ملاحظات")}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {result.lines.map((line, index) => (
-                      <TableRow key={`${line.employeeGroup}-${line.sku}-${index}`}>
-                        <TableCell className="ps-4 text-sm font-medium">{line.employeeGroup}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{line.sku}</TableCell>
-                        <TableCell className="font-mono text-xs tabular-nums">{formatGrams(line.quantityGrams)}</TableCell>
-                        <TableCell>
-                          <Badge variant="outline" className="h-5 border-blue-500/30 bg-blue-500/10 text-[10px] text-blue-700 dark:text-blue-400">
-                            {line.classification}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="font-mono text-xs tabular-nums">{formatMoney(line.wacCost)}</TableCell>
-                        <TableCell className="text-xs text-muted-foreground">{line.notes || "-"}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            </CardContent>
-          </Card>
+        <div className="rounded-md border border-border">
+          <DataTableScroll>
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="min-w-44 ps-4">{t("Employee / group", "الموظف / المجموعة")}</TableHead>
+                  <TableHead className="min-w-44">{t("SKU", "الصنف")}</TableHead>
+                  <TableHead className="min-w-36">{t("Quantity in grams", "الكمية بالجرام")}</TableHead>
+                  <TableHead className="min-w-44">{t("Classification", "التصنيف")}</TableHead>
+                  <TableHead className="min-w-36">{t("WAC cost", "تكلفة WAC")}</TableHead>
+                  <TableHead className="min-w-52">{t("Notes", "ملاحظات")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {result.lines.map((line, index) => (
+                  <TableRow key={`${line.employeeGroup}-${line.sku}-${index}`}>
+                    <TableCell className="ps-4 text-sm font-medium">{line.employeeGroup}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{line.sku}</TableCell>
+                    <TableCell className="font-mono text-xs tabular-nums">{formatGrams(line.quantityGrams)}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="h-5 border-blue-500/30 bg-blue-500/10 text-[10px] text-blue-700 dark:text-blue-400">
+                        {line.classification}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="font-mono text-xs tabular-nums">{formatMoney(line.wacCost)}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground">{line.notes || "-"}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </DataTableScroll>
         </div>
+      </SectionCard>
 
-        <div className="space-y-4">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
-                <ShieldCheck className="size-4 text-muted-foreground" />
-                {t("System Outcome", "نتيجة النظام")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2.5">
-              {isPending ? (
-                <>
-                  <StatusRecord icon={Clock} label={t("Waiting state", "حالة الانتظار")} value={t("Pending General Manager decision", "بانتظار قرار المدير العام")} />
-                  <StatusRecord icon={ShieldCheck} label={t("GM approval required", "اعتماد المدير العام مطلوب")} value={t("Record cannot deduct stock before approval.", "لا يمكن للسجل خصم المخزون قبل الاعتماد.")} />
-                  <StatusRecord icon={PackageCheck} label={t("No stock deducted yet", "لم يتم خصم المخزون بعد")} value={t("FEFO preview remains informational.", "تظل معاينة FEFO معلوماتية فقط.")} />
-                </>
-              ) : null}
-
-              {isApproved ? (
-                <>
-                  <StatusRecord icon={PackageCheck} label={t("Stock deducted via FEFO", "تم خصم المخزون بواسطة FEFO")} value={result.lines.map((line) => line.fefoBatch).join(", ")} />
-                  <StatusRecord icon={FileText} label={t("StockMovement created", "تم إنشاء حركة مخزون")} value={result.stockMovementId ?? "SM-EC-PENDING-LINK"} />
-                  <StatusRecord icon={ReceiptText} label={t("TransferVoucher generated", "تم توليد سند التحويل")} value={result.transferVoucherId ?? "EC-TV-PENDING-LINK"} />
-                  <StatusRecord icon={CheckCircle2} label={t("Financial Department push status", "حالة الدفع إلى الإدارة المالية")} value={result.financialPushStatus} />
-                </>
-              ) : null}
-
-              {isRejected ? (
-                <>
-                  <StatusRecord icon={PackageCheck} label={t("Stock unchanged", "المخزون لم يتغير")} value={t("No FEFO deduction or StockMovement was created.", "لم يتم إنشاء خصم FEFO أو حركة مخزون.")} />
-                  <StatusRecord icon={AlertCircle} label={t("Mandatory rejection reason", "سبب الرفض الإلزامي")} value={result.rejectionReason ?? t("Missing", "غير مسجل")} />
-                </>
-              ) : null}
-
-              <Separator className="my-3" />
-
-              <Button variant="outline" className="w-full gap-1.5" asChild>
-                <a href="/dashboard/inventory">
-                  <ArrowLeft className="size-3.5 rtl:rotate-180" />
-                  {t("Back to Employee Consumption", "العودة إلى استهلاك الموظفين")}
-                </a>
+      <OutcomeList
+        title={t("System Outcome", "نتيجة النظام")}
+        actions={
+          <>
+            <Button variant="outline" className="w-full gap-1.5" asChild>
+              <a href="/dashboard/inventory">
+                <ArrowLeft className="size-3.5 rtl:rotate-180" />
+                {t("Back to Employee Consumption", "العودة إلى استهلاك الموظفين")}
+              </a>
+            </Button>
+            {isApproved ? (
+              <Button variant="outline" className="w-full gap-1.5">
+                <ReceiptText className="size-3.5" />
+                {t("View TransferVoucher", "عرض سند التحويل")}
               </Button>
-              {isApproved ? (
-                <Button variant="outline" className="w-full gap-1.5">
-                  <ReceiptText className="size-3.5" />
-                  {t("View TransferVoucher", "عرض سند التحويل")}
-                </Button>
-              ) : null}
-              <Button className="w-full gap-1.5" asChild>
-                <a href="/dashboard/inventory/employee-consumption-record">
-                  <Plus className="size-3.5" />
-                  {t("Record Another Consumption", "تسجيل استهلاك آخر")}
-                </a>
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </div>
+            ) : null}
+            <Button className="w-full gap-1.5" asChild>
+              <a href="/dashboard/inventory/employee-consumption-record">
+                <Plus className="size-3.5" />
+                {t("Record Another Consumption", "تسجيل استهلاك آخر")}
+              </a>
+            </Button>
+          </>
+        }
+      >
+        {isPending ? (
+          <>
+            <OutcomeRow icon={Clock} label={t("Waiting state", "حالة الانتظار")} value={t("Pending General Manager decision", "بانتظار قرار المدير العام")} />
+            <OutcomeRow icon={ShieldCheck} label={t("GM approval required", "اعتماد المدير العام مطلوب")} value={t("Record cannot deduct stock before approval.", "لا يمكن للسجل خصم المخزون قبل الاعتماد.")} />
+            <OutcomeRow icon={PackageCheck} label={t("No stock deducted yet", "لم يتم خصم المخزون بعد")} value={t("FEFO preview remains informational.", "تظل معاينة FEFO معلوماتية فقط.")} />
+          </>
+        ) : null}
+
+        {isApproved ? (
+          <>
+            <OutcomeRow icon={PackageCheck} label={t("Stock deducted via FEFO", "تم خصم المخزون بواسطة FEFO")} value={result.lines.map((line) => line.fefoBatch).join(", ")} />
+            <OutcomeRow icon={FileText} label={t("StockMovement created", "تم إنشاء حركة مخزون")} value={result.stockMovementId ?? "SM-EC-PENDING-LINK"} />
+            <OutcomeRow icon={ReceiptText} label={t("TransferVoucher generated", "تم توليد سند التحويل")} value={result.transferVoucherId ?? "EC-TV-PENDING-LINK"} />
+            <OutcomeRow icon={CheckCircle2} label={t("Financial Department push status", "حالة الدفع إلى الإدارة المالية")} value={result.financialPushStatus} />
+          </>
+        ) : null}
+
+        {isRejected ? (
+          <>
+            <OutcomeRow icon={PackageCheck} label={t("Stock unchanged", "المخزون لم يتغير")} value={t("No FEFO deduction or StockMovement was created.", "لم يتم إنشاء خصم FEFO أو حركة مخزون.")} />
+            <OutcomeRow icon={AlertCircle} label={t("Mandatory rejection reason", "سبب الرفض الإلزامي")} value={result.rejectionReason ?? t("Missing", "غير مسجل")} />
+          </>
+        ) : null}
+      </OutcomeList>
+    </PageContainer>
   );
 }

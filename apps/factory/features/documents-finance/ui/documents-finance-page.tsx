@@ -47,20 +47,27 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-  useLanguagePreference,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import { ProtectedRoute, useSession } from "@maharaja/auth";
+import {
+  DataTableScroll,
+  MiniKpi,
+  MiniKpiGrid,
+  PageContainer,
+  PageHeader,
+  StatusBanner,
+  StickyActionsHead,
+} from "@/components";
+import { useFactoryTranslation } from "../../../lib";
 import { useDocumentsFinance } from "../application/use-documents-finance";
 import { formatGrams, formatMoney } from "../domain/formatting";
 import { pushStatusBadgeClass, statusBadgeClass } from "../domain/styles";
 import type { DocumentFinanceTab, FinancePushStatus } from "../domain/types";
 
 export function DocumentsFinancePage() {
-  const { language } = useLanguagePreference();
+  const { t, isRtl } = useFactoryTranslation();
   const { can } = useSession();
-  const isRtl = language === "ar";
-  const t = React.useCallback((en: string, ar: string) => (isRtl ? ar : en), [isRtl]);
   const canRetryFinanceExport = can({ allOf: ["factory.finance_export.retry"] });
 
   const state = useDocumentsFinance();
@@ -114,114 +121,82 @@ export function DocumentsFinancePage() {
 
   return (
     <ProtectedRoute check={{ allOf: ["factory.finance_export.read"] }}>
-      <div className="min-w-0 max-w-full space-y-4 overflow-hidden p-3 sm:space-y-5 sm:p-4 lg:p-6" dir={isRtl ? "rtl" : "ltr"}>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-2.5">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 ring-1 ring-blue-500/20 text-blue-700 dark:text-blue-400">
-              <FileText className="size-5" />
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-lg font-semibold tracking-tight sm:text-xl">
-                  {t("Finance Export Status", "المستندات وحالة الدفع المالي")}
-                </h1>
-                <Badge variant="outline" className="border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400">
-                  {t("Inventory Manager view", "عرض مدير المخزون")}
-                </Badge>
-              </div>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {t(
-                  "Operational documents generated in Factory OS and their delivery status to the standalone Finance app.",
-                  "المستندات التشغيلية وحالة الدفع المالي عبر نشاط المخزون.",
-                )}
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" size="sm" asChild>
-              <a href="/dashboard/inventory">
-                <ArrowLeft className="size-3.5 rtl:rotate-180" />
-                {t("Back to Inventory", "العودة إلى المخزون")}
-              </a>
-            </Button>
-            <Button variant="outline" size="sm">
-              <FileSpreadsheet className="size-3.5" />
-              {t("Export Excel", "تصدير Excel")}
-            </Button>
-            <Button size="sm">
-              <Download className="size-3.5" />
-              {t("Export PDF", "تصدير PDF")}
-            </Button>
-          </div>
-        </div>
+      <PageContainer>
+        <PageHeader
+          icon={FileText}
+          iconTone="info"
+          title={t("Finance Export Status", "المستندات وحالة الدفع المالي")}
+          description={t(
+            "Operational documents generated in Factory OS and their delivery status to the standalone Finance app.",
+            "المستندات التشغيلية وحالة الدفع المالي عبر نشاط المخزون.",
+          )}
+          badges={
+            <Badge variant="outline" className="border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400">
+              {t("Inventory Manager view", "عرض مدير المخزون")}
+            </Badge>
+          }
+          actions={
+            <>
+              <Button variant="outline" size="sm" asChild>
+                <a href="/dashboard/inventory">
+                  <ArrowLeft className="size-3.5 rtl:rotate-180" />
+                  {t("Back to Inventory", "العودة إلى المخزون")}
+                </a>
+              </Button>
+              <Button variant="outline" size="sm">
+                <FileSpreadsheet className="size-3.5" />
+                {t("Export Excel", "تصدير Excel")}
+              </Button>
+              <Button size="sm">
+                <Download className="size-3.5" />
+                {t("Export PDF", "تصدير PDF")}
+              </Button>
+            </>
+          }
+        />
 
-        {state.pushFailures > 0 && (
-          <Alert className="border-red-500/30 bg-red-500/[0.06] text-red-800 dark:text-red-300">
-            <AlertCircle className="size-4" />
-            <AlertTitle>{t("Finance export failure", "فشل الدفع المالي")}</AlertTitle>
-            <AlertDescription>
-              {t(
-                `${state.pushFailures} record${state.pushFailures === 1 ? "" : "s"} failed to send to the Finance app.`,
-                `فشل ترحيل ${state.pushFailures} سجل إلى المالية.`,
-              )}
-            </AlertDescription>
-          </Alert>
-        )}
+        {state.pushFailures > 0 ? (
+          <StatusBanner
+            tone="danger"
+            icon={AlertCircle}
+            title={t("Finance export failure", "فشل الدفع المالي")}
+            description={t(
+              `${state.pushFailures} record${state.pushFailures === 1 ? "" : "s"} failed to send to the Finance app.`,
+              `فشل ترحيل ${state.pushFailures} سجل إلى المالية.`,
+            )}
+          />
+        ) : null}
 
-        <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Card>
-            <CardContent className="p-3">
-              <div className="flex items-center gap-2">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-blue-500/10 text-blue-700 dark:text-blue-400">
-                  <Building2 className="size-3.5" />
-                </span>
-                <p className="text-xs text-muted-foreground">{t("Supplier invoice value", "ذمم دائنة مستحقة")}</p>
-              </div>
-              <p className="mt-2 font-mono text-xl font-semibold tabular-nums">{formatMoney(state.outstandingAP)}</p>
-              <p className="mt-1 text-[11px] text-muted-foreground">
-                {t(`${state.awaitingFinanceReviewInvoices} awaiting Finance review`, `${state.awaitingFinanceReviewInvoices} متأخر`)}
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-3">
-              <div className="flex items-center gap-2">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-purple-500/10 text-purple-700 dark:text-purple-400">
-                  <Send className="size-3.5" />
-                </span>
-                <p className="text-xs text-muted-foreground">{t("TransferVoucher total", "إجمالي سندات التحويل")}</p>
-              </div>
-              <p className="mt-2 font-mono text-xl font-semibold tabular-nums">{formatMoney(state.transferVoucherTotal)}</p>
-              <p className="mt-1 text-[11px] text-muted-foreground">{t("Internal / COGS", "داخلي / تكلفة البضاعة")}</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-3">
-              <div className="flex items-center gap-2">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-yellow-500/10 text-yellow-700 dark:text-yellow-400">
-                  <Truck className="size-3.5" />
-                </span>
-                <p className="text-xs text-muted-foreground">{t("Open delivery ledgers", "دفاتر تسليم مفتوحة")}</p>
-              </div>
-              <p className="mt-2 font-mono text-xl font-semibold tabular-nums">
-                {state.data.deliveryLedgers.filter((row) => row.status !== "Closed" && row.status !== "Reconciled").length}
-              </p>
-              <p className="mt-1 text-[11px] text-muted-foreground">{t("Includes variance and partial", "تشمل الانحراف والجزئي")}</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-3">
-              <div className="flex items-center gap-2">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-red-500/10 text-red-700 dark:text-red-400">
-                  <AlertCircle className="size-3.5" />
-                </span>
-                <p className="text-xs text-muted-foreground">{t("Finance export failures", "فشل الدفع المالي")}</p>
-              </div>
-              <p className="mt-2 font-mono text-xl font-semibold tabular-nums text-red-700 dark:text-red-400">{state.pushFailures}</p>
-              <p className="mt-1 text-[11px] text-muted-foreground">{t("See Export Log tab", "انظر سجل الدفع")}</p>
-            </CardContent>
-          </Card>
-        </div>
+        <MiniKpiGrid>
+          <MiniKpi
+            icon={Building2}
+            tone="info"
+            label={t("Supplier invoice value", "ذمم دائنة مستحقة")}
+            value={formatMoney(state.outstandingAP)}
+            sub={t(`${state.awaitingFinanceReviewInvoices} awaiting Finance review`, `${state.awaitingFinanceReviewInvoices} متأخر`)}
+          />
+          <MiniKpi
+            icon={Send}
+            tone="primary"
+            label={t("TransferVoucher total", "إجمالي سندات التحويل")}
+            value={formatMoney(state.transferVoucherTotal)}
+            sub={t("Internal / COGS", "داخلي / تكلفة البضاعة")}
+          />
+          <MiniKpi
+            icon={Truck}
+            tone="warning"
+            label={t("Open delivery ledgers", "دفاتر تسليم مفتوحة")}
+            value={state.data.deliveryLedgers.filter((row) => row.status !== "Closed" && row.status !== "Reconciled").length}
+            sub={t("Includes variance and partial", "تشمل الانحراف والجزئي")}
+          />
+          <MiniKpi
+            icon={AlertCircle}
+            tone="danger"
+            label={t("Finance export failures", "فشل الدفع المالي")}
+            value={state.pushFailures}
+            sub={t("See Export Log tab", "انظر سجل الدفع")}
+          />
+        </MiniKpiGrid>
 
         <Tabs value={state.tab} onValueChange={(value) => state.setTab(value as DocumentFinanceTab)} className="min-w-0">
 
@@ -297,7 +272,7 @@ export function DocumentsFinancePage() {
                   </div>
                 </div>
 
-                <div className="min-w-0 max-w-full overflow-x-auto border-t border-border">
+                <DataTableScroll divider>
                   <Table dir={isRtl ? "rtl" : "ltr"}>
                     <TableHeader>
                       <TableRow className="hover:bg-transparent">
@@ -309,9 +284,9 @@ export function DocumentsFinancePage() {
                         <TableHead className="min-w-28">{t("Status", "الحالة")}</TableHead>
                         <TableHead className="min-w-32">{t("Sent to Finance", "الدفع المالي")}</TableHead>
                         <TableHead className="min-w-28">{t("Created date", "تاريخ الإنشاء")}</TableHead>
-                        <TableHead className="sticky end-0 z-20 min-w-40 bg-card pe-4 shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]">
+                        <StickyActionsHead className="min-w-40">
                           {t("Actions", "الإجراءات")}
-                        </TableHead>
+                        </StickyActionsHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -389,7 +364,7 @@ export function DocumentsFinancePage() {
                       })}
                     </TableBody>
                   </Table>
-                </div>
+                </DataTableScroll>
               </CardContent>
             </Card>
           </TabsContent>
@@ -466,7 +441,7 @@ export function DocumentsFinancePage() {
                   </div>
                 </div>
 
-                <div className="min-w-0 max-w-full overflow-x-auto border-t border-border">
+                <DataTableScroll divider>
                   <Table>
                     <TableHeader>
                       <TableRow className="hover:bg-transparent">
@@ -479,9 +454,9 @@ export function DocumentsFinancePage() {
                         <TableHead className="min-w-28">{t("Status", "الحالة")}</TableHead>
                         <TableHead className="min-w-32">{t("Sent to Finance", "الدفع المالي")}</TableHead>
                         <TableHead className="min-w-28">{t("Created date", "تاريخ الإنشاء")}</TableHead>
-                        <TableHead className="sticky end-0 z-20 min-w-36 bg-card pe-4 shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]">
+                        <StickyActionsHead className="min-w-36">
                           {t("Actions", "الإجراءات")}
-                        </TableHead>
+                        </StickyActionsHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -548,7 +523,7 @@ export function DocumentsFinancePage() {
                       })}
                     </TableBody>
                   </Table>
-                </div>
+                </DataTableScroll>
               </CardContent>
             </Card>
           </TabsContent>
@@ -603,7 +578,7 @@ export function DocumentsFinancePage() {
                   </div>
                 </div>
 
-                <div className="min-w-0 max-w-full overflow-x-auto border-t border-border">
+                <DataTableScroll divider>
                   <Table>
                     <TableHeader>
                       <TableRow className="hover:bg-transparent">
@@ -617,9 +592,9 @@ export function DocumentsFinancePage() {
                         <TableHead className="min-w-28">{t("Status", "الحالة")}</TableHead>
                         <TableHead className="min-w-32">{t("Linked", "مرتبط بـ")}</TableHead>
                         <TableHead className="min-w-36">{t("Created", "تاريخ الإنشاء")}</TableHead>
-                        <TableHead className="sticky end-0 z-20 min-w-24 bg-card pe-4 shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]">
+                        <StickyActionsHead className="min-w-24">
                           {t("Actions", "الإجراءات")}
-                        </TableHead>
+                        </StickyActionsHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -674,7 +649,7 @@ export function DocumentsFinancePage() {
                       ))}
                     </TableBody>
                   </Table>
-                </div>
+                </DataTableScroll>
               </CardContent>
             </Card>
           </TabsContent>
@@ -727,7 +702,7 @@ export function DocumentsFinancePage() {
                   </div>
                 </div>
 
-                <div className="min-w-0 max-w-full overflow-x-auto border-t border-border">
+                <DataTableScroll divider>
                   <Table>
                     <TableHeader>
                       <TableRow className="hover:bg-transparent">
@@ -741,9 +716,9 @@ export function DocumentsFinancePage() {
                         <TableHead className="min-w-32">{t("Remaining", "المتبقي")}</TableHead>
                         <TableHead className="min-w-28">{t("Status", "الحالة")}</TableHead>
                         <TableHead className="min-w-36">{t("Last update", "آخر تحديث")}</TableHead>
-                        <TableHead className="sticky end-0 z-20 min-w-28 bg-card pe-4 shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]">
+                        <StickyActionsHead className="min-w-28">
                           {t("Actions", "الإجراءات")}
-                        </TableHead>
+                        </StickyActionsHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -799,7 +774,7 @@ export function DocumentsFinancePage() {
                       ))}
                     </TableBody>
                   </Table>
-                </div>
+                </DataTableScroll>
               </CardContent>
             </Card>
           </TabsContent>
@@ -851,7 +826,7 @@ export function DocumentsFinancePage() {
                   </div>
                 </div>
 
-                <div className="min-w-0 max-w-full overflow-x-auto border-t border-border">
+                <DataTableScroll divider>
                   <Table>
                     <TableHeader>
                       <TableRow className="hover:bg-transparent">
@@ -863,9 +838,9 @@ export function DocumentsFinancePage() {
                         <TableHead className="min-w-24">{t("Send attempts", "المحاولات")}</TableHead>
                         <TableHead className="min-w-72">{t("Error message", "رسالة الخطأ")}</TableHead>
                         <TableHead className="min-w-36">{t("Sent at", "وقت الترحيل")}</TableHead>
-                        <TableHead className="sticky end-0 z-20 min-w-28 bg-card pe-4 shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]">
+                        <StickyActionsHead className="min-w-28">
                           {t("Actions", "الإجراءات")}
-                        </TableHead>
+                        </StickyActionsHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -951,12 +926,12 @@ export function DocumentsFinancePage() {
                       })}
                     </TableBody>
                   </Table>
-                </div>
+                </DataTableScroll>
               </CardContent>
             </Card>
           </TabsContent>
         </Tabs>
-      </div>
+      </PageContainer>
     </ProtectedRoute>
   );
 }

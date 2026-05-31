@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Building2, Pencil, Plus, PowerOff, RefreshCw, Search } from "lucide-react";
+import { Building2, Pencil, Plus, PowerOff, RefreshCw } from "lucide-react";
 import {
   Badge,
   Button,
@@ -12,27 +12,29 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-  Input,
   Skeleton,
-  Switch,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-  useLanguagePreference,
 } from "@maharaja/ui";
+import {
+  FieldError,
+  PageContainer,
+  PageHeader,
+  SearchInput,
+  TogglePill,
+} from "@/components";
+import { useFactoryTranslation } from "../../../lib";
 import type { Supplier } from "../domain/types";
 import { useSuppliersList } from "../application/use-suppliers-list";
-import { FieldError } from "./field-error";
 import { SupplierFormDialog } from "./supplier-form-dialog";
 import { DeactivateSupplierDialog } from "./deactivate-supplier-dialog";
 
 export function SuppliersPage() {
-  const { language } = useLanguagePreference();
-  const isRtl = language === "ar";
-  const t = React.useCallback((en: string, ar: string) => (isRtl ? ar : en), [isRtl]);
+  const { t } = useFactoryTranslation();
 
   const [includeInactive, setIncludeInactive] = React.useState(false);
   const [search, setSearch] = React.useState("");
@@ -68,41 +70,35 @@ export function SuppliersPage() {
   }
 
   return (
-    <div className="p-3 sm:p-4 lg:p-6 space-y-3 sm:space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="flex items-center justify-center size-9 rounded-lg bg-blue-500/10 ring-1 ring-blue-500/20">
-            <Building2 className="size-5 text-blue-700 dark:text-blue-400" />
-          </div>
-          <div>
-            <h1 className="text-lg sm:text-xl font-semibold tracking-tight">{t("Suppliers", "الموردون")}</h1>
-            <p className="text-xs text-muted-foreground">{t("Manage supplier records", "إدارة بيانات الموردين")}</p>
-          </div>
-        </div>
-        <div className="flex flex-col gap-2 [&>*]:w-full sm:flex-row sm:flex-wrap sm:items-center sm:[&>*]:w-auto">
+    <PageContainer spacing="tight">
+      <PageHeader
+        icon={Building2}
+        iconTone="info"
+        title={t("Suppliers", "الموردون")}
+        description={t("Manage supplier records", "إدارة بيانات الموردين")}
+        actions={
           <Button onClick={openCreate} size="sm" className="gap-1.5">
             <Plus className="size-4" />
             {t("New Supplier", "مورد جديد")}
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       <div className="flex items-center gap-3 flex-wrap">
         <div className="relative flex-1 min-w-48">
-          <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
-          <Input
+          <SearchInput
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder={t("Search by name, code or email…", "بحث بالاسم أو الرمز…")}
-            className="ps-8 h-9"
+            ariaLabel={t("Search suppliers", "بحث الموردين")}
+            className="h-9"
           />
         </div>
-        <div className="flex items-center gap-2 text-sm text-muted-foreground shrink-0">
-          <Switch id="suppliers-inactive-toggle" checked={includeInactive} onCheckedChange={setIncludeInactive} />
-          <label htmlFor="suppliers-inactive-toggle" className="cursor-pointer select-none">
-            {t("Show inactive", "عرض غير النشطين")}
-          </label>
-        </div>
+        <TogglePill
+          label={t("Show inactive", "عرض غير النشطين")}
+          checked={includeInactive}
+          onCheckedChange={setIncludeInactive}
+        />
         <Button variant="ghost" size="icon" className="size-9 shrink-0 text-muted-foreground" onClick={list.reload} aria-label={t("Reload", "إعادة تحميل")}>
           <RefreshCw className="size-4" />
         </Button>
@@ -233,6 +229,6 @@ export function SuppliersPage() {
         onConfirm={list.deactivate}
         t={t}
       />
-    </div>
+    </PageContainer>
   );
 }

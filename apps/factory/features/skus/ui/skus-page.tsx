@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Package, Pencil, Plus, PowerOff, RefreshCw, Search } from "lucide-react";
+import { Package, Pencil, Plus, PowerOff, RefreshCw } from "lucide-react";
 import {
   Badge,
   Button,
@@ -12,36 +12,36 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-  Input,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
   Skeleton,
-  Switch,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-  useLanguagePreference,
 } from "@maharaja/ui";
+import {
+  FieldError,
+  PageContainer,
+  PageHeader,
+  SearchInput,
+  TogglePill,
+} from "@/components";
+import { useFactoryTranslation } from "../../../lib";
 import { useSkusList } from "../application/use-skus-list";
 import { useSkuLookups } from "../application/use-sku-lookups";
 import { classificationColor, classificationLabel } from "../domain/classifications";
 import type { Sku } from "../domain/types";
-import { FieldError } from "./field-error";
 import { SkuFormDialog } from "./sku-form-dialog";
 import { DeactivateSkuDialog } from "./deactivate-sku-dialog";
 
-type LanguageCode = "en" | "ar";
-
 export function SkusPage() {
-  const { language } = useLanguagePreference();
-  const lang: LanguageCode = language === "ar" ? "ar" : "en";
-  const t = React.useCallback((en: string, ar: string) => (lang === "ar" ? ar : en), [lang]);
+  const { t, language } = useFactoryTranslation();
 
   const [includeInactive, setIncludeInactive] = React.useState(false);
   const [classFilter, setClassFilter] = React.useState("all");
@@ -83,33 +83,28 @@ export function SkusPage() {
   }
 
   return (
-    <div className="p-3 sm:p-4 lg:p-6 space-y-3 sm:space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="flex items-center justify-center size-9 rounded-lg bg-blue-500/10 ring-1 ring-blue-500/20">
-            <Package className="size-5 text-blue-700 dark:text-blue-400" />
-          </div>
-          <div>
-            <h1 className="text-lg sm:text-xl font-semibold tracking-tight">{t("SKUs", "الوحدات")}</h1>
-            <p className="text-xs text-muted-foreground">{t("Manage stock keeping units", "إدارة وحدات حفظ المخزون")}</p>
-          </div>
-        </div>
-        <div className="flex flex-col gap-2 [&>*]:w-full sm:flex-row sm:flex-wrap sm:items-center sm:[&>*]:w-auto">
+    <PageContainer spacing="tight">
+      <PageHeader
+        icon={Package}
+        iconTone="info"
+        title={t("SKUs", "الوحدات")}
+        description={t("Manage stock keeping units", "إدارة وحدات حفظ المخزون")}
+        actions={
           <Button onClick={openCreate} size="sm" className="gap-1.5">
             <Plus className="size-4" />
             {t("New SKU", "وحدة جديدة")}
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       <div className="flex items-center gap-3 flex-wrap">
         <div className="relative flex-1 min-w-48">
-          <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
-          <Input
+          <SearchInput
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder={t("Search by name or code…", "بحث بالاسم أو الرمز…")}
-            className="ps-8 h-9"
+            ariaLabel={t("Search SKUs", "بحث الأصناف")}
+            className="h-9"
           />
         </div>
 
@@ -121,18 +116,17 @@ export function SkusPage() {
             <SelectItem value="all">{t("All types", "كل التصنيفات")}</SelectItem>
             {classifications.map((cls) => (
               <SelectItem key={cls} value={cls}>
-                {classificationLabel(cls, lang)}
+                {classificationLabel(cls, language)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
 
-        <div className="flex items-center gap-2 text-sm text-muted-foreground shrink-0">
-          <Switch id="skus-inactive-toggle" checked={includeInactive} onCheckedChange={setIncludeInactive} />
-          <label htmlFor="skus-inactive-toggle" className="cursor-pointer select-none">
-            {t("Show inactive", "عرض غير النشطة")}
-          </label>
-        </div>
+        <TogglePill
+          label={t("Show inactive", "عرض غير النشطة")}
+          checked={includeInactive}
+          onCheckedChange={setIncludeInactive}
+        />
 
         <Button variant="ghost" size="icon" className="size-9 shrink-0 text-muted-foreground" onClick={list.reload} aria-label={t("Reload", "إعادة تحميل")}>
           <RefreshCw className="size-4" />
@@ -198,7 +192,7 @@ export function SkusPage() {
                     </TableCell>
                     <TableCell className="hidden md:table-cell">
                       <Badge variant="outline" className={classificationColor(sku.classification)}>
-                        {classificationLabel(sku.classification, lang)}
+                        {classificationLabel(sku.classification, language)}
                       </Badge>
                     </TableCell>
                     <TableCell className="hidden md:table-cell font-mono text-sm tabular-nums text-muted-foreground">{sku.unitOfMeasure}</TableCell>
@@ -263,13 +257,13 @@ export function SkusPage() {
         target={editTarget}
         classifications={classifications}
         suppliers={suppliers}
-        language={lang}
+        language={language}
         onCreate={list.create}
         onUpdate={list.update}
         t={t}
       />
 
       <DeactivateSkuDialog target={deactivateTarget} onClose={() => setDeactivateTarget(null)} onConfirm={list.deactivate} t={t} />
-    </div>
+    </PageContainer>
   );
 }

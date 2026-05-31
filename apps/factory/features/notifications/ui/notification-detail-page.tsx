@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import {
-  AlertCircle,
   ArrowLeft,
   ArrowUpRight,
   BadgeAlert,
@@ -12,34 +11,23 @@ import {
   MailOpen,
   ReceiptText,
 } from "lucide-react";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-  Badge,
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  Separator,
-  Skeleton,
-  notify,
-  useLanguagePreference,
-} from "@maharaja/ui";
+import { Badge, Button, Separator, notify } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
+import {
+  ActionGroup,
+  PageContainer,
+  PageError,
+  PageHeader,
+  PageLoading,
+  SectionCard,
+} from "@/components";
+import { useFactoryTranslation } from "../../../lib";
 import { useNotificationDetail } from "../application/use-notification-detail";
 import type { NotificationPriority, NotificationSource } from "../domain/types";
 import { kindIconMap, kindRingClass, priorityBadgeClass, sourceIconMap } from "./styles";
 
-type LanguageCode = "en" | "ar";
-
 export function NotificationDetailPage({ id }: { id: string }) {
-  const { language } = useLanguagePreference();
-  const lang: LanguageCode = language === "ar" ? "ar" : "en";
-  const isRtl = lang === "ar";
-  const t = React.useCallback((en: string, ar: string) => (isRtl ? ar : en), [isRtl]);
+  const { t, language } = useFactoryTranslation();
   const state = useNotificationDetail(id);
 
   const priorityLabel = React.useCallback(
@@ -75,39 +63,21 @@ export function NotificationDetailPage({ id }: { id: string }) {
   }, [detailStatus, markRead, notificationRef]);
 
   if (state.status === "loading") {
-    return (
-      <div className="p-3 sm:p-4 lg:p-6 space-y-4">
-        <Skeleton className="h-16 rounded-lg" />
-        <Skeleton className="h-64 rounded-lg" />
-      </div>
-    );
+    return <PageLoading variant="form" />;
   }
 
   if (state.status === "notfound" || state.status === "error") {
     return (
-      <div className="p-3 sm:p-4 lg:p-6 space-y-4" dir={isRtl ? "rtl" : "ltr"}>
-        <Button variant="outline" size="sm" asChild>
-          <a href="/dashboard/notifications">
-            <ArrowLeft className="size-3.5 rtl:rotate-180" />
-            {t("Back to Notifications", "العودة إلى الإشعارات")}
-          </a>
-        </Button>
-        <Alert variant="destructive">
-          <AlertCircle className="size-4" />
-          <AlertTitle>{t("Notification not available", "الإشعار غير متاح")}</AlertTitle>
-          <AlertDescription>
-            {state.status === "notfound"
-              ? t(`No notification found for id ${id}.`, `لم يتم العثور على إشعار للمعرف ${id}.`)
-              : state.error}
-          </AlertDescription>
-        </Alert>
-      </div>
+      <PageError
+        title={t("Notification not available", "الإشعار غير متاح")}
+        message={state.status === "notfound" ? t(`No notification found for id ${id}.`, `لم يتم العثور على إشعار للمعرف ${id}.`) : state.error}
+      />
     );
   }
 
   const notification = state.notification;
-  const title = lang === "ar" ? notification.title.ar : notification.title.en;
-  const message = lang === "ar" ? notification.message.ar : notification.message.en;
+  const title = language === "ar" ? notification.title.ar : notification.title.en;
+  const message = language === "ar" ? notification.message.ar : notification.message.en;
   const KindIcon = kindIconMap[notification.kind];
   const SourceIcon = sourceIconMap[notification.source];
 
@@ -119,14 +89,15 @@ export function NotificationDetailPage({ id }: { id: string }) {
   }
 
   return (
-    <div className="p-3 sm:p-4 lg:p-6 space-y-4 sm:space-y-5" dir={isRtl ? "rtl" : "ltr"}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <PageContainer>
+      {/* The kind-derived icon ring is feature-specific, so we render a bespoke header here. */}
+      <section className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-2.5">
           <div className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg ring-1", kindRingClass(notification.kind))}>
             <KindIcon className="size-5" />
           </div>
           <div className="min-w-0">
-            <div className="flex flex-col gap-2 [&>*]:w-full sm:flex-row sm:flex-wrap sm:items-center sm:[&>*]:w-auto">
+            <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-lg font-semibold tracking-tight sm:text-xl">{title}</h1>
               <Badge variant="outline" className={cn("h-5 text-[10px]", priorityBadgeClass(notification.priority))}>
                 {priorityLabel(notification.priority)}
@@ -138,7 +109,7 @@ export function NotificationDetailPage({ id }: { id: string }) {
             </p>
           </div>
         </div>
-        <div className="flex flex-col gap-2 [&>*]:w-full sm:flex-row sm:flex-wrap sm:items-center sm:[&>*]:w-auto">
+        <ActionGroup>
           <Button variant="outline" size="sm" asChild>
             <a href="/dashboard/notifications">
               <ArrowLeft className="size-3.5 rtl:rotate-180" />
@@ -151,92 +122,86 @@ export function NotificationDetailPage({ id }: { id: string }) {
               {t("Open linked record", "فتح السجل المرتبط")}
             </a>
           </Button>
+        </ActionGroup>
+      </section>
+
+      <SectionCard
+        icon={Inbox}
+        title={t("Message", "الرسالة")}
+        description={t("Full notification message and source context.", "نص الإشعار كاملًا وسياق المصدر.")}
+        contentClassName="space-y-4"
+      >
+        <div className="rounded-md border border-border/60 p-4">
+          <p className="text-sm leading-relaxed text-foreground">{message}</p>
         </div>
-      </div>
 
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
-            <Inbox className="size-4 text-muted-foreground" />
-            {t("Message", "الرسالة")}
-          </CardTitle>
-          <CardDescription className="text-xs">
-            {t("Full notification message and source context.", "نص الإشعار كاملًا وسياق المصدر.")}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="rounded-md border border-border/60 p-4">
-            <p className="text-sm leading-relaxed text-foreground">{message}</p>
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-md border border-border bg-background p-2.5">
+            <p className="text-[11px] text-muted-foreground">{t("Source", "المصدر")}</p>
+            <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium">
+              <SourceIcon className="size-3.5" />
+              {sourceLabel(notification.source)}
+            </p>
           </div>
-
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-md border border-border bg-background p-2.5">
-              <p className="text-[11px] text-muted-foreground">{t("Source", "المصدر")}</p>
-              <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium">
-                <SourceIcon className="size-3.5" />
-                {sourceLabel(notification.source)}
-              </p>
-            </div>
-            <div className="rounded-md border border-border bg-background p-2.5">
-              <p className="text-[11px] text-muted-foreground">{t("Category", "الفئة")}</p>
-              <p className="mt-1 text-xs font-medium">{notification.category ?? "—"}</p>
-            </div>
-            <div className="rounded-md border border-border bg-background p-2.5">
-              <p className="text-[11px] text-muted-foreground">{t("Time", "الوقت")}</p>
-              <p className="mt-1 font-mono text-xs">{notification.timestamp}</p>
-            </div>
-            <div className="rounded-md border border-border bg-background p-2.5">
-              <p className="text-[11px] text-muted-foreground">{t("Read state", "حالة القراءة")}</p>
-              <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium">
-                {notification.unread ? (
-                  <>
-                    <span className="size-1.5 rounded-full bg-blue-500" />
-                    {t("Unread", "غير مقروء")}
-                  </>
-                ) : (
-                  <>
-                    <MailOpen className="size-3.5 text-muted-foreground" />
-                    {t("Read", "مقروء")}
-                  </>
-                )}
-              </p>
-            </div>
+          <div className="rounded-md border border-border bg-background p-2.5">
+            <p className="text-[11px] text-muted-foreground">{t("Category", "الفئة")}</p>
+            <p className="mt-1 text-xs font-medium">{notification.category ?? "—"}</p>
           </div>
+          <div className="rounded-md border border-border bg-background p-2.5">
+            <p className="text-[11px] text-muted-foreground">{t("Time", "الوقت")}</p>
+            <p className="mt-1 font-mono text-xs">{notification.timestamp}</p>
+          </div>
+          <div className="rounded-md border border-border bg-background p-2.5">
+            <p className="text-[11px] text-muted-foreground">{t("Read state", "حالة القراءة")}</p>
+            <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium">
+              {notification.unread ? (
+                <>
+                  <span className="size-1.5 rounded-full bg-blue-500" />
+                  {t("Unread", "غير مقروء")}
+                </>
+              ) : (
+                <>
+                  <MailOpen className="size-3.5 text-muted-foreground" />
+                  {t("Read", "مقروء")}
+                </>
+              )}
+            </p>
+          </div>
+        </div>
 
-          <Separator />
+        <Separator />
 
-          <div className="flex flex-col gap-2 [&>*]:w-full sm:flex-row sm:flex-wrap sm:items-center sm:[&>*]:w-auto">
-            {notification.source === "Alerts" ? (
-              <Button variant="outline" size="sm" className="gap-1.5" asChild>
-                <a href="/dashboard/inventory/alerts-monitoring">
-                  <BadgeAlert className="size-3.5" />
-                  {t("Open Alerts & Monitoring", "فتح التنبيهات والمراقبة")}
-                </a>
-              </Button>
-            ) : null}
-            {notification.source === "Documents" ? (
-              <Button variant="outline" size="sm" className="gap-1.5" asChild>
-                <a href="/dashboard/inventory/documents-finance-status">
-                  <ReceiptText className="size-3.5" />
-                  {t("Open Finance Export Status", "فتح المستندات والمالية")}
-                </a>
-              </Button>
-            ) : null}
-            {notification.source === "Inventory" ? (
-              <Button variant="outline" size="sm" className="gap-1.5" asChild>
-                <a href="/dashboard/inventory">
-                  <BookOpen className="size-3.5" />
-                  {t("Open Inventory Workspace", "فتح مساحة عمل المخزون")}
-                </a>
-              </Button>
-            ) : null}
-            <Button variant="outline" size="sm" className="ms-auto gap-1.5" onClick={handleDismiss}>
-              <BellOff className="size-3.5" />
-              {t("Dismiss", "إزالة")}
+        <ActionGroup align="start">
+          {notification.source === "Alerts" ? (
+            <Button variant="outline" size="sm" className="gap-1.5" asChild>
+              <a href="/dashboard/inventory/alerts-monitoring">
+                <BadgeAlert className="size-3.5" />
+                {t("Open Alerts & Monitoring", "فتح التنبيهات والمراقبة")}
+              </a>
             </Button>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+          ) : null}
+          {notification.source === "Documents" ? (
+            <Button variant="outline" size="sm" className="gap-1.5" asChild>
+              <a href="/dashboard/inventory/documents-finance-status">
+                <ReceiptText className="size-3.5" />
+                {t("Open Finance Export Status", "فتح المستندات والمالية")}
+              </a>
+            </Button>
+          ) : null}
+          {notification.source === "Inventory" ? (
+            <Button variant="outline" size="sm" className="gap-1.5" asChild>
+              <a href="/dashboard/inventory">
+                <BookOpen className="size-3.5" />
+                {t("Open Inventory Workspace", "فتح مساحة عمل المخزون")}
+              </a>
+            </Button>
+          ) : null}
+          <Button variant="outline" size="sm" className="ms-auto gap-1.5" onClick={handleDismiss}>
+            <BellOff className="size-3.5" />
+            {t("Dismiss", "إزالة")}
+          </Button>
+        </ActionGroup>
+      </SectionCard>
+    </PageContainer>
   );
 }

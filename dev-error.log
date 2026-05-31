@@ -1,0 +1,28 @@
+﻿▲ Next.js 16.2.6 (Turbopack)
+- Local:         http://localhost:4001
+- Network:       http://192.168.1.7:4001
+✓ Ready in 452ms
+
+○ Compiling /login ...
+ GET /login?next=%2Fdashboard%2Finventory%2Finventory-adjustment 200 in 14.0s (next.js: 13.5s, proxy.ts: 4ms, application-code: 556ms)
+ GET / 200 in 927ms (next.js: 854ms, application-code: 73ms)
+ GET /login?next=%2Fdashboard 200 in 53ms (next.js: 3ms, proxy.ts: 5ms, application-code: 45ms)
+ GET /login?next=%2Fdashboard%2Finventory 200 in 80ms (next.js: 5ms, proxy.ts: 4ms, application-code: 71ms)
+ GET /login?next=%2Fdashboard%2Finventory%2Fkitchen-dispatch-queue 200 in 52ms (next.js: 3ms, proxy.ts: 3ms, application-code: 45ms)
+ GET /login?next=%2Fdashboard%2Finventory%2Fkitchen-dispatch-queue%2Frecord-dispatch 200 in 51ms (next.js: 3ms, proxy.ts: 3ms, application-code: 45ms)
+ GET /login?next=%2Fdashboard%2Finventory%2Fkitchen-dispatch-queue%2Fdispatch-result 200 in 52ms (next.js: 4ms, proxy.ts: 4ms, application-code: 44ms)
+ GET /login?next=%2Fdashboard%2Finventory%2Fbranch-direct-distribution-queue 200 in 60ms (next.js: 4ms, proxy.ts: 4ms, application-code: 53ms)
+ GET /login?next=%2Fdashboard%2Finventory%2Fbranch-direct-distribution-queue%2Frecord-dispatch 200 in 60ms (next.js: 3ms, proxy.ts: 4ms, application-code: 52ms)
+ GET /login?next=%2Fdashboard%2Finventory%2Fbranch-direct-distribution-queue%2Fdispatch-result 200 in 49ms (next.js: 3ms, proxy.ts: 3ms, application-code: 43ms)
+ GET /login?next=%2Fdashboard%2Finventory%2Femployee-consumption-record 200 in 51ms (next.js: 2ms, proxy.ts: 3ms, application-code: 46ms)
+ GET /login?next=%2Fdashboard%2Finventory%2Femployee-consumption-record%2Fapproval-status 200 in 59ms (next.js: 2ms, proxy.ts: 2ms, application-code: 55ms)
+ GET /login?next=%2Fdashboard%2Finventory%2Finventory-adjustment 200 in 49ms (next.js: 2ms, proxy.ts: 3ms, application-code: 44ms)
+ GET /login?next=%2Fdashboard%2Finventory%2Finventory-adjustment%2Fapproval-status 200 in 53ms (next.js: 3ms, proxy.ts: 4ms, application-code: 46ms)
+ GET /login?next=%2Fdashboard%2Finventory%2Falerts-monitoring 200 in 46ms (next.js: 2ms, proxy.ts: 2ms, application-code: 41ms)
+ GET /login?next=%2Fdashboard%2Finventory%2Falerts-monitoring%2Falert-detail 200 in 57ms (next.js: 4ms, proxy.ts: 3ms, application-code: 49ms)
+ GET /login?next=%2Fdashboard%2Finventory%2Fdocuments-finance-status 200 in 57ms (next.js: 4ms, proxy.ts: 5ms, application-code: 48ms)
+ GET /login?next=%2Fdashboard%2Finventory%2Fnew-goods-receipt 200 in 62ms (next.js: 4ms, proxy.ts: 3ms, application-code: 55ms)
+ GET /login?next=%2Fdashboard%2Finventory%2Fgoods-receipts%2Fsaved 200 in 51ms (next.js: 4ms, proxy.ts: 6ms, application-code: 41ms)
+ GET /login?next=%2Fdashboard%2Fnotifications 200 in 48ms (next.js: 2ms, proxy.ts: 2ms, application-code: 44ms)
+ GET /login?next=%2Fdashboard%2Fskus 200 in 49ms (next.js: 2ms, proxy.ts: 2ms, application-code: 44ms)
+ GET /login?next=%2Fdashboard%2Fsuppliers 200 in 45ms (next.js: 3ms, proxy.ts: 3ms, application-code: 39ms)

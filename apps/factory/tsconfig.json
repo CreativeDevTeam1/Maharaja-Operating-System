@@ -3,6 +3,8 @@
   "compilerOptions": {
     "baseUrl": ".",
     "paths": {
+      "@/components": ["./components/index.ts"],
+      "@/lib": ["./lib/index.ts"],
       "@/*": ["./*"],
       "@maharaja/design-system": ["../../packages/design-system/src/index.ts"],
       "@maharaja/ui": ["../../packages/ui/src/index.ts"],
