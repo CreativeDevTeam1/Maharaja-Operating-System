@@ -32,6 +32,9 @@ import {
   TableHeader,
   TableRow,
   Textarea,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from "@maharaja/ui";
 import {
   DataTableScroll,
@@ -47,8 +50,6 @@ import {
   StatusBanner,
   StickyActionsCell,
   StickyActionsHead,
-  SummaryGrid,
-  SummaryItem,
   TableEmptyRow,
   ValidationItem,
   ValidationPanel,
@@ -95,7 +96,6 @@ function KitchenHeader({ title, description }: { title: string; description: str
       iconTone="info"
       title={title}
       description={description}
-      badges={<Badge variant="outline">{t("Main Kitchen & Spices", "Main Kitchen & Spices")}</Badge>}
       actions={
         <>
           <Button variant="outline" size="sm" asChild>
@@ -137,7 +137,6 @@ export function KitchenManagerDashboardPage() {
           ))}
         </MiniKpiGrid>
 
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
           <SectionCard icon={ClipboardList} title={t("Active Kitchen Requests", "Active Kitchen Requests")} description={t("Main Kitchen and Spices demand, approval, and fulfillment state.", "Main Kitchen and Spices demand, approval, and fulfillment state.")} contentPadding="bare">
             <DataTableScroll>
               <Table>
@@ -167,9 +166,14 @@ export function KitchenManagerDashboardPage() {
                       <TableCell className="text-xs">{row.neededBy}</TableCell>
                       <TableCell><StatusBadge label={row.status} tone={requestTone[row.status]} /></TableCell>
                       <StickyActionsCell>
-                        <Button size="icon-xs" variant="outline" asChild aria-label={t(`Open ${row.id}`, `Open ${row.id}`)}>
-                          <Link href="/dashboard/kitchen/requests"><ExternalLink className="size-3" /></Link>
-                        </Button>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button size="icon-xs" variant="outline" asChild aria-label={t(`Open ${row.id}`, `Open ${row.id}`)}>
+                              <Link href="/dashboard/kitchen/requests"><ExternalLink className="size-3" /></Link>
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>{t("Open request", "Open request")}</TooltipContent>
+                        </Tooltip>
                       </StickyActionsCell>
                     </TableRow>
                   ))}
@@ -197,7 +201,6 @@ export function KitchenManagerDashboardPage() {
             <ValidationItem label={t("Partial deliveries require receiver note", "Partial deliveries require receiver note")} ok={false} detail={t("KR-2036 has a 1,500 g variance.", "KR-2036 has a 1,500 g variance.")} />
             <ValidationItem label={t("Expired stock never appears in FEFO issue", "Expired stock never appears in FEFO issue")} ok detail={t("Inventory dispatch uses unexpired batches.", "Inventory dispatch uses unexpired batches.")} />
           </ValidationPanel>
-        </div>
       </PageContainer>
     </ProtectedRoute>
   );
@@ -270,7 +273,6 @@ export function NewKitchenRequestPage() {
     <ProtectedRoute check={{ allOf: ["factory.kitchen.write"] }}>
       <PageContainer>
         <KitchenHeader title={t("New Kitchen Request", "New Kitchen Request")} description={t("Create a governed ingredient request for Main Kitchen or Spices. High-risk or unusual requests go to GM approval.", "Create a governed ingredient request for Main Kitchen or Spices. High-risk or unusual requests go to GM approval.")} />
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
           <SectionCard icon={Plus} title={t("Request Details", "Request Details")} description={t("All quantities are captured in grams for canonical inventory processing.", "All quantities are captured in grams for canonical inventory processing.")}>
             <FormGrid columns={3}>
               <FieldBlock label={t("Kitchen area", "Kitchen area")} required><Select defaultValue="main"><SelectTrigger aria-label={t("Kitchen area", "Kitchen area")}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="main">Main Kitchen</SelectItem><SelectItem value="spices">Spices</SelectItem></SelectContent></Select></FieldBlock>
@@ -301,7 +303,6 @@ export function NewKitchenRequestPage() {
             <ValidationItem label={t("SKU must be active and requestable by kitchen", "SKU must be active and requestable by kitchen")} ok detail={t("Supplier-only or inactive SKUs are blocked.", "Supplier-only or inactive SKUs are blocked.")} />
             <ValidationItem label={t("Approval logic applied before dispatch", "Approval logic applied before dispatch")} ok detail={t("Inventory sees only approved requests.", "Inventory sees only approved requests.")} />
           </ValidationPanel>
-        </div>
       </PageContainer>
     </ProtectedRoute>
   );
@@ -408,27 +409,6 @@ export function KitchenAlertsPage() {
               </TableBody>
             </Table>
           </DataTableScroll>
-        </SectionCard>
-      </PageContainer>
-    </ProtectedRoute>
-  );
-}
-
-export function KitchenManagerScreenInventoryPage() {
-  const { t } = useFactoryTranslation();
-  return (
-    <ProtectedRoute check={{ allOf: ["factory.kitchen.read"] }}>
-      <PageContainer>
-        <KitchenHeader title={t("Kitchen Screen Inventory", "Kitchen Screen Inventory")} description={t("Implementation-ready page hierarchy and component composition for Kitchen Manager.", "Implementation-ready page hierarchy and component composition for Kitchen Manager.")} />
-        <SectionCard icon={ChefHat} title={t("Navigation and Page Hierarchy", "Navigation and Page Hierarchy")} description={t("All screens use Factory UI framework components and the shared shell.", "All screens use Factory UI framework components and the shared shell.")}>
-          <SummaryGrid columns={3}>
-            <SummaryItem label="Dashboard" value="/dashboard/kitchen" tone="info" />
-            <SummaryItem label="Request Queue" value="/dashboard/kitchen/requests" tone="warning" />
-            <SummaryItem label="New Request" value="/dashboard/kitchen/new-request" tone="success" />
-            <SummaryItem label="Deliveries" value="/dashboard/kitchen/deliveries" tone="info" />
-            <SummaryItem label="Consumption" value="/dashboard/kitchen/consumption" tone="warning" />
-            <SummaryItem label="Alerts" value="/dashboard/kitchen/alerts" tone="warning" />
-          </SummaryGrid>
         </SectionCard>
       </PageContainer>
     </ProtectedRoute>

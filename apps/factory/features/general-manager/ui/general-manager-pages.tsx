@@ -26,6 +26,9 @@ import {
   TableHeader,
   TableRow,
   Textarea,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from "@maharaja/ui";
 import {
   DataTableScroll,
@@ -81,7 +84,6 @@ function GmHeader({ title, description }: { title: string; description: string }
       iconTone="primary"
       title={title}
       description={description}
-      badges={<Badge variant="outline">{t("Governance command center", "Governance command center")}</Badge>}
       actions={
         <>
           <Button variant="outline" size="sm" asChild><Link href="/dashboard/general-manager/operations">{t("Operations", "Operations")}</Link></Button>
@@ -109,7 +111,6 @@ export function GeneralManagerDashboardPage() {
           {data.kpis.map((item) => <MiniKpi key={item.id} icon={item.icon} label={item.label} value={item.value} sub={item.sub} tone={item.tone} />)}
         </MiniKpiGrid>
 
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
           <ApprovalsTable limit={5} />
           <ValidationPanel
             icon={ShieldAlert}
@@ -126,7 +127,6 @@ export function GeneralManagerDashboardPage() {
             <ValidationItem label={t("Critical items require reasoned decision", "Critical items require reasoned decision")} ok={false} detail={t("Three critical records need GM review.", "Three critical records need GM review.")} />
             <ValidationItem label={t("Finance app remains owner of accounting outcomes", "Finance app remains owner of accounting outcomes")} ok detail={t("Factory OS only exports operational truth.", "Factory OS only exports operational truth.")} />
           </ValidationPanel>
-        </div>
       </PageContainer>
     </ProtectedRoute>
   );
@@ -165,9 +165,24 @@ function ApprovalsTable({ limit }: { limit?: number }) {
                 <TableCell><ToneBadge label={row.risk} tone={riskTone[row.risk]} /></TableCell>
                 <TableCell><ToneBadge label={row.status} tone={approvalTone[row.status]} /></TableCell>
                 <StickyActionsCell>
-                  <Button size="icon-xs" variant="outline" aria-label={t(`Open ${row.id}`, `Open ${row.id}`)}><Eye className="size-3" /></Button>
-                  <Button size="icon-xs" aria-label={t(`Approve ${row.id}`, `Approve ${row.id}`)}><CheckCircle2 className="size-3" /></Button>
-                  <Button size="icon-xs" variant="destructive" aria-label={t(`Reject ${row.id}`, `Reject ${row.id}`)}><XCircle className="size-3" /></Button>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button size="icon-xs" variant="outline" aria-label={t(`Open ${row.id}`, `Open ${row.id}`)}><Eye className="size-3" /></Button>
+                    </TooltipTrigger>
+                    <TooltipContent>{t("Open record", "Open record")}</TooltipContent>
+                  </Tooltip>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button size="icon-xs" aria-label={t(`Approve ${row.id}`, `Approve ${row.id}`)}><CheckCircle2 className="size-3" /></Button>
+                    </TooltipTrigger>
+                    <TooltipContent>{t("Approve", "Approve")}</TooltipContent>
+                  </Tooltip>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button size="icon-xs" variant="destructive" aria-label={t(`Reject ${row.id}`, `Reject ${row.id}`)}><XCircle className="size-3" /></Button>
+                    </TooltipTrigger>
+                    <TooltipContent>{t("Reject", "Reject")}</TooltipContent>
+                  </Tooltip>
                 </StickyActionsCell>
               </TableRow>
             ))}
@@ -185,7 +200,6 @@ export function GmApprovalsPage() {
       <PageContainer>
         <GmHeader title={t("GM Approval Queue", "GM Approval Queue")} description={t("Approve, reject, or escalate governed workflows with complete operational context.", "Approve, reject, or escalate governed workflows with complete operational context.")} />
         <StatusBanner tone="warning" title={t("Decision notes required", "Decision notes required")} description={t("Critical approvals require a GM reason before the workflow can continue.", "Critical approvals require a GM reason before the workflow can continue.")} />
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
           <ApprovalsTable />
           <OutcomeList
             icon={Scale}
@@ -202,7 +216,6 @@ export function GmApprovalsPage() {
             <OutcomeRow icon={AlertTriangle} label={t("Risk effect", "Risk effect")} value={t("Rejection keeps stock unchanged and records GM reason.", "Rejection keeps stock unchanged and records GM reason.")} />
             <FieldBlock label={t("GM decision note", "GM decision note")}><Textarea className="min-h-24" placeholder="Reason, condition, or escalation note" /></FieldBlock>
           </OutcomeList>
-        </div>
       </PageContainer>
     </ProtectedRoute>
   );
@@ -227,7 +240,14 @@ export function GmOperationsPage() {
                     <TableCell>{row.title}</TableCell>
                     <TableCell>{row.owner}</TableCell>
                     <TableCell><ToneBadge label={row.status} tone={row.tone} /></TableCell>
-                    <StickyActionsCell><Button size="icon-xs" variant="outline" asChild aria-label={t(`Open ${row.id}`, `Open ${row.id}`)}><Link href={row.linkedRoute}><ExternalLink className="size-3" /></Link></Button></StickyActionsCell>
+                    <StickyActionsCell>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button size="icon-xs" variant="outline" asChild aria-label={t(`Open ${row.id}`, `Open ${row.id}`)}><Link href={row.linkedRoute}><ExternalLink className="size-3" /></Link></Button>
+                        </TooltipTrigger>
+                        <TooltipContent>{t("Open signal", "Open signal")}</TooltipContent>
+                      </Tooltip>
+                    </StickyActionsCell>
                   </TableRow>
                 ))}
               </TableBody>
