@@ -12,10 +12,7 @@ import type {
   SkuOption,
   SupplierOption,
 } from "../domain/types";
-import { GoodsReceiptService } from "./goods-receipt-service";
-import { MockGoodsReceiptRepository, newLineId } from "../infrastructure/mock-goods-receipt-repository";
-
-const goodsReceiptService = new GoodsReceiptService(new MockGoodsReceiptRepository());
+import { goodsReceiptService, newLineId } from "../infrastructure";
 
 const INITIAL_LOOKUPS: ReceiptLookups = { suppliers: [], skus: [], duplicateInvoiceNumbers: [] };
 
