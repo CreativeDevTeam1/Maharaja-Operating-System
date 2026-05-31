@@ -37,3 +37,4 @@
  GET /dashboard/inventory/branch-direct-distribution-queue 200 in 45ms (next.js: 8ms, proxy.ts: 7ms, application-code: 30ms)
  GET /dashboard/inventory/inventory-adjustment 200 in 45ms (next.js: 7ms, proxy.ts: 10ms, application-code: 28ms)
  GET /dashboard 200 in 253ms (next.js: 8ms, proxy.ts: 138ms, application-code: 107ms)
+[?25h
