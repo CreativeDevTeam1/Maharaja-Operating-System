@@ -50,7 +50,7 @@ export function DispatchResultPage() {
           <>
             <Button variant="outline" size="sm" asChild>
               <a href="/dashboard/inventory/kitchen-dispatch-queue">
-                <ArrowLeft className="size-3.5 rtl:rotate-180" />
+                <ArrowLeft className="size-3.5" />
                 {t("kitchenDispatch.backToKitchenDispatchQueue")}
               </a>
             </Button>

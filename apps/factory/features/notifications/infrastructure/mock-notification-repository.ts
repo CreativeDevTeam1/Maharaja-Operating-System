@@ -169,8 +169,8 @@ const notifications: Notification[] = [
     priority: "High",
     title: { en: "WAC spike — Saffron Strands", ar: "ارتفاع WAC — زعفران خيوط" },
     message: {
-      en: "New WAC SAR 28.41 is +18.4% above 30-day average. Review with Purchasing.",
-      ar: "WAC الجديد SAR 28.41 أعلى بنسبة +18.4% من متوسط 30 يومًا. راجع مع المشتريات.",
+      en: "New WAC EGP 28.41 is +18.4% above 30-day average. Review with Purchasing.",
+      ar: "WAC الجديد EGP 28.41 أعلى بنسبة +18.4% من متوسط 30 يومًا. راجع مع المشتريات.",
     },
     time: "Yesterday",
     timestamp: "24/05/2026, 13:08",
@@ -201,8 +201,8 @@ const notifications: Notification[] = [
     priority: "Normal",
     title: { en: "PurchaseInvoice pushed · INV-9908", ar: "تم ترحيل فاتورة الشراء · INV-9908" },
     message: {
-      en: "Spice Route Co. invoice SAR 8,420 sent to the Finance app successfully.",
-      ar: "تم ترحيل فاتورة Spice Route Co. بقيمة SAR 8,420 إلى المالية بنجاح.",
+      en: "Spice Route Co. invoice EGP 8,420 sent to the Finance app successfully.",
+      ar: "تم ترحيل فاتورة Spice Route Co. بقيمة EGP 8,420 إلى المالية بنجاح.",
     },
     time: "2 days ago",
     timestamp: "23/05/2026, 10:30",

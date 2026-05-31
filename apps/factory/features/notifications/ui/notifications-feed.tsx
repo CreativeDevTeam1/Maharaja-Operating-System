@@ -198,7 +198,7 @@ export function NotificationsFeed({
                         <span>{row.id}</span>
                       </div>
                     </div>
-                    <ChevronRight className="mt-1 size-4 shrink-0 text-muted-foreground rtl:rotate-180" />
+                    <ChevronRight className="mt-1 size-4 shrink-0 text-muted-foreground" />
                   </button>
                 </li>
               );

@@ -112,7 +112,7 @@ export function NotificationDetailPage({ id }: { id: string }) {
         <ActionGroup>
           <Button variant="outline" size="sm" asChild>
             <a href="/dashboard/notifications">
-              <ArrowLeft className="size-3.5 rtl:rotate-180" />
+              <ArrowLeft className="size-3.5" />
               {t("notifications.backToNotifications")}
             </a>
           </Button>

@@ -100,10 +100,25 @@ const me=Object.keys(e).filter(k=>!(k in a)),ma=Object.keys(a).filter(k=>!(k in 
 console.log('missing in ar:',me,'\nmissing in en:',ma)"
 ```
 
-## Known scope
+## RTL polish (set once in `app/globals.css`)
 
-Feature/persona **screens** (Inventory Manager, Kitchen Manager, General
-Manager, dashboard, notifications, auth) are fully keyed. Static labels that
-live in `apps/factory/config/navigation.ts` (sidebar/nav) are still rendered by
-the shell as plain strings and are a separate, follow-up migration (they need
-the shell to resolve keys).
+Direction-dependent styling that is identical across the app lives in
+`apps/factory/app/globals.css`, not in components:
+
+- **Directional icons** (`chevron-left/right`, `arrow-*`, …) mirror in RTL via
+  the `lucide-<icon>` class names lucide-react emits. New screens get this for
+  free — **do not** add `rtl:rotate-180` to icons (it double-flips).
+- **Numbers** — `.font-mono` values keep LTR digit order but right-align in RTL,
+  so figures, codes, and numeric inputs sit on the reading edge.
+
+## Currency
+
+The app is for Egypt — currency is **EGP**. All money rendering goes through
+`formatMoney` (`apps/factory/lib/formatting.ts`); never hardcode a currency code.
+
+## Scope
+
+Feature/persona **screens**, the shared **dashboard**, and the **shell sidebar /
+nav / breadcrumbs / quick actions** are fully keyed. Nav labels live in
+`apps/factory/config/navigation.ts` as `labelKey` values resolved by the shell
+via `t(labelKey)`.

@@ -6,7 +6,7 @@ export const generalManagerWorkspace: GeneralManagerWorkspace = {
   kpis: [
     { id: "pending-approvals", iconKey: "approvals", label: "Pending approvals", value: "9", sub: "3 critical", tone: "danger" },
     { id: "ops-risk", iconKey: "risk", label: "Operational risk", value: "7", sub: "Stock, delivery, kitchen", tone: "warning" },
-    { id: "inventory-value", iconKey: "exposure", label: "Inventory exposure", value: "SAR 48.2k", sub: "Pending governed actions", tone: "info" },
+    { id: "inventory-value", iconKey: "exposure", label: "Inventory exposure", value: "EGP 48.2k", sub: "Pending governed actions", tone: "info" },
     { id: "resolved", iconKey: "resolved", label: "Resolved today", value: "14", sub: "Approvals and exceptions", tone: "success" },
   ],
   approvals: [
@@ -28,7 +28,7 @@ export const generalManagerWorkspace: GeneralManagerWorkspace = {
     { label: "Inventory exceptions", value: "12", target: "Target < 6", tone: "danger" },
     { label: "Finance export health", value: "96%", target: "Target 99%", tone: "info" },
     { label: "Delivery closure", value: "88%", target: "Target 96%", tone: "warning" },
-    { label: "Governed stock impact", value: "SAR 48.2k", target: "Review daily", tone: "info" },
+    { label: "Governed stock impact", value: "EGP 48.2k", target: "Review daily", tone: "info" },
   ],
 };
 

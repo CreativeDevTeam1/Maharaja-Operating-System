@@ -99,7 +99,7 @@ export function AlertDetailPage() {
         <ActionGroup>
           <Button variant="outline" size="sm" asChild>
             <a href="/dashboard/inventory/alerts-monitoring">
-              <ArrowLeft className="size-3.5 rtl:rotate-180" />
+              <ArrowLeft className="size-3.5" />
               {t("alertsMonitoring.backToAlerts")}
             </a>
           </Button>
@@ -208,9 +208,9 @@ export function AlertDetailPage() {
           contentClassName="space-y-3"
         >
           <MetricGrid columns={4}>
-            <Metric icon={ReceiptText} label={t("alertsMonitoring.oldWac")} value={alert.oldWac != null ? `SAR ${alert.oldWac.toFixed(2)}` : "—"} />
-            <Metric icon={ReceiptText} label={t("alertsMonitoring.newWac")} value={alert.newWac != null ? `SAR ${alert.newWac.toFixed(2)}` : "—"} tone="warning" />
-            <Metric icon={Target} label={t("alertsMonitoring.30DayAverage")} value={alert.thirtyDayAvgWac != null ? `SAR ${alert.thirtyDayAvgWac.toFixed(2)}` : "—"} />
+            <Metric icon={ReceiptText} label={t("alertsMonitoring.oldWac")} value={alert.oldWac != null ? `EGP ${alert.oldWac.toFixed(2)}` : "—"} />
+            <Metric icon={ReceiptText} label={t("alertsMonitoring.newWac")} value={alert.newWac != null ? `EGP ${alert.newWac.toFixed(2)}` : "—"} tone="warning" />
+            <Metric icon={Target} label={t("alertsMonitoring.30DayAverage")} value={alert.thirtyDayAvgWac != null ? `EGP ${alert.thirtyDayAvgWac.toFixed(2)}` : "—"} />
             <Metric icon={TrendingUp} label={t("alertsMonitoring.increase")} value={alert.wacPercentIncrease != null ? `+${alert.wacPercentIncrease.toFixed(1)}%` : "—"} tone="danger" />
           </MetricGrid>
           <Button className="w-full gap-1.5 sm:w-auto" asChild>

@@ -97,7 +97,7 @@ export function NotificationsPage() {
           <>
             <Button variant="outline" size="sm" asChild>
               <a href="/dashboard">
-                <ArrowLeft className="size-3.5 rtl:rotate-180" />
+                <ArrowLeft className="size-3.5" />
                 {t("notifications.backToDashboard")}
               </a>
             </Button>

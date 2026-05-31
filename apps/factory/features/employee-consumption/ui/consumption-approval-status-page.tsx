@@ -178,7 +178,7 @@ export function ConsumptionApprovalStatusPage() {
           <>
             <Button variant="outline" className="w-full gap-1.5" asChild>
               <a href="/dashboard/inventory">
-                <ArrowLeft className="size-3.5 rtl:rotate-180" />
+                <ArrowLeft className="size-3.5" />
                 {t("employeeConsumption.backToEmployeeConsumption")}
               </a>
             </Button>

@@ -162,7 +162,7 @@ Every component below is imported from `apps/factory/components` unless otherwis
 | Symbol                   | Purpose                                                                                       |
 | ------------------------ | --------------------------------------------------------------------------------------------- |
 | `useFactoryTranslation`  | Returns `{ language, isRtl, dir, t }`. Replaces the duplicated `useLanguagePreference` + `t`. |
-| `formatMoney`            | Canonical SAR currency formatter.                                                              |
+| `formatMoney`            | Canonical EGP currency formatter.                                                              |
 | `formatGrams`            | Canonical gram quantity formatter (rounded, locale-grouped).                                   |
 | `formatNumber`           | Locale-aware number formatter.                                                                 |
 | `formatPercent`          | `formatNumber` + `%`.                                                                          |
@@ -235,7 +235,14 @@ Always:
 const { t, dir } = useFactoryTranslation();
 ```
 
-Never re-implement the inline `(en, ar) => isRtl ? ar : en` pattern in a page.
+Static copy lives in the JSON catalogue (`apps/factory/localization/{en,ar}.json`) and is resolved by key:
+
+```ts
+t("kitchenManager.kitchenManagerDashboard")   // catalogue key (standard)
+t("inventory.urgentCount", { count: 3 })       // key + {placeholder} interpolation
+```
+
+The legacy inline `t("English", "العربية")` overload still works for runtime/interpolated strings, but new static text must use catalogue keys. Never re-implement the inline `(en, ar) => isRtl ? ar : en` pattern in a page. See `apps/factory/localization/README.md` for the key convention and how to add a language.
 
 ### 3.5 Money and grams
 
@@ -300,7 +307,7 @@ Every table that has more than two row-level actions must use `StickyActionsHead
 | Colour as meaning    | Status colour must always be accompanied by an icon or text label. No info-by-colour-only.                                                                  |
 | Keyboard             | Sticky action columns must remain focusable; do not trap focus.                                                                                              |
 | Contrast             | Use only the documented tone classes. Soft surfaces (`/10`) require accompanying `text-*-700 dark:text-*-400` to stay above AA contrast.                     |
-| RTL                  | Use `ps-*` / `pe-*` / `start-*` / `end-*` (never `pl-*` / `pr-*`). Mirror chevrons / arrows with `rtl:rotate-180`.                                            |
+| RTL                  | Use `ps-*` / `pe-*` / `start-*` / `end-*` (never `pl-*` / `pr-*`). Directional chevrons/arrows mirror automatically in RTL via a global rule in `app/globals.css` — do **not** add `rtl:rotate-180` (it double-flips). Numeric `.font-mono` values keep LTR digit order but right-align in RTL via the same stylesheet. |
 | Dialogs              | `ConfirmDialog` already wires up focus-trap and ESC dismiss. Use it for every destructive action.                                                            |
 | Tables               | Every header cell gets readable text; row-level actions get `aria-label`s.                                                                                   |
 
@@ -444,7 +451,7 @@ Every PR that adds or changes a Factory page must pass this checklist. Paste it 
 
 ### RTL support
 - [ ] No `pl-*` / `pr-*` / `left-*` / `right-*`. Only `ps-*` / `pe-*` / `start-*` / `end-*`.
-- [ ] Arrows / chevrons rotate with `rtl:rotate-180`.
+- [ ] Arrows / chevrons mirror in RTL (global `app/globals.css` rule — no per-icon `rtl:rotate-180`).
 - [ ] DatePicker popover aligns based on `dir`.
 - [ ] All Arabic strings reviewed by a native-speaking teammate (or marked TODO).
 

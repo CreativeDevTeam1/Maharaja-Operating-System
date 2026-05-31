@@ -55,7 +55,7 @@ export function SavedReceiptPage() {
           <>
             <Button variant="outline" size="sm" asChild>
               <a href="/dashboard/inventory">
-                <ArrowLeft className="size-3.5 rtl:rotate-180" />
+                <ArrowLeft className="size-3.5" />
                 {t("goodsReceipts.backToGoodsReceiving")}
               </a>
             </Button>
@@ -198,7 +198,7 @@ export function SavedReceiptPage() {
           </Button>
           <Button variant="outline" asChild className="justify-start gap-1.5">
             <a href="/dashboard/inventory">
-              <ArrowLeft className="size-3.5 rtl:rotate-180" />
+              <ArrowLeft className="size-3.5" />
               {t("goodsReceipts.backToGoodsReceiving")}
             </a>
           </Button>

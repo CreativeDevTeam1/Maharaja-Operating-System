@@ -60,7 +60,7 @@ export function RecordBranchDispatchPage() {
           <>
             <Button variant="outline" size="sm" asChild>
               <a href="/dashboard/inventory/branch-direct-distribution-queue">
-                <ArrowLeft className="size-3.5 rtl:rotate-180" />
+                <ArrowLeft className="size-3.5" />
                 {t("branchDistribution.cancel")}
               </a>
             </Button>
@@ -168,7 +168,7 @@ export function RecordBranchDispatchPage() {
             </Button>
             <Button variant="outline" className="w-full gap-1.5" asChild>
               <a href="/dashboard/inventory/branch-direct-distribution-queue">
-                <ArrowLeft className="size-3.5 rtl:rotate-180" />
+                <ArrowLeft className="size-3.5" />
                 {t("branchDistribution.cancel")}
               </a>
             </Button>

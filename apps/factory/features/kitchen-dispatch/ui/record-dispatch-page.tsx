@@ -70,7 +70,7 @@ export function RecordDispatchPage() {
           <>
             <Button variant="outline" size="sm" asChild>
               <a href="/dashboard/inventory/kitchen-dispatch-queue">
-                <ArrowLeft className="size-3.5 rtl:rotate-180" />
+                <ArrowLeft className="size-3.5" />
                 {t("kitchenDispatch.cancel")}
               </a>
             </Button>
@@ -260,7 +260,7 @@ export function RecordDispatchPage() {
             </Button>
             <Button variant="outline" className="w-full gap-1.5" asChild>
               <a href="/dashboard/inventory/kitchen-dispatch-queue">
-                <ArrowLeft className="size-3.5 rtl:rotate-180" />
+                <ArrowLeft className="size-3.5" />
                 {t("kitchenDispatch.cancel")}
               </a>
             </Button>

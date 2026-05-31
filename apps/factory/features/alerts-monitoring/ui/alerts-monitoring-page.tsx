@@ -99,7 +99,7 @@ export function AlertsMonitoringPage() {
           <>
             <Button variant="outline" size="sm" asChild>
               <a href="/dashboard/inventory">
-                <ArrowLeft className="size-3.5 rtl:rotate-180" />
+                <ArrowLeft className="size-3.5" />
                 {t("alertsMonitoring.backToInventory")}
               </a>
             </Button>

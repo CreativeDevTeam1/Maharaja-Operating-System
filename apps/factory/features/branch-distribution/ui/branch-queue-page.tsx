@@ -81,7 +81,7 @@ export function BranchQueuePage() {
         actions={
           <Button variant="outline" size="sm" asChild>
             <a href="/dashboard/inventory">
-              <ArrowLeft className="size-3.5 rtl:rotate-180" />
+              <ArrowLeft className="size-3.5" />
               {t("branchDistribution.backToInventory")}
             </a>
           </Button>

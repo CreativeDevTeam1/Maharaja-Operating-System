@@ -531,6 +531,9 @@ Rules:
 - Use Tailwind logical properties for spacing and alignment: `ms`, `me`, `ps`, `pe`, `text-start`, `text-end`.
 - Keep numbers, IDs, codes, emails, SKU codes, and idempotency keys `dir="ltr"` even inside Arabic pages.
 - Feature pages may render Arabic copy, but must not own language persistence.
+- Static copy in the Factory app is keyed against the JSON catalogue in `apps/factory/localization/{en,ar}.json` and resolved with `t("<feature>.<key>")` via `useFactoryTranslation` (resolver in `apps/factory/lib/i18n.ts`). Both locale files share an identical key set; adding a language = add `<locale>.json` + register it. See `apps/factory/localization/README.md`.
+- RTL polish that is identical everywhere lives once in `apps/factory/app/globals.css`, not per component: directional chevrons/arrows mirror via the `lucide-<icon>` classes, and numeric `.font-mono` values keep LTR digit order while right-aligning. Do not add per-icon `rtl:rotate-180`.
+- Currency is **EGP** (Egypt); all money flows through `formatMoney`.
 
 Factory shell requirement:
 

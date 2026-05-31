@@ -6,7 +6,7 @@
  * locale, currency, and rounding rules stay consistent across the app.
  */
 
-export function formatMoney(value: number, currency: string = "SAR"): string {
+export function formatMoney(value: number, currency: string = "EGP"): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency,

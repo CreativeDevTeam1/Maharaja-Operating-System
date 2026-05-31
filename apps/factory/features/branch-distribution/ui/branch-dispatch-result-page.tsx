@@ -47,7 +47,7 @@ export function BranchDispatchResultPage() {
         actions={
           <Button variant="outline" size="sm" asChild>
             <a href="/dashboard/inventory/branch-direct-distribution-queue">
-              <ArrowLeft className="size-3.5 rtl:rotate-180" />
+              <ArrowLeft className="size-3.5" />
               {t("branchDistribution.backToBranchQueue")}
             </a>
           </Button>
@@ -120,7 +120,7 @@ export function BranchDispatchResultPage() {
       <SectionCard icon={PackageCheck} title={t("branchDistribution.primaryActions")} contentClassName="space-y-2">
         <Button variant="outline" className="w-full justify-start gap-1.5" asChild>
           <a href="/dashboard/inventory/branch-direct-distribution-queue">
-            <ArrowLeft className="size-3.5 rtl:rotate-180" />
+            <ArrowLeft className="size-3.5" />
             {t("branchDistribution.backToBranchQueue")}
           </a>
         </Button>
