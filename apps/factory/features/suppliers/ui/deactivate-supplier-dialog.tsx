@@ -1,6 +1,7 @@
 "use client";
 
 import { ConfirmDialog } from "@/components";
+import type { FactoryTranslator } from "@/lib";
 import type { Supplier } from "../domain/types";
 
 export function DeactivateSupplierDialog({
@@ -12,7 +13,7 @@ export function DeactivateSupplierDialog({
   target: Supplier | null;
   onClose(): void;
   onConfirm(id: string): Promise<void>;
-  t: (en: string, ar: string) => string;
+  t: FactoryTranslator;
 }) {
   return (
     <ConfirmDialog
@@ -20,7 +21,7 @@ export function DeactivateSupplierDialog({
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title={t("Deactivate Supplier?", "تعطيل المورد؟")}
+      title={t("suppliers.deactivateSupplier")}
       description={
         target
           ? t(
@@ -29,8 +30,8 @@ export function DeactivateSupplierDialog({
             )
           : null
       }
-      confirmLabel={t("Deactivate", "تعطيل")}
-      cancelLabel={t("Cancel", "إلغاء")}
+      confirmLabel={t("suppliers.deactivate")}
+      cancelLabel={t("suppliers.cancel")}
       variant="destructive"
       onConfirm={async () => {
         if (!target) return;

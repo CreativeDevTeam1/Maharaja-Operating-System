@@ -1,13 +1,14 @@
 "use client";
 
 import { ArrowUpRight, BarChart3, BookOpen, DollarSign, FileStack, ReceiptText, Truck } from "lucide-react";
+import { translateKey } from "@/lib";
 import { Badge, Button, DocCard, toneBadge, toneIcon } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import { pickLanguage, type DocumentsSlice, type LanguageCode } from "../../domain/types";
 
 export function DocumentsSection({ slice, language }: { slice: DocumentsSlice; language: LanguageCode }) {
   const isRtl = language === "ar";
-  const t = (en: string, ar: string) => (isRtl ? ar : en);
+  const t = (key: string, params?: Record<string, string | number>) => translateKey(isRtl ? "ar" : "en", key, params);
   const text = (value: { en: string; ar: string }) => pickLanguage(value, language);
 
   return (
@@ -17,12 +18,9 @@ export function DocumentsSection({ slice, language }: { slice: DocumentsSlice; l
           <FileStack className="size-4" />
         </div>
         <div>
-          <h2 className="text-sm sm:text-base font-semibold text-foreground rtl:text-right">{t("Documents", "المستندات")}</h2>
+          <h2 className="text-sm sm:text-base font-semibold text-foreground rtl:text-right">{t("inventory.documents")}</h2>
           <p className="text-xs text-muted-foreground rtl:text-right">
-            {t(
-              "PurchaseInvoices, TransferVouchers, StockMovements, DeliveryLedgers & FinanceExportLog",
-              "فواتير الشراء، سندات التحويل، حركات المخزون، دفاتر التسليم وسجل الدفع",
-            )}
+            {t("inventory.purchaseinvoicesTransfervouchersStockmovementsDeliveryledgersFinanceexportlog")}
           </p>
         </div>
       </div>
@@ -30,9 +28,9 @@ export function DocumentsSection({ slice, language }: { slice: DocumentsSlice; l
       <div className="grid grid-cols-1 lg:grid-cols-2 [&>*:last-child:nth-child(odd)]:lg:col-span-2 gap-3 sm:gap-4">
         <DocCard
           icon={ReceiptText}
-          title={t("Purchase Invoices", "فواتير الشراء")}
-          description={t("Supplier invoices & Finance app status", "فواتير الموردين وحالة المالية")}
-          actionLabel={t("View all invoices", "عرض جميع الفواتير")}
+          title={t("inventory.purchaseInvoices")}
+          description={t("inventory.supplierInvoicesFinanceAppStatus")}
+          actionLabel={t("inventory.viewAllInvoices")}
         >
           <div className="divide-y divide-border">
             {slice.purchaseInvoices.map((d) => (
@@ -47,7 +45,7 @@ export function DocumentsSection({ slice, language }: { slice: DocumentsSlice; l
                       [toneBadge.warning]: d.status === "pending",
                     })}
                   >
-                    {d.status === "pushed" ? t("Pushed", "تم") : d.status === "failed" ? t("Failed", "فشل") : t("Pending", "معلق")}
+                    {d.status === "pushed" ? t("inventory.pushed") : d.status === "failed" ? t("inventory.failed") : t("inventory.pending")}
                   </Badge>
                 </div>
                 <p className="text-[11px] text-muted-foreground truncate mt-0.5 rtl:text-right">{text(d.party)}</p>
@@ -59,9 +57,9 @@ export function DocumentsSection({ slice, language }: { slice: DocumentsSlice; l
 
         <DocCard
           icon={Truck}
-          title={t("Transfer Vouchers", "سندات التحويل")}
-          description={t("Branch stock transfer records", "سجلات تحويل المخزون للفروع")}
-          actionLabel={t("View all vouchers", "عرض جميع السندات")}
+          title={t("inventory.transferVouchers")}
+          description={t("inventory.branchStockTransferRecords")}
+          actionLabel={t("inventory.viewAllVouchers")}
         >
           <div className="divide-y divide-border">
             {slice.transferVouchers.map((d) => (
@@ -72,12 +70,12 @@ export function DocumentsSection({ slice, language }: { slice: DocumentsSlice; l
                     variant="outline"
                     className={cn("h-4 text-[10px] px-1.5 shrink-0", d.status === "issued" ? toneBadge.success : toneBadge.warning)}
                   >
-                    {d.status === "issued" ? t("Issued", "صادر") : t("Pending", "معلق")}
+                    {d.status === "issued" ? t("inventory.issued") : t("inventory.pending")}
                   </Badge>
                 </div>
                 <p className="text-[11px] text-muted-foreground truncate mt-0.5 rtl:text-right">{text(d.branch)}</p>
                 <p className="text-sm font-semibold font-mono tabular-nums text-foreground mt-4 rtl:text-right">
-                  {d.lines} {t("lines", "lines")}
+                  {d.lines} {t("inventory.lines")}
                 </p>
               </div>
             ))}
@@ -86,9 +84,9 @@ export function DocumentsSection({ slice, language }: { slice: DocumentsSlice; l
 
         <DocCard
           icon={BarChart3}
-          title={t("Stock Movements", "حركات المخزون")}
-          description={t("All in/out movements & adjustments", "جميع حركات الدخول والخروج والتسويات")}
-          actionLabel={t("View movement log", "عرض سجل الحركات")}
+          title={t("inventory.stockMovements")}
+          description={t("inventory.allInOutMovementsAdjustments")}
+          actionLabel={t("inventory.viewMovementLog")}
         >
           {slice.stockMovements.map((s) => (
             <div
@@ -113,9 +111,9 @@ export function DocumentsSection({ slice, language }: { slice: DocumentsSlice; l
 
         <DocCard
           icon={BookOpen}
-          title={t("Delivery Ledgers", "دفاتر التسليم")}
-          description={t("Kitchen & branch delivery balance", "رصيد تسليم المطبخ والفروع")}
-          actionLabel={t("View all ledgers", "عرض جميع الدفاتر")}
+          title={t("inventory.deliveryLedgers")}
+          description={t("inventory.kitchenBranchDeliveryBalance")}
+          actionLabel={t("inventory.viewAllLedgers")}
         >
           {slice.deliveryLedgers.map((d) => (
             <div
@@ -127,13 +125,13 @@ export function DocumentsSection({ slice, language }: { slice: DocumentsSlice; l
                 <p className="text-[11px] text-muted-foreground truncate rtl:text-right">{text(d.party)}</p>
               </div>
               <Badge variant="outline" className={cn("h-5 text-[10px] px-1.5 shrink-0", d.open ? toneBadge.warning : toneBadge.success)}>
-                {d.open ? `${t("Open", "مفتوح")} · ${d.entries}` : t("Settled", "مُسوَّى")}
+                {d.open ? `${t("inventory.open")} · ${d.entries}` : t("inventory.settled")}
               </Badge>
             </div>
           ))}
         </DocCard>
 
-        <DocCard icon={DollarSign} title={t("Finance Export Log", "سجل الدفع المالي")} description={t("Finance app delivery history & failures", "سجل الإرسال إلى المالية والأخطاء")}>
+        <DocCard icon={DollarSign} title={t("inventory.financeExportLog")} description={t("inventory.financeAppDeliveryHistoryFailures")}>
           {slice.financialPushLog.map((s) => (
             <div
               key={s.label.en}
@@ -154,7 +152,7 @@ export function DocumentsSection({ slice, language }: { slice: DocumentsSlice; l
           ))}
           <div className="px-3 sm:px-5 py-2.5 sm:py-3 border-t border-border">
             <Button size="sm" variant="outline" className="w-full h-8 text-xs gap-1.5 border-red-500/40 text-red-700 dark:text-red-400 hover:bg-red-500/10">
-              {t("View failed send", "عرض الإرسال الفاشل")}
+              {t("inventory.viewFailedSend")}
               <ArrowUpRight className="size-3.5" />
             </Button>
           </div>

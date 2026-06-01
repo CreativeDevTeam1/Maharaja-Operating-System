@@ -52,11 +52,35 @@ html[dir="rtl"] {
   font-weight: 300;
 }
 
-/* Mono / numeric cells keep the Latin font for digit alignment */
+/* Mono / numeric cells keep Latin digit order (direction: ltr) but must still
+   sit on the reading (right) edge in RTL — otherwise every number/code/input
+   left-aligns. text-align overrides the ltr default for blocks, cells, and inputs. */
 [dir="rtl"] .font-mono {
   font-family: var(--font-mono);
   direction: ltr;
   unicode-bidi: embed;
+  text-align: right;
+}
+
+/* ── Directional icons ───────────────────────────────────────────────────────
+   Mirror navigational chevrons/arrows in RTL once, globally, via the class names
+   lucide-react emits (`lucide-<icon>`). New screens get correct mirroring for
+   free — no per-icon `rtl:rotate-180` needed. Vertical icons (chevron-down) are
+   intentionally excluded. */
+[dir="rtl"] .lucide-chevron-right,
+[dir="rtl"] .lucide-chevron-left,
+[dir="rtl"] .lucide-chevrons-right,
+[dir="rtl"] .lucide-chevrons-left,
+[dir="rtl"] .lucide-arrow-right,
+[dir="rtl"] .lucide-arrow-left,
+[dir="rtl"] .lucide-arrow-up-right,
+[dir="rtl"] .lucide-arrow-up-left,
+[dir="rtl"] .lucide-arrow-down-right,
+[dir="rtl"] .lucide-arrow-down-left,
+[dir="rtl"] .lucide-arrow-left-right,
+[dir="rtl"] .lucide-move-right,
+[dir="rtl"] .lucide-move-left {
+  transform: scaleX(-1);
 }
 
 /* Arabic paragraphs need more vertical breathing room under headings. */

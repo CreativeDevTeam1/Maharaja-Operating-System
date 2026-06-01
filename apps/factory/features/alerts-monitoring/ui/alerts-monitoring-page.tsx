@@ -93,22 +93,19 @@ export function AlertsMonitoringPage() {
       <PageHeader
         icon={BadgeAlert}
         iconTone="danger"
-        title={t("Alerts & Monitoring", "التنبيهات والمراقبة")}
-        description={t(
-          "Operational alerts requiring attention or follow-up across stock, expiry, WAC, delivery, and finance.",
-          "تنبيهات تشغيلية تتطلب اهتماما أو متابعة عبر المخزون والصلاحية وWAC والتوصيل والمالية.",
-        )}
+        title={t("alertsMonitoring.alertsMonitoring")}
+        description={t("alertsMonitoring.operationalAlertsRequiringAttentionOrFollow")}
         actions={
           <>
             <Button variant="outline" size="sm" asChild>
               <a href="/dashboard/inventory">
-                <ArrowLeft className="size-3.5 rtl:rotate-180" />
-                {t("Back to Inventory", "العودة إلى المخزون")}
+                <ArrowLeft className="size-3.5" />
+                {t("alertsMonitoring.backToInventory")}
               </a>
             </Button>
             <Button size="sm" disabled={summary.unread === 0} onClick={queue.markAllRead}>
               <CheckCircle2 className="size-3.5" />
-              {t("Mark all read", "تعليم الكل كمقروء")}
+              {t("alertsMonitoring.markAllRead")}
             </Button>
           </>
         }
@@ -118,7 +115,7 @@ export function AlertsMonitoringPage() {
         <StatusBanner
           tone="danger"
           icon={ShieldAlert}
-          title={t("Critical alerts need attention", "هناك تنبيهات حرجة تتطلب اهتماما فوريا")}
+          title={t("alertsMonitoring.criticalAlertsNeedAttention")}
           description={t(
             `${summary.critical} critical alert${summary.critical === 1 ? "" : "s"} are unresolved — review and acknowledge before continuing other workflows.`,
             `${summary.critical} تنبيه حرج غير محلول — راجعها واعتمدها قبل متابعة المهام الأخرى.`,
@@ -127,34 +124,34 @@ export function AlertsMonitoringPage() {
       ) : null}
 
       <MiniKpiGrid>
-        <MiniKpi label={t("Unread", "غير مقروء")} value={summary.unread} tone="info" />
-        <MiniKpi label={t("Active", "نشط")} value={summary.active} tone="warning" />
-        <MiniKpi label={t("Critical (open)", "حرجة (مفتوحة)")} value={summary.critical} tone="danger" />
-        <MiniKpi label={t("Resolved", "تم الحل")} value={summary.resolved} tone="success" />
+        <MiniKpi label={t("alertsMonitoring.unread")} value={summary.unread} tone="info" />
+        <MiniKpi label={t("alertsMonitoring.active")} value={summary.active} tone="warning" />
+        <MiniKpi label={t("alertsMonitoring.criticalOpen")} value={summary.critical} tone="danger" />
+        <MiniKpi label={t("alertsMonitoring.resolved")} value={summary.resolved} tone="success" />
       </MiniKpiGrid>
 
       <SectionCard
         icon={BadgeAlert}
-        title={t("Triage queue", "قائمة الفرز")}
+        title={t("alertsMonitoring.triageQueue")}
         description={t(
           `Showing ${filteredRows.length} of ${queue.rows.length} alerts. Use filters, then act from the table.`,
           `عرض ${filteredRows.length} من ${queue.rows.length} تنبيها. استخدم الفلاتر ثم نفذ الإجراء من الجدول.`,
         )}
         headerActions={
-          <TogglePill label={t("Unread only", "غير المقروءة فقط")} checked={filters.unreadOnly} onCheckedChange={(checked) => patch("unreadOnly", checked)} />
+          <TogglePill label={t("alertsMonitoring.unreadOnly")} checked={filters.unreadOnly} onCheckedChange={(checked) => patch("unreadOnly", checked)} />
         }
         contentPadding="bare"
       >
         <FilterBar
           divider
           primary={
-            <FilterField label={t("Location", "الموقع")} width="lg">
+            <FilterField label={t("alertsMonitoring.location")} width="lg">
               <Select value={filters.location} onValueChange={(value) => patch("location", value)}>
-                <SelectTrigger className="w-full" aria-label={t("Location filter", "فلتر الموقع")}>
+                <SelectTrigger className="w-full" aria-label={t("alertsMonitoring.locationFilter")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">{t("All locations", "كل المواقع")}</SelectItem>
+                  <SelectItem value="all">{t("alertsMonitoring.allLocations")}</SelectItem>
                   {locations.map((item) => (
                     <SelectItem key={item} value={item}>
                       {item}
@@ -166,31 +163,31 @@ export function AlertsMonitoringPage() {
           }
           secondary={
             <>
-              <FilterField label={t("Priority", "الأولوية")} width="md">
+              <FilterField label={t("alertsMonitoring.priority")} width="md">
                 <Select value={filters.priority} onValueChange={(value) => patch("priority", value as AlertPriority | "all")}>
-                  <SelectTrigger className="w-full" aria-label={t("Priority filter", "فلتر الأولوية")}>
+                  <SelectTrigger className="w-full" aria-label={t("alertsMonitoring.priorityFilter")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">{t("All priorities", "كل الأولويات")}</SelectItem>
-                    <SelectItem value="Critical">{t("Critical", "حرجة")}</SelectItem>
-                    <SelectItem value="High">{t("High", "عالية")}</SelectItem>
-                    <SelectItem value="Normal">{t("Normal", "عادية")}</SelectItem>
-                    <SelectItem value="Low">{t("Low", "منخفضة")}</SelectItem>
+                    <SelectItem value="all">{t("alertsMonitoring.allPriorities")}</SelectItem>
+                    <SelectItem value="Critical">{t("alertsMonitoring.critical")}</SelectItem>
+                    <SelectItem value="High">{t("alertsMonitoring.high")}</SelectItem>
+                    <SelectItem value="Normal">{t("alertsMonitoring.normal")}</SelectItem>
+                    <SelectItem value="Low">{t("alertsMonitoring.low")}</SelectItem>
                   </SelectContent>
                 </Select>
               </FilterField>
-              <FilterField label={t("Status", "الحالة")} width="md">
+              <FilterField label={t("alertsMonitoring.status")} width="md">
                 <Select value={filters.status} onValueChange={(value) => patch("status", value as AlertStatus | "all")}>
-                  <SelectTrigger className="w-full" aria-label={t("Status filter", "فلتر الحالة")}>
+                  <SelectTrigger className="w-full" aria-label={t("alertsMonitoring.statusFilter")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">{t("All statuses", "كل الحالات")}</SelectItem>
-                    <SelectItem value="unread">{t("Unread", "غير مقروء")}</SelectItem>
-                    <SelectItem value="active">{t("Active", "نشط")}</SelectItem>
-                    <SelectItem value="resolved">{t("Resolved", "تم الحل")}</SelectItem>
-                    <SelectItem value="snoozed">{t("Snoozed", "مؤجل")}</SelectItem>
+                    <SelectItem value="all">{t("alertsMonitoring.allStatuses")}</SelectItem>
+                    <SelectItem value="unread">{t("alertsMonitoring.unread")}</SelectItem>
+                    <SelectItem value="active">{t("alertsMonitoring.active")}</SelectItem>
+                    <SelectItem value="resolved">{t("alertsMonitoring.resolved")}</SelectItem>
+                    <SelectItem value="snoozed">{t("alertsMonitoring.snoozed")}</SelectItem>
                   </SelectContent>
                 </Select>
               </FilterField>
@@ -209,20 +206,20 @@ export function AlertsMonitoringPage() {
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="min-w-24 ps-4">{t("Priority", "الأولوية")}</TableHead>
-                  <TableHead className="min-w-40">{t("Alert type", "نوع التنبيه")}</TableHead>
-                  <TableHead className="min-w-56">{t("SKU / related entity", "الصنف / الكيان")}</TableHead>
-                  <TableHead className="min-w-32">{t("Location", "الموقع")}</TableHead>
-                  <TableHead className="min-w-72">{t("Message", "الرسالة")}</TableHead>
-                  <TableHead className="min-w-36">{t("Created time", "وقت الإنشاء")}</TableHead>
-                  <TableHead className="min-w-28">{t("Status", "الحالة")}</TableHead>
-                  <TableHead className="min-w-32">{t("Linked record", "السجل المرتبط")}</TableHead>
-                  <StickyActionsHead minWidth="13rem">{t("Actions", "الإجراءات")}</StickyActionsHead>
+                  <TableHead className="min-w-24 ps-4">{t("alertsMonitoring.priority")}</TableHead>
+                  <TableHead className="min-w-40">{t("alertsMonitoring.alertType")}</TableHead>
+                  <TableHead className="min-w-56">{t("alertsMonitoring.skuRelatedEntity")}</TableHead>
+                  <TableHead className="min-w-32">{t("alertsMonitoring.location")}</TableHead>
+                  <TableHead className="min-w-72">{t("alertsMonitoring.message")}</TableHead>
+                  <TableHead className="min-w-36">{t("alertsMonitoring.createdTime")}</TableHead>
+                  <TableHead className="min-w-28">{t("alertsMonitoring.status")}</TableHead>
+                  <TableHead className="min-w-32">{t("alertsMonitoring.linkedRecord")}</TableHead>
+                  <StickyActionsHead minWidth="13rem">{t("alertsMonitoring.actions")}</StickyActionsHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredRows.length === 0 ? (
-                  <TableEmptyRow colSpan={9} message={t("No alerts match the current filters.", "لا توجد تنبيهات مطابقة للفلاتر.")} />
+                  <TableEmptyRow colSpan={9} message={t("alertsMonitoring.noAlertsMatchTheCurrentFilters")} />
                 ) : null}
                 {filteredRows.map((row) => {
                   const meta = categoryMeta[row.category];
@@ -286,25 +283,25 @@ export function AlertsMonitoringPage() {
                       <StickyActionsCell onClick={(event) => event.stopPropagation()}>
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <Button size="icon-xs" disabled={row.status === "resolved"} aria-label={t("Acknowledge", "اعتماد")} onClick={() => queue.updateRowStatus(row.alertId, "active")}>
+                            <Button size="icon-xs" disabled={row.status === "resolved"} aria-label={t("alertsMonitoring.acknowledge")} onClick={() => queue.updateRowStatus(row.alertId, "active")}>
                               <CheckCircle2 className="size-3" />
                             </Button>
                           </TooltipTrigger>
-                          <TooltipContent>{t("Acknowledge", "اعتماد")}</TooltipContent>
+                          <TooltipContent>{t("alertsMonitoring.acknowledge")}</TooltipContent>
                         </Tooltip>
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <Button variant="outline" size="icon-xs" aria-label={t("View linked record", "عرض السجل المرتبط")} asChild>
+                            <Button variant="outline" size="icon-xs" aria-label={t("alertsMonitoring.viewLinkedRecord")} asChild>
                               <a href={row.linkedHref}>
                                 <ExternalLink className="size-3" />
                               </a>
                             </Button>
                           </TooltipTrigger>
-                          <TooltipContent>{t("View linked record", "عرض السجل المرتبط")}</TooltipContent>
+                          <TooltipContent>{t("alertsMonitoring.viewLinkedRecord")}</TooltipContent>
                         </Tooltip>
                         <Button variant="outline" size="xs" className="gap-1" onClick={() => queue.openDetail(row)}>
                           <ArrowUpRight className="size-3" />
-                          {t("View detail", "عرض التفاصيل")}
+                          {t("alertsMonitoring.viewDetail")}
                         </Button>
                       </StickyActionsCell>
                     </TableRow>

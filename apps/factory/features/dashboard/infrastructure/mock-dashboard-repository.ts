@@ -7,7 +7,7 @@ const overview: FactoryDashboardOverview = {
     {
       id: "stock-value",
       label: "Stock Value",
-      value: "SAR 1.84M",
+      value: "EGP 1.84M",
       description: "2,418 SKUs in stock",
       tone: "default",
       icon: Boxes,

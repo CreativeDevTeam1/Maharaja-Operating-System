@@ -18,6 +18,7 @@ import type { Supplier, SupplierCreate } from "../domain/types";
 import { EMPTY_SUPPLIER_FORM } from "../domain/types";
 import { validateSupplierForm } from "../domain/validation";
 import { FieldError } from "./field-error";
+import type { FactoryTranslator } from "@/lib";
 
 type DialogMode = "create" | "edit";
 
@@ -28,7 +29,7 @@ export type SupplierFormDialogProps = {
   target: Supplier | null;
   onCreate(data: SupplierCreate): Promise<Supplier>;
   onUpdate(id: string, data: Omit<SupplierCreate, "code">): Promise<Supplier>;
-  t: (en: string, ar: string) => string;
+  t: FactoryTranslator;
 };
 
 export function SupplierFormDialog({ open, onOpenChange, mode, target, onCreate, onUpdate, t }: SupplierFormDialogProps) {
@@ -68,7 +69,7 @@ function SupplierFormBody({
   onClose(): void;
   onCreate(data: SupplierCreate): Promise<Supplier>;
   onUpdate(id: string, data: Omit<SupplierCreate, "code">): Promise<Supplier>;
-  t: (en: string, ar: string) => string;
+  t: FactoryTranslator;
 }) {
   const [form, setForm] = React.useState<SupplierCreate>(() => initialFormFor(mode, target));
   const [submitting, setSubmitting] = React.useState(false);
@@ -82,7 +83,7 @@ function SupplierFormBody({
     event.preventDefault();
     const errors = validateSupplierForm(form);
     if (Object.keys(errors).length) {
-      setError(t("Code and Name are required.", "الرمز والاسم مطلوبان."));
+      setError(t("suppliers.codeAndNameAreRequired"));
       return;
     }
     setSubmitting(true);
@@ -105,7 +106,7 @@ function SupplierFormBody({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{mode === "create" ? t("New Supplier", "مورد جديد") : t("Edit Supplier", "تعديل المورد")}</DialogTitle>
+        <DialogTitle>{mode === "create" ? t("suppliers.newSupplier") : t("suppliers.editSupplier")}</DialogTitle>
       </DialogHeader>
       <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4 mt-1">
         {error ? <FieldError message={error} /> : null}
@@ -113,7 +114,7 @@ function SupplierFormBody({
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <Label htmlFor="sup-code">
-              {t("Code", "الرمز")} <span className="text-destructive">*</span>
+              {t("suppliers.code")} <span className="text-destructive">*</span>
             </Label>
             <Input
               id="sup-code"
@@ -127,29 +128,29 @@ function SupplierFormBody({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="sup-name">
-              {t("Name", "الاسم")} <span className="text-destructive">*</span>
+              {t("suppliers.name")} <span className="text-destructive">*</span>
             </Label>
             <Input
               id="sup-name"
               value={form.name}
               onChange={(event) => setField("name", event.target.value)}
-              placeholder={t("Supplier name", "اسم المورد")}
+              placeholder={t("suppliers.supplierName")}
             />
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <Label htmlFor="sup-contact">{t("Contact Person", "جهة الاتصال")}</Label>
+            <Label htmlFor="sup-contact">{t("suppliers.contactPerson")}</Label>
             <Input
               id="sup-contact"
               value={form.contactPerson}
               onChange={(event) => setField("contactPerson", event.target.value)}
-              placeholder={t("Full name", "الاسم الكامل")}
+              placeholder={t("suppliers.fullName")}
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="sup-phone">{t("Phone", "الهاتف")}</Label>
+            <Label htmlFor="sup-phone">{t("suppliers.phone")}</Label>
             <Input
               id="sup-phone"
               value={form.phone}
@@ -162,7 +163,7 @@ function SupplierFormBody({
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="sup-email">{t("Email", "البريد الإلكتروني")}</Label>
+          <Label htmlFor="sup-email">{t("suppliers.email")}</Label>
           <Input
             id="sup-email"
             type="email"
@@ -174,12 +175,12 @@ function SupplierFormBody({
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="sup-address">{t("Address", "العنوان")}</Label>
+          <Label htmlFor="sup-address">{t("suppliers.address")}</Label>
           <Textarea
             id="sup-address"
             value={form.address}
             onChange={(event) => setField("address", event.target.value)}
-            placeholder={t("Street, city, country", "الشارع، المدينة، الدولة")}
+            placeholder={t("suppliers.streetCityCountry")}
             rows={3}
             className="resize-none"
           />
@@ -188,12 +189,12 @@ function SupplierFormBody({
         <DialogFooter className="pt-2">
           <DialogClose asChild>
             <Button type="button" variant="outline">
-              {t("Cancel", "إلغاء")}
+              {t("suppliers.cancel")}
             </Button>
           </DialogClose>
           <Button type="submit" disabled={submitting}>
             {submitting ? <Spinner className="me-1.5 size-3.5" /> : null}
-            {t("Save", "حفظ")}
+            {t("suppliers.save")}
           </Button>
         </DialogFooter>
       </form>

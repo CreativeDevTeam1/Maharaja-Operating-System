@@ -34,9 +34,9 @@ export function DispatchResultPage() {
   const result = useDispatchResult();
 
   function statusLabel(status: typeof result.deliveryLedger.currentRequestStatus) {
-    if (status === "PARTIALLY_FULFILLED") return t("PARTIALLY_FULFILLED", "منفذ جزئيا");
-    if (status === "FULFILLED") return t("FULFILLED", "مكتمل");
-    return t("APPROVED", "معتمد");
+    if (status === "PARTIALLY_FULFILLED") return t("kitchenDispatch.partiallyFulfilled_2");
+    if (status === "FULFILLED") return t("kitchenDispatch.fulfilled");
+    return t("kitchenDispatch.approved");
   }
 
   return (
@@ -44,23 +44,20 @@ export function DispatchResultPage() {
       <PageHeader
         icon={CheckCircle2}
         iconTone="success"
-        title={t("Kitchen Dispatch Result", "نتيجة صرف المطبخ")}
-        description={t(
-          "Physical dispatch recorded, delivery ledger updated, and Kitchen Manager notified.",
-          "تم تسجيل الصرف الفعلي وتحديث دفتر التسليم وإشعار مدير المطبخ.",
-        )}
+        title={t("kitchenDispatch.kitchenDispatchResult")}
+        description={t("kitchenDispatch.physicalDispatchRecordedDeliveryLedgerUpdated")}
         actions={
           <>
             <Button variant="outline" size="sm" asChild>
               <a href="/dashboard/inventory/kitchen-dispatch-queue">
-                <ArrowLeft className="size-3.5 rtl:rotate-180" />
-                {t("Back to Kitchen Dispatch Queue", "العودة إلى قائمة صرف المطبخ")}
+                <ArrowLeft className="size-3.5" />
+                {t("kitchenDispatch.backToKitchenDispatchQueue")}
               </a>
             </Button>
             <Button size="sm" asChild>
               <a href="/dashboard/inventory/kitchen-dispatch-queue/record-dispatch">
                 <Plus className="size-3.5" />
-                {t("Record Another Dispatch", "تسجيل صرف آخر")}
+                {t("kitchenDispatch.recordAnotherDispatch")}
               </a>
             </Button>
           </>
@@ -71,11 +68,8 @@ export function DispatchResultPage() {
         <StatusBanner
           tone="warning"
           icon={AlertTriangle}
-          title={t("Partial dispatch warning", "تحذير صرف جزئي")}
-          description={t(
-            "The dispatched quantity is less than the remaining balance. The request remains partially fulfilled.",
-            "كمية الصرف أقل من الرصيد المتبقي. سيبقى الطلب منفذا جزئيا.",
-          )}
+          title={t("kitchenDispatch.partialDispatchWarning")}
+          description={t("kitchenDispatch.theDispatchedQuantityIsLessThan")}
         />
       ) : null}
 
@@ -83,27 +77,27 @@ export function DispatchResultPage() {
         <StatusBanner
           tone="danger"
           icon={Clock}
-          title={t("48-hour escalation warning", "تحذير تصعيد 48 ساعة")}
-          description={t("A partial request remains open long enough to require escalation review.", "طلب جزئي ما زال مفتوحا لمدة تتطلب مراجعة تصعيد.")}
+          title={t("kitchenDispatch.48HourEscalationWarning")}
+          description={t("kitchenDispatch.aPartialRequestRemainsOpenLong")}
         />
       ) : null}
 
       <SectionCard
         icon={Truck}
-        title={t("Result Summary", "ملخص النتيجة")}
-        description={t("Confirmation of the physical dispatch event.", "تأكيد حدث الصرف الفعلي.")}
+        title={t("kitchenDispatch.resultSummary")}
+        description={t("kitchenDispatch.confirmationOfThePhysicalDispatchEvent")}
       >
         <MetricGrid columns={4}>
-          <Metric icon={CheckCircle2} label={t("Dispatch status", "حالة الصرف")} value={result.dispatchStatus} tone="success" />
-          <Metric icon={ClipboardCheck} label={t("Request ID", "رقم الطلب")} value={result.requestId} />
-          <Metric icon={PackageCheck} label={t("Kitchen", "المطبخ")} value={result.kitchen} />
-          <Metric icon={PackageCheck} label={t("SKU", "الصنف")} value={result.sku} />
-          <Metric icon={Truck} label={t("Dispatched quantity in grams", "الكمية المصروفة بالجرام")} value={formatGrams(result.dispatchedQuantityGrams)} tone="info" />
-          <Metric icon={FileText} label={t("Dispatched by", "تم الصرف بواسطة")} value={result.dispatchedBy} />
-          <Metric icon={Clock} label={t("Dispatched at", "وقت الصرف")} value={result.dispatchedAt} />
+          <Metric icon={CheckCircle2} label={t("kitchenDispatch.dispatchStatus")} value={result.dispatchStatus} tone="success" />
+          <Metric icon={ClipboardCheck} label={t("kitchenDispatch.requestId")} value={result.requestId} />
+          <Metric icon={PackageCheck} label={t("kitchenDispatch.kitchen")} value={result.kitchen} />
+          <Metric icon={PackageCheck} label={t("kitchenDispatch.sku")} value={result.sku} />
+          <Metric icon={Truck} label={t("kitchenDispatch.dispatchedQuantityInGrams")} value={formatGrams(result.dispatchedQuantityGrams)} tone="info" />
+          <Metric icon={FileText} label={t("kitchenDispatch.dispatchedBy")} value={result.dispatchedBy} />
+          <Metric icon={Clock} label={t("kitchenDispatch.dispatchedAt")} value={result.dispatchedAt} />
           <Metric
             icon={BookOpen}
-            label={t("Remaining balance", "الرصيد المتبقي")}
+            label={t("kitchenDispatch.remainingBalance")}
             value={formatGrams(result.remainingBalance)}
             tone={result.remainingBalance > 0 ? "warning" : "success"}
           />
@@ -112,23 +106,23 @@ export function DispatchResultPage() {
 
       <SectionCard
         icon={BookOpen}
-        title={t("Delivery Ledger", "دفتر التسليم")}
-        description={t("How the request delivery ledger changed after dispatch.", "كيف تغير دفتر تسليم الطلب بعد الصرف.")}
+        title={t("kitchenDispatch.deliveryLedger")}
+        description={t("kitchenDispatch.howTheRequestDeliveryLedgerChanged")}
       >
         <MetricGrid columns={3}>
-          <Metric icon={PackageCheck} label={t("Approved quantity", "الكمية المعتمدة")} value={formatGrams(result.deliveryLedger.approvedQuantity)} />
-          <Metric icon={Truck} label={t("Cumulative dispatched", "إجمالي المصروف")} value={formatGrams(result.deliveryLedger.cumulativeDispatched)} tone="info" />
-          <Metric icon={CheckCircle2} label={t("Cumulative received", "إجمالي المستلم")} value={formatGrams(result.deliveryLedger.cumulativeReceived)} />
+          <Metric icon={PackageCheck} label={t("kitchenDispatch.approvedQuantity")} value={formatGrams(result.deliveryLedger.approvedQuantity)} />
+          <Metric icon={Truck} label={t("kitchenDispatch.cumulativeDispatched")} value={formatGrams(result.deliveryLedger.cumulativeDispatched)} tone="info" />
+          <Metric icon={CheckCircle2} label={t("kitchenDispatch.cumulativeReceived")} value={formatGrams(result.deliveryLedger.cumulativeReceived)} />
           <Metric
             icon={BookOpen}
-            label={t("Remaining balance", "الرصيد المتبقي")}
+            label={t("kitchenDispatch.remainingBalance")}
             value={formatGrams(result.deliveryLedger.remainingBalance)}
             tone={result.deliveryLedger.remainingBalance > 0 ? "warning" : "success"}
           />
-          <Metric icon={Clock} label={t("Last updated time", "آخر وقت تحديث")} value={result.deliveryLedger.lastUpdatedTime} />
+          <Metric icon={Clock} label={t("kitchenDispatch.lastUpdatedTime")} value={result.deliveryLedger.lastUpdatedTime} />
           <Metric
             icon={ClipboardCheck}
-            label={t("Current request status", "حالة الطلب الحالية")}
+            label={t("kitchenDispatch.currentRequestStatus")}
             value={statusLabel(result.deliveryLedger.currentRequestStatus)}
             tone={result.deliveryLedger.currentRequestStatus === "PARTIALLY_FULFILLED" ? "warning" : "success"}
           />
@@ -137,21 +131,21 @@ export function DispatchResultPage() {
 
       <SectionCard
         icon={Send}
-        title={t("System Records Created / Updated", "سجلات النظام المنشأة / المحدثة")}
-        description={t("Operational records written by the dispatch confirmation.", "السجلات التشغيلية التي تم حفظها عند تأكيد الصرف.")}
+        title={t("kitchenDispatch.systemRecordsCreatedUpdated")}
+        description={t("kitchenDispatch.operationalRecordsWrittenByTheDispatch")}
       >
         <div className="grid gap-2.5 md:grid-cols-2">
-          <OutcomeRow icon={Truck} label={t("KitchenDelivery record", "سجل تسليم المطبخ")} value={result.systemRecords.kitchenDeliveryRecord} />
-          <OutcomeRow icon={BookOpen} label={t("DeliveryLedger update", "تحديث دفتر التسليم")} value={result.systemRecords.deliveryLedgerUpdate} />
-          <OutcomeRow icon={ClipboardCheck} label={t("Request status update", "تحديث حالة الطلب")} value={statusLabel(result.deliveryLedger.currentRequestStatus)} />
-          <OutcomeRow icon={Bell} label={t("Real-time notification sent to Kitchen Manager", "إشعار فوري مرسل إلى مدير المطبخ")} value={t(result.systemRecords.realtimeNotification, "تم الإرسال إلى مدير المطبخ")} />
+          <OutcomeRow icon={Truck} label={t("kitchenDispatch.kitchendeliveryRecord")} value={result.systemRecords.kitchenDeliveryRecord} />
+          <OutcomeRow icon={BookOpen} label={t("kitchenDispatch.deliveryledgerUpdate")} value={result.systemRecords.deliveryLedgerUpdate} />
+          <OutcomeRow icon={ClipboardCheck} label={t("kitchenDispatch.requestStatusUpdate")} value={statusLabel(result.deliveryLedger.currentRequestStatus)} />
+          <OutcomeRow icon={Bell} label={t("kitchenDispatch.realTimeNotificationSentToKitchen")} value={t(result.systemRecords.realtimeNotification, "تم الإرسال إلى مدير المطبخ")} />
         </div>
       </SectionCard>
 
-      <SectionCard icon={PackageCheck} title={t("Warnings & Follow-up", "التحذيرات والمتابعة")} contentClassName="space-y-3">
+      <SectionCard icon={PackageCheck} title={t("kitchenDispatch.warningsFollowUp")} contentClassName="space-y-3">
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           <div className="flex items-center justify-between gap-2 rounded-md border border-border/60 px-3 py-2 sm:flex-1">
-            <span className="text-xs text-foreground">{t("Partial dispatch warning", "تحذير صرف جزئي")}</span>
+            <span className="text-xs text-foreground">{t("kitchenDispatch.partialDispatchWarning")}</span>
             <Badge
               variant="outline"
               className={cn(
@@ -161,11 +155,11 @@ export function DispatchResultPage() {
                   : "border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400",
               )}
             >
-              {result.warnings.partialDispatch ? t("Triggered", "تم التفعيل") : t("Clear", "سليم")}
+              {result.warnings.partialDispatch ? t("kitchenDispatch.triggered") : t("kitchenDispatch.clear")}
             </Badge>
           </div>
           <div className="flex items-center justify-between gap-2 rounded-md border border-border/60 px-3 py-2 sm:flex-1">
-            <span className="text-xs text-foreground">{t("48-hour escalation warning", "تحذير تصعيد 48 ساعة")}</span>
+            <span className="text-xs text-foreground">{t("kitchenDispatch.48HourEscalationWarning")}</span>
             <Badge
               variant="outline"
               className={cn(
@@ -175,7 +169,7 @@ export function DispatchResultPage() {
                   : "border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400",
               )}
             >
-              {result.warnings.escalation48h ? t("Triggered", "تم التفعيل") : t("Clear", "سليم")}
+              {result.warnings.escalation48h ? t("kitchenDispatch.triggered") : t("kitchenDispatch.clear")}
             </Badge>
           </div>
         </div>
@@ -184,13 +178,13 @@ export function DispatchResultPage() {
           <Button variant="outline" className="gap-1.5" asChild>
             <a href={`#${result.systemRecords.deliveryLedgerUpdate}`}>
               <BookOpen className="size-3.5" />
-              {t("View Delivery Ledger", "عرض دفتر التسليم")}
+              {t("kitchenDispatch.viewDeliveryLedger")}
             </a>
           </Button>
           <Button variant="outline" className="gap-1.5" asChild>
             <a href={`#${result.requestId}`}>
               <FileText className="size-3.5" />
-              {t("Open Request Details", "فتح تفاصيل الطلب")}
+              {t("kitchenDispatch.openRequestDetails")}
             </a>
           </Button>
         </div>

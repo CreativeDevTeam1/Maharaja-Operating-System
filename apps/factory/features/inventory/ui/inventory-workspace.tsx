@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertCircle, AlertOctagon, Hourglass } from "lucide-react";
+import { translateKey } from "@/lib";
 import { Alert, AlertDescription, Badge, Skeleton, toneBadge, useLanguagePreference } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import { useInventoryWorkspace } from "../application/use-inventory-workspace";
@@ -18,7 +19,7 @@ export function InventoryWorkspace() {
   const { language } = useLanguagePreference();
   const lang: LanguageCode = language === "ar" ? "ar" : "en";
   const isRtl = lang === "ar";
-  const t = (en: string, ar: string) => (isRtl ? ar : en);
+  const t = (key: string, params?: Record<string, string | number>) => translateKey(isRtl ? "ar" : "en", key, params);
 
   if (state.status === "loading") {
     return (
@@ -55,18 +56,18 @@ export function InventoryWorkspace() {
         <div className="flex items-start justify-between gap-2 sm:gap-4 flex-wrap">
           <div>
             <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground rtl:text-right">
-              {t("Inventory Workspace", "مساحة عمل المخزون")}
+              {t("inventory.inventoryWorkspace")}
             </h1>
             <p className="text-sm text-muted-foreground mt-0.5 rtl:text-right">{now}</p>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <Badge variant="outline" className={cn("gap-1.5 py-1 px-2.5 text-xs", toneBadge["danger"])}>
               <AlertOctagon className="size-3" />
-              {t(`${data.urgentCount} urgent`, `${data.urgentCount} عاجل`)}
+              {t("inventory.urgentCount", { count: data.urgentCount })}
             </Badge>
             <Badge variant="outline" className={cn("gap-1.5 py-1 px-2.5 text-xs", toneBadge["warning"])}>
               <Hourglass className="size-3" />
-              {t(`${data.pendingCount} pending`, `${data.pendingCount} معلق`)}
+              {t("inventory.pendingCount", { count: data.pendingCount })}
             </Badge>
           </div>
         </div>

@@ -32,10 +32,10 @@ export function NotificationDetailPage({ id }: { id: string }) {
 
   const priorityLabel = React.useCallback(
     (value: NotificationPriority) => {
-      if (value === "Critical") return t("Critical", "حرجة");
-      if (value === "High") return t("High", "عالية");
-      if (value === "Low") return t("Low", "منخفضة");
-      return t("Normal", "عادية");
+      if (value === "Critical") return t("notifications.critical");
+      if (value === "High") return t("notifications.high");
+      if (value === "Low") return t("notifications.low");
+      return t("notifications.normal");
     },
     [t],
   );
@@ -43,11 +43,11 @@ export function NotificationDetailPage({ id }: { id: string }) {
   const sourceLabel = React.useCallback(
     (value: NotificationSource) => {
       const map: Record<NotificationSource, string> = {
-        Inventory: t("Inventory", "المخزون"),
-        Alerts: t("Alerts", "التنبيهات"),
-        Documents: t("Documents", "المستندات"),
-        Approvals: t("Approvals", "الاعتمادات"),
-        System: t("System", "النظام"),
+        Inventory: t("notifications.inventory"),
+        Alerts: t("notifications.alerts"),
+        Documents: t("notifications.documents"),
+        Approvals: t("notifications.approvals"),
+        System: t("notifications.system"),
       };
       return map[value];
     },
@@ -69,7 +69,7 @@ export function NotificationDetailPage({ id }: { id: string }) {
   if (state.status === "notfound" || state.status === "error") {
     return (
       <PageError
-        title={t("Notification not available", "الإشعار غير متاح")}
+        title={t("notifications.notificationNotAvailable")}
         message={state.status === "notfound" ? t(`No notification found for id ${id}.`, `لم يتم العثور على إشعار للمعرف ${id}.`) : state.error}
       />
     );
@@ -82,7 +82,7 @@ export function NotificationDetailPage({ id }: { id: string }) {
   const SourceIcon = sourceIconMap[notification.source];
 
   function handleDismiss() {
-    notify.info(t("Notification dismissed", "تم إزالة الإشعار"));
+    notify.info(t("notifications.notificationDismissed"));
     if (typeof window !== "undefined") {
       window.location.href = "/dashboard/notifications";
     }
@@ -112,14 +112,14 @@ export function NotificationDetailPage({ id }: { id: string }) {
         <ActionGroup>
           <Button variant="outline" size="sm" asChild>
             <a href="/dashboard/notifications">
-              <ArrowLeft className="size-3.5 rtl:rotate-180" />
-              {t("Back to Notifications", "العودة إلى الإشعارات")}
+              <ArrowLeft className="size-3.5" />
+              {t("notifications.backToNotifications")}
             </a>
           </Button>
           <Button size="sm" asChild>
             <a href={notification.href}>
               <ArrowUpRight className="size-3.5" />
-              {t("Open linked record", "فتح السجل المرتبط")}
+              {t("notifications.openLinkedRecord")}
             </a>
           </Button>
         </ActionGroup>
@@ -127,8 +127,8 @@ export function NotificationDetailPage({ id }: { id: string }) {
 
       <SectionCard
         icon={Inbox}
-        title={t("Message", "الرسالة")}
-        description={t("Full notification message and source context.", "نص الإشعار كاملًا وسياق المصدر.")}
+        title={t("notifications.message")}
+        description={t("notifications.fullNotificationMessageAndSourceContext")}
         contentClassName="space-y-4"
       >
         <div className="rounded-md border border-border/60 p-4">
@@ -137,32 +137,32 @@ export function NotificationDetailPage({ id }: { id: string }) {
 
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-md border border-border bg-background p-2.5">
-            <p className="text-[11px] text-muted-foreground">{t("Source", "المصدر")}</p>
+            <p className="text-[11px] text-muted-foreground">{t("notifications.source")}</p>
             <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium">
               <SourceIcon className="size-3.5" />
               {sourceLabel(notification.source)}
             </p>
           </div>
           <div className="rounded-md border border-border bg-background p-2.5">
-            <p className="text-[11px] text-muted-foreground">{t("Category", "الفئة")}</p>
+            <p className="text-[11px] text-muted-foreground">{t("notifications.category")}</p>
             <p className="mt-1 text-xs font-medium">{notification.category ?? "—"}</p>
           </div>
           <div className="rounded-md border border-border bg-background p-2.5">
-            <p className="text-[11px] text-muted-foreground">{t("Time", "الوقت")}</p>
+            <p className="text-[11px] text-muted-foreground">{t("notifications.time")}</p>
             <p className="mt-1 font-mono text-xs">{notification.timestamp}</p>
           </div>
           <div className="rounded-md border border-border bg-background p-2.5">
-            <p className="text-[11px] text-muted-foreground">{t("Read state", "حالة القراءة")}</p>
+            <p className="text-[11px] text-muted-foreground">{t("notifications.readState")}</p>
             <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium">
               {notification.unread ? (
                 <>
                   <span className="size-1.5 rounded-full bg-blue-500" />
-                  {t("Unread", "غير مقروء")}
+                  {t("notifications.unread")}
                 </>
               ) : (
                 <>
                   <MailOpen className="size-3.5 text-muted-foreground" />
-                  {t("Read", "مقروء")}
+                  {t("notifications.read")}
                 </>
               )}
             </p>
@@ -176,7 +176,7 @@ export function NotificationDetailPage({ id }: { id: string }) {
             <Button variant="outline" size="sm" className="gap-1.5" asChild>
               <a href="/dashboard/inventory/alerts-monitoring">
                 <BadgeAlert className="size-3.5" />
-                {t("Open Alerts & Monitoring", "فتح التنبيهات والمراقبة")}
+                {t("notifications.openAlertsMonitoring")}
               </a>
             </Button>
           ) : null}
@@ -184,7 +184,7 @@ export function NotificationDetailPage({ id }: { id: string }) {
             <Button variant="outline" size="sm" className="gap-1.5" asChild>
               <a href="/dashboard/inventory/documents-finance-status">
                 <ReceiptText className="size-3.5" />
-                {t("Open Finance Export Status", "فتح المستندات والمالية")}
+                {t("notifications.openFinanceExportStatus")}
               </a>
             </Button>
           ) : null}
@@ -192,13 +192,13 @@ export function NotificationDetailPage({ id }: { id: string }) {
             <Button variant="outline" size="sm" className="gap-1.5" asChild>
               <a href="/dashboard/inventory">
                 <BookOpen className="size-3.5" />
-                {t("Open Inventory Workspace", "فتح مساحة عمل المخزون")}
+                {t("notifications.openInventoryWorkspace")}
               </a>
             </Button>
           ) : null}
           <Button variant="outline" size="sm" className="ms-auto gap-1.5" onClick={handleDismiss}>
             <BellOff className="size-3.5" />
-            {t("Dismiss", "إزالة")}
+            {t("notifications.dismiss")}
           </Button>
         </ActionGroup>
       </SectionCard>

@@ -2,6 +2,8 @@ export type AuthRole =
   | "super_admin"
   | "factory_admin"
   | "inventory_manager"
+  | "kitchen_manager"
+  | "general_manager"
   | "factory_operator"
   | "finance_reviewer";
 
@@ -9,6 +11,11 @@ export type AuthPermission =
   | "factory.dashboard.read"
   | "factory.inventory.read"
   | "factory.inventory.write"
+  | "factory.kitchen.read"
+  | "factory.kitchen.write"
+  | "factory.kitchen.confirm"
+  | "factory.gm.read"
+  | "factory.gm.approve"
   | "factory.suppliers.read"
   | "factory.skus.read"
   | "factory.notifications.read"

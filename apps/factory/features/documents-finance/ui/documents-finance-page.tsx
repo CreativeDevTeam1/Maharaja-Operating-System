@@ -79,13 +79,13 @@ export function DocumentsFinancePage() {
     count?: number;
     countClassName?: string;
   }[] = [
-    { value: "invoices", label: t("Invoices", "الفواتير"), Icon: Building2, count: state.data.purchaseInvoices.length },
-    { value: "vouchers", label: t("Vouchers", "السندات"), Icon: Send, count: state.data.transferVouchers.length },
-    { value: "movements", label: t("Movements", "الحركات"), Icon: PackageSearch, count: state.data.stockMovements.length },
-    { value: "ledgers", label: t("Ledgers", "الدفاتر"), Icon: BookOpen, count: state.data.deliveryLedgers.length },
+    { value: "invoices", label: t("documentsFinance.invoices"), Icon: Building2, count: state.data.purchaseInvoices.length },
+    { value: "vouchers", label: t("documentsFinance.vouchers"), Icon: Send, count: state.data.transferVouchers.length },
+    { value: "movements", label: t("documentsFinance.movements"), Icon: PackageSearch, count: state.data.stockMovements.length },
+    { value: "ledgers", label: t("documentsFinance.ledgers"), Icon: BookOpen, count: state.data.deliveryLedgers.length },
     {
       value: "push-log",
-      label: t("Push log", "سجل الترحيل"),
+      label: t("documentsFinance.pushLog"),
       Icon: ReceiptText,
       count: state.pushFailures > 0 ? state.pushFailures : undefined,
       countClassName:
@@ -95,7 +95,7 @@ export function DocumentsFinancePage() {
 
   const renderTabSelect = () => (
     <div className="w-full min-w-0 space-y-1.5 text-start sm:w-56" dir={isRtl ? "rtl" : "ltr"}>
-      <Label className="block text-start text-xs">{t("View", "العرض")}</Label>
+      <Label className="block text-start text-xs">{t("documentsFinance.view")}</Label>
       <Select dir={isRtl ? "rtl" : "ltr"} value={state.tab} onValueChange={(value) => state.setTab(value as DocumentFinanceTab)}>
         <SelectTrigger className="w-full bg-background text-start *:data-[slot=select-value]:justify-start *:data-[slot=select-value]:text-start">
           <SelectValue />
@@ -125,31 +125,28 @@ export function DocumentsFinancePage() {
         <PageHeader
           icon={FileText}
           iconTone="info"
-          title={t("Finance Export Status", "المستندات وحالة الدفع المالي")}
-          description={t(
-            "Operational documents generated in Factory OS and their delivery status to the standalone Finance app.",
-            "المستندات التشغيلية وحالة الدفع المالي عبر نشاط المخزون.",
-          )}
+          title={t("documentsFinance.financeExportStatus")}
+          description={t("documentsFinance.operationalDocumentsGeneratedInFactoryOs")}
           badges={
             <Badge variant="outline" className="border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400">
-              {t("Inventory Manager view", "عرض مدير المخزون")}
+              {t("documentsFinance.inventoryManagerView")}
             </Badge>
           }
           actions={
             <>
               <Button variant="outline" size="sm" asChild>
                 <a href="/dashboard/inventory">
-                  <ArrowLeft className="size-3.5 rtl:rotate-180" />
-                  {t("Back to Inventory", "العودة إلى المخزون")}
+                  <ArrowLeft className="size-3.5" />
+                  {t("documentsFinance.backToInventory")}
                 </a>
               </Button>
               <Button variant="outline" size="sm">
                 <FileSpreadsheet className="size-3.5" />
-                {t("Export Excel", "تصدير Excel")}
+                {t("documentsFinance.exportExcel")}
               </Button>
               <Button size="sm">
                 <Download className="size-3.5" />
-                {t("Export PDF", "تصدير PDF")}
+                {t("documentsFinance.exportPdf")}
               </Button>
             </>
           }
@@ -159,7 +156,7 @@ export function DocumentsFinancePage() {
           <StatusBanner
             tone="danger"
             icon={AlertCircle}
-            title={t("Finance export failure", "فشل الدفع المالي")}
+            title={t("documentsFinance.financeExportFailure")}
             description={t(
               `${state.pushFailures} record${state.pushFailures === 1 ? "" : "s"} failed to send to the Finance app.`,
               `فشل ترحيل ${state.pushFailures} سجل إلى المالية.`,
@@ -171,30 +168,30 @@ export function DocumentsFinancePage() {
           <MiniKpi
             icon={Building2}
             tone="info"
-            label={t("Supplier invoice value", "ذمم دائنة مستحقة")}
+            label={t("documentsFinance.supplierInvoiceValue")}
             value={formatMoney(state.outstandingAP)}
             sub={t(`${state.awaitingFinanceReviewInvoices} awaiting Finance review`, `${state.awaitingFinanceReviewInvoices} متأخر`)}
           />
           <MiniKpi
             icon={Send}
             tone="primary"
-            label={t("TransferVoucher total", "إجمالي سندات التحويل")}
+            label={t("documentsFinance.transfervoucherTotal")}
             value={formatMoney(state.transferVoucherTotal)}
-            sub={t("Internal / COGS", "داخلي / تكلفة البضاعة")}
+            sub={t("documentsFinance.internalCogs")}
           />
           <MiniKpi
             icon={Truck}
             tone="warning"
-            label={t("Open delivery ledgers", "دفاتر تسليم مفتوحة")}
+            label={t("documentsFinance.openDeliveryLedgers")}
             value={state.data.deliveryLedgers.filter((row) => row.status !== "Closed" && row.status !== "Reconciled").length}
-            sub={t("Includes variance and partial", "تشمل الانحراف والجزئي")}
+            sub={t("documentsFinance.includesVarianceAndPartial")}
           />
           <MiniKpi
             icon={AlertCircle}
             tone="danger"
-            label={t("Finance export failures", "فشل الدفع المالي")}
+            label={t("documentsFinance.financeExportFailures")}
             value={state.pushFailures}
-            sub={t("See Export Log tab", "انظر سجل الدفع")}
+            sub={t("documentsFinance.seeExportLogTab")}
           />
         </MiniKpiGrid>
 
@@ -204,12 +201,9 @@ export function DocumentsFinancePage() {
           <TabsContent value="invoices" className="mt-4 space-y-4">
             <Alert className="border-blue-500/30 bg-blue-500/[0.06] text-start text-blue-800 dark:text-blue-300" dir={isRtl ? "rtl" : "ltr"}>
               <Building2 className="size-4" />
-              <AlertTitle className="text-start">{t("Supplier invoice export documents", "مستندات الموردين / الحسابات الدائنة")}</AlertTitle>
+              <AlertTitle className="text-start">{t("documentsFinance.supplierInvoiceExportDocuments")}</AlertTitle>
               <AlertDescription className="text-start">
-                {t(
-                  "PurchaseInvoice is generated by goods receiving and sent to the standalone Finance app for review, payment, and accounting.",
-                  "فاتورة الشراء هي مستند الحسابات الدائنة من المورد. تشغل عملية الدفع المالي لتسجيل الالتزام.",
-                )}
+                {t("documentsFinance.purchaseinvoiceIsGeneratedByGoodsReceiving")}
               </AlertDescription>
             </Alert>
 
@@ -217,7 +211,7 @@ export function DocumentsFinancePage() {
               <CardHeader className="pb-3 text-start">
                 <CardTitle className="flex items-center justify-start gap-2 text-start text-sm sm:text-base">
                   <Building2 className="size-4 text-blue-700 dark:text-blue-400" />
-                  {t("PurchaseInvoices", "فواتير الشراء")}
+                  {t("documentsFinance.purchaseinvoices")}
                 </CardTitle>
                 <CardDescription className="mt-1 text-start text-xs">
                   {t(
@@ -232,39 +226,39 @@ export function DocumentsFinancePage() {
                     {renderTabSelect()}
                     <div className="grid min-w-0 gap-3 text-start sm:grid-cols-[10rem_10rem_10rem] lg:justify-self-end" dir={isRtl ? "rtl" : "ltr"}>
                       <div className="w-full min-w-0 space-y-1.5">
-                        <Label className="block text-start text-xs">{t("Type", "النوع")}</Label>
+                        <Label className="block text-start text-xs">{t("documentsFinance.type")}</Label>
                         <Select dir={isRtl ? "rtl" : "ltr"} value={state.docTypeFilter} onValueChange={state.setDocTypeFilter}>
                           <SelectTrigger className="w-full text-start *:data-[slot=select-value]:justify-start *:data-[slot=select-value]:text-start"><SelectValue /></SelectTrigger>
                           <SelectContent align="start">
-                            <SelectItem value="all">{t("All types", "كل الأنواع")}</SelectItem>
-                            <SelectItem value="Standard">{t("Standard", "قياسي")}</SelectItem>
-                            <SelectItem value="Credit Note">{t("Credit Note", "إشعار دائن")}</SelectItem>
-                            <SelectItem value="Debit Note">{t("Debit Note", "إشعار مدين")}</SelectItem>
+                            <SelectItem value="all">{t("documentsFinance.allTypes")}</SelectItem>
+                            <SelectItem value="Standard">{t("documentsFinance.standard")}</SelectItem>
+                            <SelectItem value="Credit Note">{t("documentsFinance.creditNote")}</SelectItem>
+                            <SelectItem value="Debit Note">{t("documentsFinance.debitNote")}</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
                       <div className="w-full min-w-0 space-y-1.5">
-                        <Label className="block text-start text-xs">{t("Status", "الحالة")}</Label>
+                        <Label className="block text-start text-xs">{t("documentsFinance.status")}</Label>
                         <Select dir={isRtl ? "rtl" : "ltr"} value={state.statusFilter} onValueChange={state.setStatusFilter}>
                           <SelectTrigger className="w-full text-start *:data-[slot=select-value]:justify-start *:data-[slot=select-value]:text-start"><SelectValue /></SelectTrigger>
                           <SelectContent align="start">
-                            <SelectItem value="all">{t("All statuses", "كل الحالات")}</SelectItem>
-                            <SelectItem value="Paid">{t("Paid", "مدفوع")}</SelectItem>
-                            <SelectItem value="Partially paid">{t("Partially paid", "مدفوع جزئيا")}</SelectItem>
-                            <SelectItem value="Overdue">{t("Overdue", "متأخر")}</SelectItem>
-                            <SelectItem value="Posted">{t("Posted", "مرحل")}</SelectItem>
+                            <SelectItem value="all">{t("documentsFinance.allStatuses")}</SelectItem>
+                            <SelectItem value="Paid">{t("documentsFinance.paid")}</SelectItem>
+                            <SelectItem value="Partially paid">{t("documentsFinance.partiallyPaid")}</SelectItem>
+                            <SelectItem value="Overdue">{t("documentsFinance.overdue")}</SelectItem>
+                            <SelectItem value="Posted">{t("documentsFinance.posted")}</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
                       <div className="w-full min-w-0 space-y-1.5">
-                        <Label className="block text-start text-xs">{t("Finance export", "الدفع المالي")}</Label>
+                        <Label className="block text-start text-xs">{t("documentsFinance.financeExport")}</Label>
                         <Select dir={isRtl ? "rtl" : "ltr"} value={state.pushFilter} onValueChange={(value) => state.setPushFilter(value as FinancePushStatus | "all")}>
                           <SelectTrigger className="w-full text-start *:data-[slot=select-value]:justify-start *:data-[slot=select-value]:text-start"><SelectValue /></SelectTrigger>
                           <SelectContent align="start">
-                            <SelectItem value="all">{t("All", "الكل")}</SelectItem>
-                            <SelectItem value="Pushed">{t("Pushed", "تم الترحيل")}</SelectItem>
-                            <SelectItem value="Pending">{t("Pending", "بانتظار")}</SelectItem>
-                            <SelectItem value="Failed">{t("Failed", "فشل")}</SelectItem>
+                            <SelectItem value="all">{t("documentsFinance.all")}</SelectItem>
+                            <SelectItem value="Pushed">{t("documentsFinance.pushed")}</SelectItem>
+                            <SelectItem value="Pending">{t("documentsFinance.pending")}</SelectItem>
+                            <SelectItem value="Failed">{t("documentsFinance.failed")}</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -276,16 +270,16 @@ export function DocumentsFinancePage() {
                   <Table dir={isRtl ? "rtl" : "ltr"}>
                     <TableHeader>
                       <TableRow className="hover:bg-transparent">
-                        <TableHead className="min-w-32 ps-4">{t("Document ID", "رقم المستند")}</TableHead>
-                        <TableHead className="min-w-36">{t("Invoice number", "رقم الفاتورة")}</TableHead>
-                        <TableHead className="min-w-40">{t("Supplier", "المورد")}</TableHead>
-                        <TableHead className="min-w-44">{t("SKU / summary", "الصنف / الملخص")}</TableHead>
-                        <TableHead className="min-w-32">{t("Total amount", "الإجمالي")}</TableHead>
-                        <TableHead className="min-w-28">{t("Status", "الحالة")}</TableHead>
-                        <TableHead className="min-w-32">{t("Sent to Finance", "الدفع المالي")}</TableHead>
-                        <TableHead className="min-w-28">{t("Created date", "تاريخ الإنشاء")}</TableHead>
+                        <TableHead className="min-w-32 ps-4">{t("documentsFinance.documentId")}</TableHead>
+                        <TableHead className="min-w-36">{t("documentsFinance.invoiceNumber")}</TableHead>
+                        <TableHead className="min-w-40">{t("documentsFinance.supplier")}</TableHead>
+                        <TableHead className="min-w-44">{t("documentsFinance.skuSummary")}</TableHead>
+                        <TableHead className="min-w-32">{t("documentsFinance.totalAmount")}</TableHead>
+                        <TableHead className="min-w-28">{t("documentsFinance.status")}</TableHead>
+                        <TableHead className="min-w-32">{t("documentsFinance.sentToFinance")}</TableHead>
+                        <TableHead className="min-w-28">{t("documentsFinance.createdDate")}</TableHead>
                         <StickyActionsHead className="min-w-40">
-                          {t("Actions", "الإجراءات")}
+                          {t("documentsFinance.actions")}
                         </StickyActionsHead>
                       </TableRow>
                     </TableHeader>
@@ -293,7 +287,7 @@ export function DocumentsFinancePage() {
                       {state.filteredInvoices.length === 0 && (
                         <TableRow>
                           <TableCell colSpan={9} className="py-10 text-center text-xs text-muted-foreground">
-                            {t("No invoices match the current filters.", "لا توجد فواتير مطابقة للفلاتر.")}
+                            {t("documentsFinance.noInvoicesMatchTheCurrentFilters")}
                           </TableCell>
                         </TableRow>
                       )}
@@ -321,40 +315,40 @@ export function DocumentsFinancePage() {
                               <div className="flex min-w-max items-center gap-1.5">
                                 <Tooltip>
                                   <TooltipTrigger asChild>
-                                    <Button size="icon-xs" aria-label={t("Open document", "فتح المستند")} asChild>
+                                    <Button size="icon-xs" aria-label={t("documentsFinance.openDocument")} asChild>
                                       <a href="/dashboard/inventory/goods-receipts/saved">
                                         <ExternalLink className="size-3" />
                                       </a>
                                     </Button>
                                   </TooltipTrigger>
-                                  <TooltipContent>{t("Open document", "فتح المستند")}</TooltipContent>
+                                  <TooltipContent>{t("documentsFinance.openDocument")}</TooltipContent>
                                 </Tooltip>
                                 {row.attachment && (
                                   <Tooltip>
                                     <TooltipTrigger asChild>
-                                      <Button size="icon-xs" variant="outline" aria-label={t("Download attachment", "تحميل المرفق")}>
+                                      <Button size="icon-xs" variant="outline" aria-label={t("documentsFinance.downloadAttachment")}>
                                         <Paperclip className="size-3" />
                                       </Button>
                                     </TooltipTrigger>
-                                    <TooltipContent>{t("Download attachment", "تحميل المرفق")}</TooltipContent>
+                                    <TooltipContent>{t("documentsFinance.downloadAttachment")}</TooltipContent>
                                   </Tooltip>
                                 )}
                                 <Tooltip>
                                   <TooltipTrigger asChild>
-                                    <Button size="icon-xs" variant="outline" aria-label={t("Export PDF", "تصدير PDF")}>
+                                    <Button size="icon-xs" variant="outline" aria-label={t("documentsFinance.exportPdf")}>
                                       <Download className="size-3" />
                                     </Button>
                                   </TooltipTrigger>
-                                  <TooltipContent>{t("Export PDF", "تصدير PDF")}</TooltipContent>
+                                  <TooltipContent>{t("documentsFinance.exportPdf")}</TooltipContent>
                                 </Tooltip>
                                 {isFailed && canRetryFinanceExport && (
                                   <Tooltip>
                                     <TooltipTrigger asChild>
-                                      <Button size="icon-xs" variant="destructive" aria-label={t("Retry send", "إعادة الترحيل")}>
+                                      <Button size="icon-xs" variant="destructive" aria-label={t("documentsFinance.retrySend")}>
                                         <RefreshCcw className="size-3" />
                                       </Button>
                                     </TooltipTrigger>
-                                    <TooltipContent>{t("Retry send", "إعادة الترحيل")}</TooltipContent>
+                                    <TooltipContent>{t("documentsFinance.retrySend")}</TooltipContent>
                                   </Tooltip>
                                 )}
                               </div>
@@ -373,12 +367,9 @@ export function DocumentsFinancePage() {
           <TabsContent value="vouchers" className="mt-4 space-y-4">
             <Alert className="border-purple-500/30 bg-purple-500/[0.06] text-purple-800 dark:text-purple-300">
               <Send className="size-4" />
-              <AlertTitle>{t("Internal / COGS documents", "مستندات داخلية / تكلفة البضاعة")}</AlertTitle>
+              <AlertTitle>{t("documentsFinance.internalCogsDocuments")}</AlertTitle>
               <AlertDescription>
-                {t(
-                  "TransferVoucher is an internal stock movement document generated in Factory OS and sent to the Finance app for COGS posting.",
-                  "سند التحويل هو مستند حركة مخزون داخلي / تكلفة بضاعة. ينقل التكلفة بين المواقع ويرحلها إلى تكلفة البضاعة عند الاستهلاك.",
-                )}
+                {t("documentsFinance.transfervoucherIsAnInternalStockMovement")}
               </AlertDescription>
             </Alert>
 
@@ -386,7 +377,7 @@ export function DocumentsFinancePage() {
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
                   <Send className="size-4 text-purple-700 dark:text-purple-400" />
-                  {t("TransferVouchers", "سندات التحويل")}
+                  {t("documentsFinance.transfervouchers")}
                 </CardTitle>
                 <CardDescription className="mt-1 text-xs">
                   {t(
@@ -401,39 +392,39 @@ export function DocumentsFinancePage() {
                     {renderTabSelect()}
                     <div className="flex w-full flex-wrap gap-3 sm:w-auto lg:ms-auto">
                       <div className="w-full space-y-1.5 sm:w-40">
-                        <Label className="text-xs">{t("Reason", "السبب")}</Label>
+                        <Label className="text-xs">{t("documentsFinance.reason")}</Label>
                         <Select value={state.docTypeFilter} onValueChange={state.setDocTypeFilter}>
                           <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="all">{t("All reasons", "كل الأسباب")}</SelectItem>
-                            <SelectItem value="Kitchen Dispatch">{t("Kitchen Dispatch", "صرف المطبخ")}</SelectItem>
-                            <SelectItem value="Branch Dispatch">{t("Branch Dispatch", "صرف الفرع")}</SelectItem>
-                            <SelectItem value="Employee Consumption">{t("Employee Consumption", "استهلاك الموظفين")}</SelectItem>
-                            <SelectItem value="Adjustment">{t("Adjustment", "تسوية")}</SelectItem>
+                            <SelectItem value="all">{t("documentsFinance.allReasons")}</SelectItem>
+                            <SelectItem value="Kitchen Dispatch">{t("documentsFinance.kitchenDispatch")}</SelectItem>
+                            <SelectItem value="Branch Dispatch">{t("documentsFinance.branchDispatch")}</SelectItem>
+                            <SelectItem value="Employee Consumption">{t("documentsFinance.employeeConsumption")}</SelectItem>
+                            <SelectItem value="Adjustment">{t("documentsFinance.adjustment")}</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
                       <div className="w-full space-y-1.5 sm:w-40">
-                        <Label className="text-xs">{t("Status", "الحالة")}</Label>
+                        <Label className="text-xs">{t("documentsFinance.status")}</Label>
                         <Select value={state.statusFilter} onValueChange={state.setStatusFilter}>
                           <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="all">{t("All statuses", "كل الحالات")}</SelectItem>
-                            <SelectItem value="Posted">{t("Posted", "مرحل")}</SelectItem>
-                            <SelectItem value="Open">{t("Open", "مفتوح")}</SelectItem>
-                            <SelectItem value="Variance">{t("Variance", "انحراف")}</SelectItem>
+                            <SelectItem value="all">{t("documentsFinance.allStatuses")}</SelectItem>
+                            <SelectItem value="Posted">{t("documentsFinance.posted")}</SelectItem>
+                            <SelectItem value="Open">{t("documentsFinance.open")}</SelectItem>
+                            <SelectItem value="Variance">{t("documentsFinance.variance")}</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
                       <div className="w-full space-y-1.5 sm:w-40">
-                        <Label className="text-xs">{t("Finance export", "الدفع المالي")}</Label>
+                        <Label className="text-xs">{t("documentsFinance.financeExport")}</Label>
                         <Select value={state.pushFilter} onValueChange={(value) => state.setPushFilter(value as FinancePushStatus | "all")}>
                           <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="all">{t("All", "الكل")}</SelectItem>
-                            <SelectItem value="Pushed">{t("Pushed", "تم الترحيل")}</SelectItem>
-                            <SelectItem value="Pending">{t("Pending", "بانتظار")}</SelectItem>
-                            <SelectItem value="Failed">{t("Failed", "فشل")}</SelectItem>
+                            <SelectItem value="all">{t("documentsFinance.all")}</SelectItem>
+                            <SelectItem value="Pushed">{t("documentsFinance.pushed")}</SelectItem>
+                            <SelectItem value="Pending">{t("documentsFinance.pending")}</SelectItem>
+                            <SelectItem value="Failed">{t("documentsFinance.failed")}</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -445,17 +436,17 @@ export function DocumentsFinancePage() {
                   <Table>
                     <TableHeader>
                       <TableRow className="hover:bg-transparent">
-                        <TableHead className="min-w-32 ps-4">{t("Document ID", "رقم المستند")}</TableHead>
-                        <TableHead className="min-w-40">{t("Voucher number", "رقم السند")}</TableHead>
-                        <TableHead className="min-w-36">{t("Source", "المصدر")}</TableHead>
-                        <TableHead className="min-w-36">{t("Destination", "الوجهة")}</TableHead>
-                        <TableHead className="min-w-44">{t("Movement summary", "ملخص الحركة")}</TableHead>
-                        <TableHead className="min-w-32">{t("Total amount", "الإجمالي")}</TableHead>
-                        <TableHead className="min-w-28">{t("Status", "الحالة")}</TableHead>
-                        <TableHead className="min-w-32">{t("Sent to Finance", "الدفع المالي")}</TableHead>
-                        <TableHead className="min-w-28">{t("Created date", "تاريخ الإنشاء")}</TableHead>
+                        <TableHead className="min-w-32 ps-4">{t("documentsFinance.documentId")}</TableHead>
+                        <TableHead className="min-w-40">{t("documentsFinance.voucherNumber")}</TableHead>
+                        <TableHead className="min-w-36">{t("documentsFinance.source")}</TableHead>
+                        <TableHead className="min-w-36">{t("documentsFinance.destination")}</TableHead>
+                        <TableHead className="min-w-44">{t("documentsFinance.movementSummary")}</TableHead>
+                        <TableHead className="min-w-32">{t("documentsFinance.totalAmount")}</TableHead>
+                        <TableHead className="min-w-28">{t("documentsFinance.status")}</TableHead>
+                        <TableHead className="min-w-32">{t("documentsFinance.sentToFinance")}</TableHead>
+                        <TableHead className="min-w-28">{t("documentsFinance.createdDate")}</TableHead>
                         <StickyActionsHead className="min-w-36">
-                          {t("Actions", "الإجراءات")}
+                          {t("documentsFinance.actions")}
                         </StickyActionsHead>
                       </TableRow>
                     </TableHeader>
@@ -463,7 +454,7 @@ export function DocumentsFinancePage() {
                       {state.filteredVouchers.length === 0 && (
                         <TableRow>
                           <TableCell colSpan={10} className="py-10 text-center text-xs text-muted-foreground">
-                            {t("No vouchers match the current filters.", "لا توجد سندات مطابقة للفلاتر.")}
+                            {t("documentsFinance.noVouchersMatchTheCurrentFilters")}
                           </TableCell>
                         </TableRow>
                       )}
@@ -492,29 +483,29 @@ export function DocumentsFinancePage() {
                               <div className="flex min-w-max items-center gap-1.5">
                                 <Tooltip>
                                   <TooltipTrigger asChild>
-                                    <Button size="icon-xs" aria-label={t("Open document", "فتح المستند")} asChild>
+                                    <Button size="icon-xs" aria-label={t("documentsFinance.openDocument")} asChild>
                                       <a href="/dashboard/inventory/kitchen-dispatch-queue/dispatch-result">
                                         <ExternalLink className="size-3" />
                                       </a>
                                     </Button>
                                   </TooltipTrigger>
-                                  <TooltipContent>{t("Open document", "فتح المستند")}</TooltipContent>
+                                  <TooltipContent>{t("documentsFinance.openDocument")}</TooltipContent>
                                 </Tooltip>
                                 <Tooltip>
                                   <TooltipTrigger asChild>
-                                    <Button size="icon-xs" variant="outline" onClick={() => state.setTab("ledgers")} aria-label={t("Open delivery ledger", "فتح دفتر التسليم")}>
+                                    <Button size="icon-xs" variant="outline" onClick={() => state.setTab("ledgers")} aria-label={t("documentsFinance.openDeliveryLedger")}>
                                       <BookOpen className="size-3" />
                                     </Button>
                                   </TooltipTrigger>
-                                  <TooltipContent>{t("Open delivery ledger", "فتح دفتر التسليم")}</TooltipContent>
+                                  <TooltipContent>{t("documentsFinance.openDeliveryLedger")}</TooltipContent>
                                 </Tooltip>
                                 <Tooltip>
                                   <TooltipTrigger asChild>
-                                    <Button size="icon-xs" variant="outline" aria-label={t("Export PDF", "تصدير PDF")}>
+                                    <Button size="icon-xs" variant="outline" aria-label={t("documentsFinance.exportPdf")}>
                                       <Download className="size-3" />
                                     </Button>
                                   </TooltipTrigger>
-                                  <TooltipContent>{t("Export PDF", "تصدير PDF")}</TooltipContent>
+                                  <TooltipContent>{t("documentsFinance.exportPdf")}</TooltipContent>
                                 </Tooltip>
                               </div>
                             </TableCell>
@@ -534,7 +525,7 @@ export function DocumentsFinancePage() {
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
                   <PackageSearch className="size-4 text-muted-foreground" />
-                  {t("StockMovements", "حركات المخزون")}
+                  {t("documentsFinance.stockmovements")}
                 </CardTitle>
                 <CardDescription className="mt-1 text-xs">
                   {t(
@@ -549,28 +540,28 @@ export function DocumentsFinancePage() {
                     {renderTabSelect()}
                     <div className="flex w-full flex-wrap gap-3 sm:w-auto lg:ms-auto">
                       <div className="w-full space-y-1.5 sm:w-40">
-                        <Label className="text-xs">{t("Type", "النوع")}</Label>
+                        <Label className="text-xs">{t("documentsFinance.type")}</Label>
                         <Select value={state.docTypeFilter} onValueChange={state.setDocTypeFilter}>
                           <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="all">{t("All types", "كل الأنواع")}</SelectItem>
-                            <SelectItem value="GOODS_RECEIPT">{t("Goods Receipt", "استلام بضاعة")}</SelectItem>
-                            <SelectItem value="KITCHEN_DISPATCH">{t("Kitchen Dispatch", "صرف المطبخ")}</SelectItem>
-                            <SelectItem value="BRANCH_DISPATCH">{t("Branch Dispatch", "صرف الفرع")}</SelectItem>
-                            <SelectItem value="EMPLOYEE_CONSUMPTION">{t("Employee Consumption", "استهلاك الموظفين")}</SelectItem>
-                            <SelectItem value="ADJUSTMENT">{t("Adjustment", "تسوية")}</SelectItem>
+                            <SelectItem value="all">{t("documentsFinance.allTypes")}</SelectItem>
+                            <SelectItem value="GOODS_RECEIPT">{t("documentsFinance.goodsReceipt")}</SelectItem>
+                            <SelectItem value="KITCHEN_DISPATCH">{t("documentsFinance.kitchenDispatch")}</SelectItem>
+                            <SelectItem value="BRANCH_DISPATCH">{t("documentsFinance.branchDispatch")}</SelectItem>
+                            <SelectItem value="EMPLOYEE_CONSUMPTION">{t("documentsFinance.employeeConsumption")}</SelectItem>
+                            <SelectItem value="ADJUSTMENT">{t("documentsFinance.adjustment")}</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
                       <div className="w-full space-y-1.5 sm:w-40">
-                        <Label className="text-xs">{t("Status", "الحالة")}</Label>
+                        <Label className="text-xs">{t("documentsFinance.status")}</Label>
                         <Select value={state.statusFilter} onValueChange={state.setStatusFilter}>
                           <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="all">{t("All statuses", "كل الحالات")}</SelectItem>
-                            <SelectItem value="Posted">{t("Posted", "مرحل")}</SelectItem>
-                            <SelectItem value="Open">{t("Open", "مفتوح")}</SelectItem>
-                            <SelectItem value="Variance">{t("Variance", "انحراف")}</SelectItem>
+                            <SelectItem value="all">{t("documentsFinance.allStatuses")}</SelectItem>
+                            <SelectItem value="Posted">{t("documentsFinance.posted")}</SelectItem>
+                            <SelectItem value="Open">{t("documentsFinance.open")}</SelectItem>
+                            <SelectItem value="Variance">{t("documentsFinance.variance")}</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -582,18 +573,18 @@ export function DocumentsFinancePage() {
                   <Table>
                     <TableHeader>
                       <TableRow className="hover:bg-transparent">
-                        <TableHead className="min-w-28 ps-4">{t("Document ID", "رقم المستند")}</TableHead>
-                        <TableHead className="min-w-40">{t("Movement type", "نوع الحركة")}</TableHead>
-                        <TableHead className="min-w-48">{t("SKU / batch", "الصنف / الدفعة")}</TableHead>
-                        <TableHead className="min-w-32">{t("Quantity", "الكمية")}</TableHead>
-                        <TableHead className="min-w-36">{t("From", "من")}</TableHead>
-                        <TableHead className="min-w-36">{t("To", "إلى")}</TableHead>
-                        <TableHead className="min-w-32">{t("Total cost", "إجمالي التكلفة")}</TableHead>
-                        <TableHead className="min-w-28">{t("Status", "الحالة")}</TableHead>
-                        <TableHead className="min-w-32">{t("Linked", "مرتبط بـ")}</TableHead>
-                        <TableHead className="min-w-36">{t("Created", "تاريخ الإنشاء")}</TableHead>
+                        <TableHead className="min-w-28 ps-4">{t("documentsFinance.documentId")}</TableHead>
+                        <TableHead className="min-w-40">{t("documentsFinance.movementType")}</TableHead>
+                        <TableHead className="min-w-48">{t("documentsFinance.skuBatch")}</TableHead>
+                        <TableHead className="min-w-32">{t("documentsFinance.quantity")}</TableHead>
+                        <TableHead className="min-w-36">{t("documentsFinance.from")}</TableHead>
+                        <TableHead className="min-w-36">{t("documentsFinance.to")}</TableHead>
+                        <TableHead className="min-w-32">{t("documentsFinance.totalCost")}</TableHead>
+                        <TableHead className="min-w-28">{t("documentsFinance.status")}</TableHead>
+                        <TableHead className="min-w-32">{t("documentsFinance.linked")}</TableHead>
+                        <TableHead className="min-w-36">{t("documentsFinance.created")}</TableHead>
                         <StickyActionsHead className="min-w-24">
-                          {t("Actions", "الإجراءات")}
+                          {t("documentsFinance.actions")}
                         </StickyActionsHead>
                       </TableRow>
                     </TableHeader>
@@ -601,7 +592,7 @@ export function DocumentsFinancePage() {
                       {state.filteredMovements.length === 0 && (
                         <TableRow>
                           <TableCell colSpan={11} className="py-10 text-center text-xs text-muted-foreground">
-                            {t("No movements match the current filters.", "لا توجد حركات مطابقة للفلاتر.")}
+                            {t("documentsFinance.noMovementsMatchTheCurrentFilters")}
                           </TableCell>
                         </TableRow>
                       )}
@@ -636,13 +627,13 @@ export function DocumentsFinancePage() {
                           <TableCell className="sticky end-0 z-10 bg-card pe-4 shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]">
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <Button size="icon-xs" aria-label={t("Open linked record", "فتح السجل المرتبط")} asChild>
+                                <Button size="icon-xs" aria-label={t("documentsFinance.openLinkedRecord")} asChild>
                                   <a href={row.linkedDocumentHref}>
                                     <ExternalLink className="size-3" />
                                   </a>
                                 </Button>
                               </TooltipTrigger>
-                              <TooltipContent>{t("Open linked record", "فتح السجل المرتبط")}</TooltipContent>
+                              <TooltipContent>{t("documentsFinance.openLinkedRecord")}</TooltipContent>
                             </Tooltip>
                           </TableCell>
                         </TableRow>
@@ -660,7 +651,7 @@ export function DocumentsFinancePage() {
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
                   <BookOpen className="size-4 text-muted-foreground" />
-                  {t("DeliveryLedgers", "دفاتر التسليم")}
+                  {t("documentsFinance.deliveryledgers")}
                 </CardTitle>
                 <CardDescription className="mt-1 text-xs">
                   {t(
@@ -675,26 +666,26 @@ export function DocumentsFinancePage() {
                     {renderTabSelect()}
                     <div className="flex w-full flex-wrap gap-3 sm:w-auto lg:ms-auto">
                       <div className="w-full space-y-1.5 sm:w-40">
-                        <Label className="text-xs">{t("Type", "النوع")}</Label>
+                        <Label className="text-xs">{t("documentsFinance.type")}</Label>
                         <Select value={state.docTypeFilter} onValueChange={state.setDocTypeFilter}>
                           <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="all">{t("All types", "كل الأنواع")}</SelectItem>
-                            <SelectItem value="Kitchen">{t("Kitchen", "مطبخ")}</SelectItem>
-                            <SelectItem value="Branch">{t("Branch", "فرع")}</SelectItem>
+                            <SelectItem value="all">{t("documentsFinance.allTypes")}</SelectItem>
+                            <SelectItem value="Kitchen">{t("documentsFinance.kitchen")}</SelectItem>
+                            <SelectItem value="Branch">{t("documentsFinance.branch")}</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
                       <div className="w-full space-y-1.5 sm:w-40">
-                        <Label className="text-xs">{t("Status", "الحالة")}</Label>
+                        <Label className="text-xs">{t("documentsFinance.status")}</Label>
                         <Select value={state.statusFilter} onValueChange={state.setStatusFilter}>
                           <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="all">{t("All statuses", "كل الحالات")}</SelectItem>
-                            <SelectItem value="Open balance">{t("Open balance", "رصيد مفتوح")}</SelectItem>
-                            <SelectItem value="Variance">{t("Variance", "انحراف")}</SelectItem>
-                            <SelectItem value="Closed">{t("Closed", "مغلق")}</SelectItem>
-                            <SelectItem value="Reconciled">{t("Reconciled", "متطابق")}</SelectItem>
+                            <SelectItem value="all">{t("documentsFinance.allStatuses")}</SelectItem>
+                            <SelectItem value="Open balance">{t("documentsFinance.openBalance")}</SelectItem>
+                            <SelectItem value="Variance">{t("documentsFinance.variance")}</SelectItem>
+                            <SelectItem value="Closed">{t("documentsFinance.closed")}</SelectItem>
+                            <SelectItem value="Reconciled">{t("documentsFinance.reconciled")}</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -706,18 +697,18 @@ export function DocumentsFinancePage() {
                   <Table>
                     <TableHeader>
                       <TableRow className="hover:bg-transparent">
-                        <TableHead className="min-w-28 ps-4">{t("Document ID", "رقم المستند")}</TableHead>
-                        <TableHead className="min-w-28">{t("Request ID", "رقم الطلب")}</TableHead>
-                        <TableHead className="min-w-32">{t("Type", "النوع")}</TableHead>
-                        <TableHead className="min-w-40">{t("Destination", "الوجهة")}</TableHead>
-                        <TableHead className="min-w-32">{t("Approved", "المعتمد")}</TableHead>
-                        <TableHead className="min-w-32">{t("Dispatched", "المصروف")}</TableHead>
-                        <TableHead className="min-w-32">{t("Received", "المستلم")}</TableHead>
-                        <TableHead className="min-w-32">{t("Remaining", "المتبقي")}</TableHead>
-                        <TableHead className="min-w-28">{t("Status", "الحالة")}</TableHead>
-                        <TableHead className="min-w-36">{t("Last update", "آخر تحديث")}</TableHead>
+                        <TableHead className="min-w-28 ps-4">{t("documentsFinance.documentId")}</TableHead>
+                        <TableHead className="min-w-28">{t("documentsFinance.requestId")}</TableHead>
+                        <TableHead className="min-w-32">{t("documentsFinance.type")}</TableHead>
+                        <TableHead className="min-w-40">{t("documentsFinance.destination")}</TableHead>
+                        <TableHead className="min-w-32">{t("documentsFinance.approved")}</TableHead>
+                        <TableHead className="min-w-32">{t("documentsFinance.dispatched")}</TableHead>
+                        <TableHead className="min-w-32">{t("documentsFinance.received")}</TableHead>
+                        <TableHead className="min-w-32">{t("documentsFinance.remaining")}</TableHead>
+                        <TableHead className="min-w-28">{t("documentsFinance.status")}</TableHead>
+                        <TableHead className="min-w-36">{t("documentsFinance.lastUpdate")}</TableHead>
                         <StickyActionsHead className="min-w-28">
-                          {t("Actions", "الإجراءات")}
+                          {t("documentsFinance.actions")}
                         </StickyActionsHead>
                       </TableRow>
                     </TableHeader>
@@ -725,7 +716,7 @@ export function DocumentsFinancePage() {
                       {state.filteredLedgers.length === 0 && (
                         <TableRow>
                           <TableCell colSpan={11} className="py-10 text-center text-xs text-muted-foreground">
-                            {t("No ledgers match the current filters.", "لا توجد دفاتر مطابقة للفلاتر.")}
+                            {t("documentsFinance.noLedgersMatchTheCurrentFilters")}
                           </TableCell>
                         </TableRow>
                       )}
@@ -761,13 +752,13 @@ export function DocumentsFinancePage() {
                           <TableCell className="sticky end-0 z-10 bg-card pe-4 shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]">
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <Button size="icon-xs" aria-label={t("Open", "فتح")} asChild>
+                                <Button size="icon-xs" aria-label={t("documentsFinance.open_2")} asChild>
                                   <a href={row.classification === "Kitchen" ? "/dashboard/inventory/kitchen-dispatch-queue/dispatch-result" : "/dashboard/inventory/branch-direct-distribution-queue/dispatch-result"}>
                                     <ExternalLink className="size-3" />
                                   </a>
                                 </Button>
                               </TooltipTrigger>
-                              <TooltipContent>{t("Open", "فتح")}</TooltipContent>
+                              <TooltipContent>{t("documentsFinance.open_2")}</TooltipContent>
                             </Tooltip>
                           </TableCell>
                         </TableRow>
@@ -785,7 +776,7 @@ export function DocumentsFinancePage() {
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
                   <ReceiptText className="size-4 text-muted-foreground" />
-                  {t("FinanceExportLog", "سجل الدفع المالي")}
+                  {t("documentsFinance.financeexportlog")}
                 </CardTitle>
                 <CardDescription className="mt-1 text-xs">
                   {t(
@@ -800,25 +791,25 @@ export function DocumentsFinancePage() {
                     {renderTabSelect()}
                     <div className="flex w-full flex-wrap gap-3 sm:w-auto lg:ms-auto">
                       <div className="w-full space-y-1.5 sm:w-40">
-                        <Label className="text-xs">{t("Record type", "نوع السجل")}</Label>
+                        <Label className="text-xs">{t("documentsFinance.recordType")}</Label>
                         <Select value={state.docTypeFilter} onValueChange={state.setDocTypeFilter}>
                           <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="all">{t("All types", "كل الأنواع")}</SelectItem>
-                            <SelectItem value="PurchaseInvoice">{t("PurchaseInvoice", "فاتورة شراء")}</SelectItem>
-                            <SelectItem value="TransferVoucher">{t("TransferVoucher", "سند تحويل")}</SelectItem>
-                            <SelectItem value="StockMovement">{t("StockMovement", "حركة مخزون")}</SelectItem>
+                            <SelectItem value="all">{t("documentsFinance.allTypes")}</SelectItem>
+                            <SelectItem value="PurchaseInvoice">{t("documentsFinance.purchaseinvoice")}</SelectItem>
+                            <SelectItem value="TransferVoucher">{t("documentsFinance.transfervoucher")}</SelectItem>
+                            <SelectItem value="StockMovement">{t("documentsFinance.stockmovement")}</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
                       <div className="w-full space-y-1.5 sm:w-40">
-                        <Label className="text-xs">{t("Send status", "حالة الدفع")}</Label>
+                        <Label className="text-xs">{t("documentsFinance.sendStatus")}</Label>
                         <Select value={state.pushFilter} onValueChange={(value) => state.setPushFilter(value as FinancePushStatus | "all")}>
                           <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="all">{t("All", "الكل")}</SelectItem>
-                            <SelectItem value="Pushed">{t("Success", "نجاح")}</SelectItem>
-                            <SelectItem value="Failed">{t("Failed", "فشل")}</SelectItem>
+                            <SelectItem value="all">{t("documentsFinance.all")}</SelectItem>
+                            <SelectItem value="Pushed">{t("documentsFinance.success")}</SelectItem>
+                            <SelectItem value="Failed">{t("documentsFinance.failed")}</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -830,16 +821,16 @@ export function DocumentsFinancePage() {
                   <Table>
                     <TableHeader>
                       <TableRow className="hover:bg-transparent">
-                        <TableHead className="min-w-28 ps-4">{t("Log ID", "رقم السجل")}</TableHead>
-                        <TableHead className="min-w-40">{t("Record type", "نوع السجل")}</TableHead>
-                        <TableHead className="min-w-32">{t("Record ID", "رقم السجل")}</TableHead>
-                        <TableHead className="min-w-32">{t("Amount", "المبلغ")}</TableHead>
-                        <TableHead className="min-w-28">{t("Send status", "حالة الدفع")}</TableHead>
-                        <TableHead className="min-w-24">{t("Send attempts", "المحاولات")}</TableHead>
-                        <TableHead className="min-w-72">{t("Error message", "رسالة الخطأ")}</TableHead>
-                        <TableHead className="min-w-36">{t("Sent at", "وقت الترحيل")}</TableHead>
+                        <TableHead className="min-w-28 ps-4">{t("documentsFinance.logId")}</TableHead>
+                        <TableHead className="min-w-40">{t("documentsFinance.recordType")}</TableHead>
+                        <TableHead className="min-w-32">{t("documentsFinance.recordId")}</TableHead>
+                        <TableHead className="min-w-32">{t("documentsFinance.amount")}</TableHead>
+                        <TableHead className="min-w-28">{t("documentsFinance.sendStatus")}</TableHead>
+                        <TableHead className="min-w-24">{t("documentsFinance.sendAttempts")}</TableHead>
+                        <TableHead className="min-w-72">{t("documentsFinance.errorMessage")}</TableHead>
+                        <TableHead className="min-w-36">{t("documentsFinance.sentAt")}</TableHead>
                         <StickyActionsHead className="min-w-28">
-                          {t("Actions", "الإجراءات")}
+                          {t("documentsFinance.actions")}
                         </StickyActionsHead>
                       </TableRow>
                     </TableHeader>
@@ -847,7 +838,7 @@ export function DocumentsFinancePage() {
                       {state.filteredPushLogs.length === 0 && (
                         <TableRow>
                           <TableCell colSpan={9} className="py-10 text-center text-xs text-muted-foreground">
-                            {t("No export records match the current filters.", "لا توجد سجلات مطابقة للفلاتر.")}
+                            {t("documentsFinance.noExportRecordsMatchTheCurrent")}
                           </TableCell>
                         </TableRow>
                       )}
@@ -884,12 +875,12 @@ export function DocumentsFinancePage() {
                                 {isFailed ? (
                                   <span className="inline-flex items-center gap-1">
                                     <XCircle className="size-3" />
-                                    {t("Failed", "فشل")}
+                                    {t("documentsFinance.failed")}
                                   </span>
                                 ) : (
                                   <span className="inline-flex items-center gap-1">
                                     <CheckCircle2 className="size-3" />
-                                    {t("Success", "نجاح")}
+                                    {t("documentsFinance.success")}
                                   </span>
                                 )}
                               </Badge>
@@ -901,22 +892,22 @@ export function DocumentsFinancePage() {
                               <div className="flex min-w-max items-center gap-1.5">
                                 <Tooltip>
                                   <TooltipTrigger asChild>
-                                    <Button size="icon-xs" aria-label={t("Open linked record", "فتح السجل المرتبط")} asChild>
+                                    <Button size="icon-xs" aria-label={t("documentsFinance.openLinkedRecord")} asChild>
                                       <a href={row.linkedHref}>
                                         <ExternalLink className="size-3" />
                                       </a>
                                     </Button>
                                   </TooltipTrigger>
-                                  <TooltipContent>{t("Open linked record", "فتح السجل المرتبط")}</TooltipContent>
+                                  <TooltipContent>{t("documentsFinance.openLinkedRecord")}</TooltipContent>
                                 </Tooltip>
                                 {isFailed && canRetryFinanceExport && (
                                   <Tooltip>
                                     <TooltipTrigger asChild>
-                                      <Button size="icon-xs" variant="destructive" aria-label={t("Retry send", "إعادة")}>
+                                      <Button size="icon-xs" variant="destructive" aria-label={t("documentsFinance.retrySend_2")}>
                                         <RefreshCcw className="size-3" />
                                       </Button>
                                     </TooltipTrigger>
-                                    <TooltipContent>{t("Retry send", "إعادة")}</TooltipContent>
+                                    <TooltipContent>{t("documentsFinance.retrySend_2")}</TooltipContent>
                                   </Tooltip>
                                 )}
                               </div>

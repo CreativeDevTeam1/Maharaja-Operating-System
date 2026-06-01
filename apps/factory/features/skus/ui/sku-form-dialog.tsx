@@ -23,6 +23,7 @@ import { EMPTY_SKU_FORM } from "../domain/types";
 import type { Sku, SkuCreate, SkuUpdate, SupplierOption } from "../domain/types";
 import { validateSkuForm } from "../domain/validation";
 import { FieldError } from "./field-error";
+import type { FactoryTranslator } from "@/lib";
 
 type DialogMode = "create" | "edit";
 type LanguageCode = "en" | "ar";
@@ -37,7 +38,7 @@ export type SkuFormDialogProps = {
   language: LanguageCode;
   onCreate(data: SkuCreate): Promise<Sku>;
   onUpdate(id: string, data: SkuUpdate): Promise<Sku>;
-  t: (en: string, ar: string) => string;
+  t: FactoryTranslator;
 };
 
 export function SkuFormDialog(props: SkuFormDialogProps) {
@@ -122,7 +123,7 @@ function SkuFormBody({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{mode === "create" ? t("New SKU", "وحدة جديدة") : t("Edit SKU", "تعديل الوحدة")}</DialogTitle>
+        <DialogTitle>{mode === "create" ? t("skus.newSku") : t("skus.editSku")}</DialogTitle>
       </DialogHeader>
       <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4 mt-1">
         {error ? <FieldError message={error} /> : null}
@@ -130,7 +131,7 @@ function SkuFormBody({
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <Label htmlFor="sku-code">
-              {t("Code", "الرمز")} <span className="text-destructive">*</span>
+              {t("skus.code")} <span className="text-destructive">*</span>
             </Label>
             <Input
               id="sku-code"
@@ -144,13 +145,13 @@ function SkuFormBody({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="sku-uom">
-              {t("Unit of Measure", "وحدة القياس")} <span className="text-destructive">*</span>
+              {t("skus.unitOfMeasure")} <span className="text-destructive">*</span>
             </Label>
             <Input
               id="sku-uom"
               value={form.unitOfMeasure}
               onChange={(event) => setField("unitOfMeasure", event.target.value)}
-              placeholder={t("kg, pcs, box…", "كجم، قطعة، صندوق…")}
+              placeholder={t("skus.kgPcsBox")}
             />
           </div>
         </div>
@@ -158,13 +159,13 @@ function SkuFormBody({
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <Label htmlFor="sku-name-en">
-              {t("English Name", "الاسم الإنجليزي")} <span className="text-destructive">*</span>
+              {t("skus.englishName")} <span className="text-destructive">*</span>
             </Label>
             <Input id="sku-name-en" value={form.nameEn} onChange={(event) => setField("nameEn", event.target.value)} placeholder="Flour" dir="ltr" />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="sku-name-ar">
-              {t("Arabic Name", "الاسم العربي")} <span className="text-destructive">*</span>
+              {t("skus.arabicName")} <span className="text-destructive">*</span>
             </Label>
             <Input id="sku-name-ar" value={form.nameAr} onChange={(event) => setField("nameAr", event.target.value)} placeholder="دقيق" dir="rtl" />
           </div>
@@ -172,11 +173,11 @@ function SkuFormBody({
 
         <div className="space-y-1.5">
           <Label htmlFor="sku-class">
-            {t("Classification", "التصنيف")} <span className="text-destructive">*</span>
+            {t("skus.classification")} <span className="text-destructive">*</span>
           </Label>
           <Select value={form.classification} onValueChange={(value) => setField("classification", value)} disabled={mode === "edit"}>
             <SelectTrigger id="sku-class" className="w-full">
-              <SelectValue placeholder={t("Select classification…", "اختر التصنيف…")} />
+              <SelectValue placeholder={t("skus.selectClassification")} />
             </SelectTrigger>
             <SelectContent>
               {classifications.map((cls) => (
@@ -189,13 +190,13 @@ function SkuFormBody({
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="sku-supplier">{t("Supplier", "المورد")}</Label>
+          <Label htmlFor="sku-supplier">{t("skus.supplier")}</Label>
           <Select value={form.supplierId ?? "none"} onValueChange={(value) => setField("supplierId", value === "none" ? null : value)}>
             <SelectTrigger id="sku-supplier" className="w-full">
-              <SelectValue placeholder={t("No supplier", "بدون مورد")} />
+              <SelectValue placeholder={t("skus.noSupplier")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="none">{t("No supplier", "بدون مورد")}</SelectItem>
+              <SelectItem value="none">{t("skus.noSupplier")}</SelectItem>
               {suppliers.map((sup) => (
                 <SelectItem key={sup.id} value={sup.id}>
                   {sup.name}
@@ -208,12 +209,12 @@ function SkuFormBody({
         <DialogFooter className="pt-2">
           <DialogClose asChild>
             <Button type="button" variant="outline">
-              {t("Cancel", "إلغاء")}
+              {t("skus.cancel")}
             </Button>
           </DialogClose>
           <Button type="submit" disabled={submitting}>
             {submitting ? <Spinner className="me-1.5 size-3.5" /> : null}
-            {t("Save", "حفظ")}
+            {t("skus.save")}
           </Button>
         </DialogFooter>
       </form>

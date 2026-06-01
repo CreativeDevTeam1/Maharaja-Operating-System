@@ -22,7 +22,9 @@ import {
   PageLoading,
   SectionCard,
 } from "@/components";
+import { useFactoryTranslation } from "@/lib";
 import { useDashboardOverview } from "../application/use-dashboard-overview";
+import type { WorkQueueItem } from "../domain/types";
 
 const priorityClass = {
   high: "text-red-700 dark:text-red-400",
@@ -42,7 +44,33 @@ const healthClass = {
   critical: "bg-red-500",
 };
 
+const metricLabelKey: Record<string, string> = {
+  "stock-value": "dashboard.metric.stockValue",
+  "pending-dispatches": "dashboard.metric.pendingDispatches",
+  "pending-receipts": "dashboard.metric.pendingReceipts",
+  exceptions: "dashboard.metric.exceptions",
+};
+
+const healthLabelKey: Record<string, string> = {
+  "inventory-api": "dashboard.health.inventoryApi",
+  "finance-sync": "dashboard.health.financeSync",
+  "expiry-monitor": "dashboard.health.expiryMonitor",
+};
+
+const priorityKey: Record<WorkQueueItem["priority"], string> = {
+  high: "dashboard.priority.high",
+  medium: "dashboard.priority.medium",
+  low: "dashboard.priority.low",
+};
+
+const statusKey: Record<WorkQueueItem["status"], string> = {
+  approved: "dashboard.status.approved",
+  pending: "dashboard.status.pending",
+  exception: "dashboard.status.exception",
+};
+
 export function FactoryDashboard() {
+  const { t } = useFactoryTranslation();
   const state = useDashboardOverview();
 
   if (state.status === "loading") {
@@ -56,11 +84,11 @@ export function FactoryDashboard() {
   return (
     <PageContainer>
       <PageHeader
-        title="Operations Dashboard"
-        description="Backend-ready dashboard data is loaded through a repository contract and currently served by a mock adapter."
+        title={t("dashboard.title")}
+        description={t("dashboard.description")}
         actions={
           <Button asChild>
-            <Link href="/dashboard/inventory/new-goods-receipt">New goods receipt</Link>
+            <Link href="/dashboard/inventory/new-goods-receipt">{t("dashboard.newGoodsReceipt")}</Link>
           </Button>
         }
       />
@@ -70,7 +98,7 @@ export function FactoryDashboard() {
           <KpiCard
             key={metric.id}
             icon={metric.icon}
-            label={metric.label}
+            label={metricLabelKey[metric.id] ? t(metricLabelKey[metric.id]) : metric.label}
             value={metric.value}
             sub={metric.description}
             tone={metric.tone}
@@ -81,19 +109,19 @@ export function FactoryDashboard() {
 
       <section className="grid gap-4 xl:grid-cols-[1fr_360px]">
         <SectionCard
-          title="Priority Work Queue"
-          description="Permission-aware links into inventory execution workflows."
+          title={t("dashboard.priorityWorkQueue")}
+          description={t("dashboard.priorityWorkQueueDesc")}
           contentPadding="bare"
         >
           <DataTableScroll>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="ps-6">Reference</TableHead>
-                  <TableHead>Description</TableHead>
-                  <TableHead>Age</TableHead>
-                  <TableHead>Priority</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead className="ps-6">{t("dashboard.colReference")}</TableHead>
+                  <TableHead>{t("dashboard.colDescription")}</TableHead>
+                  <TableHead>{t("dashboard.colAge")}</TableHead>
+                  <TableHead>{t("dashboard.colPriority")}</TableHead>
+                  <TableHead>{t("dashboard.colStatus")}</TableHead>
                   <TableHead className="pe-6" />
                 </TableRow>
               </TableHeader>
@@ -107,15 +135,15 @@ export function FactoryDashboard() {
                     </TableCell>
                     <TableCell className="font-mono text-xs">{item.age}</TableCell>
                     <TableCell className={cn("text-xs font-medium", priorityClass[item.priority])}>
-                      {item.priority}
+                      {t(priorityKey[item.priority])}
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline" className={cn("capitalize", statusClass[item.status])}>
-                        {item.status}
+                        {t(statusKey[item.status])}
                       </Badge>
                     </TableCell>
                     <TableCell className="pe-6 text-end">
-                      <Button variant="ghost" size="icon-sm" asChild aria-label={`Open ${item.reference}`}>
+                      <Button variant="ghost" size="icon-sm" asChild aria-label={t("dashboard.open", { reference: item.reference })}>
                         <Link href={item.href}>
                           <ChevronRight className="size-4" />
                         </Link>
@@ -130,14 +158,14 @@ export function FactoryDashboard() {
 
         <SectionCard
           icon={ShieldCheck}
-          title="System Readiness"
-          description="Integration checkpoints for the next backend phase."
+          title={t("dashboard.systemReadiness")}
+          description={t("dashboard.systemReadinessDesc")}
           contentClassName="space-y-4"
         >
           {state.data.health.map((signal) => (
             <div key={signal.id} className="flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium">{signal.label}</p>
+                <p className="truncate text-sm font-medium">{healthLabelKey[signal.id] ? t(healthLabelKey[signal.id]) : signal.label}</p>
                 <p className="truncate text-xs text-muted-foreground">{signal.value}</p>
               </div>
               <span className={cn("size-2.5 shrink-0 rounded-full", healthClass[signal.state])} />

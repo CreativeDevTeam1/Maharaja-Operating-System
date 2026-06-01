@@ -3,7 +3,7 @@ export function formatMoney(value: number, fractionDigits?: number): string {
   const maxFractionDigits = fractionDigits ?? (safe >= 100 ? 0 : 2);
   return new Intl.NumberFormat("en-US", {
     style: "currency",
-    currency: "SAR",
+    currency: "EGP",
     maximumFractionDigits: maxFractionDigits,
   }).format(safe);
 }

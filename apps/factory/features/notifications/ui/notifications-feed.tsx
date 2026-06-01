@@ -21,6 +21,7 @@ import { cn } from "@maharaja/ui/lib/utils";
 import type { Notification, NotificationPriority, NotificationSource } from "../domain/types";
 import type { NotificationTab } from "../domain/filters";
 import { kindIconMap, kindRingClass, priorityBadgeClass, sourceIconMap } from "./styles";
+import type { FactoryTranslator } from "@/lib";
 
 type LanguageCode = "en" | "ar";
 type TabCounts = Record<NotificationTab, number>;
@@ -49,7 +50,7 @@ export function NotificationsFeed({
   selectedId: string;
   language: LanguageCode;
   onSelect(notification: Notification): void;
-  t: (en: string, ar: string) => string;
+  t: FactoryTranslator;
   priorityLabel(value: NotificationPriority): string;
   sourceLabel(value: NotificationSource): string;
   tab: NotificationTab;
@@ -63,13 +64,13 @@ export function NotificationsFeed({
   onUnreadOnlyChange(value: boolean): void;
 }) {
   const tabOptions: Array<{ value: NotificationTab; label: string }> = [
-    { value: "all", label: t("All", "الكل") },
-    { value: "unread", label: t("Unread", "غير مقروء") },
-    { value: "alerts", label: t("Alerts", "التنبيهات") },
-    { value: "operations", label: t("Operations", "العمليات") },
-    { value: "approvals", label: t("Approvals", "الاعتمادات") },
-    { value: "documents", label: t("Documents", "المستندات") },
-    { value: "system", label: t("System", "النظام") },
+    { value: "all", label: t("notifications.all") },
+    { value: "unread", label: t("notifications.unread") },
+    { value: "alerts", label: t("notifications.alerts") },
+    { value: "operations", label: t("notifications.operations") },
+    { value: "approvals", label: t("notifications.approvals") },
+    { value: "documents", label: t("notifications.documents") },
+    { value: "system", label: t("notifications.system") },
   ];
 
   return (
@@ -79,7 +80,7 @@ export function NotificationsFeed({
           <div>
             <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
               <Inbox className="size-4 text-muted-foreground" />
-              {t("Notification feed", "قائمة الإشعارات")}
+              {t("notifications.notificationFeed")}
             </CardTitle>
             <CardDescription className="mt-1 text-xs">
               {t(`Showing ${rows.length} of ${total} notifications.`, `عرض ${rows.length} من ${total} إشعارًا.`)}
@@ -87,14 +88,14 @@ export function NotificationsFeed({
           </div>
           <label className="flex h-8 cursor-pointer items-center gap-2 text-sm text-muted-foreground">
             <Switch checked={unreadOnly} onCheckedChange={onUnreadOnlyChange} />
-            {t("Unread only", "غير المقروءة فقط")}
+            {t("notifications.unreadOnly")}
           </label>
         </div>
         <div className="mt-3 flex flex-wrap items-end justify-between gap-3 border-t border-border pt-3">
           <div className="w-full space-y-1.5 sm:w-56">
-            <Label className="text-xs">{t("View", "العرض")}</Label>
+            <Label className="text-xs">{t("notifications.view")}</Label>
             <Select value={tab} onValueChange={(value) => onTabChange(value as NotificationTab)}>
-              <SelectTrigger className="w-full" aria-label={t("Notification view", "عرض الإشعارات")}>
+              <SelectTrigger className="w-full" aria-label={t("notifications.notificationView")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -108,33 +109,33 @@ export function NotificationsFeed({
           </div>
           <div className="flex w-full flex-wrap items-end justify-start gap-3 sm:w-auto sm:justify-end">
             <div className="w-full space-y-1.5 sm:w-52">
-              <Label className="text-xs">{t("Source", "المصدر")}</Label>
+              <Label className="text-xs">{t("notifications.source")}</Label>
               <Select value={source} onValueChange={(value) => onSourceChange(value as NotificationSource | "all")}>
-                <SelectTrigger className="w-full" aria-label={t("Source filter", "فلتر المصدر")}>
+                <SelectTrigger className="w-full" aria-label={t("notifications.sourceFilter")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">{t("All sources", "كل المصادر")}</SelectItem>
-                  <SelectItem value="Inventory">{t("Inventory", "المخزون")}</SelectItem>
-                  <SelectItem value="Alerts">{t("Alerts", "التنبيهات")}</SelectItem>
-                  <SelectItem value="Documents">{t("Documents", "المستندات")}</SelectItem>
-                  <SelectItem value="Approvals">{t("Approvals", "الاعتمادات")}</SelectItem>
-                  <SelectItem value="System">{t("System", "النظام")}</SelectItem>
+                  <SelectItem value="all">{t("notifications.allSources")}</SelectItem>
+                  <SelectItem value="Inventory">{t("notifications.inventory")}</SelectItem>
+                  <SelectItem value="Alerts">{t("notifications.alerts")}</SelectItem>
+                  <SelectItem value="Documents">{t("notifications.documents")}</SelectItem>
+                  <SelectItem value="Approvals">{t("notifications.approvals")}</SelectItem>
+                  <SelectItem value="System">{t("notifications.system")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="w-full space-y-1.5 sm:w-44">
-              <Label className="text-xs">{t("Priority", "الأولوية")}</Label>
+              <Label className="text-xs">{t("notifications.priority")}</Label>
               <Select value={priority} onValueChange={(value) => onPriorityChange(value as NotificationPriority | "all")}>
-                <SelectTrigger className="w-full" aria-label={t("Priority filter", "فلتر الأولوية")}>
+                <SelectTrigger className="w-full" aria-label={t("notifications.priorityFilter")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">{t("All priorities", "كل الأولويات")}</SelectItem>
-                  <SelectItem value="Critical">{t("Critical", "حرجة")}</SelectItem>
-                  <SelectItem value="High">{t("High", "عالية")}</SelectItem>
-                  <SelectItem value="Normal">{t("Normal", "عادية")}</SelectItem>
-                  <SelectItem value="Low">{t("Low", "منخفضة")}</SelectItem>
+                  <SelectItem value="all">{t("notifications.allPriorities")}</SelectItem>
+                  <SelectItem value="Critical">{t("notifications.critical")}</SelectItem>
+                  <SelectItem value="High">{t("notifications.high")}</SelectItem>
+                  <SelectItem value="Normal">{t("notifications.normal")}</SelectItem>
+                  <SelectItem value="Low">{t("notifications.low")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -146,8 +147,8 @@ export function NotificationsFeed({
           <div className="p-6">
             <EmptyState
               icon={Bell}
-              title={t("You're all caught up", "لقد لحقت بكل شيء")}
-              description={t("No notifications match the current filters.", "لا توجد إشعارات مطابقة للفلاتر.")}
+              title={t("notifications.youReAllCaughtUp")}
+              description={t("notifications.noNotificationsMatchTheCurrentFilters")}
             />
           </div>
         ) : (
@@ -197,7 +198,7 @@ export function NotificationsFeed({
                         <span>{row.id}</span>
                       </div>
                     </div>
-                    <ChevronRight className="mt-1 size-4 shrink-0 text-muted-foreground rtl:rotate-180" />
+                    <ChevronRight className="mt-1 size-4 shrink-0 text-muted-foreground" />
                   </button>
                 </li>
               );

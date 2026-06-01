@@ -12,77 +12,92 @@ This is a **npm workspaces + Turborepo monorepo** containing three production Ne
 Maharaja-Operating-System/
 │
 ├── apps/
-│   ├── factory/                     # Inventory & operations management app (port 3000)
-│   │   ├── app/                     # Next.js App Router pages
+│   ├── factory/                              # Inventory & operations management app (port 3000)
+│   │   ├── app/                              # Next.js App Router pages (thin route wrappers only)
 │   │   │   ├── (auth)/login/
 │   │   │   └── dashboard/
-│   │   │       ├── layout.tsx       # App shell: Sidebar + Navbar composite
-│   │   │       ├── inventory/
+│   │   │       ├── layout.tsx                # App shell: FactoryShell composite
+│   │   │       ├── inventory/                # Routes: overview + workflow sub-routes (each ~6 lines, renders a feature UI)
 │   │   │       ├── notifications/
 │   │   │       ├── skus/
 │   │   │       └── suppliers/
-│   │   ├── components/              # Factory-only composite components (FactoryShell, app layouts)
-│   │   ├── features/                # Feature-scoped clean architecture modules
-│   │   │   ├── auth/
-│   │   │   │   ├── domain/
-│   │   │   │   ├── application/
-│   │   │   │   ├── infrastructure/
-│   │   │   │   └── ui/
+│   │   ├── components/                       # Factory UI Framework — categorized composite library
+│   │   │   ├── FactoryShell/                 # App shell (sidebar + top bar + breadcrumb + account menu)
+│   │   │   ├── layout/                       # PageContainer, PageSection, ActionGroup
+│   │   │   ├── page-header/                  # PageHeader (toned icon + title + actions)
+│   │   │   ├── feedback/                     # StatusBanner, PageLoading, PageError, FieldError
+│   │   │   ├── cards/                        # SectionCard, MiniKpi
+│   │   │   ├── data-display/                 # Metric/MetricGrid, SummaryItem/SummaryGrid, OutcomeRow,
+│   │   │   │                                 # ValidationItem, FieldBlock, DatePicker
+│   │   │   ├── data-table/                   # DataTableScroll, StickyActions, TableEmptyRow
+│   │   │   ├── filters/                      # FilterBar, FilterField, SearchInput, TogglePill
+│   │   │   ├── forms/                        # FormGrid
+│   │   │   ├── workflow/                     # ValidationPanel, OutcomeList, ApprovalStatusBadge, approval-state
+│   │   │   ├── dialogs/                      # ConfirmDialog
+│   │   │   └── index.ts                      # Public barrel — feature UIs import from here
+│   │   ├── features/                         # Feature-scoped clean architecture modules
+│   │   │   ├── auth/                         # domain / application / infrastructure / ui
 │   │   │   ├── dashboard/
-│   │   │   │   ├── domain/
-│   │   │   │   ├── application/
-│   │   │   │   ├── infrastructure/
-│   │   │   │   └── ui/
-│   │   │   └── <feature>/
-│   │   │       ├── domain/
-│   │   │       ├── application/
-│   │   │       ├── infrastructure/
-│   │   │       └── ui/
-│   │   ├── hooks/                   # Factory-only React hooks
-│   │   ├── lib/
-│   │   │   └── api.ts               # Typed API client for this app
-│   │   ├── providers/               # Factory-only provider composition
-│   │   ├── config/                  # App-level config (nav items, route constants, route policies)
-│   │   ├── proxy.ts                 # Next.js request boundary for protected routes
+│   │   │   ├── inventory/                    # Inventory overview workspace
+│   │   │   ├── goods-receipts/               # New goods receipt + saved receipt detail
+│   │   │   ├── kitchen-dispatch/             # Dispatch queue, record, result
+│   │   │   ├── branch-distribution/          # Branch direct distribution queue, record, result
+│   │   │   ├── employee-consumption/         # Consumption record + GM approval status
+│   │   │   ├── inventory-adjustment/         # Adjustment form + GM approval status
+│   │   │   ├── alerts-monitoring/            # Alerts triage queue + alert detail
+│   │   │   ├── documents-finance/            # Documents & finance export status
+│   │   │   ├── notifications/
+│   │   │   ├── skus/
+│   │   │   └── suppliers/
+│   │   ├── hooks/                            # App-wide hooks only (not feature-specific)
+│   │   ├── lib/                              # Cross-cutting Factory helpers
+│   │   │   ├── api.ts                        # Typed API client for this app
+│   │   │   ├── formatting.ts                 # formatMoney, formatGrams, formatNumber, formatPercent
+│   │   │   ├── tones.ts                      # Tone type + tone class maps
+│   │   │   ├── use-factory-translation.ts    # { t, isRtl, dir, language }
+│   │   │   └── index.ts                      # Public barrel
+│   │   ├── providers/                        # Factory-only provider composition
+│   │   ├── config/                           # App-level config (nav items, route constants, route policies)
+│   │   ├── proxy.ts                          # Next.js request boundary for protected routes
 │   │   └── styles/
 │   │
-│   ├── finance/                     # Finance & reporting app
+│   ├── finance/                              # Finance & reporting app
 │   │   ├── app/
-│   │   ├── components/              # Finance-only composite components
+│   │   ├── components/                       # Finance-only composite components
 │   │   ├── features/
 │   │   ├── lib/
 │   │   ├── providers/
 │   │   └── styles/
 │   │
-│   ├── pos/                         # Point-of-sale app
+│   ├── pos/                                  # Point-of-sale app
 │   │   ├── app/
-│   │   ├── components/              # POS-only composite components
+│   │   ├── components/                       # POS-only composite components
 │   │   ├── features/
 │   │   ├── lib/
 │   │   ├── providers/
 │   │   └── styles/
 │   │
-│   └── storybook/                   # Component development & documentation
+│   └── storybook/                            # Component development & documentation
 │       ├── .storybook/
-│       │   ├── main.cjs             # Storybook config, Vite, story globs
-│       │   ├── preview.tsx          # Global decorators, a11y config, Chromatic modes
-│       │   └── test-runner.ts       # axe-playwright a11y test runner
-│       └── docs/                    # MDX guidance docs
+│       │   ├── main.cjs                      # Storybook config, Vite, story globs
+│       │   ├── preview.tsx                   # Global decorators, a11y config, Chromatic modes
+│       │   └── test-runner.ts                # axe-playwright a11y test runner
+│       └── docs/                             # MDX guidance docs
 │           ├── 1-introduction.mdx
 │           ├── 2-theming-and-rtl.mdx
 │           ├── 3-accessibility.mdx
 │           └── 4-testing.mdx
 │
 ├── packages/
-│   ├── ui/                          # @maharaja/ui — shared atomic & molecule components
+│   ├── ui/                                   # @maharaja/ui — shared atomic & molecule components
 │   │   └── src/
-│   │       ├── components/          # 59 components + .stories.tsx files
+│   │       ├── components/                   # 59 components + .stories.tsx files
 │   │       ├── styles/
-│   │       │   └── globals.css      # Design tokens (CSS variables) + Tailwind v4 layers
-│   │       ├── lib/                 # cn(), tone(), shared utilities
-│   │       └── providers/           # ThemeProvider, AppPreferencesProvider
+│   │       │   └── globals.css               # Design tokens (CSS variables) + Tailwind v4 layers
+│   │       ├── lib/                          # cn(), tone(), shared utilities
+│   │       └── providers/                    # ThemeProvider, AppPreferencesProvider
 │   │
-│   ├── design-system/               # @maharaja/design-system — raw tokens, icons, typography
+│   ├── design-system/                        # @maharaja/design-system — raw tokens, icons, typography
 │   │   └── src/
 │   │       ├── icons/
 │   │       ├── styles/
@@ -90,7 +105,7 @@ Maharaja-Operating-System/
 │   │       ├── tokens/
 │   │       └── typography/
 │   │
-│   ├── api/                         # @maharaja/api — typed API clients and DTOs
+│   ├── api/                                  # @maharaja/api — typed API clients and DTOs
 │   │   └── src/
 │   │       ├── clients/
 │   │       ├── dto/
@@ -102,7 +117,7 @@ Maharaja-Operating-System/
 │   │       ├── repositories/
 │   │       └── services/
 │   │
-│   ├── auth/                        # @maharaja/auth — session, guards, role permissions
+│   ├── auth/                                 # @maharaja/auth — session, guards, role permissions
 │   │   └── src/
 │   │       ├── domain/
 │   │       ├── application/
@@ -115,14 +130,14 @@ Maharaja-Operating-System/
 │   │       ├── session/
 │   │       └── server.ts
 │   │
-│   ├── types/                       # @maharaja/types — shared TypeScript types
+│   ├── types/                                # @maharaja/types — shared TypeScript types
 │   │   └── src/
 │   │       ├── common/
 │   │       ├── factory/
 │   │       ├── finance/
 │   │       └── pos/
 │   │
-│   ├── utils/                       # @maharaja/utils — pure utility functions
+│   ├── utils/                                # @maharaja/utils — pure utility functions
 │   │   └── src/
 │   │       ├── currency/
 │   │       ├── date/
@@ -130,13 +145,13 @@ Maharaja-Operating-System/
 │   │       ├── guards/
 │   │       └── validation/
 │   │
-│   ├── config/                      # @maharaja/config — shared ESLint, Prettier, TS, Tailwind configs
-│   └── resources/                   # @maharaja/resources — shared images, fonts
+│   ├── config/                               # @maharaja/config — shared ESLint, Prettier, TS, Tailwind configs
+│   └── resources/                            # @maharaja/resources — shared images, fonts
 │
 ├── tooling/
 ├── scripts/
 ├── turbo.json
-└── package.json                     # Root workspace config
+└── package.json                              # Root workspace config
 ```
 
 ---
@@ -274,12 +289,15 @@ Feature modules must not import from another feature's internals. If two feature
 
 `apps/<app>/components` contains app-only composites such as `FactoryShell`, `FactorySidebar`, `FactoryNavbar`, or complex layout surfaces.
 
+In the Factory app, this directory has been formalized into the **Factory UI Framework** — a categorized composite library backed by a governance doc. See the dedicated section below.
+
 Rules:
 
 - App components assemble shared primitives from `@maharaja/ui`.
 - App components may read session/permission state through `@maharaja/auth`.
 - App components may read app config from `apps/<app>/config`.
 - App components must not define mock API data or persistence rules.
+- Feature UI must import composites from the app barrel (`apps/<app>/components`), not reach into category sub-paths.
 
 ### Config Layer
 
@@ -298,6 +316,81 @@ Dynamic settings from a backend do not belong here. They belong behind repositor
 `apps/<app>/providers` composes app-level dependencies such as session providers, query clients, or app-only contexts.
 
 Providers wire implementations to contracts. They must not contain feature business rules.
+
+---
+
+## Factory UI Framework
+
+The Factory app sits on three layers. The middle layer — the Factory UI Framework — is the Factory-specific composite library that every persona screen must compose from. Its full catalogue, usage rules, accessibility requirements, and pre-merge checklist live in `FACTORY_UI_GUIDELINES.md`. Persona definitions and the Factory ↔ Finance boundary live in `FACTORY_PERSONAS.md`.
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│ Feature pages    apps/factory/features/<feature>/ui/*.tsx            │
+│                  – role-specific workflow screens; no styling tokens │
+├──────────────────────────────────────────────────────────────────────┤
+│ Factory UI       apps/factory/components/* + apps/factory/lib/*      │
+│ Framework        – Factory-specific compositions on top of @maharaja │
+├──────────────────────────────────────────────────────────────────────┤
+│ Design system    packages/ui (@maharaja/ui)                          │
+│                  – atomic primitives, application-agnostic           │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+### Layer responsibilities
+
+| Layer            | Owns                                                                    | May not own                                  |
+| ---------------- | ----------------------------------------------------------------------- | -------------------------------------------- |
+| `@maharaja/ui`   | Tokens, atomic primitives, generic layout utils                         | Factory branding, workflow concepts, copy    |
+| Factory UI       | Page scaffolds, workflow patterns, tones, formatting, translation hook  | Atomic primitives, design-system tokens      |
+| Feature pages    | Domain types, business logic, page composition, copy                    | New layout/spacing primitives, new tokens    |
+
+### Promotion rule
+
+- If two unrelated Factory pages would render the same block of JSX → promote to `apps/factory/components/<category>`.
+- If three unrelated apps would render the same block of JSX → promote to `@maharaja/ui`.
+
+### Categorized component catalogue
+
+The framework is organized by intent, not by domain. Each category exports through a category barrel; the top-level `apps/factory/components/index.ts` re-exports them.
+
+| Category        | Components                                                           |
+| --------------- | -------------------------------------------------------------------- |
+| `layout/`       | `PageContainer`, `PageSection`, `ActionGroup`                        |
+| `page-header/`  | `PageHeader`                                                         |
+| `feedback/`     | `StatusBanner`, `PageLoading`, `PageError`, `FieldError`             |
+| `cards/`        | `SectionCard`, `MiniKpi`                                             |
+| `data-display/` | `Metric`/`MetricGrid`, `SummaryItem`/`SummaryGrid`, `OutcomeRow`, `ValidationItem`, `FieldBlock`, `DatePicker` |
+| `data-table/`   | `DataTableScroll`, `StickyActionsHead`, `StickyActionsCell`, `TableEmptyRow` |
+| `filters/`      | `FilterBar`, `FilterField`, `SearchInput`, `TogglePill`              |
+| `forms/`        | `FormGrid`                                                           |
+| `workflow/`     | `ValidationPanel`, `OutcomeList`, `ApprovalStatusBadge`, `approvalStateVisual` |
+| `dialogs/`      | `ConfirmDialog`                                                      |
+| `FactoryShell/` | App shell (sidebar + top bar)                                        |
+
+### Factory cross-cutting helpers (`apps/factory/lib/`)
+
+| Helper                     | Purpose                                                              |
+| -------------------------- | -------------------------------------------------------------------- |
+| `use-factory-translation`  | `{ t, isRtl, dir, language }` — feature pages read language here     |
+| `formatting`               | `formatMoney`, `formatGrams`, `formatNumber`, `formatPercent`        |
+| `tones`                    | `Tone` union and tone → Tailwind class maps                          |
+
+### Framework rules
+
+- Feature UI must import from the `apps/factory/components` barrel and the `apps/factory/lib` barrel. Never deep-import a category file (e.g. `components/cards/section-card`).
+- Feature UI must not introduce new layout primitives, spacing constants, color tokens, or tone vocabularies. If a pattern is missing, add it to the framework first.
+- The framework must not import from any feature module. Dependency arrow points feature → framework → `@maharaja/ui` only.
+- Every page is composed inside a `PageContainer` whose first child is a `PageHeader`.
+- All copy that ships in feature UI flows through `useFactoryTranslation`. Hardcoded English/Arabic strings are not allowed.
+- All money/quantity/percentage rendering goes through `apps/factory/lib/formatting`.
+- All status color choices go through `Tone` + the tone class maps in `apps/factory/lib/tones`.
+
+### Governance docs
+
+- `FACTORY_UI_GUIDELINES.md` — full component catalogue, props contracts, accessibility requirements, RTL/theming rules, and the **mandatory pre-merge UI Review Checklist**.
+- `FACTORY_PERSONAS.md` — Inventory Manager / General Manager scope, permissions, and the Factory OS ↔ standalone Finance app boundary.
+
+Both docs are the source of truth for their topic; this Architecture doc references them rather than duplicating them.
 
 ---
 
@@ -438,6 +531,9 @@ Rules:
 - Use Tailwind logical properties for spacing and alignment: `ms`, `me`, `ps`, `pe`, `text-start`, `text-end`.
 - Keep numbers, IDs, codes, emails, SKU codes, and idempotency keys `dir="ltr"` even inside Arabic pages.
 - Feature pages may render Arabic copy, but must not own language persistence.
+- Static copy in the Factory app is keyed against the JSON catalogue in `apps/factory/localization/{en,ar}.json` and resolved with `t("<feature>.<key>")` via `useFactoryTranslation` (resolver in `apps/factory/lib/i18n.ts`). Both locale files share an identical key set; adding a language = add `<locale>.json` + register it. See `apps/factory/localization/README.md`.
+- RTL polish that is identical everywhere lives once in `apps/factory/app/globals.css`, not per component: directional chevrons/arrows mirror via the `lucide-<icon>` classes, and numeric `.font-mono` values keep LTR digit order while right-aligning. Do not add per-icon `rtl:rotate-180`.
+- Currency is **EGP** (Egypt); all money flows through `formatMoney`.
 
 Factory shell requirement:
 
@@ -449,36 +545,43 @@ Factory shell requirement:
 
 ## Factory App Reference Structure
 
-The Factory app must follow this structure for all new and migrated modules:
+The Factory app is the reference implementation. New apps and new feature work must follow it.
 
 ```
 apps/factory/
-├── app/
+├── app/                              # Route files only — each ~6 lines, renders a feature UI
 │   ├── (auth)/login/page.tsx
-│   ├── dashboard/layout.tsx
+│   ├── dashboard/layout.tsx          # Mounts FactoryShell
 │   ├── dashboard/page.tsx
-│   ├── error.tsx
-│   ├── loading.tsx
-│   ├── not-found.tsx
+│   ├── dashboard/inventory/...       # Workflow sub-routes wrap feature UIs
+│   ├── dashboard/notifications/
+│   ├── dashboard/skus/
+│   ├── dashboard/suppliers/
+│   ├── error.tsx / loading.tsx / not-found.tsx
 │   └── page.tsx
-├── components/
-│   └── FactoryShell/
+├── components/                       # Factory UI Framework (see Factory UI Framework section)
+│   ├── FactoryShell/
+│   ├── layout/  page-header/  feedback/  cards/
+│   ├── data-display/  data-table/  filters/  forms/  workflow/  dialogs/
+│   └── index.ts                      # Public barrel
 ├── config/
 │   ├── navigation.ts
 │   └── routes.ts
-├── features/
+├── features/                         # Every feature: domain / application / infrastructure / ui
 │   ├── auth/
-│   │   ├── application/
-│   │   ├── domain/
-│   │   ├── infrastructure/
-│   │   └── ui/
 │   ├── dashboard/
-│   │   ├── application/
-│   │   ├── domain/
-│   │   ├── infrastructure/
-│   │   └── ui/
-│   └── notifications/
-│       └── infrastructure/
+│   ├── inventory/
+│   ├── goods-receipts/
+│   ├── kitchen-dispatch/
+│   ├── branch-distribution/
+│   ├── employee-consumption/
+│   ├── inventory-adjustment/
+│   ├── alerts-monitoring/
+│   ├── documents-finance/
+│   ├── notifications/
+│   ├── skus/
+│   └── suppliers/
+├── lib/                              # api.ts, formatting, tones, use-factory-translation, index.ts
 ├── providers/
 │   └── factory-providers.tsx
 └── proxy.ts
@@ -489,9 +592,10 @@ Factory-specific rules:
 - `FactoryShell` owns shell composition only: sidebar, top bar, breadcrumb, account menu, notification entry point.
 - Factory navigation must come from `config/navigation.ts`.
 - Route constants and route permissions must come from `config/routes.ts`.
-- Dashboard data must be loaded through `features/dashboard/application`.
+- Every feature follows the four-folder clean-architecture layout. No page logic lives in `app/`.
+- Feature UI imports composites from `apps/factory/components` and helpers from `apps/factory/lib` — never deep-imports.
 - Login UI must be loaded through `features/auth/ui`.
-- Existing legacy pages under `app/dashboard/inventory`, `app/dashboard/skus`, `app/dashboard/suppliers`, and `app/dashboard/notifications` must be migrated into feature modules before backend integration is considered complete.
+- All eleven inventory workflows have been migrated out of `app/dashboard/...` and now live as feature modules. Backend integration proceeds by replacing repository adapters under `features/<feature>/infrastructure/`.
 
 ---
 
@@ -524,15 +628,17 @@ For each legacy page:
 6. Add route/nav permissions in `config/routes.ts` and `config/navigation.ts`.
 7. Run typecheck and lint for the affected workspace.
 
-Priority order:
+Migration status (as of 2026-05-31):
 
-1. Authentication and shell.
-2. Dashboard.
-3. Inventory overview.
-4. Suppliers and SKUs.
-5. Notifications.
-6. Inventory transaction workflows.
-7. Documents and finance status.
+1. Authentication and shell — **done**.
+2. Dashboard — **done**.
+3. Inventory overview — **done**.
+4. Suppliers and SKUs — **done**.
+5. Notifications — **done**.
+6. Inventory transaction workflows (goods receipts, kitchen dispatch, branch distribution, employee consumption, inventory adjustment, alerts monitoring) — **done**.
+7. Documents and finance status — **done**.
+
+All legacy Factory pages are now thin route wrappers over feature modules. Next phase is backend integration via adapter swap-out under each `features/<feature>/infrastructure/`.
 
 ---
 
@@ -841,7 +947,15 @@ Use CSS variable tokens (`bg-background`, `text-foreground`, `text-muted-foregro
 | Question | Answer |
 | --- | --- |
 | Where do Button, Card, Badge, Avatar live? | `packages/ui/src/components/` |
-| Where does the Factory Navbar live? | `apps/factory/components/Navbar/` |
+| Where does the Factory shell live? | `apps/factory/components/FactoryShell/` |
+| Where does a Factory page scaffold (`PageContainer`, `PageHeader`, `PageSection`) live? | `apps/factory/components/layout/` and `apps/factory/components/page-header/` — import from `apps/factory/components` barrel |
+| Where do Factory status banners, loaders, and inline errors live? | `apps/factory/components/feedback/` |
+| Where do Factory KPI cards and metric grids live? | `apps/factory/components/cards/` and `apps/factory/components/data-display/` |
+| Where do Factory filter bars and table scaffolds live? | `apps/factory/components/filters/` and `apps/factory/components/data-table/` |
+| Where do approval-status, validation-panel, outcome-list composites live? | `apps/factory/components/workflow/` |
+| Where do `formatMoney`, `formatGrams`, tones, and translation helpers live? | `apps/factory/lib/` (import from `apps/factory/lib` barrel) |
+| Where is the Factory UI catalogue, accessibility, and pre-merge checklist documented? | `FACTORY_UI_GUIDELINES.md` |
+| Where are Factory personas, permissions, and the Factory ↔ Finance boundary documented? | `FACTORY_PERSONAS.md` |
 | Where does the POS cart panel live? | `apps/pos/components/CartPanel/` |
 | A Finance component also needed by Factory? | Move it to `packages/ui/` (requires explicit agreement) |
 | A new icon needed everywhere? | `packages/design-system/src/icons/` |

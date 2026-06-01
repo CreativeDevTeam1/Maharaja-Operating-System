@@ -1,39 +1,41 @@
 import type { Kitchen, Priority, RequestStatus } from "../domain/types";
 
-export type Translate = (en: string, ar: string) => string;
+import type { FactoryTranslator } from "@/lib";
+
+export type Translate = FactoryTranslator;
 
 export function kitchenLabel(value: Kitchen, t: Translate): string {
-  if (value === "Main Kitchen") return t("Main Kitchen", "المطبخ الرئيسي");
-  return t("Spices Kitchen", "مطبخ التوابل");
+  if (value === "Main Kitchen") return t("kitchenDispatch.mainKitchen");
+  return t("kitchenDispatch.spicesKitchen");
 }
 
 export function statusLabel(value: RequestStatus, t: Translate): string {
   switch (value) {
     case "APPROVED":
-      return t("APPROVED", "معتمد");
+      return t("kitchenDispatch.approved");
     case "PARTIALLY_FULFILLED":
-      return t("PARTIALLY_FULFILLED", "منفذ جزئيا");
+      return t("kitchenDispatch.partiallyFulfilled_2");
     case "CANCELLED":
-      return t("CANCELLED", "ملغي");
+      return t("kitchenDispatch.cancelled");
     case "FULFILLED":
-      return t("FULFILLED", "مكتمل");
+      return t("kitchenDispatch.fulfilled");
     case "REJECTED":
-      return t("REJECTED", "مرفوض");
+      return t("kitchenDispatch.rejected");
     case "DISCREPANCY_TERMINAL":
-      return t("DISCREPANCY_TERMINAL", "مغلق بسبب اختلاف");
+      return t("kitchenDispatch.discrepancyTerminal");
   }
 }
 
 export function priorityLabel(value: Priority, t: Translate): string {
   switch (value) {
     case "Critical":
-      return t("Critical", "حرجة");
+      return t("kitchenDispatch.critical");
     case "High":
-      return t("High", "عالية");
+      return t("kitchenDispatch.high");
     case "Low":
-      return t("Low", "منخفضة");
+      return t("kitchenDispatch.low");
     case "Normal":
-      return t("Normal", "عادية");
+      return t("kitchenDispatch.normal");
   }
 }
 

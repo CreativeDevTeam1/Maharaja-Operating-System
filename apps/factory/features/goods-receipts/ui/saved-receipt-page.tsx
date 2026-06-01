@@ -49,23 +49,20 @@ export function SavedReceiptPage() {
       <PageHeader
         icon={CheckCircle2}
         iconTone="success"
-        title={t("Goods Receipt Result", "نتيجة استلام البضاعة")}
-        description={t(
-          "Created inventory batches, updated stock, WAC, invoice, and finance export result.",
-          "الدفعات التي تم إنشاؤها، المخزون المحدث، متوسط التكلفة، الفاتورة، ونتيجة الإرسال المالي.",
-        )}
+        title={t("goodsReceipts.goodsReceiptResult")}
+        description={t("goodsReceipts.createdInventoryBatchesUpdatedStockWac")}
         actions={
           <>
             <Button variant="outline" size="sm" asChild>
               <a href="/dashboard/inventory">
-                <ArrowLeft className="size-3.5 rtl:rotate-180" />
-                {t("Back to Goods Receiving", "العودة إلى استلام البضاعة")}
+                <ArrowLeft className="size-3.5" />
+                {t("goodsReceipts.backToGoodsReceiving")}
               </a>
             </Button>
             <Button size="sm" asChild>
               <a href="/dashboard/inventory/new-goods-receipt">
                 <Plus className="size-3.5" />
-                {t("Record Another Receipt", "تسجيل استلام آخر")}
+                {t("goodsReceipts.recordAnotherReceipt")}
               </a>
             </Button>
           </>
@@ -76,49 +73,49 @@ export function SavedReceiptPage() {
         <StatusBanner
           tone="warning"
           icon={TrendingUp}
-          title={t("WAC price-spike alert", "تنبيه ارتفاع متوسط التكلفة")}
-          description={t("One or more lines moved WAC above the configured threshold.", "سطر واحد أو أكثر رفع متوسط التكلفة فوق الحد المحدد.")}
+          title={t("goodsReceipts.wacPriceSpikeAlert")}
+          description={t("goodsReceipts.oneOrMoreLinesMovedWac")}
         />
       ) : null}
 
       <SectionCard
         icon={PackageCheck}
-        title={t("Receipt Detail", "تفاصيل الاستلام")}
-        description={t("Supplier invoice and payment metadata returned after save.", "بيانات المورد والفاتورة والدفع بعد الحفظ.")}
+        title={t("goodsReceipts.receiptDetail")}
+        description={t("goodsReceipts.supplierInvoiceAndPaymentMetadataReturned")}
       >
         <MetricGrid columns={3}>
-          <Metric icon={CheckCircle2} label={t("Receipt status", "حالة الاستلام")} value={t(receipt.receiptStatus, "محفوظ")} tone="success" />
-          <Metric icon={Boxes} label={t("Supplier", "المورد")} value={receipt.supplier} />
-          <Metric icon={ReceiptText} label={t("Invoice number", "رقم الفاتورة")} value={receipt.invoiceNumber} />
-          <Metric icon={FileText} label={t("Invoice type", "نوع الفاتورة")} value={receipt.invoiceType} />
+          <Metric icon={CheckCircle2} label={t("goodsReceipts.receiptStatus")} value={t(receipt.receiptStatus, "محفوظ")} tone="success" />
+          <Metric icon={Boxes} label={t("goodsReceipts.supplier")} value={receipt.supplier} />
+          <Metric icon={ReceiptText} label={t("goodsReceipts.invoiceNumber")} value={receipt.invoiceNumber} />
+          <Metric icon={FileText} label={t("goodsReceipts.invoiceType")} value={receipt.invoiceType} />
           <Metric
             icon={Gauge}
-            label={t("Payment terms / due date", "شروط الدفع / تاريخ الاستحقاق")}
+            label={t("goodsReceipts.paymentTermsDueDate")}
             value={receipt.dueDate ? `${receipt.paymentTerms} / ${receipt.dueDate}` : receipt.paymentTerms}
           />
-          <Metric icon={Download} label={t("Uploaded invoice attachment", "مرفق الفاتورة المرفوع")} value={receipt.uploadedInvoiceAttachment} />
+          <Metric icon={Download} label={t("goodsReceipts.uploadedInvoiceAttachment")} value={receipt.uploadedInvoiceAttachment} />
         </MetricGrid>
       </SectionCard>
 
       <SectionCard
         icon={Boxes}
-        title={t("Received SKU Lines", "أسطر الأصناف المستلمة")}
-        description={t("Per-line quantity, price, batch, stock, and WAC calculations.", "الكمية والسعر والدفعة والمخزون ومتوسط التكلفة لكل سطر.")}
+        title={t("goodsReceipts.receivedSkuLines")}
+        description={t("goodsReceipts.perLineQuantityPriceBatchStock")}
         contentPadding="bare"
       >
         <DataTableScroll>
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className="min-w-48 ps-4">{t("SKU", "الصنف")}</TableHead>
-                <TableHead className="min-w-36">{t("Quantity in grams", "الكمية بالجرام")}</TableHead>
-                <TableHead className="min-w-36">{t("Unit price per gram", "سعر الجرام")}</TableHead>
-                <TableHead className="min-w-32">{t("Line total", "إجمالي السطر")}</TableHead>
-                <TableHead className="min-w-36">{t("Generated batch ID", "رقم الدفعة المنشأة")}</TableHead>
-                <TableHead className="min-w-40">{t("Updated stock quantity", "كمية المخزون المحدثة")}</TableHead>
-                <TableHead className="min-w-28">{t("Previous WAC", "متوسط التكلفة السابق")}</TableHead>
-                <TableHead className="min-w-28">{t("New WAC", "متوسط التكلفة الجديد")}</TableHead>
-                <TableHead className="min-w-36 pe-4">{t("WAC alert", "تنبيه التكلفة")}</TableHead>
+                <TableHead className="min-w-48 ps-4">{t("goodsReceipts.sku")}</TableHead>
+                <TableHead className="min-w-36">{t("goodsReceipts.quantityInGrams")}</TableHead>
+                <TableHead className="min-w-36">{t("goodsReceipts.unitPricePerGram")}</TableHead>
+                <TableHead className="min-w-32">{t("goodsReceipts.lineTotal")}</TableHead>
+                <TableHead className="min-w-36">{t("goodsReceipts.generatedBatchId")}</TableHead>
+                <TableHead className="min-w-40">{t("goodsReceipts.updatedStockQuantity")}</TableHead>
+                <TableHead className="min-w-28">{t("goodsReceipts.previousWac")}</TableHead>
+                <TableHead className="min-w-28">{t("goodsReceipts.newWac")}</TableHead>
+                <TableHead className="min-w-36 pe-4">{t("goodsReceipts.wacAlert")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -147,7 +144,7 @@ export function SavedReceiptPage() {
                           : "border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400",
                       )}
                     >
-                      {line.wacPriceSpike ? t("Triggered", "تم التفعيل") : t("Clear", "سليم")}
+                      {line.wacPriceSpike ? t("goodsReceipts.triggered") : t("goodsReceipts.clear")}
                     </Badge>
                   </TableCell>
                 </TableRow>
@@ -159,18 +156,18 @@ export function SavedReceiptPage() {
 
       <SectionCard
         icon={ReceiptText}
-        title={t("Invoice & Audit", "الفاتورة والتدقيق")}
-        description={t("Purchase invoice, finance status, and idempotency reference.", "فاتورة الشراء وحالة المالية ومرجع منع التكرار.")}
+        title={t("goodsReceipts.invoiceAudit")}
+        description={t("goodsReceipts.purchaseInvoiceFinanceStatusAndIdempotency")}
         contentClassName="space-y-3"
       >
-        <Metric icon={ReceiptText} label={t("PurchaseInvoice ID", "رقم فاتورة الشراء")} value={receipt.purchaseInvoiceId} />
+        <Metric icon={ReceiptText} label={t("goodsReceipts.purchaseinvoiceId")} value={receipt.purchaseInvoiceId} />
         <Metric
           icon={FileText}
-          label={t("Financial push status", "حالة الإرسال المالي")}
-          value={receipt.financialPushStatus === "Pushed" ? t("Pushed", "تم الإرسال") : t("Queued retry", "في قائمة إعادة المحاولة")}
+          label={t("goodsReceipts.financialPushStatus_2")}
+          value={receipt.financialPushStatus === "Pushed" ? t("goodsReceipts.pushed") : t("goodsReceipts.queuedRetry")}
           tone={receipt.financialPushStatus === "Pushed" ? "success" : "warning"}
         />
-        <Metric icon={History} label={t("Audit/idempotency reference", "مرجع التدقيق ومنع التكرار")} value={receipt.auditReference} />
+        <Metric icon={History} label={t("goodsReceipts.auditIdempotencyReference")} value={receipt.auditReference} />
 
         <Separator />
 
@@ -178,31 +175,31 @@ export function SavedReceiptPage() {
           <Button asChild className="justify-start gap-1.5">
             <a href={`#${receipt.purchaseInvoiceId}`}>
               <ReceiptText className="size-3.5" />
-              {t("View PurchaseInvoice", "عرض فاتورة الشراء")}
+              {t("goodsReceipts.viewPurchaseinvoice")}
             </a>
           </Button>
           <Button variant="outline" asChild className="justify-start gap-1.5">
             <a href="#" download>
               <Download className="size-3.5" />
-              {t("Download Attachment", "تنزيل المرفق")}
+              {t("goodsReceipts.downloadAttachment")}
             </a>
           </Button>
           <Button variant="outline" asChild className="justify-start gap-1.5">
             <a href="/dashboard/inventory/new-goods-receipt">
               <Plus className="size-3.5" />
-              {t("Record Another Receipt", "تسجيل استلام آخر")}
+              {t("goodsReceipts.recordAnotherReceipt")}
             </a>
           </Button>
           <Button variant="outline" asChild className="justify-start gap-1.5">
             <a href="/dashboard">
               <LayoutDashboard className="size-3.5" />
-              {t("Back to Dashboard", "العودة إلى لوحة التحكم")}
+              {t("goodsReceipts.backToDashboard")}
             </a>
           </Button>
           <Button variant="outline" asChild className="justify-start gap-1.5">
             <a href="/dashboard/inventory">
-              <ArrowLeft className="size-3.5 rtl:rotate-180" />
-              {t("Back to Goods Receiving", "العودة إلى استلام البضاعة")}
+              <ArrowLeft className="size-3.5" />
+              {t("goodsReceipts.backToGoodsReceiving")}
             </a>
           </Button>
         </div>

@@ -64,20 +64,20 @@ export function RecordDispatchPage() {
       <PageHeader
         icon={Truck}
         iconTone="info"
-        title={t("Record Kitchen Dispatch", "تسجيل صرف للمطبخ")}
-        description={t("Confirm the physical warehouse dispatch from Main Inventory.", "تأكيد الصرف الفعلي من المخزن الرئيسي.")}
+        title={t("kitchenDispatch.recordKitchenDispatch")}
+        description={t("kitchenDispatch.confirmThePhysicalWarehouseDispatchFrom")}
         actions={
           <>
             <Button variant="outline" size="sm" asChild>
               <a href="/dashboard/inventory/kitchen-dispatch-queue">
-                <ArrowLeft className="size-3.5 rtl:rotate-180" />
-                {t("Cancel", "إلغاء")}
+                <ArrowLeft className="size-3.5" />
+                {t("kitchenDispatch.cancel")}
               </a>
             </Button>
             <Button variant="outline" size="sm" asChild>
               <a href={`#${request.deliveryLedgerReference}`}>
                 <BookOpen className="size-3.5" />
-                {t("View Delivery Ledger", "عرض دفتر التسليم")}
+                {t("kitchenDispatch.viewDeliveryLedger")}
               </a>
             </Button>
           </>
@@ -87,45 +87,45 @@ export function RecordDispatchPage() {
       {validation.willBePartial ? (
         <StatusBanner
           tone="warning"
-          title={t("Partial dispatch warning", "تحذير صرف جزئي")}
-          description={t("The entered dispatched quantity is less than the remaining balance.", "كمية الصرف المدخلة أقل من الرصيد المتبقي.")}
+          title={t("kitchenDispatch.partialDispatchWarning")}
+          description={t("kitchenDispatch.theEnteredDispatchedQuantityIsLess")}
         />
       ) : null}
 
       <SectionCard
         icon={ClipboardCheck}
-        title={t("Request Summary", "ملخص الطلب")}
-        description={t("Top-level request state before dispatch confirmation.", "حالة الطلب الأساسية قبل تأكيد الصرف.")}
+        title={t("kitchenDispatch.requestSummary")}
+        description={t("kitchenDispatch.topLevelRequestStateBeforeDispatch")}
       >
         <SummaryGrid columns={4}>
-          <SummaryItem label={t("Request ID", "رقم الطلب")} value={request.requestId} />
-          <SummaryItem label={t("Kitchen name", "اسم المطبخ")} value={request.kitchenName} />
+          <SummaryItem label={t("kitchenDispatch.requestId")} value={request.requestId} />
+          <SummaryItem label={t("kitchenDispatch.kitchenName")} value={request.kitchenName} />
           <SummaryItem
-            label={t("Request status", "حالة الطلب")}
+            label={t("kitchenDispatch.requestStatus")}
             value={statusLabel(request.requestStatus, t)}
             tone={request.requestStatus === "PARTIALLY_FULFILLED" ? "warning" : "success"}
           />
-          <SummaryItem label={t("Approved quantity", "الكمية المعتمدة")} value={formatGrams(request.approvedQuantityGrams)} />
-          <SummaryItem label={t("Remaining balance", "الرصيد المتبقي")} value={formatGrams(validation.remainingQuantity)} tone="info" />
-          <SummaryItem label={t("Requester", "مقدم الطلب")} value={request.requester} />
-          <SummaryItem label={t("Classification", "التصنيف")} value={request.classification} />
+          <SummaryItem label={t("kitchenDispatch.approvedQuantity")} value={formatGrams(request.approvedQuantityGrams)} />
+          <SummaryItem label={t("kitchenDispatch.remainingBalance")} value={formatGrams(validation.remainingQuantity)} tone="info" />
+          <SummaryItem label={t("kitchenDispatch.requester")} value={request.requester} />
+          <SummaryItem label={t("kitchenDispatch.classification")} value={request.classification} />
           <SummaryItem
-            label={t("TransferVoucher reference", "مرجع سند التحويل")}
-            value={request.transferVoucherReference ?? t("Not generated yet", "لم يتم إنشاؤه بعد")}
+            label={t("kitchenDispatch.transfervoucherReference")}
+            value={request.transferVoucherReference ?? t("kitchenDispatch.notGeneratedYet")}
           />
         </SummaryGrid>
       </SectionCard>
 
       <SectionCard
         icon={PackageCheck}
-        title={t("Dispatch Form", "نموذج الصرف")}
-        description={t("Record quantity, handoff notes, timestamp, and optional evidence.", "سجل الكمية وملاحظات التسليم والوقت والمرفق الاختياري.")}
+        title={t("kitchenDispatch.dispatchForm")}
+        description={t("kitchenDispatch.recordQuantityHandoffNotesTimestampAnd")}
         contentClassName="space-y-4"
       >
         <FormGrid columns={3}>
-          <FieldBlock label={t("SKU", "الصنف")}>
+          <FieldBlock label={t("kitchenDispatch.sku")}>
             <Select value={request.sku} disabled>
-              <SelectTrigger className="w-full" aria-label={t("SKU", "الصنف")}>
+              <SelectTrigger className="w-full" aria-label={t("kitchenDispatch.sku")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -133,13 +133,13 @@ export function RecordDispatchPage() {
               </SelectContent>
             </Select>
           </FieldBlock>
-          <FieldBlock label={t("Approved quantity in grams", "الكمية المعتمدة بالجرام")}>
+          <FieldBlock label={t("kitchenDispatch.approvedQuantityInGrams")}>
             <Input value={request.approvedQuantityGrams} readOnly className="font-mono" dir="ltr" />
           </FieldBlock>
-          <FieldBlock label={t("Remaining quantity in grams", "الكمية المتبقية بالجرام")}>
+          <FieldBlock label={t("kitchenDispatch.remainingQuantityInGrams")}>
             <Input value={validation.remainingQuantity} readOnly className="font-mono" dir="ltr" />
           </FieldBlock>
-          <FieldBlock label={t("Dispatched quantity in grams", "الكمية المصروفة بالجرام")}>
+          <FieldBlock label={t("kitchenDispatch.dispatchedQuantityInGrams")}>
             <Input
               type="number"
               min="0"
@@ -150,15 +150,15 @@ export function RecordDispatchPage() {
               dir="ltr"
             />
           </FieldBlock>
-          <FieldBlock label={t("Dispatch date", "تاريخ الصرف")}>
+          <FieldBlock label={t("kitchenDispatch.dispatchDate")}>
             <DatePicker
               value={draft.dispatchDate}
               onChange={(value) => controller.setDraft("dispatchDate", value)}
-              placeholder={t("Select dispatch date", "اختر تاريخ الصرف")}
+              placeholder={t("kitchenDispatch.selectDispatchDate")}
               dir={dir}
             />
           </FieldBlock>
-          <FieldBlock label={t("Dispatch time", "وقت الصرف")}>
+          <FieldBlock label={t("kitchenDispatch.dispatchTime")}>
             <Input
               value={draft.dispatchTime}
               onChange={(event) => controller.setDraft("dispatchTime", event.target.value)}
@@ -169,17 +169,17 @@ export function RecordDispatchPage() {
           </FieldBlock>
         </FormGrid>
 
-        <FieldBlock label={t("Package / handoff notes", "ملاحظات التغليف / التسليم")}>
+        <FieldBlock label={t("kitchenDispatch.packageHandoffNotes")}>
           <Textarea
             value={draft.handoffNotes}
             onChange={(event) => controller.setDraft("handoffNotes", event.target.value)}
-            placeholder={t("Add package count, receiver name, or handoff condition", "أضف عدد العبوات أو اسم المستلم أو حالة التسليم")}
+            placeholder={t("kitchenDispatch.addPackageCountReceiverNameOr")}
             className="min-h-24 resize-none"
           />
         </FieldBlock>
 
         <FormGrid columns={2}>
-          <FieldBlock label={t("Optional attachment/evidence", "مرفق / إثبات اختياري")}>
+          <FieldBlock label={t("kitchenDispatch.optionalAttachmentEvidence")}>
             <div className="flex items-center gap-2">
               <Input
                 type="file"
@@ -194,10 +194,10 @@ export function RecordDispatchPage() {
               </p>
             ) : null}
           </FieldBlock>
-          <FieldBlock label={t("Idempotency reference", "مرجع منع التكرار")}>
+          <FieldBlock label={t("kitchenDispatch.idempotencyReference")}>
             <Input value={controller.idempotencyReference} readOnly className="font-mono" dir="ltr" />
             <p className="text-xs text-muted-foreground">
-              {t("Handled by system when Confirm Dispatch is submitted.", "يتولى النظام التعامل معه عند تأكيد الصرف.")}
+              {t("kitchenDispatch.handledBySystemWhenConfirmDispatch")}
             </p>
           </FieldBlock>
         </FormGrid>
@@ -205,17 +205,14 @@ export function RecordDispatchPage() {
 
       <SectionCard
         icon={PackageSearch}
-        title={t("FEFO Guidance", "إرشادات FEFO")}
-        description={t(
-          "Expired batches are excluded before dispatch. Non-perishable items may use FIFO fallback.",
-          "يتم استبعاد الدفعات المنتهية قبل الصرف. يمكن استخدام FIFO للأصناف غير القابلة للتلف.",
-        )}
+        title={t("kitchenDispatch.fefoGuidance")}
+        description={t("kitchenDispatch.expiredBatchesAreExcludedBeforeDispatch")}
         contentClassName="space-y-4"
       >
         <FormGrid columns={3}>
-          <FieldBlock label={t("Selected batch", "الدفعة المختارة")}>
+          <FieldBlock label={t("kitchenDispatch.selectedBatch")}>
             <Select value={draft.selectedBatchId} onValueChange={(value) => controller.setDraft("selectedBatchId", value)}>
-              <SelectTrigger className="w-full" aria-label={t("Selected batch", "الدفعة المختارة")}>
+              <SelectTrigger className="w-full" aria-label={t("kitchenDispatch.selectedBatch")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -227,13 +224,13 @@ export function RecordDispatchPage() {
               </SelectContent>
             </Select>
           </FieldBlock>
-          <SummaryItem label={t("Expiry date", "تاريخ الصلاحية")} value={controller.selectedBatch?.expiryDate ?? "-"} />
-          <SummaryItem label={t("Available quantity", "الكمية المتاحة")} value={controller.selectedBatch ? formatGrams(controller.selectedBatch.availableQuantityGrams) : "-"} />
+          <SummaryItem label={t("kitchenDispatch.expiryDate")} value={controller.selectedBatch?.expiryDate ?? "-"} />
+          <SummaryItem label={t("kitchenDispatch.availableQuantity")} value={controller.selectedBatch ? formatGrams(controller.selectedBatch.availableQuantityGrams) : "-"} />
         </FormGrid>
 
         <FormGrid columns={2}>
           <div className="rounded-md border border-green-500/20 bg-green-500/[0.06] p-3">
-            <p className="text-sm font-medium text-green-800 dark:text-green-300">{t("Expired batches excluded", "تم استبعاد الدفعات المنتهية")}</p>
+            <p className="text-sm font-medium text-green-800 dark:text-green-300">{t("kitchenDispatch.expiredBatchesExcluded")}</p>
             <p className="mt-1 text-xs text-muted-foreground">
               {t(
                 `${batches.filter((b) => b.expired).length} expired batch excluded from selection.`,
@@ -242,59 +239,59 @@ export function RecordDispatchPage() {
             </p>
           </div>
           <div className="rounded-md border border-blue-500/20 bg-blue-500/[0.06] p-3">
-            <p className="text-sm font-medium text-blue-800 dark:text-blue-300">{t("FIFO fallback note for non-perishable items", "ملاحظة FIFO للأصناف غير القابلة للتلف")}</p>
+            <p className="text-sm font-medium text-blue-800 dark:text-blue-300">{t("kitchenDispatch.fifoFallbackNoteForNonPerishable")}</p>
             <p className="mt-1 text-xs text-muted-foreground">
               {request.perishable
-                ? t("Perishable item: FEFO is required.", "صنف قابل للتلف: يجب استخدام FEFO.")
-                : t("Non-perishable item: use FIFO if expiry is not operationally relevant.", "صنف غير قابل للتلف: استخدم FIFO إذا لم تكن الصلاحية مؤثرة تشغيليا.")}
+                ? t("kitchenDispatch.perishableItemFefoIsRequired")
+                : t("kitchenDispatch.nonPerishableItemUseFifoIf")}
             </p>
           </div>
         </FormGrid>
       </SectionCard>
 
       <ValidationPanel
-        title={t("Validation States", "حالات التحقق")}
-        description={t("System checks before dispatch confirmation.", "فحوصات النظام قبل تأكيد الصرف.")}
+        title={t("kitchenDispatch.validationStates")}
+        description={t("kitchenDispatch.systemChecksBeforeDispatchConfirmation")}
         actions={
           <>
             <Button className="w-full gap-1.5" disabled={!validation.canConfirm || controller.confirming} onClick={handleConfirm}>
               {controller.confirming ? null : <Save className="size-3.5" />}
-              {t("Confirm Dispatch", "تأكيد الصرف")}
+              {t("kitchenDispatch.confirmDispatch")}
             </Button>
             <Button variant="outline" className="w-full gap-1.5" asChild>
               <a href="/dashboard/inventory/kitchen-dispatch-queue">
-                <ArrowLeft className="size-3.5 rtl:rotate-180" />
-                {t("Cancel", "إلغاء")}
+                <ArrowLeft className="size-3.5" />
+                {t("kitchenDispatch.cancel")}
               </a>
             </Button>
             <Button variant="outline" className="w-full gap-1.5" asChild>
               <a href={`#${request.deliveryLedgerReference}`}>
                 <BookOpen className="size-3.5" />
-                {t("View Delivery Ledger", "عرض دفتر التسليم")}
+                {t("kitchenDispatch.viewDeliveryLedger")}
               </a>
             </Button>
           </>
         }
       >
         <ValidationItem
-          label={t("Cannot dispatch more than remaining balance", "لا يمكن صرف أكثر من الرصيد المتبقي")}
+          label={t("kitchenDispatch.cannotDispatchMoreThanRemainingBalance")}
           ok={!validation.overRemaining}
-          detail={validation.overRemaining ? t("Dispatched quantity exceeds remaining balance.", "كمية الصرف تتجاوز الرصيد المتبقي.") : t("Quantity is within remaining balance.", "الكمية ضمن الرصيد المتبقي.")}
+          detail={validation.overRemaining ? t("kitchenDispatch.dispatchedQuantityExceedsRemainingBalance") : t("kitchenDispatch.quantityIsWithinRemainingBalance")}
         />
         <ValidationItem
-          label={t("Cannot dispatch invalid request states", "لا يمكن صرف حالات طلب غير صالحة")}
+          label={t("kitchenDispatch.cannotDispatchInvalidRequestStates")}
           ok={!validation.invalidState}
-          detail={validation.invalidState ? t("Request state blocks dispatch.", "حالة الطلب تمنع الصرف.") : t("Request state allows dispatch.", "حالة الطلب تسمح بالصرف.")}
+          detail={validation.invalidState ? t("kitchenDispatch.requestStateBlocksDispatch") : t("kitchenDispatch.requestStateAllowsDispatch")}
         />
         <ValidationItem
-          label={t("Cannot dispatch zero or negative quantity", "لا يمكن صرف كمية صفرية أو سالبة")}
+          label={t("kitchenDispatch.cannotDispatchZeroOrNegativeQuantity")}
           ok={!validation.zeroOrNegative}
-          detail={validation.zeroOrNegative ? t("Enter a quantity greater than zero.", "أدخل كمية أكبر من صفر.") : t("Quantity is greater than zero.", "الكمية أكبر من صفر.")}
+          detail={validation.zeroOrNegative ? t("kitchenDispatch.enterAQuantityGreaterThanZero") : t("kitchenDispatch.quantityIsGreaterThanZero")}
         />
         <ValidationItem
-          label={t("Selected batch has available quantity", "الدفعة المختارة بها كمية متاحة")}
+          label={t("kitchenDispatch.selectedBatchHasAvailableQuantity")}
           ok={!validation.overBatch}
-          detail={validation.overBatch ? t("Dispatched quantity exceeds selected batch availability.", "كمية الصرف تتجاوز المتاح في الدفعة المختارة.") : t("Selected batch can cover the dispatch.", "الدفعة المختارة تغطي الصرف.")}
+          detail={validation.overBatch ? t("kitchenDispatch.dispatchedQuantityExceedsSelectedBatchAvailability") : t("kitchenDispatch.selectedBatchCanCoverTheDispatch")}
         />
       </ValidationPanel>
     </PageContainer>

@@ -53,6 +53,7 @@ import {
   useTheme,
 } from "@maharaja/ui";
 import { useSession } from "@maharaja/auth";
+import { useFactoryTranslation } from "@/lib";
 import { factoryBreadcrumbItems, factoryNavGroups, factoryQuickActions } from "../../config/navigation";
 import { factoryNotificationItems } from "../../features/notifications/infrastructure/mock-notifications";
 
@@ -96,11 +97,10 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { theme, toggleTheme } = useTheme();
-  const { language, setLanguage } = useLanguagePreference();
+  const { setLanguage } = useLanguagePreference();
+  const { t, language, isRtl } = useFactoryTranslation();
   const { user, logout, can } = useSession();
   const { isMobile, setOpenMobile } = useSidebar();
-  const isRtl = language === "ar";
-  const t = React.useCallback((en: string, ar: string) => (isRtl ? ar : en), [isRtl]);
   const currentLanguage = LANGUAGE_OPTIONS[language as FactoryLanguage] ?? LANGUAGE_OPTIONS.en;
 
   const visibleGroups = React.useMemo(
@@ -126,11 +126,11 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
       const found = factoryBreadcrumbItems.find((item) => item.href === href);
       return {
         href,
-        label: found?.label ?? segment.replaceAll("-", " "),
+        label: found?.labelKey ? t(found.labelKey) : segment.replaceAll("-", " "),
         isLast: index === segments.length - 1,
       };
     });
-  }, [pathname]);
+  }, [pathname, t]);
 
   const closeMobileSidebar = React.useCallback(() => {
     if (isMobile) {
@@ -187,7 +187,7 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
         <SidebarContent>
           {visibleGroups.map((group) => (
             <SidebarGroup key={group.label}>
-              <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+              <SidebarGroupLabel>{t(group.labelKey)}</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
                   {group.items.map((item) => (
@@ -195,11 +195,11 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
                       <SidebarMenuButton
                         asChild
                         isActive={isActivePath(pathname, item.href)}
-                        tooltip={item.label}
+                        tooltip={t(item.labelKey)}
                       >
                         <Link href={item.href} onClick={closeMobileSidebar}>
                           <item.icon />
-                          <span>{item.label}</span>
+                          <span>{t(item.labelKey)}</span>
                         </Link>
                       </SidebarMenuButton>
                       {item.badge ? <SidebarMenuBadge>{item.badge}</SidebarMenuBadge> : null}
@@ -212,15 +212,15 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
 
           {visibleQuickActions.length ? (
             <SidebarGroup>
-              <SidebarGroupLabel>Quick Actions</SidebarGroupLabel>
+              <SidebarGroupLabel>{t("nav.group.quickActions")}</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
                   {visibleQuickActions.map((item) => (
                     <SidebarMenuItem key={item.href}>
-                      <SidebarMenuButton asChild tooltip={item.label}>
+                      <SidebarMenuButton asChild tooltip={t(item.labelKey)}>
                         <Link href={item.href} onClick={closeMobileSidebar}>
                           <item.icon className="text-primary" />
-                          <span>{item.label}</span>
+                          <span>{t(item.labelKey)}</span>
                         </Link>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -289,14 +289,14 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
                   variant="ghost"
                   size="sm"
                   className="h-8 gap-2 rounded-full px-2.5 text-muted-foreground"
-                  aria-label="Select language"
+                  aria-label={t("Select language", "اختر اللغة")}
                 >
                   <Languages className="size-4" />
                   <span className="text-xs font-semibold">{currentLanguage.label}</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-48">
-                <DropdownMenuLabel>Language</DropdownMenuLabel>
+                <DropdownMenuLabel>{t("Language", "اللغة")}</DropdownMenuLabel>
                 <DropdownMenuRadioGroup value={language} onValueChange={handleLanguageChange}>
                   <DropdownMenuRadioItem value="en">
                     <span className="flex min-w-0 flex-col">
@@ -323,12 +323,12 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
             </Tooltip>
             <NotificationBell
               items={factoryNotificationItems}
-              heading="Notifications"
-              emptyLabel="No unread notifications."
+              heading={t("Notifications", "الإشعارات")}
+              emptyLabel={t("No unread notifications.", "لا توجد إشعارات غير مقروءة.")}
               viewAllHref="/dashboard/notifications"
-              viewAllLabel="View all"
-              markAllLabel="Mark all read"
-              ariaLabel="Notifications"
+              viewAllLabel={t("View all", "عرض الكل")}
+              markAllLabel={t("Mark all read", "تعليم الكل كمقروء")}
+              ariaLabel={t("Notifications", "الإشعارات")}
               align="end"
             />
             <DropdownMenu>
@@ -352,7 +352,7 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout} className="cursor-pointer">
                   <LogOut className="size-4" />
-                  Sign out
+                  {t("Sign out", "تسجيل الخروج")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -370,11 +370,11 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
               <TooltipContent>{t("Page actions", "إجراءات الصفحة")}</TooltipContent>
             </Tooltip>
             <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel>Actions</DropdownMenuLabel>
+              <DropdownMenuLabel>{t("Actions", "الإجراءات")}</DropdownMenuLabel>
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
                   <Languages className="size-4" />
-                  Language
+                  {t("Language", "اللغة")}
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="w-48">
                   <DropdownMenuRadioGroup value={language} onValueChange={handleLanguageChange}>
@@ -385,18 +385,18 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
               </DropdownMenuSub>
               <DropdownMenuItem onClick={toggleTheme}>
                 {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
-                Toggle theme
+                {t("Toggle theme", "تبديل المظهر")}
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link href="/dashboard/notifications">
                   <Badge className="size-5 p-0 text-[10px]">3</Badge>
-                  Notifications
+                  {t("Notifications", "الإشعارات")}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleLogout}>
                 <LogOut className="size-4" />
-                Sign out
+                {t("Sign out", "تسجيل الخروج")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

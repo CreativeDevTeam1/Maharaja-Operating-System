@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { translateKey } from "@/lib";
 import { ChevronLeft, ChevronRight, DollarSign, PackageCheck, PackageOpen, Plus, TrendingUp, Upload } from "lucide-react";
 import {
   Badge,
@@ -23,7 +24,7 @@ import { pickLanguage, type GoodsReceivingSlice, type LanguageCode } from "../..
 export function GoodsReceivingSection({ slice, language }: { slice: GoodsReceivingSlice; language: LanguageCode }) {
   const [tab, setTab] = React.useState("receipt-lines");
   const isRtl = language === "ar";
-  const t = (en: string, ar: string) => (isRtl ? ar : en);
+  const t = (key: string, params?: Record<string, string | number>) => translateKey(isRtl ? "ar" : "en", key, params);
   const text = (value: { en: string; ar: string }) => pickLanguage(value, language);
 
   return (
@@ -34,9 +35,9 @@ export function GoodsReceivingSection({ slice, language }: { slice: GoodsReceivi
             <PackageCheck className="size-4" />
           </div>
           <div>
-            <CardTitle className="text-sm sm:text-base">{t("Goods Receiving", "استلام البضاعة")}</CardTitle>
+            <CardTitle className="text-sm sm:text-base">{t("inventory.goodsReceiving")}</CardTitle>
             <CardDescription className="text-xs mt-0.5">
-              {t("Supplier receipts, invoice upload, WAC & finance export", "استلام الموردين، رفع الفاتورة، WAC والدفع المالي")}
+              {t("inventory.supplierReceiptsInvoiceUploadWacFinance")}
             </CardDescription>
           </div>
         </div>
@@ -50,18 +51,18 @@ export function GoodsReceivingSection({ slice, language }: { slice: GoodsReceivi
                 onValueChange={setTab}
                 size="sm"
                 tabs={[
-                  { value: "new-receipt", label: t("New Supplier Receipt", "استلام مورد جديد") },
-                  { value: "receipt-lines", label: t("Receipt Lines", "أسطر الاستلام"), count: slice.receiptLines.length },
-                  { value: "invoice-upload", label: t("Invoice Upload", "رفع الفاتورة"), count: slice.invoiceUploads.filter((r) => !r.uploaded).length },
-                  { value: "wac", label: t("WAC Update", "تحديث WAC"), count: slice.wacUpdates.length },
-                  { value: "finance-push", label: t("Finance Export", "الدفع المالي"), count: slice.financePush.filter((r) => r.status === "failed").length },
+                  { value: "new-receipt", label: t("inventory.newSupplierReceipt") },
+                  { value: "receipt-lines", label: t("inventory.receiptLines"), count: slice.receiptLines.length },
+                  { value: "invoice-upload", label: t("inventory.invoiceUpload"), count: slice.invoiceUploads.filter((r) => !r.uploaded).length },
+                  { value: "wac", label: t("inventory.wacUpdate"), count: slice.wacUpdates.length },
+                  { value: "finance-push", label: t("inventory.financeExport"), count: slice.financePush.filter((r) => r.status === "failed").length },
                 ]}
               />
             </div>
             <Button asChild size="sm" className="size-8 sm:h-8 sm:w-auto sm:px-3 gap-0 sm:gap-1.5 sm:text-xs shrink-0">
               <a href="/dashboard/inventory/new-goods-receipt">
                 <Plus className="size-3.5" />
-                <span className="hidden sm:inline">{t("New Receipt", "استلام جديد")}</span>
+                <span className="hidden sm:inline">{t("inventory.newReceipt")}</span>
               </a>
             </Button>
           </div>
@@ -69,12 +70,12 @@ export function GoodsReceivingSection({ slice, language }: { slice: GoodsReceivi
           <TabsContent value="new-receipt" className="mt-0">
             <div className="flex flex-col items-center justify-center py-12 text-center gap-3">
               <p className="text-sm font-medium text-muted-foreground">
-                {t("Start a new supplier receipt from here.", "ابدأ استلام مورد جديد من هنا.")}
+                {t("inventory.startANewSupplierReceiptFrom")}
               </p>
               <Button asChild size="sm" className="gap-1.5">
                 <a href="/dashboard/inventory/new-goods-receipt">
                   <Plus className="size-3.5" />
-                  {t("Open New Goods Receipt", "فتح استلام بضاعة جديد")}
+                  {t("inventory.openNewGoodsReceipt")}
                 </a>
               </Button>
             </div>
@@ -86,7 +87,7 @@ export function GoodsReceivingSection({ slice, language }: { slice: GoodsReceivi
                 key={r.ref}
                 icon={PackageOpen}
                 label={text(r.supplier)}
-                meta={`${r.ref} · ${r.lines} ${t("lines", "lines")}`}
+                meta={`${r.ref} · ${r.lines} ${t("inventory.lines")}`}
                 tone={r.status === "partial" ? "warning" : r.status === "complete" ? "success" : "default"}
                 right={
                   <div className="flex items-center gap-2 shrink-0">
@@ -99,7 +100,7 @@ export function GoodsReceivingSection({ slice, language }: { slice: GoodsReceivi
                         [toneBadge.default]: r.status === "open",
                       })}
                     >
-                      {r.status === "partial" ? t("Partial", "جزئي") : r.status === "complete" ? t("Complete", "مكتمل") : t("Open", "مفتوح")}
+                      {r.status === "partial" ? t("inventory.partial") : r.status === "complete" ? t("inventory.complete") : t("inventory.open")}
                     </Badge>
                     <ChevronRight className="size-4 text-muted-foreground/40 rtl:hidden" />
                     <ChevronLeft className="size-4 text-muted-foreground/40 ltr:hidden" />
@@ -120,7 +121,7 @@ export function GoodsReceivingSection({ slice, language }: { slice: GoodsReceivi
                 right={
                   r.uploaded ? (
                     <Badge variant="outline" className={cn("h-5 text-[10px] px-1.5", toneBadge.success)}>
-                      {t("Uploaded", "مرفوع")}
+                      {t("inventory.uploaded")}
                     </Badge>
                   ) : (
                     <Button
@@ -128,7 +129,7 @@ export function GoodsReceivingSection({ slice, language }: { slice: GoodsReceivi
                       variant="outline"
                       className="h-7 text-xs gap-1.5 border-red-500/40 text-red-700 dark:text-red-400 hover:bg-red-500/10"
                     >
-                      <Upload className="size-3" /> {t("Upload", "رفع")}
+                      <Upload className="size-3" /> {t("inventory.upload")}
                     </Button>
                   )
                 }
@@ -142,13 +143,13 @@ export function GoodsReceivingSection({ slice, language }: { slice: GoodsReceivi
                 key={text(r.sku)}
                 icon={TrendingUp}
                 label={text(r.sku)}
-                meta={`${t("Previous WAC", "WAC السابق")}: ${r.previousWac} → ${r.currentWac}`}
+                meta={`${t("inventory.previousWac")}: ${r.previousWac} → ${r.currentWac}`}
                 tone="warning"
                 right={
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="font-mono text-xs font-semibold text-yellow-700 dark:text-yellow-400">{r.delta}</span>
                     <Button size="sm" variant="outline" className="h-7 text-xs">
-                      {t("Review", "مراجعة")}
+                      {t("inventory.review")}
                     </Button>
                   </div>
                 }
@@ -174,7 +175,7 @@ export function GoodsReceivingSection({ slice, language }: { slice: GoodsReceivi
                         [toneBadge.warning]: r.status === "pending",
                       })}
                     >
-                      {r.status === "pushed" ? t("Pushed", "تم") : r.status === "failed" ? t("Failed", "فشل") : t("Pending", "معلق")}
+                      {r.status === "pushed" ? t("inventory.pushed") : r.status === "failed" ? t("inventory.failed") : t("inventory.pending")}
                     </Badge>
                     {r.status === "failed" && (
                       <Button
@@ -182,7 +183,7 @@ export function GoodsReceivingSection({ slice, language }: { slice: GoodsReceivi
                         variant="outline"
                         className="h-7 text-xs border-red-500/40 text-red-700 dark:text-red-400 hover:bg-red-500/10"
                       >
-                        {t("Retry", "إعادة")}
+                        {t("inventory.retry")}
                       </Button>
                     )}
                   </div>

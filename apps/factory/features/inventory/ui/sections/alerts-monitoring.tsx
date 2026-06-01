@@ -1,13 +1,14 @@
 "use client";
 
 import { AlertCircle, AlertTriangle, BadgeAlert, Calendar, FileWarning, TrendingUp } from "lucide-react";
+import { translateKey } from "@/lib";
 import { AlertCard, Badge, toneBadge, toneIcon } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import { pickLanguage, type AlertsSlice, type LanguageCode } from "../../domain/types";
 
 export function AlertsMonitoringSection({ slice, language }: { slice: AlertsSlice; language: LanguageCode }) {
   const isRtl = language === "ar";
-  const t = (en: string, ar: string) => (isRtl ? ar : en);
+  const t = (key: string, params?: Record<string, string | number>) => translateKey(isRtl ? "ar" : "en", key, params);
   const text = (value: { en: string; ar: string }) => pickLanguage(value, language);
 
   return (
@@ -17,18 +18,18 @@ export function AlertsMonitoringSection({ slice, language }: { slice: AlertsSlic
           <BadgeAlert className="size-4" />
         </div>
         <div>
-          <h2 className="text-sm sm:text-base font-semibold text-foreground rtl:text-right">{t("Alerts & Monitoring", "التنبيهات والمراقبة")}</h2>
-          <p className="text-xs text-muted-foreground rtl:text-right">{t("Live inventory risk across all categories", "مخاطر المخزون الحية عبر جميع الفئات")}</p>
+          <h2 className="text-sm sm:text-base font-semibold text-foreground rtl:text-right">{t("inventory.alertsMonitoring")}</h2>
+          <p className="text-xs text-muted-foreground rtl:text-right">{t("inventory.liveInventoryRiskAcrossAllCategories")}</p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 [&>*:last-child:nth-child(odd)]:lg:col-span-2 gap-3 sm:gap-4">
         <AlertCard
           icon={AlertTriangle}
-          title={t("Low Stock", "مخزون منخفض")}
+          title={t("inventory.lowStock")}
           count={slice.lowStock.length}
           tone="warning"
-          actionLabel={t("View all low-stock items", "عرض جميع الأصناف المنخفضة")}
+          actionLabel={t("inventory.viewAllLowStockItems")}
           actionHref="/dashboard/inventory/alerts-monitoring?category=LOW_STOCK"
         >
           {slice.lowStock.map((item) => (
@@ -46,10 +47,10 @@ export function AlertsMonitoringSection({ slice, language }: { slice: AlertsSlic
 
         <AlertCard
           icon={Calendar}
-          title={t("Expiry Alerts", "تنبيهات الصلاحية")}
+          title={t("inventory.expiryAlerts")}
           count={slice.expiry.length}
           tone="danger"
-          actionLabel={t("Review expiry queue", "مراجعة قائمة الصلاحية")}
+          actionLabel={t("inventory.reviewExpiryQueue")}
           actionHref="/dashboard/inventory/alerts-monitoring?category=NEAR_EXPIRY"
         >
           {slice.expiry.map((item) => (
@@ -74,10 +75,10 @@ export function AlertsMonitoringSection({ slice, language }: { slice: AlertsSlic
 
         <AlertCard
           icon={TrendingUp}
-          title={t("WAC Price Spikes", "ارتفاع أسعار WAC")}
+          title={t("inventory.wacPriceSpikes")}
           count={slice.wacSpikes.length}
           tone="warning"
-          actionLabel={t("Review WAC variances", "مراجعة انحرافات WAC")}
+          actionLabel={t("inventory.reviewWacVariances")}
           actionHref="/dashboard/inventory/alerts-monitoring?category=WAC_SPIKE"
         >
           {slice.wacSpikes.map((item) => (
@@ -88,7 +89,7 @@ export function AlertsMonitoringSection({ slice, language }: { slice: AlertsSlic
               <div className="min-w-0">
                 <p className="text-xs text-foreground truncate rtl:text-right">{text(item.name)}</p>
                 <p className="text-[11px] text-muted-foreground font-mono rtl:text-right">
-                  {t("Prev", "السابق")}: {item.previousWac}
+                  {t("inventory.prev")}: {item.previousWac}
                 </p>
               </div>
               <span className="font-mono text-xs font-semibold text-yellow-600 dark:text-yellow-400 shrink-0">{item.delta}</span>
@@ -98,10 +99,10 @@ export function AlertsMonitoringSection({ slice, language }: { slice: AlertsSlic
 
         <AlertCard
           icon={FileWarning}
-          title={t("Delivery >48 h", "توصيل >48 h")}
+          title={t("inventory.delivery48H")}
           count={slice.deliveryExceptions.length}
           tone="danger"
-          actionLabel={t("Review all exceptions", "مراجعة الاستثناءات")}
+          actionLabel={t("inventory.reviewAllExceptions")}
           actionHref="/dashboard/inventory/alerts-monitoring?category=DELIVERY_PARTIAL_48H"
         >
           {slice.deliveryExceptions.map((item) => (
@@ -115,7 +116,7 @@ export function AlertsMonitoringSection({ slice, language }: { slice: AlertsSlic
               </div>
               <p className="text-xs text-muted-foreground mt-0.5 rtl:text-right">{text(item.party)}</p>
               <p className="text-[11px] text-muted-foreground mt-0.5 rtl:text-right">
-                {text(item.note)} · {item.lines} {t("lines", "lines")}
+                {text(item.note)} · {item.lines} {t("inventory.lines")}
               </p>
             </div>
           ))}
@@ -123,10 +124,10 @@ export function AlertsMonitoringSection({ slice, language }: { slice: AlertsSlic
 
         <AlertCard
           icon={AlertCircle}
-          title={t("Finance Push Failures", "فشل الدفع المالي")}
+          title={t("inventory.financePushFailures")}
           count={slice.financeFailures.length}
           tone="danger"
-          actionLabel={t("Retry failed push", "إعادة الإرسال الفاشل")}
+          actionLabel={t("inventory.retryFailedPush")}
           actionHref="/dashboard/inventory/alerts-monitoring?category=FINANCE_PUSH_FAILURE"
         >
           <div className="px-3 sm:px-5 py-3 sm:py-4 space-y-3">
@@ -135,7 +136,7 @@ export function AlertsMonitoringSection({ slice, language }: { slice: AlertsSlic
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-sm font-bold text-red-700 dark:text-red-400">{item.ref}</span>
                   <Badge variant="outline" className={cn("h-5 text-[10px] px-1.5", toneBadge.danger)}>
-                    {t("Failed", "فشل")}
+                    {t("inventory.failed")}
                   </Badge>
                 </div>
                 <p className="text-xs text-foreground font-medium rtl:text-right">{text(item.party)}</p>

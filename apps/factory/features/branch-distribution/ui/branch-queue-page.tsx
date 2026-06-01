@@ -76,16 +76,13 @@ export function BranchQueuePage() {
       <PageHeader
         icon={Boxes}
         iconTone="info"
-        title={t("Branch Direct Distribution Queue", "قائمة التوزيع المباشر للفروع")}
-        description={t(
-          "GM-approved branch request lines assigned to Main Inventory for direct distribution.",
-          "أسطر طلبات الفروع المعتمدة من المدير العام والمخصصة للمخزن الرئيسي للتوزيع المباشر.",
-        )}
+        title={t("branchDistribution.branchDirectDistributionQueue")}
+        description={t("branchDistribution.gmApprovedBranchRequestLinesAssigned")}
         actions={
           <Button variant="outline" size="sm" asChild>
             <a href="/dashboard/inventory">
-              <ArrowLeft className="size-3.5 rtl:rotate-180" />
-              {t("Back to Inventory", "العودة إلى المخزون")}
+              <ArrowLeft className="size-3.5" />
+              {t("branchDistribution.backToInventory")}
             </a>
           </Button>
         }
@@ -94,37 +91,31 @@ export function BranchQueuePage() {
       <StatusBanner
         tone="info"
         icon={PackageSearch}
-        title={t("Direct distribution scope", "نطاق التوزيع المباشر")}
-        description={t(
-          "Kitchen-sourced finished food and spice lines are hidden. Only Main Inventory DIRECT_DISTRIBUTION lines owned by Inventory Manager are shown.",
-          "يتم إخفاء أسطر الطعام النهائي والتوابل القادمة من المطبخ. يتم عرض أسطر DIRECT_DISTRIBUTION من المخزن الرئيسي فقط والتابعة لمدير المخزون.",
-        )}
+        title={t("branchDistribution.directDistributionScope")}
+        description={t("branchDistribution.kitchenSourcedFinishedFoodAndSpice")}
       />
 
       <MiniKpiGrid>
-        <MiniKpi label={t("Visible direct lines", "أسطر مباشرة ظاهرة")} value={summary.total} />
-        <MiniKpi label={t("Partial dispatches", "صرف جزئي")} value={summary.partialCount} tone="warning" />
-        <MiniKpi label={t("Confirmation delays", "تأخير تأكيد الفرع")} value={summary.delayedCount} tone="warning" />
-        <MiniKpi label={t("Remaining quantity", "الكمية المتبقية")} value={formatGrams(summary.totalRemaining)} />
+        <MiniKpi label={t("branchDistribution.visibleDirectLines")} value={summary.total} />
+        <MiniKpi label={t("branchDistribution.partialDispatches")} value={summary.partialCount} tone="warning" />
+        <MiniKpi label={t("branchDistribution.confirmationDelays")} value={summary.delayedCount} tone="warning" />
+        <MiniKpi label={t("branchDistribution.remainingQuantity")} value={formatGrams(summary.totalRemaining)} />
       </MiniKpiGrid>
 
       <SectionCard
         icon={Filter}
-        title={t("Filters", "الفلاتر")}
-        description={t(
-          "Filter by branch, SKU, status, partial lines, waiting confirmation, or discrepancies.",
-          "فلترة حسب الفرع أو الصنف أو الحالة أو الأسطر الجزئية أو انتظار التأكيد أو الاختلافات.",
-        )}
+        title={t("branchDistribution.filters")}
+        description={t("branchDistribution.filterByBranchSkuStatusPartial")}
         contentClassName="space-y-3"
       >
         <div className="grid min-w-0 gap-3 md:grid-cols-3">
-          <FilterField label={t("Branch", "الفرع")} width="auto">
+          <FilterField label={t("branchDistribution.branch")} width="auto">
             <Select value={filters.branch} onValueChange={(value) => patch("branch", value)}>
-              <SelectTrigger className="w-full" aria-label={t("Branch filter", "فلتر الفرع")}>
+              <SelectTrigger className="w-full" aria-label={t("branchDistribution.branchFilter")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">{t("All branches", "كل الفروع")}</SelectItem>
+                <SelectItem value="all">{t("branchDistribution.allBranches")}</SelectItem>
                 {branches.map((branchName) => (
                   <SelectItem key={branchName} value={branchName}>
                     {branchName}
@@ -133,25 +124,25 @@ export function BranchQueuePage() {
               </SelectContent>
             </Select>
           </FilterField>
-          <FilterField label={t("SKU", "الصنف")} width="auto">
+          <FilterField label={t("branchDistribution.sku")} width="auto">
             <SearchInput
               value={filters.sku}
               onChange={(event) => patch("sku", event.target.value)}
-              placeholder={t("Search SKU", "بحث عن صنف")}
-              ariaLabel={t("SKU search", "بحث عن صنف")}
+              placeholder={t("branchDistribution.searchSku")}
+              ariaLabel={t("branchDistribution.skuSearch")}
             />
           </FilterField>
-          <FilterField label={t("Status", "الحالة")} width="auto">
+          <FilterField label={t("branchDistribution.status")} width="auto">
             <Select value={filters.status} onValueChange={(value) => patch("status", value as DirectLineStatus | "all")}>
-              <SelectTrigger className="w-full" aria-label={t("Status filter", "فلتر الحالة")}>
+              <SelectTrigger className="w-full" aria-label={t("branchDistribution.statusFilter")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">{t("All statuses", "كل الحالات")}</SelectItem>
-                <SelectItem value="GM_APPROVED">{t("GM approved", "معتمد من المدير العام")}</SelectItem>
-                <SelectItem value="PARTIALLY_DISPATCHED">{t("Partially dispatched", "مصروف جزئيا")}</SelectItem>
-                <SelectItem value="DISPATCHED">{t("Dispatched", "تم الصرف")}</SelectItem>
-                <SelectItem value="DISCREPANCY">{t("Discrepancy", "اختلاف")}</SelectItem>
+                <SelectItem value="all">{t("branchDistribution.allStatuses")}</SelectItem>
+                <SelectItem value="GM_APPROVED">{t("branchDistribution.gmApproved")}</SelectItem>
+                <SelectItem value="PARTIALLY_DISPATCHED">{t("branchDistribution.partiallyDispatched")}</SelectItem>
+                <SelectItem value="DISPATCHED">{t("branchDistribution.dispatched")}</SelectItem>
+                <SelectItem value="DISCREPANCY">{t("branchDistribution.discrepancy")}</SelectItem>
               </SelectContent>
             </Select>
           </FilterField>
@@ -160,15 +151,15 @@ export function BranchQueuePage() {
         <Separator />
 
         <div className="flex flex-wrap items-center gap-4">
-          <TogglePill label={t("Partial only", "الجزئية فقط")} checked={filters.partialOnly} onCheckedChange={(checked) => patch("partialOnly", checked)} />
-          <TogglePill label={t("Waiting confirmation", "بانتظار التأكيد")} checked={filters.waitingConfirmation} onCheckedChange={(checked) => patch("waitingConfirmation", checked)} />
-          <TogglePill label={t("Discrepancy only", "الاختلافات فقط")} checked={filters.discrepancyOnly} onCheckedChange={(checked) => patch("discrepancyOnly", checked)} />
+          <TogglePill label={t("branchDistribution.partialOnly")} checked={filters.partialOnly} onCheckedChange={(checked) => patch("partialOnly", checked)} />
+          <TogglePill label={t("branchDistribution.waitingConfirmation")} checked={filters.waitingConfirmation} onCheckedChange={(checked) => patch("waitingConfirmation", checked)} />
+          <TogglePill label={t("branchDistribution.discrepancyOnly")} checked={filters.discrepancyOnly} onCheckedChange={(checked) => patch("discrepancyOnly", checked)} />
         </div>
       </SectionCard>
 
       <SectionCard
         icon={Truck}
-        title={t("GM-Approved Direct Distribution Lines", "أسطر التوزيع المباشر المعتمدة")}
+        title={t("branchDistribution.gmApprovedDirectDistributionLines")}
         description={t(`${summary.discrepancyCount} discrepancy line(s) require review.`, `${summary.discrepancyCount} سطر اختلاف يحتاج إلى مراجعة.`)}
         contentPadding="bare"
       >
@@ -183,18 +174,18 @@ export function BranchQueuePage() {
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="min-w-36 ps-4">{t("Branch request ID", "رقم طلب الفرع")}</TableHead>
-                  <TableHead className="min-w-40">{t("Branch name", "اسم الفرع")}</TableHead>
-                  <TableHead className="min-w-44">{t("SKU", "الصنف")}</TableHead>
-                  <TableHead className="min-w-48">{t("Classification", "التصنيف")}</TableHead>
-                  <TableHead className="min-w-40">{t("Approved quantity in grams", "الكمية المعتمدة بالجرام")}</TableHead>
-                  <TableHead className="min-w-36">{t("Dispatched quantity", "الكمية المصروفة")}</TableHead>
-                  <TableHead className="min-w-36">{t("Remaining quantity", "الكمية المتبقية")}</TableHead>
-                  <TableHead className="min-w-36">{t("Status", "الحالة")}</TableHead>
-                  <TableHead className="min-w-32">{t("Priority / SLA", "الأولوية / SLA")}</TableHead>
-                  <TableHead className="min-w-32">{t("Last update", "آخر تحديث")}</TableHead>
-                  <TableHead className="min-w-44">{t("Branch confirmation status", "حالة تأكيد الفرع")}</TableHead>
-                  <StickyActionsHead minWidth="16rem">{t("Actions", "الإجراءات")}</StickyActionsHead>
+                  <TableHead className="min-w-36 ps-4">{t("branchDistribution.branchRequestId")}</TableHead>
+                  <TableHead className="min-w-40">{t("branchDistribution.branchName")}</TableHead>
+                  <TableHead className="min-w-44">{t("branchDistribution.sku")}</TableHead>
+                  <TableHead className="min-w-48">{t("branchDistribution.classification")}</TableHead>
+                  <TableHead className="min-w-40">{t("branchDistribution.approvedQuantityInGrams")}</TableHead>
+                  <TableHead className="min-w-36">{t("branchDistribution.dispatchedQuantity")}</TableHead>
+                  <TableHead className="min-w-36">{t("branchDistribution.remainingQuantity")}</TableHead>
+                  <TableHead className="min-w-36">{t("branchDistribution.status")}</TableHead>
+                  <TableHead className="min-w-32">{t("branchDistribution.prioritySla")}</TableHead>
+                  <TableHead className="min-w-32">{t("branchDistribution.lastUpdate")}</TableHead>
+                  <TableHead className="min-w-44">{t("branchDistribution.branchConfirmationStatus")}</TableHead>
+                  <StickyActionsHead minWidth="16rem">{t("branchDistribution.actions")}</StickyActionsHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -256,18 +247,18 @@ export function BranchQueuePage() {
                       <StickyActionsCell>
                         <Button variant="outline" size="xs" className="gap-1">
                           <Eye className="size-3" />
-                          {t("View line details", "عرض التفاصيل")}
+                          {t("branchDistribution.viewLineDetails")}
                         </Button>
                         <Button size="xs" className="gap-1" asChild>
                           <a href="/dashboard/inventory/branch-direct-distribution-queue/record-dispatch">
                             <Truck className="size-3" />
-                            {t("Record branch dispatch", "تسجيل صرف الفرع")}
+                            {t("branchDistribution.recordBranchDispatch")}
                           </a>
                         </Button>
-                        <Button variant="outline" size="icon-xs" aria-label={t("View TransferVoucher", "عرض سند التحويل")}>
+                        <Button variant="outline" size="icon-xs" aria-label={t("branchDistribution.viewTransfervoucher")}>
                           <ReceiptText className="size-3" />
                         </Button>
-                        <Button variant="outline" size="icon-xs" aria-label={t("View delivery record", "عرض سجل التسليم")}>
+                        <Button variant="outline" size="icon-xs" aria-label={t("branchDistribution.viewDeliveryRecord_2")}>
                           <FileWarning className="size-3" />
                         </Button>
                       </StickyActionsCell>

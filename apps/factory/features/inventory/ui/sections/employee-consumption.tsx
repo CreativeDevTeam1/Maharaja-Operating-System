@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { translateKey } from "@/lib";
 import { Plus, UserMinus } from "lucide-react";
 import {
   Badge,
@@ -28,7 +29,7 @@ import { pickLanguage, type EmployeeConsumptionSlice, type LanguageCode } from "
 export function EmployeeConsumptionSection({ slice, language }: { slice: EmployeeConsumptionSlice; language: LanguageCode }) {
   const [tab, setTab] = React.useState("todays-records");
   const isRtl = language === "ar";
-  const t = (en: string, ar: string) => (isRtl ? ar : en);
+  const t = (key: string, params?: Record<string, string | number>) => translateKey(isRtl ? "ar" : "en", key, params);
   const text = (value: { en: string; ar: string }) => pickLanguage(value, language);
 
   return (
@@ -39,9 +40,9 @@ export function EmployeeConsumptionSection({ slice, language }: { slice: Employe
             <UserMinus className="size-4" />
           </div>
           <div>
-            <CardTitle className="text-sm sm:text-base">{t("Employee Consumption", "استهلاك الموظفين")}</CardTitle>
+            <CardTitle className="text-sm sm:text-base">{t("inventory.employeeConsumption")}</CardTitle>
             <CardDescription className="text-xs mt-0.5">
-              {t("Daily consumption records by SKU quantity in grams", "سجلات الاستهلاك اليومي بالكمية بالجرام")}
+              {t("inventory.dailyConsumptionRecordsBySkuQuantity")}
             </CardDescription>
           </div>
         </div>
@@ -55,17 +56,17 @@ export function EmployeeConsumptionSection({ slice, language }: { slice: Employe
                 onValueChange={setTab}
                 size="sm"
                 tabs={[
-                  { value: "todays-records", label: t("Today's Records", "سجلات اليوم"), count: slice.todays.length },
-                  { value: "pending-gm", label: t("Pending GM Approval", "بانتظار المدير"), count: slice.pendingGm.length },
-                  { value: "approved-today", label: t("Approved Today", "معتمد اليوم"), count: slice.approvedToday.length },
-                  { value: "total-grams", label: t("Total Grams Today", "إجمالي الجرام") },
+                  { value: "todays-records", label: t("inventory.todaySRecords"), count: slice.todays.length },
+                  { value: "pending-gm", label: t("inventory.pendingGmApproval"), count: slice.pendingGm.length },
+                  { value: "approved-today", label: t("inventory.approvedToday"), count: slice.approvedToday.length },
+                  { value: "total-grams", label: t("inventory.totalGramsToday") },
                 ]}
               />
             </div>
             <Button asChild size="sm" className="size-8 sm:h-8 sm:w-auto sm:px-3 gap-0 sm:gap-1.5 sm:text-xs shrink-0">
               <a href="/dashboard/inventory/employee-consumption-record">
                 <Plus className="size-3.5" />
-                <span className="hidden sm:inline">{t("Record Consumption", "تسجيل استهلاك")}</span>
+                <span className="hidden sm:inline">{t("inventory.recordConsumption")}</span>
               </a>
             </Button>
           </div>
@@ -74,10 +75,10 @@ export function EmployeeConsumptionSection({ slice, language }: { slice: Employe
             <Table dir={isRtl ? "rtl" : "ltr"}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t("Employee", "الموظف")}</TableHead>
-                  <TableHead>{t("Item", "الصنف")}</TableHead>
-                  <TableHead className="text-end">{t("Grams", "الجرام")}</TableHead>
-                  <TableHead className="text-end">{t("Status", "الحالة")}</TableHead>
+                  <TableHead>{t("inventory.employee")}</TableHead>
+                  <TableHead>{t("inventory.item")}</TableHead>
+                  <TableHead className="text-end">{t("inventory.grams")}</TableHead>
+                  <TableHead className="text-end">{t("inventory.status")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -95,7 +96,7 @@ export function EmployeeConsumptionSection({ slice, language }: { slice: Employe
                           [toneBadge.danger]: r.status === "rejected",
                         })}
                       >
-                        {r.status === "approved" ? t("Approved", "معتمد") : r.status === "rejected" ? t("Rejected", "مرفوض") : t("Pending", "معلق")}
+                        {r.status === "approved" ? t("inventory.approved") : r.status === "rejected" ? t("inventory.rejected") : t("inventory.pending")}
                       </Badge>
                     </TableCell>
                   </TableRow>
@@ -108,10 +109,10 @@ export function EmployeeConsumptionSection({ slice, language }: { slice: Employe
             <Table dir={isRtl ? "rtl" : "ltr"}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t("Employee", "الموظف")}</TableHead>
-                  <TableHead>{t("Item", "الصنف")}</TableHead>
-                  <TableHead className="text-end">{t("Grams", "الجرام")}</TableHead>
-                  <TableHead className="text-end">{t("Submitted", "أُرسل")}</TableHead>
+                  <TableHead>{t("inventory.employee")}</TableHead>
+                  <TableHead>{t("inventory.item")}</TableHead>
+                  <TableHead className="text-end">{t("inventory.grams")}</TableHead>
+                  <TableHead className="text-end">{t("inventory.submitted")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -131,9 +132,9 @@ export function EmployeeConsumptionSection({ slice, language }: { slice: Employe
             <Table dir={isRtl ? "rtl" : "ltr"}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t("Employee", "الموظف")}</TableHead>
-                  <TableHead>{t("Item", "الصنف")}</TableHead>
-                  <TableHead className="text-end">{t("Grams", "الجرام")}</TableHead>
+                  <TableHead>{t("inventory.employee")}</TableHead>
+                  <TableHead>{t("inventory.item")}</TableHead>
+                  <TableHead className="text-end">{t("inventory.grams")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

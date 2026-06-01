@@ -7,7 +7,7 @@ export function formatGrams(value: number | null): string {
 export function formatMoney(value: number): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
-    currency: "SAR",
+    currency: "EGP",
     maximumFractionDigits: 3,
   }).format(Number.isFinite(value) ? value : 0);
 }

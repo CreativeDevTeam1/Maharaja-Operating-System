@@ -56,19 +56,16 @@ export function InventoryAdjustmentPage() {
       <PageHeader
         icon={SlidersHorizontal}
         iconTone="warning"
-        title={t("Inventory Adjustment", "تسوية المخزون")}
-        description={t(
-          "Record non-theft stock adjustments for spoilage, count variance, expiry, or other approved reasons.",
-          "تسجيل تسويات المخزون غير المتعلقة بالسرقة للتلف أو انحراف الجرد أو انتهاء الصلاحية أو أسباب معتمدة أخرى.",
-        )}
+        title={t("inventoryAdjustment.inventoryAdjustment")}
+        description={t("inventoryAdjustment.recordNonTheftStockAdjustmentsFor")}
         actions={
           <>
             <Button variant="outline" size="sm" asChild>
-              <a href="/dashboard/inventory">{t("Cancel", "إلغاء")}</a>
+              <a href="/dashboard/inventory">{t("inventoryAdjustment.cancel")}</a>
             </Button>
             <Button size="sm" className="gap-1.5" disabled={validation.hasErrors || controller.submitting} onClick={handleSubmit}>
               <Save className="size-3.5" />
-              {t("Submit for GM Approval", "إرسال لاعتماد المدير العام")}
+              {t("inventoryAdjustment.submitForGmApproval")}
             </Button>
           </>
         }
@@ -78,11 +75,8 @@ export function InventoryAdjustmentPage() {
         <StatusBanner
           tone="success"
           icon={CheckCircle2}
-          title={t("Submitted for GM Approval", "تم الإرسال لاعتماد المدير العام")}
-          description={t(
-            "The adjustment draft is locked for General Manager review. Idempotency and duplicate submission protection are handled by the system.",
-            "تم قفل مسودة التسوية لمراجعة المدير العام. يتعامل النظام مع منع التكرار وحماية إعادة الإرسال.",
-          )}
+          title={t("inventoryAdjustment.submittedForGmApproval")}
+          description={t("inventoryAdjustment.theAdjustmentDraftIsLockedFor")}
         />
       ) : null}
 
@@ -90,33 +84,30 @@ export function InventoryAdjustmentPage() {
         <StatusBanner
           tone="danger"
           icon={AlertCircle}
-          title={t("THEFT is restricted to General Manager", "THEFT مخصص للمدير العام فقط")}
-          description={t(
-            "Inventory Manager cannot submit theft adjustments. Use a General Manager controlled workflow.",
-            "لا يمكن لمدير المخزون إرسال تسويات سرقة. استخدم سير عمل يتحكم به المدير العام.",
-          )}
+          title={t("inventoryAdjustment.theftIsRestrictedToGeneralManager")}
+          description={t("inventoryAdjustment.inventoryManagerCannotSubmitTheftAdjustments")}
         />
       ) : null}
 
-      <SectionCard icon={ClipboardList} title={t("Top Summary", "الملخص العلوي")}>
+      <SectionCard icon={ClipboardList} title={t("inventoryAdjustment.topSummary")}>
         <SummaryGrid columns={4}>
-          <SummaryItem label={t("Page title", "عنوان الصفحة")} value={t("Inventory Adjustment", "تسوية المخزون")} />
-          <SummaryItem label={t("Location", "الموقع")} value={t("Main Inventory", "المخزون الرئيسي")} />
-          <SummaryItem label={t("Status", "الحالة")} value={t("Draft", "مسودة")} />
-          <SummaryItem label={t("Approval required", "الاعتماد مطلوب من")} value={t("General Manager", "المدير العام")} />
+          <SummaryItem label={t("inventoryAdjustment.pageTitle")} value={t("inventoryAdjustment.inventoryAdjustment")} />
+          <SummaryItem label={t("inventoryAdjustment.location")} value={t("inventoryAdjustment.mainInventory")} />
+          <SummaryItem label={t("inventoryAdjustment.status")} value={t("inventoryAdjustment.draft")} />
+          <SummaryItem label={t("inventoryAdjustment.approvalRequired")} value={t("inventoryAdjustment.generalManager")} />
         </SummaryGrid>
       </SectionCard>
 
       <SectionCard
         icon={SlidersHorizontal}
-        title={t("Adjustment Form", "نموذج التسوية")}
-        description={t("THEFT is intentionally not available for Inventory Manager.", "خيار THEFT غير متاح عمدا لمدير المخزون.")}
+        title={t("inventoryAdjustment.adjustmentForm")}
+        description={t("inventoryAdjustment.theftIsIntentionallyNotAvailableFor")}
         contentClassName="space-y-4"
       >
         <FormGrid columns={2}>
-          <FieldBlock label={t("SKU", "الصنف")}>
+          <FieldBlock label={t("inventoryAdjustment.sku")}>
             <Select value={draft.skuId} onValueChange={controller.setSku}>
-              <SelectTrigger className="w-full" aria-label={t("SKU", "الصنف")}>
+              <SelectTrigger className="w-full" aria-label={t("inventoryAdjustment.sku")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -129,13 +120,13 @@ export function InventoryAdjustmentPage() {
             </Select>
           </FieldBlock>
 
-          <FieldBlock label={t("Batch, optional but preferred", "الدفعة، اختيارية ولكن مفضلة")}>
+          <FieldBlock label={t("inventoryAdjustment.batchOptionalButPreferred")}>
             <Select value={draft.batchId || "none"} onValueChange={(value) => controller.setBatch(value === "none" ? "" : value)}>
-              <SelectTrigger className="w-full" aria-label={t("Batch", "الدفعة")}>
+              <SelectTrigger className="w-full" aria-label={t("inventoryAdjustment.batch")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">{t("No batch selected", "بدون دفعة محددة")}</SelectItem>
+                <SelectItem value="none">{t("inventoryAdjustment.noBatchSelected")}</SelectItem>
                 {selectedSku.batches.map((batch) => (
                   <SelectItem key={batch.id} value={batch.id}>
                     {batch.id} - {formatGrams(batch.remainingGrams)} - {batch.location}
@@ -145,13 +136,13 @@ export function InventoryAdjustmentPage() {
             </Select>
           </FieldBlock>
 
-          <FieldBlock label={t("Quantity in grams", "الكمية بالجرام")}>
+          <FieldBlock label={t("inventoryAdjustment.quantityInGrams")}>
             <Input type="number" min="0" step="1" value={draft.quantityGrams} onChange={(event) => controller.setQuantity(event.target.value)} className="font-mono" dir="ltr" />
           </FieldBlock>
 
-          <FieldBlock label={t("Reason code", "كود السبب")}>
+          <FieldBlock label={t("inventoryAdjustment.reasonCode")}>
             <Select value={draft.reasonCode} onValueChange={(value) => controller.setReason(value as ReturnedReasonCode)}>
-              <SelectTrigger className="w-full" aria-label={t("Reason code", "كود السبب")}>
+              <SelectTrigger className="w-full" aria-label={t("inventoryAdjustment.reasonCode")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -164,35 +155,35 @@ export function InventoryAdjustmentPage() {
             </Select>
           </FieldBlock>
 
-          <FieldBlock label={t("Evidence upload", "رفع الدليل")}>
+          <FieldBlock label={t("inventoryAdjustment.evidenceUpload")}>
             <div className="flex items-center gap-2">
               <Input type="file" onChange={(event) => controller.setEvidence(event.target.files?.[0]?.name ?? "")} className="cursor-pointer" />
             </div>
-            <p className="text-xs text-muted-foreground">{draft.evidenceName || t("Evidence is required before submission.", "الدليل مطلوب قبل الإرسال.")}</p>
+            <p className="text-xs text-muted-foreground">{draft.evidenceName || t("inventoryAdjustment.evidenceIsRequiredBeforeSubmission")}</p>
           </FieldBlock>
 
-          <FieldBlock label={t("Idempotency", "منع التكرار")}>
-            <div className="flex h-9 items-center rounded-md border border-border/60 px-3 text-xs text-muted-foreground">{t("Handled by system", "يتعامل معه النظام")}</div>
+          <FieldBlock label={t("inventoryAdjustment.idempotency")}>
+            <div className="flex h-9 items-center rounded-md border border-border/60 px-3 text-xs text-muted-foreground">{t("inventoryAdjustment.handledBySystem")}</div>
           </FieldBlock>
         </FormGrid>
 
-        <FieldBlock label={t("Notes", "ملاحظات")}>
+        <FieldBlock label={t("inventoryAdjustment.notes")}>
           <Textarea
             value={draft.notes}
             onChange={(event) => controller.setNotes(event.target.value)}
-            placeholder={t("Add spoilage, count, expiry, or other approved reason details.", "أضف تفاصيل التلف أو الجرد أو انتهاء الصلاحية أو السبب المعتمد الآخر.")}
+            placeholder={t("inventoryAdjustment.addSpoilageCountExpiryOrOther")}
             className="min-h-24 resize-none"
           />
         </FieldBlock>
       </SectionCard>
 
-      <SectionCard icon={Calculator} title={t("Cost Impact Preview", "معاينة أثر التكلفة")}>
+      <SectionCard icon={Calculator} title={t("inventoryAdjustment.costImpactPreview")}>
         <SummaryGrid columns={5}>
-          <SummaryItem label={t("Current WAC", "WAC الحالي")} value={formatMoney(selectedSku.currentWac)} />
-          <SummaryItem label={t("Batch-specific cost", "تكلفة الدفعة المحددة")} value={selectedBatch ? formatMoney(selectedBatch.batchCost) : t("Using WAC", "استخدام WAC")} />
-          <SummaryItem label={t("Quantity adjusted", "الكمية المعدلة")} value={validation.quantityValid ? formatGrams(validation.quantity) : "-"} />
-          <SummaryItem label={t("Estimated cost impact", "أثر التكلفة التقديري")} value={formatMoney(validation.estimatedCostImpact)} />
-          <SummaryItem label={t("TransferVoucher preview", "معاينة سند التحويل")} value={`ADJ-TV-${selectedSku.id.toUpperCase()}-DRAFT`} />
+          <SummaryItem label={t("inventoryAdjustment.currentWac")} value={formatMoney(selectedSku.currentWac)} />
+          <SummaryItem label={t("inventoryAdjustment.batchSpecificCost")} value={selectedBatch ? formatMoney(selectedBatch.batchCost) : t("inventoryAdjustment.usingWac")} />
+          <SummaryItem label={t("inventoryAdjustment.quantityAdjusted")} value={validation.quantityValid ? formatGrams(validation.quantity) : "-"} />
+          <SummaryItem label={t("inventoryAdjustment.estimatedCostImpact")} value={formatMoney(validation.estimatedCostImpact)} />
+          <SummaryItem label={t("inventoryAdjustment.transfervoucherPreview")} value={`ADJ-TV-${selectedSku.id.toUpperCase()}-DRAFT`} />
         </SummaryGrid>
       </SectionCard>
     </PageContainer>
