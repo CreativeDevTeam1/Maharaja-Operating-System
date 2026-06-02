@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   Boxes,
@@ -41,7 +43,9 @@ import { formatMoney, formatNumber } from "../domain/formatting";
 
 export function SavedReceiptPage() {
   const { t } = useFactoryTranslation();
-  const receipt = useSavedReceipt();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const receipt = useSavedReceipt(searchParams.get("id"));
   const hasWacSpike = receipt.lines.some((line) => line.wacPriceSpike);
 
   return (
@@ -54,16 +58,20 @@ export function SavedReceiptPage() {
         actions={
           <>
             <Button variant="outline" size="sm" asChild>
-              <a href="/dashboard/inventory">
+              <Link href="/dashboard/inventory">
                 <ArrowLeft className="size-3.5" />
                 {t("goodsReceipts.backToGoodsReceiving")}
-              </a>
+              </Link>
             </Button>
-            <Button size="sm" asChild>
-              <a href="/dashboard/inventory/new-goods-receipt">
-                <Plus className="size-3.5" />
-                {t("goodsReceipts.recordAnotherReceipt")}
-              </a>
+            <Button size="sm" onClick={() => router.push("/dashboard/inventory/new-goods-receipt")}>
+              <Plus className="size-3.5" />
+              {t("goodsReceipts.recordAnotherReceipt")}
+            </Button>
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/dashboard/inventory/goods-receipts">
+                <ReceiptText className="size-3.5" />
+                {t("goodsReceipts.savedReceipts")}
+              </Link>
             </Button>
           </>
         }
@@ -112,6 +120,7 @@ export function SavedReceiptPage() {
                 <TableHead className="min-w-36">{t("goodsReceipts.unitPricePerGram")}</TableHead>
                 <TableHead className="min-w-32">{t("goodsReceipts.lineTotal")}</TableHead>
                 <TableHead className="min-w-36">{t("goodsReceipts.generatedBatchId")}</TableHead>
+                <TableHead className="min-w-32">{t("goodsReceipts.expiryDate")}</TableHead>
                 <TableHead className="min-w-40">{t("goodsReceipts.updatedStockQuantity")}</TableHead>
                 <TableHead className="min-w-28">{t("goodsReceipts.previousWac")}</TableHead>
                 <TableHead className="min-w-28">{t("goodsReceipts.newWac")}</TableHead>
@@ -131,6 +140,7 @@ export function SavedReceiptPage() {
                   <TableCell className="font-mono text-xs tabular-nums">{formatMoney(line.unitPricePerGram, 3)}</TableCell>
                   <TableCell className="font-mono text-xs font-semibold tabular-nums">{formatMoney(line.lineTotal)}</TableCell>
                   <TableCell className="font-mono text-xs tabular-nums">{line.generatedBatchId}</TableCell>
+                  <TableCell className="font-mono text-xs tabular-nums">{line.expiryDate ?? "—"}</TableCell>
                   <TableCell className="font-mono text-xs tabular-nums">{formatNumber(line.updatedStockQuantity)} g</TableCell>
                   <TableCell className="font-mono text-xs tabular-nums">{formatMoney(line.previousWac, 3)}</TableCell>
                   <TableCell className="font-mono text-xs tabular-nums">{formatMoney(line.newWac, 3)}</TableCell>
@@ -184,23 +194,25 @@ export function SavedReceiptPage() {
               {t("goodsReceipts.downloadAttachment")}
             </a>
           </Button>
-          <Button variant="outline" asChild className="justify-start gap-1.5">
-            <a href="/dashboard/inventory/new-goods-receipt">
-              <Plus className="size-3.5" />
-              {t("goodsReceipts.recordAnotherReceipt")}
-            </a>
+          <Button
+            variant="outline"
+            className="justify-start gap-1.5"
+            onClick={() => router.push("/dashboard/inventory/new-goods-receipt")}
+          >
+            <Plus className="size-3.5" />
+            {t("goodsReceipts.recordAnotherReceipt")}
           </Button>
           <Button variant="outline" asChild className="justify-start gap-1.5">
-            <a href="/dashboard">
+            <Link href="/dashboard">
               <LayoutDashboard className="size-3.5" />
               {t("goodsReceipts.backToDashboard")}
-            </a>
+            </Link>
           </Button>
           <Button variant="outline" asChild className="justify-start gap-1.5">
-            <a href="/dashboard/inventory">
+            <Link href="/dashboard/inventory">
               <ArrowLeft className="size-3.5" />
               {t("goodsReceipts.backToGoodsReceiving")}
-            </a>
+            </Link>
           </Button>
         </div>
       </SectionCard>

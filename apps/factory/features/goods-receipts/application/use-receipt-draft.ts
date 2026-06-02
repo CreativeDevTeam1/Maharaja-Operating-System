@@ -16,6 +16,10 @@ import { goodsReceiptService, newLineId } from "../infrastructure";
 
 const INITIAL_LOOKUPS: ReceiptLookups = { suppliers: [], skus: [], duplicateInvoiceNumbers: [] };
 
+function todayIsoDate() {
+  return new Date().toISOString().slice(0, 10);
+}
+
 function newReceiptLine(sku?: SkuOption): ReceiptLineInput {
   return {
     id: newLineId(),
@@ -59,9 +63,11 @@ export type ReceiptDraftController = {
   financeWarning: boolean;
   validated: boolean;
   saving: boolean;
+  saveError: string | null;
   saveResult: SavedReceiptDetail | null;
   setSupplierId(id: string): void;
   setInvoiceNumber(value: string): void;
+  setInvoiceDate(value: string): void;
   setInvoiceType(value: ReceiptDraft["invoiceType"]): void;
   setPaymentTerms(value: ReceiptDraft["paymentTerms"]): void;
   setDueDate(value: string): void;
@@ -79,6 +85,7 @@ export function useReceiptDraft(): ReceiptDraftController {
   const [draft, setDraft] = React.useState<ReceiptDraft>({
     supplierId: "",
     invoiceNumber: "INV-NEW-001",
+    invoiceDate: todayIsoDate(),
     invoiceType: "cash-tax",
     paymentTerms: "net-30",
     dueDate: "",
@@ -88,6 +95,7 @@ export function useReceiptDraft(): ReceiptDraftController {
   });
   const [validated, setValidated] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
+  const [saveError, setSaveError] = React.useState<string | null>(null);
   const [saveResult, setSaveResult] = React.useState<SavedReceiptDetail | null>(null);
 
   React.useEffect(() => {
@@ -123,7 +131,10 @@ export function useReceiptDraft(): ReceiptDraftController {
     [draft, details, supplier, isDuplicateInvoice],
   );
 
-  const clearSaveResult = React.useCallback(() => setSaveResult(null), []);
+  const clearSaveResult = React.useCallback(() => {
+    setSaveResult(null);
+    setSaveError(null);
+  }, []);
 
   const setSupplierId = React.useCallback(
     (id: string) => {
@@ -137,6 +148,14 @@ export function useReceiptDraft(): ReceiptDraftController {
     (value: string) => {
       clearSaveResult();
       setDraft((current) => ({ ...current, invoiceNumber: value }));
+    },
+    [clearSaveResult],
+  );
+
+  const setInvoiceDate = React.useCallback(
+    (value: string) => {
+      clearSaveResult();
+      setDraft((current) => ({ ...current, invoiceDate: value }));
     },
     [clearSaveResult],
   );
@@ -200,6 +219,7 @@ export function useReceiptDraft(): ReceiptDraftController {
     async (invoiceTypeOptions: InvoiceTypeOption[]) => {
       setValidated(true);
       setSaveResult(null);
+      setSaveError(null);
       if (blockingErrors.length > 0) return null;
       setSaving(true);
       try {
@@ -214,6 +234,9 @@ export function useReceiptDraft(): ReceiptDraftController {
         });
         setSaveResult(result);
         return result;
+      } catch (error) {
+        setSaveError(error instanceof Error ? error.message : "Unable to save receipt.");
+        return null;
       } finally {
         setSaving(false);
       }
@@ -233,9 +256,11 @@ export function useReceiptDraft(): ReceiptDraftController {
     financeWarning,
     validated,
     saving,
+    saveError,
     saveResult,
     setSupplierId,
     setInvoiceNumber,
+    setInvoiceDate,
     setInvoiceType,
     setPaymentTerms,
     setDueDate,

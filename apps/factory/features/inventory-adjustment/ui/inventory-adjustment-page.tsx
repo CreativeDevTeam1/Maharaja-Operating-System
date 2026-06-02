@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   Calculator,
@@ -36,12 +37,13 @@ import { ADJUSTMENT_REASON_CODES, type ReturnedReasonCode } from "../domain/type
 
 export function InventoryAdjustmentPage() {
   const { t } = useFactoryTranslation();
+  const router = useRouter();
   const controller = useAdjustmentDraft();
 
   async function handleSubmit() {
     const result = await controller.submit();
     if (result) {
-      window.location.href = "/dashboard/inventory/inventory-adjustment/approval-status";
+      router.replace("/dashboard/inventory/inventory-adjustment/approval-status");
     }
   }
 

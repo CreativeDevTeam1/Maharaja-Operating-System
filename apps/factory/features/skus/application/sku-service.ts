@@ -4,7 +4,8 @@ export interface SkuRepository {
   list(params?: ListSkusParams): Promise<Sku[]>;
   create(data: SkuCreate): Promise<Sku>;
   update(id: string, data: SkuUpdate): Promise<Sku>;
-  deactivate(id: string): Promise<void>;
+  updateStatus(id: string, isActive: boolean): Promise<Sku>;
+  deactivate(id: string): Promise<Sku>;
 }
 
 export interface SkuLookupsRepository {
@@ -25,6 +26,10 @@ export class SkuService {
 
   update(id: string, data: SkuUpdate) {
     return this.repository.update(id, data);
+  }
+
+  updateStatus(id: string, isActive: boolean) {
+    return this.repository.updateStatus(id, isActive);
   }
 
   deactivate(id: string) {

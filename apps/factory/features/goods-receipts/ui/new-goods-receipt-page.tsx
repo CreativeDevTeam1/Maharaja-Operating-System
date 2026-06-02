@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   BadgeCheck,
@@ -54,6 +56,7 @@ import type { BlockingErrorKey, LineErrorKey } from "../domain/types";
 
 export function NewGoodsReceiptPage() {
   const { t, dir } = useFactoryTranslation();
+  const router = useRouter();
   const controller = useReceiptDraft();
 
   const invoiceTypeOptions: InvoiceTypeOption[] = React.useMemo(
@@ -101,7 +104,7 @@ export function NewGoodsReceiptPage() {
   async function handleSave() {
     const result = await controller.save(invoiceTypeOptions);
     if (result) {
-      window.location.href = "/dashboard/inventory/goods-receipts/saved";
+      router.push("/dashboard/inventory/goods-receipts/saved");
     }
   }
 
@@ -115,7 +118,7 @@ export function NewGoodsReceiptPage() {
         actions={
           <>
             <Button variant="outline" size="sm" asChild>
-              <a href="/dashboard/inventory">{t("goodsReceipts.cancel")}</a>
+              <Link href="/dashboard/inventory">{t("goodsReceipts.cancel")}</Link>
             </Button>
             <Button size="sm" className="gap-1.5" onClick={handleSave} disabled={controller.saving}>
               {controller.saving ? <Spinner className="size-3.5" /> : <Save className="size-3.5" />}
@@ -130,6 +133,14 @@ export function NewGoodsReceiptPage() {
           tone="danger"
           title={t("goodsReceipts.receiptCannotBeSaved")}
           description={Array.from(new Set(controller.blockingErrors)).map(blockingErrorLabel).join(", ")}
+        />
+      ) : null}
+
+      {controller.saveError ? (
+        <StatusBanner
+          tone="danger"
+          title={t("goodsReceipts.receiptCannotBeSaved")}
+          description={controller.saveError}
         />
       ) : null}
 
@@ -172,6 +183,15 @@ export function NewGoodsReceiptPage() {
             />
           </FieldBlock>
 
+          <FieldBlock label={t("goodsReceipts.invoiceDate")} required>
+            <DatePicker
+              value={controller.draft.invoiceDate}
+              onChange={controller.setInvoiceDate}
+              placeholder={t("goodsReceipts.selectInvoiceDate")}
+              dir={dir}
+            />
+          </FieldBlock>
+
           <FieldBlock label={t("goodsReceipts.invoiceType")} required>
             <Select value={controller.draft.invoiceType} onValueChange={(value) => controller.setInvoiceType(value as typeof controller.draft.invoiceType)}>
               <SelectTrigger className="w-full">
@@ -211,7 +231,7 @@ export function NewGoodsReceiptPage() {
             </FieldBlock>
           ) : null}
 
-          <FieldBlock label={t("goodsReceipts.invoiceAttachmentUpload")} required>
+          <FieldBlock label={t("goodsReceipts.invoiceAttachmentUpload")}>
             <div className="flex items-center gap-2">
               <Input
                 type="file"

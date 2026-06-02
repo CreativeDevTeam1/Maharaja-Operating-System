@@ -1,22 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import {
-  AlertTriangle,
   ArrowLeft,
-  Bell,
-  BookOpen,
   CheckCircle2,
-  ClipboardCheck,
   Clock,
-  FileText,
   PackageCheck,
-  Plus,
+  ReceiptText,
   Send,
   Truck,
 } from "lucide-react";
-import { Badge, Button, Separator } from "@maharaja/ui";
-import { cn } from "@maharaja/ui/lib/utils";
+import { Button, Separator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@maharaja/ui";
 import {
+  DataTableScroll,
   Metric,
   MetricGrid,
   OutcomeRow,
@@ -26,18 +22,21 @@ import {
   StatusBanner,
 } from "@/components";
 import { useFactoryTranslation } from "../../../lib";
-import { useDispatchResult } from "../application/use-dispatch-result";
 import { formatGrams } from "../domain/formatting";
+import { useDispatchResult } from "../application/use-dispatch-result";
 
-export function DispatchResultPage() {
+function formatDateTime(value: string | null) {
+  if (!value) return "—";
+  return new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(value));
+}
+
+export function DispatchResultPage({ requestId }: { requestId?: string }) {
   const { t } = useFactoryTranslation();
-  const result = useDispatchResult();
-
-  function statusLabel(status: typeof result.deliveryLedger.currentRequestStatus) {
-    if (status === "PARTIALLY_FULFILLED") return t("kitchenDispatch.partiallyFulfilled_2");
-    if (status === "FULFILLED") return t("kitchenDispatch.fulfilled");
-    return t("kitchenDispatch.approved");
-  }
+  const snapshot = useDispatchResult(requestId);
+  const result = snapshot?.result;
 
   return (
     <PageContainer>
@@ -45,150 +44,144 @@ export function DispatchResultPage() {
         icon={CheckCircle2}
         iconTone="success"
         title={t("kitchenDispatch.kitchenDispatchResult")}
-        description={t("kitchenDispatch.physicalDispatchRecordedDeliveryLedgerUpdated")}
+        description={t("kitchenDispatch.dispatchConfirmedAgainstTheBackendRequest")}
         actions={
           <>
             <Button variant="outline" size="sm" asChild>
-              <a href="/dashboard/inventory/kitchen-dispatch-queue">
+              <Link href="/dashboard/inventory/kitchen-dispatch-queue">
                 <ArrowLeft className="size-3.5" />
                 {t("kitchenDispatch.backToKitchenDispatchQueue")}
-              </a>
+              </Link>
             </Button>
             <Button size="sm" asChild>
-              <a href="/dashboard/inventory/kitchen-dispatch-queue/record-dispatch">
-                <Plus className="size-3.5" />
+              <Link href="/dashboard/inventory/kitchen-dispatch-queue/record-dispatch">
+                <Truck className="size-3.5" />
                 {t("kitchenDispatch.recordAnotherDispatch")}
-              </a>
+              </Link>
             </Button>
           </>
         }
       />
 
-      {result.warnings.partialDispatch ? (
+      {!result ? (
         <StatusBanner
           tone="warning"
-          icon={AlertTriangle}
-          title={t("kitchenDispatch.partialDispatchWarning")}
-          description={t("kitchenDispatch.theDispatchedQuantityIsLessThan")}
-        />
-      ) : null}
-
-      {result.warnings.escalation48h ? (
-        <StatusBanner
-          tone="danger"
           icon={Clock}
-          title={t("kitchenDispatch.48HourEscalationWarning")}
-          description={t("kitchenDispatch.aPartialRequestRemainsOpenLong")}
+          title={t("kitchenDispatch.noDispatchResultFound")}
+          description={t("kitchenDispatch.openTheDispatchFormAndConfirmARequest")}
         />
       ) : null}
 
-      <SectionCard
-        icon={Truck}
-        title={t("kitchenDispatch.resultSummary")}
-        description={t("kitchenDispatch.confirmationOfThePhysicalDispatchEvent")}
-      >
-        <MetricGrid columns={4}>
-          <Metric icon={CheckCircle2} label={t("kitchenDispatch.dispatchStatus")} value={result.dispatchStatus} tone="success" />
-          <Metric icon={ClipboardCheck} label={t("kitchenDispatch.requestId")} value={result.requestId} />
-          <Metric icon={PackageCheck} label={t("kitchenDispatch.kitchen")} value={result.kitchen} />
-          <Metric icon={PackageCheck} label={t("kitchenDispatch.sku")} value={result.sku} />
-          <Metric icon={Truck} label={t("kitchenDispatch.dispatchedQuantityInGrams")} value={formatGrams(result.dispatchedQuantityGrams)} tone="info" />
-          <Metric icon={FileText} label={t("kitchenDispatch.dispatchedBy")} value={result.dispatchedBy} />
-          <Metric icon={Clock} label={t("kitchenDispatch.dispatchedAt")} value={result.dispatchedAt} />
-          <Metric
-            icon={BookOpen}
-            label={t("kitchenDispatch.remainingBalance")}
-            value={formatGrams(result.remainingBalance)}
-            tone={result.remainingBalance > 0 ? "warning" : "success"}
-          />
-        </MetricGrid>
-      </SectionCard>
+      {result ? (
+        <>
+          <SectionCard icon={Send} title={t("kitchenDispatch.dispatchRecord")} description={t("kitchenDispatch.backendResponseForTheRequestDispatch")}>
+            <MetricGrid columns={3}>
+              <Metric icon={ReceiptText} label={t("kitchenDispatch.requestId")} value={result.id} />
+              <Metric icon={CheckCircle2} label={t("kitchenDispatch.status")} value={result.status} tone="success" />
+              <Metric icon={ReceiptText} label={t("kitchenDispatch.dispatchVoucherId")} value={result.dispatchVoucherId ?? "—"} />
+              <Metric icon={Clock} label={t("kitchenDispatch.submittedAt")} value={formatDateTime(result.submittedAt)} />
+              <Metric icon={Clock} label={t("kitchenDispatch.approvedAt")} value={formatDateTime(result.approvedAt)} />
+              <Metric icon={Clock} label={t("kitchenDispatch.dispatchedAt")} value={formatDateTime(result.dispatchedAt)} />
+            </MetricGrid>
+          </SectionCard>
 
-      <SectionCard
-        icon={BookOpen}
-        title={t("kitchenDispatch.deliveryLedger")}
-        description={t("kitchenDispatch.howTheRequestDeliveryLedgerChanged")}
-      >
-        <MetricGrid columns={3}>
-          <Metric icon={PackageCheck} label={t("kitchenDispatch.approvedQuantity")} value={formatGrams(result.deliveryLedger.approvedQuantity)} />
-          <Metric icon={Truck} label={t("kitchenDispatch.cumulativeDispatched")} value={formatGrams(result.deliveryLedger.cumulativeDispatched)} tone="info" />
-          <Metric icon={CheckCircle2} label={t("kitchenDispatch.cumulativeReceived")} value={formatGrams(result.deliveryLedger.cumulativeReceived)} />
-          <Metric
-            icon={BookOpen}
-            label={t("kitchenDispatch.remainingBalance")}
-            value={formatGrams(result.deliveryLedger.remainingBalance)}
-            tone={result.deliveryLedger.remainingBalance > 0 ? "warning" : "success"}
-          />
-          <Metric icon={Clock} label={t("kitchenDispatch.lastUpdatedTime")} value={result.deliveryLedger.lastUpdatedTime} />
-          <Metric
-            icon={ClipboardCheck}
-            label={t("kitchenDispatch.currentRequestStatus")}
-            value={statusLabel(result.deliveryLedger.currentRequestStatus)}
-            tone={result.deliveryLedger.currentRequestStatus === "PARTIALLY_FULFILLED" ? "warning" : "success"}
-          />
-        </MetricGrid>
-      </SectionCard>
+          <SectionCard
+            icon={PackageCheck}
+            title={t("kitchenDispatch.requestLines")}
+            description={t("kitchenDispatch.requestLineQuantitiesAndNeedByDates")}
+            contentPadding="bare"
+          >
+            <DataTableScroll>
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="min-w-44 ps-4">{t("kitchenDispatch.lineId")}</TableHead>
+                    <TableHead className="min-w-44">{t("kitchenDispatch.itemId")}</TableHead>
+                    <TableHead className="min-w-32">{t("kitchenDispatch.requestedQty")}</TableHead>
+                    <TableHead className="min-w-32">{t("kitchenDispatch.approvedQty")}</TableHead>
+                    <TableHead className="min-w-36 pe-4">{t("kitchenDispatch.needByDate")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {result.lines.map((line) => (
+                    <TableRow key={line.id}>
+                      <TableCell className="ps-4 font-mono text-xs">{line.id}</TableCell>
+                      <TableCell className="font-mono text-xs">{line.itemId}</TableCell>
+                      <TableCell className="font-mono text-xs tabular-nums">{formatGrams(line.requestedQtyG)}</TableCell>
+                      <TableCell className="font-mono text-xs tabular-nums">{formatGrams(line.approvedQtyG ?? 0)}</TableCell>
+                      <TableCell className="pe-4 font-mono text-xs">{formatDateTime(line.needByDate)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </DataTableScroll>
+          </SectionCard>
 
-      <SectionCard
-        icon={Send}
-        title={t("kitchenDispatch.systemRecordsCreatedUpdated")}
-        description={t("kitchenDispatch.operationalRecordsWrittenByTheDispatch")}
-      >
-        <div className="grid gap-2.5 md:grid-cols-2">
-          <OutcomeRow icon={Truck} label={t("kitchenDispatch.kitchendeliveryRecord")} value={result.systemRecords.kitchenDeliveryRecord} />
-          <OutcomeRow icon={BookOpen} label={t("kitchenDispatch.deliveryledgerUpdate")} value={result.systemRecords.deliveryLedgerUpdate} />
-          <OutcomeRow icon={ClipboardCheck} label={t("kitchenDispatch.requestStatusUpdate")} value={statusLabel(result.deliveryLedger.currentRequestStatus)} />
-          <OutcomeRow icon={Bell} label={t("kitchenDispatch.realTimeNotificationSentToKitchen")} value={t(result.systemRecords.realtimeNotification, "تم الإرسال إلى مدير المطبخ")} />
-        </div>
-      </SectionCard>
-
-      <SectionCard icon={PackageCheck} title={t("kitchenDispatch.warningsFollowUp")} contentClassName="space-y-3">
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-          <div className="flex items-center justify-between gap-2 rounded-md border border-border/60 px-3 py-2 sm:flex-1">
-            <span className="text-xs text-foreground">{t("kitchenDispatch.partialDispatchWarning")}</span>
-            <Badge
-              variant="outline"
-              className={cn(
-                "h-5 text-[10px]",
-                result.warnings.partialDispatch
-                  ? "border-yellow-500/30 bg-yellow-500/10 text-yellow-700 dark:text-yellow-400"
-                  : "border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400",
-              )}
+          {snapshot?.pickList ? (
+            <SectionCard
+              icon={ReceiptText}
+              title={t("kitchenDispatch.fefoPickListUsed")}
+              description={t("kitchenDispatch.batchesSelectedByExpiryThenReceivedDate")}
+              contentPadding="bare"
             >
-              {result.warnings.partialDispatch ? t("kitchenDispatch.triggered") : t("kitchenDispatch.clear")}
-            </Badge>
-          </div>
-          <div className="flex items-center justify-between gap-2 rounded-md border border-border/60 px-3 py-2 sm:flex-1">
-            <span className="text-xs text-foreground">{t("kitchenDispatch.48HourEscalationWarning")}</span>
-            <Badge
-              variant="outline"
-              className={cn(
-                "h-5 text-[10px]",
-                result.warnings.escalation48h
-                  ? "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400"
-                  : "border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400",
-              )}
-            >
-              {result.warnings.escalation48h ? t("kitchenDispatch.triggered") : t("kitchenDispatch.clear")}
-            </Badge>
-          </div>
-        </div>
-        <Separator />
-        <div className="flex flex-col gap-2 [&>*]:w-full sm:flex-row sm:flex-wrap sm:items-center sm:[&>*]:w-auto">
-          <Button variant="outline" className="gap-1.5" asChild>
-            <a href={`#${result.systemRecords.deliveryLedgerUpdate}`}>
-              <BookOpen className="size-3.5" />
-              {t("kitchenDispatch.viewDeliveryLedger")}
-            </a>
-          </Button>
-          <Button variant="outline" className="gap-1.5" asChild>
-            <a href={`#${result.requestId}`}>
-              <FileText className="size-3.5" />
-              {t("kitchenDispatch.openRequestDetails")}
-            </a>
-          </Button>
-        </div>
-      </SectionCard>
+              <DataTableScroll>
+                <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="min-w-44 ps-4">{t("kitchenDispatch.lineId")}</TableHead>
+                      <TableHead className="min-w-44">{t("kitchenDispatch.batchId")}</TableHead>
+                      <TableHead className="min-w-28">{t("kitchenDispatch.expiryDate")}</TableHead>
+                      <TableHead className="min-w-32">{t("kitchenDispatch.availableQty")}</TableHead>
+                      <TableHead className="min-w-32">{t("kitchenDispatch.pickedQty")}</TableHead>
+                      <TableHead className="min-w-28">{t("kitchenDispatch.unitCost")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {snapshot.pickList.lines.flatMap((line) =>
+                      line.batches.map((batch) => (
+                        <TableRow key={`${line.lineId}-${batch.batchId}`}>
+                          <TableCell className="ps-4 font-mono text-xs">{line.lineId}</TableCell>
+                          <TableCell className="font-mono text-xs">{batch.batchId}</TableCell>
+                          <TableCell className="font-mono text-xs">{batch.expiryDate ?? "—"}</TableCell>
+                          <TableCell className="font-mono text-xs tabular-nums">{formatGrams(batch.availableQtyG)}</TableCell>
+                          <TableCell className="font-mono text-xs tabular-nums">{formatGrams(batch.pickedQtyG)}</TableCell>
+                          <TableCell className="font-mono text-xs tabular-nums">{batch.unitCostPerG.toFixed(4)}</TableCell>
+                        </TableRow>
+                      )),
+                    )}
+                  </TableBody>
+                </Table>
+              </DataTableScroll>
+            </SectionCard>
+          ) : null}
+
+          <SectionCard icon={PackageCheck} title={t("kitchenDispatch.dispatchOutcome")}>
+            <div className="grid gap-2.5 md:grid-cols-2">
+              <OutcomeRow icon={Truck} label={t("kitchenDispatch.dispatchVoucherId")} value={result.dispatchVoucherId ?? "—"} />
+              <OutcomeRow icon={Clock} label={t("kitchenDispatch.receivedAt")} value={formatDateTime(result.receivedAt)} />
+              <OutcomeRow icon={ReceiptText} label={t("kitchenDispatch.rejectionReason")} value={result.rejectionReason ?? "—"} />
+              <OutcomeRow icon={CheckCircle2} label={t("kitchenDispatch.status")} value={result.status} />
+            </div>
+
+            <Separator className="my-4" />
+
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button variant="outline" asChild>
+                <Link href="/dashboard/inventory/kitchen-dispatch-queue">
+                  <ArrowLeft className="size-3.5" />
+                  {t("kitchenDispatch.backToKitchenDispatchQueue")}
+                </Link>
+              </Button>
+              <Button variant="outline" asChild>
+                <Link href="/dashboard/inventory/kitchen-dispatch-queue/record-dispatch">
+                  <Truck className="size-3.5" />
+                  {t("kitchenDispatch.recordAnotherDispatch")}
+                </Link>
+              </Button>
+            </div>
+          </SectionCard>
+        </>
+      ) : null}
     </PageContainer>
   );
 }

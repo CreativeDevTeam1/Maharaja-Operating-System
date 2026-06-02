@@ -22,7 +22,9 @@ export class BrowserSessionStorage implements SessionStoragePort {
     if (!isBrowser()) return null;
 
     try {
-      const raw = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
+      const raw =
+        window.sessionStorage.getItem(SESSION_STORAGE_KEY) ??
+        window.localStorage.getItem(SESSION_STORAGE_KEY);
       if (!raw) {
         window.localStorage.removeItem(SESSION_STORAGE_KEY);
         window.localStorage.removeItem(AUTH_ACCESS_TOKEN_STORAGE_KEY);
@@ -34,6 +36,13 @@ export class BrowserSessionStorage implements SessionStoragePort {
       if (isExpired(session)) {
         this.clear();
         return null;
+      }
+
+      window.sessionStorage.setItem(SESSION_STORAGE_KEY, raw);
+      window.sessionStorage.setItem(AUTH_ACCESS_TOKEN_STORAGE_KEY, session.tokens.accessToken);
+
+      if (session.tokens.refreshToken) {
+        window.sessionStorage.setItem(AUTH_REFRESH_TOKEN_STORAGE_KEY, session.tokens.refreshToken);
       }
 
       return session;
@@ -48,9 +57,12 @@ export class BrowserSessionStorage implements SessionStoragePort {
 
     window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
     window.sessionStorage.setItem(AUTH_ACCESS_TOKEN_STORAGE_KEY, session.tokens.accessToken);
+    window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+    window.localStorage.setItem(AUTH_ACCESS_TOKEN_STORAGE_KEY, session.tokens.accessToken);
 
     if (session.tokens.refreshToken) {
       window.sessionStorage.setItem(AUTH_REFRESH_TOKEN_STORAGE_KEY, session.tokens.refreshToken);
+      window.localStorage.setItem(AUTH_REFRESH_TOKEN_STORAGE_KEY, session.tokens.refreshToken);
     }
 
     writeSessionCookie(session.tokens.accessToken);

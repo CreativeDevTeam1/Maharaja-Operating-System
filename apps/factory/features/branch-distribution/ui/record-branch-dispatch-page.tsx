@@ -1,53 +1,85 @@
 "use client";
 
-import { ArrowLeft, FileUp, PackageCheck, PackageSearch, ReceiptText, Save, Truck } from "lucide-react";
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
+  ArrowLeft,
+  Loader2,
+  PackageCheck,
+  ReceiptText,
+  Search,
+  Send,
+  Truck,
+} from "lucide-react";
+import {
+  Badge,
   Button,
   Input,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Textarea,
+  Separator,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@maharaja/ui";
 import {
-  DatePicker,
-  FieldBlock,
-  FormGrid,
+  DataTableScroll,
   PageContainer,
   PageHeader,
-  PageLoading,
   SectionCard,
   StatusBanner,
   SummaryGrid,
   SummaryItem,
-  ValidationItem,
-  ValidationPanel,
 } from "@/components";
 import { useFactoryTranslation } from "../../../lib";
 import { useBranchDispatchDraft } from "../application/use-branch-dispatch-draft";
-import { formatGrams, formatMoney } from "../domain/formatting";
+import { formatGrams } from "../domain/formatting";
 
-const DEFAULT_BRANCH_REQUEST_ID = "BR-1816";
+function formatDateTime(value: string | null) {
+  if (!value) return "—";
+  return new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(value));
+}
 
-export function RecordBranchDispatchPage() {
-  const { t, dir } = useFactoryTranslation();
-  const controller = useBranchDispatchDraft(DEFAULT_BRANCH_REQUEST_ID);
+function formatDate(value: string | null) {
+  if (!value) return "—";
+  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(new Date(value));
+}
 
-  async function handleConfirm() {
-    const result = await controller.confirm();
-    if (result) {
-      window.location.href = "/dashboard/inventory/branch-direct-distribution-queue/dispatch-result";
+export function RecordBranchDispatchPage({ initialRequestId = "" }: { initialRequestId?: string }) {
+  const { t } = useFactoryTranslation();
+  const router = useRouter();
+  const controller = useBranchDispatchDraft(initialRequestId);
+  const [draftRequestId, setDraftRequestId] = React.useState(controller.requestId || initialRequestId);
+
+  React.useEffect(() => {
+    setDraftRequestId(controller.requestId || initialRequestId);
+  }, [controller.requestId, initialRequestId]);
+
+  async function handleLoad() {
+    const nextPickList = await controller.load(draftRequestId);
+    if (nextPickList) {
+      setDraftRequestId(nextPickList.requestId);
     }
   }
 
-  if (controller.loading || !controller.request) {
-    return <PageLoading variant="form" />;
+  async function handleDispatch() {
+    const result = await controller.dispatch();
+    if (result) {
+      router.push(`/dashboard/inventory/branch-direct-distribution-queue/dispatch-result?requestId=${encodeURIComponent(controller.requestId)}`);
+    }
   }
 
-  const { request, draft, validation, batches } = controller;
+  const totalApproved = controller.pickList?.lines.reduce((sum, line) => sum + line.approvedQtyG, 0) ?? 0;
+  const totalRequested = controller.pickList?.lines.reduce((sum, line) => sum + line.requestedQtyG, 0) ?? 0;
+  const totalPicked = controller.pickList?.lines.reduce(
+    (sum, line) => sum + line.batches.reduce((batchSum, batch) => batchSum + batch.pickedQtyG, 0),
+    0,
+  ) ?? 0;
 
   return (
     <PageContainer>
@@ -55,158 +87,181 @@ export function RecordBranchDispatchPage() {
         icon={Truck}
         iconTone="info"
         title={t("branchDistribution.recordBranchDispatch_2")}
-        description={t("branchDistribution.recordThePhysicalDispatchOfDirect")}
+        description={t("Load the branch FEFO pick-list, then confirm dispatch through the branch request workflow.", "حمّل قائمة FEFO للفرع ثم أكد الصرف من خلال مسار طلب الفرع.")}
         actions={
-          <>
-            <Button variant="outline" size="sm" asChild>
-              <a href="/dashboard/inventory/branch-direct-distribution-queue">
-                <ArrowLeft className="size-3.5" />
-                {t("branchDistribution.cancel")}
-              </a>
-            </Button>
-            <Button variant="outline" size="sm" asChild>
-              <a href={`#${request.transferVoucherReference}`}>
-                <ReceiptText className="size-3.5" />
-                {t("branchDistribution.viewTransfervoucher")}
-              </a>
-            </Button>
-          </>
+          <Button variant="outline" size="sm" asChild>
+            <Link href="/dashboard/inventory/branch-direct-distribution-queue">
+              <ArrowLeft className="size-3.5" />
+              {t("branchDistribution.backToBranchQueue")}
+            </Link>
+          </Button>
         }
       />
 
-      <SectionCard icon={PackageCheck} title={t("branchDistribution.topSummary")}>
-        <SummaryGrid columns={4}>
-          <SummaryItem label={t("branchDistribution.branchRequestId")} value={request.branchRequestId} />
-          <SummaryItem label={t("branchDistribution.branchName")} value={request.branchName} />
-          <SummaryItem label={t("branchDistribution.sku")} value={request.sku} />
-          <SummaryItem label={t("branchDistribution.classification")} value="DIRECT_DISTRIBUTION" tone="info" />
-          <SummaryItem label={t("branchDistribution.sourceLocation")} value={request.sourceLocation} />
-          <SummaryItem label={t("branchDistribution.approvedQuantityInGrams")} value={formatGrams(request.approvedQuantityGrams)} />
-          <SummaryItem label={t("branchDistribution.alreadyDispatchedQuantity")} value={formatGrams(request.alreadyDispatchedGrams)} />
-          <SummaryItem label={t("branchDistribution.remainingQuantity")} value={formatGrams(validation.remainingQuantity)} tone="warning" />
-          <SummaryItem label={t("branchDistribution.status")} value={request.status} />
-        </SummaryGrid>
-      </SectionCard>
+      {controller.error ? (
+        <StatusBanner
+          tone="danger"
+          title={t("Branch request could not be loaded", "تعذر تحميل طلب الفرع")}
+          description={controller.error}
+        />
+      ) : null}
 
       <SectionCard
-        icon={Truck}
-        title={t("branchDistribution.dispatchForm")}
-        description={t("branchDistribution.enterDispatchedQuantityPackageCountCourier")}
-        contentClassName="space-y-4"
+        icon={Search}
+        title={t("Load branch request", "تحميل طلب الفرع")}
+        description={t("Enter the branch request ID to fetch the FEFO pick-list.", "أدخل رقم طلب الفرع لجلب قائمة FEFO.")}
       >
-        <FormGrid columns={3}>
-          <FieldBlock label={t("branchDistribution.dispatchedQuantityInGrams")}>
-            <Input type="number" min="0" step="1" value={draft.dispatchQuantity} onChange={(event) => controller.setDraft("dispatchQuantity", event.target.value)} className="font-mono" dir="ltr" />
-          </FieldBlock>
-          <FieldBlock label={t("branchDistribution.packageCount")}>
-            <Input type="number" min="0" step="1" value={draft.packageCount} onChange={(event) => controller.setDraft("packageCount", event.target.value)} className="font-mono" dir="ltr" />
-          </FieldBlock>
-          <FieldBlock label={t("branchDistribution.dispatchDate")}>
-            <DatePicker value={draft.dispatchDate} onChange={(value) => controller.setDraft("dispatchDate", value)} placeholder={t("branchDistribution.selectDispatchDate")} dir={dir} />
-          </FieldBlock>
-          <FieldBlock label={t("branchDistribution.dispatchTime")}>
-            <Input value={draft.dispatchTime} onChange={(event) => controller.setDraft("dispatchTime", event.target.value)} placeholder="HH:mm" className="font-mono" dir="ltr" />
-          </FieldBlock>
-          <div className="md:col-span-2 space-y-1.5">
-            <Label className="text-xs font-medium">{t("branchDistribution.optionalAttachmentEvidence")}</Label>
-            <div className="flex min-w-0 items-center gap-2">
-              <Input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(event) => controller.setAttachment(event.target.files?.[0] ?? null)} />
-              <FileUp className="size-4 shrink-0 text-muted-foreground" />
-            </div>
-            {draft.attachment ? (
-              <p className="text-xs text-muted-foreground">
-                {draft.attachment.name} - {Math.ceil(draft.attachment.size / 1024)} KB
-              </p>
-            ) : null}
-          </div>
-        </FormGrid>
-        <FieldBlock label={t("branchDistribution.courierHandoffNote")}>
-          <Textarea value={draft.handoffNote} onChange={(event) => controller.setDraft("handoffNote", event.target.value)} className="min-h-24 resize-none" />
-        </FieldBlock>
-      </SectionCard>
-
-      <SectionCard icon={PackageSearch} title={t("branchDistribution.stockAndCostContext")}>
-        <SummaryGrid columns={3}>
-          <SummaryItem label={t("branchDistribution.currentStock")} value={formatGrams(request.currentStockGrams)} />
-          <div className="space-y-1.5 rounded-md border border-border/60 p-3">
-            <Label className="text-xs">{t("branchDistribution.fefoBatchSelection")}</Label>
-            <Select value={draft.selectedBatchId} onValueChange={(value) => controller.setDraft("selectedBatchId", value)}>
-              <SelectTrigger className="w-full bg-background" aria-label={t("branchDistribution.fefoBatchSelection")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {batches.map((batch) => (
-                  <SelectItem key={batch.id} value={batch.id}>
-                    {batch.id} / {batch.expiryDate}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <SummaryItem label={t("branchDistribution.expiryDate")} value={controller.selectedBatch?.expiryDate ?? "-"} />
-          <SummaryItem label={t("branchDistribution.currentWac")} value={formatMoney(request.currentWac)} />
-          <SummaryItem label={t("branchDistribution.transfervoucherReference")} value={request.transferVoucherReference} />
-        </SummaryGrid>
-      </SectionCard>
-
-      <ValidationPanel
-        title={t("branchDistribution.validationStates")}
-        banner={
-          validation.overRemaining ? (
-            <StatusBanner
-              tone="danger"
-              title={t("branchDistribution.dispatchBlocked")}
-              description={t("branchDistribution.resolveValidationErrorsBeforeConfirmingDispatch")}
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
+          <div className="min-w-0 flex-1">
+            <label className="mb-1.5 block text-xs font-medium text-muted-foreground">
+              {t("branchDistribution.branchRequestId")}
+            </label>
+            <Input
+              value={draftRequestId}
+              onChange={(event) => setDraftRequestId(event.target.value)}
+              placeholder="bbbbbbbb-0000-0000-0000-000000000901"
+              className="font-mono"
+              dir="ltr"
             />
-          ) : null
-        }
-        actions={
-          <>
-            <Button className="w-full gap-1.5" disabled={!validation.canConfirm || controller.confirming} onClick={handleConfirm}>
-              <Save className="size-3.5" />
-              {t("branchDistribution.confirmDispatch")}
-            </Button>
-            <Button variant="outline" className="w-full gap-1.5" asChild>
-              <a href="/dashboard/inventory/branch-direct-distribution-queue">
-                <ArrowLeft className="size-3.5" />
-                {t("branchDistribution.cancel")}
-              </a>
-            </Button>
-            <Button variant="outline" className="w-full gap-1.5" asChild>
-              <a href={`#${request.transferVoucherReference}`}>
-                <ReceiptText className="size-3.5" />
-                {t("branchDistribution.viewTransfervoucher")}
-              </a>
-            </Button>
-          </>
-        }
-      >
-        <ValidationItem
-          label={t("branchDistribution.cannotDispatchMoreThanApprovedRemaining")}
-          ok={!validation.overRemaining}
-          detail={validation.overRemaining ? t("branchDistribution.quantityExceedsApprovedRemainingQuantity") : t("branchDistribution.quantityIsWithinTheApprovedRemaining")}
-        />
-        <ValidationItem
-          label={t("branchDistribution.cannotDispatchIfLineIsNot")}
-          ok={!validation.notGmApproved}
-          detail={validation.notGmApproved ? t("branchDistribution.lineIsNotGmApproved") : t("branchDistribution.lineIsGmApproved")}
-        />
-        <ValidationItem
-          label={t("branchDistribution.cannotDispatchIfSourceIsNot")}
-          ok={!validation.wrongSource}
-          detail={validation.wrongSource ? t("branchDistribution.sourceLocationIsNotMainInventory") : t("branchDistribution.sourceLocationIsMainInventory")}
-        />
-        <ValidationItem
-          label={t("branchDistribution.cannotDispatchZeroOrNegativeQuantity")}
-          ok={!validation.zeroOrNegative}
-          detail={validation.zeroOrNegative ? t("branchDistribution.enterAQuantityGreaterThanZero") : t("branchDistribution.quantityIsGreaterThanZero")}
-        />
-        <ValidationItem
-          label={t("branchDistribution.selectedBatchCanCoverDispatch")}
-          ok={!validation.overBatch}
-          detail={validation.overBatch ? t("branchDistribution.quantityExceedsSelectedBatchAvailability") : t("branchDistribution.batchHasSufficientQuantity")}
-        />
-      </ValidationPanel>
+          </div>
+          <Button className="gap-1.5" onClick={handleLoad} disabled={controller.loading}>
+            {controller.loading ? <Loader2 className="size-3.5 animate-spin" /> : <Search className="size-3.5" />}
+            {t("Load pick-list", "تحميل قائمة الاختيار")}
+          </Button>
+        </div>
+      </SectionCard>
+
+      {controller.pickList ? (
+        <>
+          <SectionCard
+            icon={PackageCheck}
+            title={t("FEFO pick-list preview", "معاينة قائمة FEFO")}
+            description={t("Preview the batches the backend will consume before dispatch.", "عاين الدفعات التي سيستهلكها النظام قبل الصرف.")}
+          >
+            <SummaryGrid columns={4}>
+              <SummaryItem label={t("branchDistribution.branchRequestId")} value={controller.pickList.requestId} />
+              <SummaryItem label={t("Request lines", "أسطر الطلب")} value={controller.pickList.lines.length} />
+              <SummaryItem label={t("branchDistribution.approvedQuantityInGrams")} value={formatGrams(totalApproved)} />
+              <SummaryItem label={t("Requested quantity", "الكمية المطلوبة")} value={formatGrams(totalRequested)} />
+              <SummaryItem label={t("Picked quantity", "الكمية المختارة")} value={formatGrams(totalPicked)} />
+              <SummaryItem label={t("branchDistribution.transfervoucherReference")} value={controller.result?.dispatchVoucherId ?? t("Not generated yet", "لم يتم إنشاؤه بعد")} />
+            </SummaryGrid>
+          </SectionCard>
+
+          <SectionCard
+            icon={ReceiptText}
+            title={t("FEFO batch breakdown", "تفاصيل دفعات FEFO")}
+            description={t("Available quantity and picked quantity per batch.", "الكمية المتاحة والكمية المختارة لكل دفعة.")}
+            contentPadding="bare"
+          >
+            <DataTableScroll>
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="min-w-44 ps-4">{t("Line ID", "رقم السطر")}</TableHead>
+                    <TableHead className="min-w-44">{t("branchDistribution.sku")}</TableHead>
+                    <TableHead className="min-w-36">{t("branchDistribution.sourceLocation")}</TableHead>
+                    <TableHead className="min-w-32">{t("Requested quantity", "الكمية المطلوبة")}</TableHead>
+                    <TableHead className="min-w-32">{t("branchDistribution.approvedQuantityInGrams")}</TableHead>
+                    <TableHead className="min-w-36">{t("Picked quantity", "الكمية المختارة")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {controller.pickList.lines.map((line) => {
+                    const pickedQty = line.batches.reduce((sum, batch) => sum + batch.pickedQtyG, 0);
+                    return (
+                      <React.Fragment key={line.lineId}>
+                        <TableRow>
+                          <TableCell className="ps-4 font-mono text-xs">{line.lineId}</TableCell>
+                          <TableCell className="font-mono text-xs">{line.skuId}</TableCell>
+                          <TableCell className="font-mono text-xs">{line.sourceLocationId}</TableCell>
+                          <TableCell className="font-mono text-xs tabular-nums">{formatGrams(line.requestedQtyG)}</TableCell>
+                          <TableCell className="font-mono text-xs tabular-nums">{formatGrams(line.approvedQtyG)}</TableCell>
+                          <TableCell className="font-mono text-xs tabular-nums">{formatGrams(pickedQty)}</TableCell>
+                        </TableRow>
+                        <TableRow>
+                          <TableCell colSpan={6} className="px-0 py-0">
+                            <div className="border-t border-border/60 bg-muted/20 px-4 py-3">
+                              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                {t("Batch consumption", "استهلاك الدفعات")}
+                              </p>
+                              <div className="overflow-x-auto">
+                                <Table>
+                                  <TableHeader>
+                                    <TableRow className="hover:bg-transparent">
+                                      <TableHead className="min-w-44">{t("Batch ID", "رقم الدفعة")}</TableHead>
+                                      <TableHead className="min-w-28">{t("branchDistribution.expiryDate")}</TableHead>
+                                      <TableHead className="min-w-32">{t("Available quantity", "الكمية المتاحة")}</TableHead>
+                                      <TableHead className="min-w-32">{t("Picked quantity", "الكمية المختارة")}</TableHead>
+                                      <TableHead className="min-w-28">{t("Unit cost", "تكلفة الوحدة")}</TableHead>
+                                      <TableHead className="min-w-40">{t("Received at", "وقت الاستلام")}</TableHead>
+                                    </TableRow>
+                                  </TableHeader>
+                                  <TableBody>
+                                    {line.batches.map((batch) => (
+                                      <TableRow key={batch.batchId}>
+                                        <TableCell className="font-mono text-xs">{batch.batchId}</TableCell>
+                                        <TableCell className="font-mono text-xs">{formatDate(batch.expiryDate)}</TableCell>
+                                        <TableCell className="font-mono text-xs tabular-nums">{formatGrams(batch.availableQtyG)}</TableCell>
+                                        <TableCell className="font-mono text-xs tabular-nums">{formatGrams(batch.pickedQtyG)}</TableCell>
+                                        <TableCell className="font-mono text-xs tabular-nums">{batch.unitCostPerG.toFixed(4)}</TableCell>
+                                        <TableCell className="font-mono text-xs">{formatDateTime(batch.receivedAt)}</TableCell>
+                                      </TableRow>
+                                    ))}
+                                  </TableBody>
+                                </Table>
+                              </div>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      </React.Fragment>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </DataTableScroll>
+          </SectionCard>
+
+          <SectionCard
+            icon={Send}
+            title={t("branchDistribution.confirmDispatch")}
+            description={t("Dispatch will create the transfer voucher, deduct FEFO stock, and update the branch request status.", "سيؤدي الصرف إلى إنشاء سند التحويل وخصم مخزون FEFO وتحديث حالة طلب الفرع.")}
+            contentClassName="space-y-3"
+          >
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button className="gap-1.5" onClick={handleDispatch} disabled={controller.dispatching}>
+                {controller.dispatching ? <Loader2 className="size-3.5 animate-spin" /> : <Send className="size-3.5" />}
+                {t("branchDistribution.confirmDispatch")}
+              </Button>
+              <Button variant="outline" asChild>
+                <Link href="/dashboard/inventory/branch-direct-distribution-queue/dispatch-result">
+                  <ReceiptText className="size-3.5" />
+                  {t("Open latest dispatch result", "فتح آخر نتيجة صرف")}
+                </Link>
+              </Button>
+            </div>
+            <Separator />
+            <p className="text-xs text-muted-foreground">
+              {t("This flow uses POST /api/factory/branch-requests/{id}/dispatch.", "يستخدم هذا المسار POST /api/factory/branch-requests/{id}/dispatch.")}
+            </p>
+          </SectionCard>
+        </>
+      ) : null}
+
+      {!controller.pickList && !controller.loading ? (
+        <SectionCard
+          icon={PackageCheck}
+          title={t("No pick-list loaded", "لا توجد قائمة اختيار محملة")}
+          description={t("Load a real approved branch request to preview FEFO batches.", "حمّل طلب فرع معتمد حقيقي لمعاينة دفعات FEFO.")}
+        >
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Badge variant="outline" className="h-5 text-[10px]">
+              {t("Awaiting request", "بانتظار الطلب")}
+            </Badge>
+            {t("Use an APPROVED_FULL or APPROVED_PARTIAL branch request.", "استخدم طلب فرع بحالة APPROVED_FULL أو APPROVED_PARTIAL.")}
+          </div>
+        </SectionCard>
+      ) : null}
     </PageContainer>
   );
 }

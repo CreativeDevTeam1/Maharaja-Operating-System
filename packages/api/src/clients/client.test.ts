@@ -132,6 +132,22 @@ describe("ApiClient", () => {
     });
   });
 
+  it("parses ASP.NET validation problem details", async () => {
+    const { fetchImpl } = makeFetchStub({
+      status: 400,
+      body: {
+        title: "One or more validation errors occurred.",
+        errors: { Code: ["The Code field is required."] },
+      },
+    });
+    const client = new ApiClient({ baseUrl: "https://api.example.com", fetchImpl });
+    await expect(client.post("/items", {})).rejects.toMatchObject({
+      name: "ValidationError",
+      message: "One or more validation errors occurred.",
+      fieldErrors: { Code: ["The Code field is required."] },
+    });
+  });
+
   it("parses { error } error shape from alternate backends", async () => {
     const { fetchImpl } = makeFetchStub({
       status: 500,

@@ -1,7 +1,7 @@
 import type { Sku, Supplier } from "@maharaja/api/factory";
 import { skusApi, suppliersApi } from "../../../lib/api";
 import type { GoodsReceiptRepository, SaveReceiptInput } from "../application/goods-receipt-service";
-import type { ReceiptLookups, SavedReceiptDetail, SkuOption, SupplierOption } from "../domain/types";
+import type { ReceiptLookups, SavedReceiptDetail, SavedReceiptSummary, SkuOption, SupplierOption } from "../domain/types";
 
 const STORAGE_KEY = "maharaja_last_goods_receipt";
 
@@ -116,6 +116,7 @@ export class MockGoodsReceiptRepository implements GoodsReceiptRepository {
           previousWac,
           newWac,
           wacPriceSpike: lineWacChange > 10,
+          expiryDate: item.line.expiryDate || null,
         };
       }),
     };
@@ -129,6 +130,28 @@ export class MockGoodsReceiptRepository implements GoodsReceiptRepository {
     }
 
     return detail;
+  }
+
+  async listSaved(): Promise<SavedReceiptSummary[]> {
+    const lastSaved = this.loadLastSaved();
+    const receipts = lastSaved ? [lastSaved] : [];
+
+    return receipts.map((receipt) => ({
+      purchaseInvoiceId: receipt.purchaseInvoiceId,
+      invoiceNumber: receipt.invoiceNumber,
+      supplier: receipt.supplier,
+      invoiceDate: new Date().toISOString(),
+      receivedDate: new Date().toISOString(),
+      status: receipt.receiptStatus,
+      lineCount: receipt.lines.length,
+      totalQuantity: receipt.totalQuantity,
+      totalValue: receipt.totalValue,
+    }));
+  }
+
+  async getSaved(id: string): Promise<SavedReceiptDetail | null> {
+    const lastSaved = this.loadLastSaved();
+    return lastSaved?.purchaseInvoiceId === id ? lastSaved : null;
   }
 
   loadLastSaved(): SavedReceiptDetail | null {

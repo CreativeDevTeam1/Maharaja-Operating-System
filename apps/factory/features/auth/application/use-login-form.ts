@@ -18,7 +18,7 @@ export function useLoginForm({ onSuccess }: { onSuccess: () => void }) {
   const updateField = React.useCallback(
     (field: keyof LoginFormValues, value: string) => {
       setValues((current) => ({ ...current, [field]: value }));
-      setErrors((current) => ({ ...current, [field]: undefined, form: undefined }));
+      setErrors({});
     },
     [],
   );
@@ -40,6 +40,14 @@ export function useLoginForm({ onSuccess }: { onSuccess: () => void }) {
         await login(values);
         onSuccess();
       } catch (error) {
+        if (isAuthError(error) && error.code === "INVALID_CREDENTIALS") {
+          setErrors({
+            email: error.message,
+            password: error.message,
+          });
+          return;
+        }
+
         setErrors({
           form: isAuthError(error) ? error.message : "Unable to sign in. Try again.",
         });

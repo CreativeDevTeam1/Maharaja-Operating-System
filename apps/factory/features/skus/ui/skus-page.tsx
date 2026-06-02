@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Package, Pencil, Plus, PowerOff, RefreshCw } from "lucide-react";
+import { Package, Pencil, Plus, Power, PowerOff, RefreshCw } from "lucide-react";
 import {
   Badge,
   Button,
@@ -220,17 +220,19 @@ export function SkusPage() {
                         >
                           <Pencil className="size-3.5" />
                         </Button>
-                        {sku.isActive ? (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="size-7 text-muted-foreground hover:text-destructive"
-                            onClick={() => setDeactivateTarget(sku)}
-                            aria-label={t("skus.deactivateSku_2")}
-                          >
-                            <PowerOff className="size-3.5" />
-                          </Button>
-                        ) : null}
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className={
+                            sku.isActive
+                              ? "size-7 text-muted-foreground hover:text-destructive"
+                              : "size-7 text-muted-foreground hover:text-foreground"
+                          }
+                          onClick={() => setDeactivateTarget(sku)}
+                          aria-label={sku.isActive ? t("skus.deactivateSku_2") : t("skus.activateSku")}
+                        >
+                          {sku.isActive ? <PowerOff className="size-3.5" /> : <Power className="size-3.5" />}
+                        </Button>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -263,7 +265,12 @@ export function SkusPage() {
         t={t}
       />
 
-      <DeactivateSkuDialog target={deactivateTarget} onClose={() => setDeactivateTarget(null)} onConfirm={list.deactivate} t={t} />
+      <DeactivateSkuDialog
+        target={deactivateTarget}
+        onClose={() => setDeactivateTarget(null)}
+        onConfirm={(id) => (deactivateTarget?.isActive ? list.deactivate(id) : list.activate(id))}
+        t={t}
+      />
     </PageContainer>
   );
 }

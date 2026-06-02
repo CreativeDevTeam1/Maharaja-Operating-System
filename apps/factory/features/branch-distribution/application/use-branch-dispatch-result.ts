@@ -1,20 +1,29 @@
 "use client";
 
 import * as React from "react";
-import type { BranchDispatchResult } from "../domain/types";
-import { BranchDistributionService } from "./branch-distribution-service";
-import { MockBranchDistributionRepository } from "../infrastructure/mock-branch-distribution-repository";
-import { demoBranchDispatchResult } from "../infrastructure/demo-branch-dispatch-result";
+import type { BranchRequestResponse, FefoPickListResponse } from "@maharaja/api/factory";
+import { loadStoredBranchDispatch } from "./use-branch-dispatch-draft";
 
-const service = new BranchDistributionService(new MockBranchDistributionRepository());
+type BranchDispatchSnapshot = {
+  requestId: string;
+  pickList: FefoPickListResponse;
+  result: BranchRequestResponse | null;
+};
 
-export function useBranchDispatchResult(): BranchDispatchResult {
-  const [result, setResult] = React.useState<BranchDispatchResult>(demoBranchDispatchResult);
+export function useBranchDispatchResult(requestId?: string): BranchDispatchSnapshot | null {
+  const [snapshot, setSnapshot] = React.useState<BranchDispatchSnapshot | null>(() => {
+    const stored = loadStoredBranchDispatch();
+    if (!stored) return null;
+    if (requestId && stored.requestId !== requestId) return null;
+    return stored;
+  });
 
   React.useEffect(() => {
-    const stored = service.loadLastResult();
-    if (stored) setResult(stored);
-  }, []);
+    const stored = loadStoredBranchDispatch();
+    if (!stored) return;
+    if (requestId && stored.requestId !== requestId) return;
+    setSnapshot(stored);
+  }, [requestId]);
 
-  return result;
+  return snapshot;
 }

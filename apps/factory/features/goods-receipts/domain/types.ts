@@ -43,6 +43,7 @@ export type ReceiptAttachment = {
 export type ReceiptDraft = {
   supplierId: string;
   invoiceNumber: string;
+  invoiceDate: string;
   invoiceType: InvoiceType;
   paymentTerms: PaymentTerms;
   dueDate: string;
@@ -62,6 +63,7 @@ export type SavedReceiptLine = {
   previousWac: number;
   newWac: number;
   wacPriceSpike: boolean;
+  expiryDate: string | null;
 };
 
 export type SavedReceiptDetail = {
@@ -78,6 +80,18 @@ export type SavedReceiptDetail = {
   totalQuantity: number;
   totalValue: number;
   lines: SavedReceiptLine[];
+};
+
+export type SavedReceiptSummary = {
+  purchaseInvoiceId: string;
+  invoiceNumber: string;
+  supplier: string;
+  invoiceDate: string;
+  receivedDate: string;
+  status: string;
+  lineCount: number;
+  totalQuantity: number;
+  totalValue: number;
 };
 
 export const LINE_ERROR_KEYS = [

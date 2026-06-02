@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { translateKey } from "@/lib";
-import { ChevronLeft, ChevronRight, DollarSign, PackageCheck, PackageOpen, Plus, TrendingUp, Upload } from "lucide-react";
+import { ChevronLeft, ChevronRight, DollarSign, PackageCheck, PackageOpen, Plus, ReceiptText, TrendingUp, Upload } from "lucide-react";
 import {
   Badge,
   Button,
@@ -60,10 +61,16 @@ export function GoodsReceivingSection({ slice, language }: { slice: GoodsReceivi
               />
             </div>
             <Button asChild size="sm" className="size-8 sm:h-8 sm:w-auto sm:px-3 gap-0 sm:gap-1.5 sm:text-xs shrink-0">
-              <a href="/dashboard/inventory/new-goods-receipt">
+              <Link href="/dashboard/inventory/new-goods-receipt">
                 <Plus className="size-3.5" />
                 <span className="hidden sm:inline">{t("inventory.newReceipt")}</span>
-              </a>
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="sm" className="size-8 sm:h-8 sm:w-auto sm:px-3 gap-0 sm:gap-1.5 sm:text-xs shrink-0">
+              <Link href="/dashboard/inventory/goods-receipts">
+                <ReceiptText className="size-3.5" />
+                <span className="hidden sm:inline">{t("goodsReceipts.savedReceipts")}</span>
+              </Link>
             </Button>
           </div>
 
@@ -73,10 +80,10 @@ export function GoodsReceivingSection({ slice, language }: { slice: GoodsReceivi
                 {t("inventory.startANewSupplierReceiptFrom")}
               </p>
               <Button asChild size="sm" className="gap-1.5">
-                <a href="/dashboard/inventory/new-goods-receipt">
+                <Link href="/dashboard/inventory/new-goods-receipt">
                   <Plus className="size-3.5" />
                   {t("inventory.openNewGoodsReceipt")}
-                </a>
+                </Link>
               </Button>
             </div>
           </TabsContent>

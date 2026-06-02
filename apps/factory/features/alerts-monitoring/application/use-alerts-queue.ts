@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import type { AlertRow, AlertStatus } from "../domain/types";
 import { AlertsService } from "./alerts-service";
 import { MockAlertsRepository } from "../infrastructure/mock-alerts-repository";
@@ -13,6 +14,7 @@ type QueueState =
   | { status: "error"; rows: AlertRow[]; error: string };
 
 export function useAlertsQueue() {
+  const router = useRouter();
   const [state, setState] = React.useState<QueueState>({ status: "loading", rows: [], error: null });
 
   React.useEffect(() => {
@@ -48,8 +50,8 @@ export function useAlertsQueue() {
 
   const openDetail = React.useCallback((row: AlertRow) => {
     alertsService.storeSelected(row);
-    window.location.href = "/dashboard/inventory/alerts-monitoring/alert-detail";
-  }, []);
+    router.push("/dashboard/inventory/alerts-monitoring/alert-detail");
+  }, [router]);
 
   return { ...state, updateRowStatus, markAllRead, openDetail };
 }

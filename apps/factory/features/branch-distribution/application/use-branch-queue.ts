@@ -3,10 +3,7 @@
 import * as React from "react";
 import type { BranchLine } from "../domain/types";
 import { filterDirectDistribution } from "../domain/filters";
-import { BranchDistributionService } from "./branch-distribution-service";
-import { MockBranchDistributionRepository } from "../infrastructure/mock-branch-distribution-repository";
-
-const service = new BranchDistributionService(new MockBranchDistributionRepository());
+import { branchRequestDispatchService } from "../infrastructure";
 
 type QueueState =
   | { status: "loading"; rows: BranchLine[]; error: null }
@@ -18,7 +15,7 @@ export function useBranchQueue() {
 
   React.useEffect(() => {
     let cancelled = false;
-    service
+    branchRequestDispatchService
       .listQueue()
       .then((rows) => {
         if (cancelled) return;

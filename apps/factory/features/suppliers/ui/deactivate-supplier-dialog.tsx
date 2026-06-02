@@ -12,27 +12,34 @@ export function DeactivateSupplierDialog({
 }: {
   target: Supplier | null;
   onClose(): void;
-  onConfirm(id: string): Promise<void>;
+  onConfirm(id: string): Promise<Supplier>;
   t: FactoryTranslator;
 }) {
+  const nextIsActive = target ? !target.isActive : false;
+
   return (
     <ConfirmDialog
       open={Boolean(target)}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title={t("suppliers.deactivateSupplier")}
+      title={nextIsActive ? t("suppliers.activateSupplier") : t("suppliers.deactivateSupplier")}
       description={
         target
-          ? t(
-              `"${target.name}" will be marked as inactive. You can restore it later by enabling "Show inactive".`,
-              `سيتم تعطيل "${target.name}". يمكنك استعادته لاحقًا عبر تفعيل "عرض غير النشطين".`,
-            )
+          ? nextIsActive
+            ? t(
+                `"${target.name}" will be marked as active and shown in active supplier lists.`,
+                `سيتم تفعيل "${target.name}" وإظهاره في قوائم الموردين النشطين.`,
+              )
+            : t(
+                `"${target.name}" will be marked as inactive and hidden from active supplier lists.`,
+                `سيتم تعطيل "${target.name}" وإخفاؤه من قوائم الموردين النشطين.`,
+              )
           : null
       }
-      confirmLabel={t("suppliers.deactivate")}
+      confirmLabel={nextIsActive ? t("suppliers.activate") : t("suppliers.deactivate")}
       cancelLabel={t("suppliers.cancel")}
-      variant="destructive"
+      variant={nextIsActive ? "default" : "destructive"}
       onConfirm={async () => {
         if (!target) return;
         await onConfirm(target.id);

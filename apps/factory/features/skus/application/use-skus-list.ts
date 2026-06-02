@@ -56,13 +56,20 @@ export function useSkusList({
     return updated;
   }, []);
 
-  const deactivate = React.useCallback(async (id: string) => {
-    await skuService.deactivate(id);
+  const setStatus = React.useCallback(async (id: string, isActive: boolean) => {
+    const updated = await skuService.updateStatus(id, isActive);
     setState((current) => ({
       ...current,
-      items: current.items.map((s) => (s.id === id ? { ...s, isActive: false } : s)),
+      items: includeInactive || updated.isActive
+        ? current.items.map((s) => (s.id === id ? updated : s))
+        : current.items.filter((s) => s.id !== id),
     }));
-  }, []);
+    return updated;
+  }, [includeInactive]);
+
+  const activate = React.useCallback((id: string) => setStatus(id, true), [setStatus]);
+
+  const deactivate = React.useCallback((id: string) => setStatus(id, false), [setStatus]);
 
   return {
     items: state.items,
@@ -71,6 +78,7 @@ export function useSkusList({
     reload,
     create,
     update,
+    activate,
     deactivate,
   };
 }

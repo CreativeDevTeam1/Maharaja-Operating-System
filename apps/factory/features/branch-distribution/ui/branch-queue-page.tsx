@@ -250,7 +250,7 @@ export function BranchQueuePage() {
                           {t("branchDistribution.viewLineDetails")}
                         </Button>
                         <Button size="xs" className="gap-1" asChild>
-                          <a href="/dashboard/inventory/branch-direct-distribution-queue/record-dispatch">
+                          <a href={`/dashboard/inventory/branch-direct-distribution-queue/record-dispatch?requestId=${encodeURIComponent(line.branchRequestId)}`}>
                             <Truck className="size-3" />
                             {t("branchDistribution.recordBranchDispatch")}
                           </a>

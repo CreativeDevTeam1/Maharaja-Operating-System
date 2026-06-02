@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -28,6 +29,7 @@ import { kindIconMap, kindRingClass, priorityBadgeClass, sourceIconMap } from ".
 
 export function NotificationDetailPage({ id }: { id: string }) {
   const { t, language } = useFactoryTranslation();
+  const router = useRouter();
   const state = useNotificationDetail(id);
 
   const priorityLabel = React.useCallback(
@@ -83,9 +85,7 @@ export function NotificationDetailPage({ id }: { id: string }) {
 
   function handleDismiss() {
     notify.info(t("notifications.notificationDismissed"));
-    if (typeof window !== "undefined") {
-      window.location.href = "/dashboard/notifications";
-    }
+    router.replace("/dashboard/notifications");
   }
 
   return (

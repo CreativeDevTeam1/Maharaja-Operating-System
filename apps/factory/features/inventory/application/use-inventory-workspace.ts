@@ -3,9 +3,9 @@
 import * as React from "react";
 import type { InventoryWorkspaceOverview } from "../domain/types";
 import { FactoryInventoryService } from "./inventory-service";
-import { MockFactoryInventoryRepository } from "../infrastructure/mock-inventory-repository";
+import { ApiFactoryInventoryRepository } from "../infrastructure/api-inventory-repository";
 
-const inventoryService = new FactoryInventoryService(new MockFactoryInventoryRepository());
+const inventoryService = new FactoryInventoryService(new ApiFactoryInventoryRepository());
 
 type InventoryWorkspaceState =
   | { status: "loading"; data: null; error: null }

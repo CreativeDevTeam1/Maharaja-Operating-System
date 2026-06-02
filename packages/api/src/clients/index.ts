@@ -106,8 +106,10 @@ export class ApiClient {
     let body: {
       message?: string;
       error?: string;
+      title?: string;
       code?: string;
       fieldErrors?: Record<string, string[]>;
+      errors?: Record<string, string[]>;
       details?: unknown;
     } = {};
     try {
@@ -116,13 +118,15 @@ export class ApiClient {
       /* ignore JSON parse failure */
     }
     const message =
-      body.message ?? body.error ?? `Request failed (${res.status})`;
+      body.message ?? body.error ?? body.title ?? `Request failed (${res.status})`;
     if (res.status === 401) {
       this.config.onUnauthorized?.();
       throw new UnauthorizedError(message);
     }
     if (res.status === 409) throw new ConflictError(message);
-    if (res.status === 422) throw new ValidationError(message, body.fieldErrors, body.details);
+    if (res.status === 400 || res.status === 422) {
+      throw new ValidationError(message, body.fieldErrors ?? body.errors, body.details);
+    }
     throw new ApiError(message, res.status, body.code, body.details);
   }
 

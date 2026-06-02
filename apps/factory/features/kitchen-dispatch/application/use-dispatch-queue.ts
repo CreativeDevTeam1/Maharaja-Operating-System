@@ -2,10 +2,7 @@
 
 import * as React from "react";
 import type { DispatchQueueRow } from "../domain/types";
-import { KitchenDispatchService } from "./kitchen-dispatch-service";
-import { MockKitchenDispatchRepository } from "../infrastructure/mock-kitchen-dispatch-repository";
-
-const kitchenDispatchService = new KitchenDispatchService(new MockKitchenDispatchRepository());
+import { kitchenRequestDispatchService } from "../infrastructure";
 
 type QueueState =
   | { status: "loading"; rows: DispatchQueueRow[]; error: null }
@@ -17,7 +14,7 @@ export function useDispatchQueue() {
 
   React.useEffect(() => {
     let cancelled = false;
-    kitchenDispatchService
+    kitchenRequestDispatchService
       .listQueue()
       .then((rows) => {
         if (cancelled) return;

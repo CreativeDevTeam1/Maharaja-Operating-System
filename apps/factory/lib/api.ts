@@ -8,21 +8,60 @@
  * New code should import from "@maharaja/api/factory" directly.
  */
 
-import { createFactoryApi } from "@maharaja/api/factory"
+import { ApiClient } from "@maharaja/api/client"
+import { authApi as createAuthApi, createFactoryApi } from "@maharaja/api/factory"
+import {
+  AUTH_ACCESS_TOKEN_STORAGE_KEY,
+  AUTH_REFRESH_TOKEN_STORAGE_KEY,
+  clearSessionCookie,
+} from "@maharaja/auth"
 
 // NEXT_PUBLIC_FACTORY_API_URL must be inlined at build time by Next.
 // Falls back to localhost for the dev workflow only — production builds
 // should always have the env var set.
-const BASE = process.env.NEXT_PUBLIC_FACTORY_API_URL ?? "http://localhost:5000"
+const BASE = process.env.NEXT_PUBLIC_FACTORY_API_URL ?? "http://localhost:5087"
+const AUTH_SESSION_STORAGE_KEY = "maharaja_auth_session_payload"
+
+function getStoredToken() {
+  if (typeof window === "undefined") return null
+  return window.sessionStorage.getItem(AUTH_ACCESS_TOKEN_STORAGE_KEY) ?? window.localStorage.getItem(AUTH_ACCESS_TOKEN_STORAGE_KEY)
+}
+
+function clearAuthStorage() {
+  if (typeof window === "undefined") return
+  window.sessionStorage.removeItem(AUTH_SESSION_STORAGE_KEY)
+  window.sessionStorage.removeItem(AUTH_ACCESS_TOKEN_STORAGE_KEY)
+  window.sessionStorage.removeItem(AUTH_REFRESH_TOKEN_STORAGE_KEY)
+  window.localStorage.removeItem(AUTH_SESSION_STORAGE_KEY)
+  window.localStorage.removeItem(AUTH_ACCESS_TOKEN_STORAGE_KEY)
+  window.localStorage.removeItem(AUTH_REFRESH_TOKEN_STORAGE_KEY)
+  clearSessionCookie()
+}
+
+function handleUnauthorized() {
+  if (typeof window === "undefined") return
+  clearAuthStorage()
+  const next = `${window.location.pathname}${window.location.search}`
+  const loginUrl = `/login?next=${encodeURIComponent(next)}`
+  if (window.location.pathname !== "/login") window.location.replace(loginUrl)
+}
 
 const factoryApi = createFactoryApi({
   baseUrl: BASE,
-  getToken: () => {
-    if (typeof window === "undefined") return null
-    return localStorage.getItem("maharaja_token")
-  },
+  getToken: getStoredToken,
+  onUnauthorized: handleUnauthorized,
 })
 
+const loginClient = new ApiClient({
+  baseUrl: BASE,
+  onUnauthorized: () => {},
+})
+
+export const authApi = createAuthApi(loginClient)
+export const branchRequestsApi = factoryApi.branchRequests
+export const goodsReceiptsApi = factoryApi.goodsReceipts
+export const inventoryApi = factoryApi.inventory
+export const kitchenRequestsApi = factoryApi.kitchenRequests
 export const suppliersApi = factoryApi.suppliers
 export const skusApi = factoryApi.skus
 

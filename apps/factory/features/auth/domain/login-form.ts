@@ -5,15 +5,11 @@ export type LoginFormValues = {
 
 export type LoginFormErrors = Partial<Record<keyof LoginFormValues | "form", string>>;
 
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 export function validateLoginForm(values: LoginFormValues): LoginFormErrors {
   const errors: LoginFormErrors = {};
 
   if (!values.email.trim()) {
-    errors.email = "Email is required.";
-  } else if (!emailPattern.test(values.email)) {
-    errors.email = "Enter a valid email address.";
+    errors.email = "Username or email is required.";
   }
 
   if (!values.password) {

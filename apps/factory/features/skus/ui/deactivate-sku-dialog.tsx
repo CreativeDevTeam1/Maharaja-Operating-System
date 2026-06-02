@@ -12,27 +12,34 @@ export function DeactivateSkuDialog({
 }: {
   target: Sku | null;
   onClose(): void;
-  onConfirm(id: string): Promise<void>;
+  onConfirm(id: string): Promise<Sku>;
   t: FactoryTranslator;
 }) {
+  const nextIsActive = target ? !target.isActive : false;
+
   return (
     <ConfirmDialog
       open={Boolean(target)}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title={t("skus.deactivateSku")}
+      title={nextIsActive ? t("skus.activateSku") : t("skus.deactivateSku")}
       description={
         target
-          ? t(
-              `"${target.nameEn}" will be marked as inactive. You can restore it later by enabling "Show inactive".`,
-              `سيتم تعطيل "${target.nameAr}". يمكنك استعادتها لاحقًا عبر تفعيل "عرض غير النشطة".`,
-            )
+          ? nextIsActive
+            ? t(
+                `"${target.nameEn}" will be marked as active and shown in active SKU lists.`,
+                `سيتم تفعيل "${target.nameAr}" وإظهارها في قوائم وحدات التخزين النشطة.`,
+              )
+            : t(
+                `"${target.nameEn}" will be marked as inactive and hidden from active SKU lists.`,
+                `سيتم تعطيل "${target.nameAr}" وإخفاؤها من قوائم وحدات التخزين النشطة.`,
+              )
           : null
       }
-      confirmLabel={t("skus.deactivate")}
+      confirmLabel={nextIsActive ? t("skus.activate") : t("skus.deactivate")}
       cancelLabel={t("skus.cancel")}
-      variant="destructive"
+      variant={nextIsActive ? "default" : "destructive"}
       onConfirm={async () => {
         if (!target) return;
         await onConfirm(target.id);

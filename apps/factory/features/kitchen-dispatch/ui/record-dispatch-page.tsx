@@ -1,63 +1,85 @@
 "use client";
 
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
-  AlertCircle,
   ArrowLeft,
-  BookOpen,
-  ClipboardCheck,
-  FileUp,
+  Loader2,
   PackageCheck,
-  PackageSearch,
-  Save,
+  ReceiptText,
+  Send,
+  Search,
   Truck,
 } from "lucide-react";
 import {
+  Badge,
   Button,
   Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Textarea,
+  Separator,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@maharaja/ui";
 import {
-  DatePicker,
-  FieldBlock,
-  FormGrid,
+  DataTableScroll,
   PageContainer,
   PageHeader,
-  PageLoading,
   SectionCard,
   StatusBanner,
   SummaryGrid,
   SummaryItem,
-  ValidationItem,
-  ValidationPanel,
 } from "@/components";
 import { useFactoryTranslation } from "../../../lib";
-import { useDispatchDraft } from "../application/use-dispatch-draft";
 import { formatGrams } from "../domain/formatting";
-import { statusLabel } from "./labels";
+import { useKitchenDispatch } from "../application/use-kitchen-dispatch";
 
-const DEFAULT_REQUEST_ID = "KR-2031";
+function formatDateTime(value: string | null) {
+  if (!value) return "—";
+  return new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(value));
+}
 
-export function RecordDispatchPage() {
-  const { t, isRtl, dir } = useFactoryTranslation();
-  const controller = useDispatchDraft(DEFAULT_REQUEST_ID);
+function formatDate(value: string | null) {
+  if (!value) return "—";
+  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(new Date(value));
+}
 
-  async function handleConfirm() {
-    const result = await controller.confirm();
-    if (result) {
-      window.location.href = "/dashboard/inventory/kitchen-dispatch-queue/dispatch-result";
+export function RecordDispatchPage({ initialRequestId = "" }: { initialRequestId?: string }) {
+  const { t } = useFactoryTranslation();
+  const router = useRouter();
+  const controller = useKitchenDispatch(initialRequestId);
+  const [draftRequestId, setDraftRequestId] = React.useState(controller.requestId || initialRequestId);
+
+  React.useEffect(() => {
+    setDraftRequestId(controller.requestId || initialRequestId);
+  }, [controller.requestId, initialRequestId]);
+
+  async function handleLoad() {
+    const nextPickList = await controller.load(draftRequestId);
+    if (nextPickList) {
+      setDraftRequestId(nextPickList.requestId);
     }
   }
 
-  if (controller.loading || !controller.request) {
-    return <PageLoading variant="form" />;
+  async function handleDispatch() {
+    const result = await controller.dispatch();
+    if (result) {
+      router.push(`/dashboard/inventory/kitchen-dispatch-queue/dispatch-result?requestId=${encodeURIComponent(controller.requestId)}`);
+    }
   }
 
-  const { request, draft, validation, batches } = controller;
+  const totalApproved = controller.pickList?.lines.reduce((sum, line) => sum + line.approvedQtyG, 0) ?? 0;
+  const totalRequested = controller.pickList?.lines.reduce((sum, line) => sum + line.requestedQtyG, 0) ?? 0;
+  const totalPicked = controller.pickList?.lines.reduce(
+    (sum, line) => sum + line.batches.reduce((batchSum, batch) => batchSum + batch.pickedQtyG, 0),
+    0,
+  ) ?? 0;
 
   return (
     <PageContainer>
@@ -65,235 +87,179 @@ export function RecordDispatchPage() {
         icon={Truck}
         iconTone="info"
         title={t("kitchenDispatch.recordKitchenDispatch")}
-        description={t("kitchenDispatch.confirmThePhysicalWarehouseDispatchFrom")}
+        description={t("kitchenDispatch.loadTheRequestPickListThenConfirmDispatch")}
         actions={
-          <>
-            <Button variant="outline" size="sm" asChild>
-              <a href="/dashboard/inventory/kitchen-dispatch-queue">
-                <ArrowLeft className="size-3.5" />
-                {t("kitchenDispatch.cancel")}
-              </a>
-            </Button>
-            <Button variant="outline" size="sm" asChild>
-              <a href={`#${request.deliveryLedgerReference}`}>
-                <BookOpen className="size-3.5" />
-                {t("kitchenDispatch.viewDeliveryLedger")}
-              </a>
-            </Button>
-          </>
+          <Button variant="outline" size="sm" asChild>
+            <Link href="/dashboard/inventory/kitchen-dispatch-queue">
+              <ArrowLeft className="size-3.5" />
+              {t("kitchenDispatch.backToKitchenDispatchQueue")}
+            </Link>
+          </Button>
         }
       />
 
-      {validation.willBePartial ? (
+      {controller.error ? (
         <StatusBanner
-          tone="warning"
-          title={t("kitchenDispatch.partialDispatchWarning")}
-          description={t("kitchenDispatch.theEnteredDispatchedQuantityIsLess")}
+          tone="danger"
+          title={t("kitchenDispatch.requestCouldNotBeLoaded")}
+          description={controller.error}
         />
       ) : null}
 
       <SectionCard
-        icon={ClipboardCheck}
-        title={t("kitchenDispatch.requestSummary")}
-        description={t("kitchenDispatch.topLevelRequestStateBeforeDispatch")}
+        icon={Search}
+        title={t("kitchenDispatch.loadRequest")}
+        description={t("kitchenDispatch.enterTheRequestIdToFetchTheFefoPickList")}
       >
-        <SummaryGrid columns={4}>
-          <SummaryItem label={t("kitchenDispatch.requestId")} value={request.requestId} />
-          <SummaryItem label={t("kitchenDispatch.kitchenName")} value={request.kitchenName} />
-          <SummaryItem
-            label={t("kitchenDispatch.requestStatus")}
-            value={statusLabel(request.requestStatus, t)}
-            tone={request.requestStatus === "PARTIALLY_FULFILLED" ? "warning" : "success"}
-          />
-          <SummaryItem label={t("kitchenDispatch.approvedQuantity")} value={formatGrams(request.approvedQuantityGrams)} />
-          <SummaryItem label={t("kitchenDispatch.remainingBalance")} value={formatGrams(validation.remainingQuantity)} tone="info" />
-          <SummaryItem label={t("kitchenDispatch.requester")} value={request.requester} />
-          <SummaryItem label={t("kitchenDispatch.classification")} value={request.classification} />
-          <SummaryItem
-            label={t("kitchenDispatch.transfervoucherReference")}
-            value={request.transferVoucherReference ?? t("kitchenDispatch.notGeneratedYet")}
-          />
-        </SummaryGrid>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
+          <div className="min-w-0 flex-1">
+            <label className="mb-1.5 block text-xs font-medium text-muted-foreground">
+              {t("kitchenDispatch.requestId")}
+            </label>
+            <Input
+              value={draftRequestId}
+              onChange={(event) => setDraftRequestId(event.target.value)}
+              placeholder={t("kitchenDispatch.requestIdPlaceholder")}
+              className="font-mono"
+              dir="ltr"
+            />
+          </div>
+          <Button className="gap-1.5" onClick={handleLoad} disabled={controller.loading}>
+            {controller.loading ? <Loader2 className="size-3.5 animate-spin" /> : <Search className="size-3.5" />}
+            {t("kitchenDispatch.loadPickList")}
+          </Button>
+        </div>
       </SectionCard>
 
-      <SectionCard
-        icon={PackageCheck}
-        title={t("kitchenDispatch.dispatchForm")}
-        description={t("kitchenDispatch.recordQuantityHandoffNotesTimestampAnd")}
-        contentClassName="space-y-4"
-      >
-        <FormGrid columns={3}>
-          <FieldBlock label={t("kitchenDispatch.sku")}>
-            <Select value={request.sku} disabled>
-              <SelectTrigger className="w-full" aria-label={t("kitchenDispatch.sku")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={request.sku}>{request.sku}</SelectItem>
-              </SelectContent>
-            </Select>
-          </FieldBlock>
-          <FieldBlock label={t("kitchenDispatch.approvedQuantityInGrams")}>
-            <Input value={request.approvedQuantityGrams} readOnly className="font-mono" dir="ltr" />
-          </FieldBlock>
-          <FieldBlock label={t("kitchenDispatch.remainingQuantityInGrams")}>
-            <Input value={validation.remainingQuantity} readOnly className="font-mono" dir="ltr" />
-          </FieldBlock>
-          <FieldBlock label={t("kitchenDispatch.dispatchedQuantityInGrams")}>
-            <Input
-              type="number"
-              min="0"
-              step="1"
-              value={draft.dispatchedQuantity}
-              onChange={(event) => controller.setDraft("dispatchedQuantity", event.target.value)}
-              className="font-mono"
-              dir="ltr"
-            />
-          </FieldBlock>
-          <FieldBlock label={t("kitchenDispatch.dispatchDate")}>
-            <DatePicker
-              value={draft.dispatchDate}
-              onChange={(value) => controller.setDraft("dispatchDate", value)}
-              placeholder={t("kitchenDispatch.selectDispatchDate")}
-              dir={dir}
-            />
-          </FieldBlock>
-          <FieldBlock label={t("kitchenDispatch.dispatchTime")}>
-            <Input
-              value={draft.dispatchTime}
-              onChange={(event) => controller.setDraft("dispatchTime", event.target.value)}
-              placeholder="HH:mm"
-              className="font-mono"
-              dir="ltr"
-            />
-          </FieldBlock>
-        </FormGrid>
+      {controller.pickList ? (
+        <>
+          <SectionCard
+            icon={PackageCheck}
+            title={t("kitchenDispatch.pickListPreview")}
+            description={t("kitchenDispatch.fefoPreviewShowsBatchConsumptionBeforeDispatch")}
+          >
+            <SummaryGrid columns={4}>
+              <SummaryItem label={t("kitchenDispatch.requestId")} value={controller.pickList.requestId} />
+              <SummaryItem label={t("kitchenDispatch.requestLines")} value={controller.pickList.lines.length} />
+              <SummaryItem label={t("kitchenDispatch.approvedQuantity")} value={formatGrams(totalApproved)} />
+              <SummaryItem label={t("kitchenDispatch.totalRequestedQuantity")} value={formatGrams(totalRequested)} />
+              <SummaryItem label={t("kitchenDispatch.totalPickedQuantity")} value={formatGrams(totalPicked)} />
+              <SummaryItem label={t("kitchenDispatch.dispatchVoucherId")} value={controller.result?.dispatchVoucherId ?? t("kitchenDispatch.notGeneratedYet")} />
+            </SummaryGrid>
+          </SectionCard>
 
-        <FieldBlock label={t("kitchenDispatch.packageHandoffNotes")}>
-          <Textarea
-            value={draft.handoffNotes}
-            onChange={(event) => controller.setDraft("handoffNotes", event.target.value)}
-            placeholder={t("kitchenDispatch.addPackageCountReceiverNameOr")}
-            className="min-h-24 resize-none"
-          />
-        </FieldBlock>
+          <SectionCard
+            icon={ReceiptText}
+            title={t("kitchenDispatch.fefoBatchBreakdown")}
+            description={t("kitchenDispatch.availableQuantityAndPickedQuantityPerBatch")}
+            contentPadding="bare"
+          >
+            <DataTableScroll>
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="min-w-44 ps-4">{t("kitchenDispatch.lineId")}</TableHead>
+                    <TableHead className="min-w-44">{t("kitchenDispatch.skuId")}</TableHead>
+                    <TableHead className="min-w-36">{t("kitchenDispatch.sourceLocationId")}</TableHead>
+                    <TableHead className="min-w-32">{t("kitchenDispatch.requestedQty")}</TableHead>
+                    <TableHead className="min-w-32">{t("kitchenDispatch.approvedQty")}</TableHead>
+                    <TableHead className="min-w-36">{t("kitchenDispatch.pickedQty")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {controller.pickList.lines.map((line) => {
+                    const pickedQty = line.batches.reduce((sum, batch) => sum + batch.pickedQtyG, 0);
+                    return (
+                      <React.Fragment key={line.lineId}>
+                        <TableRow>
+                          <TableCell className="ps-4 font-mono text-xs">{line.lineId}</TableCell>
+                          <TableCell className="font-mono text-xs">{line.skuId}</TableCell>
+                          <TableCell className="font-mono text-xs">{line.sourceLocationId}</TableCell>
+                          <TableCell className="font-mono text-xs tabular-nums">{formatGrams(line.requestedQtyG)}</TableCell>
+                          <TableCell className="font-mono text-xs tabular-nums">{formatGrams(line.approvedQtyG)}</TableCell>
+                          <TableCell className="font-mono text-xs tabular-nums">{formatGrams(pickedQty)}</TableCell>
+                        </TableRow>
+                        <TableRow>
+                          <TableCell colSpan={6} className="px-0 py-0">
+                            <div className="border-t border-border/60 bg-muted/20 px-4 py-3">
+                              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                {t("kitchenDispatch.batchConsumption")}
+                              </p>
+                              <div className="overflow-x-auto">
+                                <Table>
+                                  <TableHeader>
+                                    <TableRow className="hover:bg-transparent">
+                                      <TableHead className="min-w-44">{t("kitchenDispatch.batchId")}</TableHead>
+                                      <TableHead className="min-w-28">{t("kitchenDispatch.expiryDate")}</TableHead>
+                                      <TableHead className="min-w-32">{t("kitchenDispatch.availableQty")}</TableHead>
+                                      <TableHead className="min-w-32">{t("kitchenDispatch.pickedQty")}</TableHead>
+                                      <TableHead className="min-w-28">{t("kitchenDispatch.unitCost")}</TableHead>
+                                      <TableHead className="min-w-40">{t("kitchenDispatch.receivedAt")}</TableHead>
+                                    </TableRow>
+                                  </TableHeader>
+                                  <TableBody>
+                                    {line.batches.map((batch) => (
+                                      <TableRow key={batch.batchId}>
+                                        <TableCell className="font-mono text-xs">{batch.batchId}</TableCell>
+                                        <TableCell className="font-mono text-xs">{formatDate(batch.expiryDate)}</TableCell>
+                                        <TableCell className="font-mono text-xs tabular-nums">{formatGrams(batch.availableQtyG)}</TableCell>
+                                        <TableCell className="font-mono text-xs tabular-nums">{formatGrams(batch.pickedQtyG)}</TableCell>
+                                        <TableCell className="font-mono text-xs tabular-nums">{batch.unitCostPerG.toFixed(4)}</TableCell>
+                                        <TableCell className="font-mono text-xs">{formatDateTime(batch.receivedAt)}</TableCell>
+                                      </TableRow>
+                                    ))}
+                                  </TableBody>
+                                </Table>
+                              </div>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      </React.Fragment>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </DataTableScroll>
+          </SectionCard>
 
-        <FormGrid columns={2}>
-          <FieldBlock label={t("kitchenDispatch.optionalAttachmentEvidence")}>
-            <div className="flex items-center gap-2">
-              <Input
-                type="file"
-                accept=".pdf,.jpg,.jpeg,.png"
-                onChange={(event) => controller.setAttachment(event.target.files?.[0] ?? null)}
-              />
-              <FileUp className="size-4 shrink-0 text-muted-foreground" />
+          <SectionCard
+            icon={Send}
+            title={t("kitchenDispatch.confirmDispatch")}
+            description={t("kitchenDispatch.dispatchWillCreateRequestStatusAndVoucher")}
+            contentClassName="space-y-3"
+          >
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button className="gap-1.5" onClick={handleDispatch} disabled={controller.dispatching}>
+                {controller.dispatching ? <Loader2 className="size-3.5 animate-spin" /> : <Send className="size-3.5" />}
+                {t("kitchenDispatch.confirmDispatch")}
+              </Button>
+              <Button variant="outline" asChild>
+                <Link href="/dashboard/inventory/kitchen-dispatch-queue/dispatch-result">
+                  <ReceiptText className="size-3.5" />
+                  {t("kitchenDispatch.openLatestDispatchResult")}
+                </Link>
+              </Button>
             </div>
-            {draft.attachment ? (
-              <p className="text-xs text-muted-foreground">
-                {draft.attachment.name} - {Math.ceil(draft.attachment.size / 1024)} KB
-              </p>
-            ) : null}
-          </FieldBlock>
-          <FieldBlock label={t("kitchenDispatch.idempotencyReference")}>
-            <Input value={controller.idempotencyReference} readOnly className="font-mono" dir="ltr" />
-            <p className="text-xs text-muted-foreground">
-              {t("kitchenDispatch.handledBySystemWhenConfirmDispatch")}
-            </p>
-          </FieldBlock>
-        </FormGrid>
-      </SectionCard>
+            <Separator />
+            <p className="text-xs text-muted-foreground">{t("kitchenDispatch.dispatchEndpointCreatesOneRequestRecord")}</p>
+          </SectionCard>
+        </>
+      ) : null}
 
-      <SectionCard
-        icon={PackageSearch}
-        title={t("kitchenDispatch.fefoGuidance")}
-        description={t("kitchenDispatch.expiredBatchesAreExcludedBeforeDispatch")}
-        contentClassName="space-y-4"
-      >
-        <FormGrid columns={3}>
-          <FieldBlock label={t("kitchenDispatch.selectedBatch")}>
-            <Select value={draft.selectedBatchId} onValueChange={(value) => controller.setDraft("selectedBatchId", value)}>
-              <SelectTrigger className="w-full" aria-label={t("kitchenDispatch.selectedBatch")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {controller.availableBatches.map((batch) => (
-                  <SelectItem key={batch.id} value={batch.id}>
-                    {batch.id} / {batch.expiryDate}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </FieldBlock>
-          <SummaryItem label={t("kitchenDispatch.expiryDate")} value={controller.selectedBatch?.expiryDate ?? "-"} />
-          <SummaryItem label={t("kitchenDispatch.availableQuantity")} value={controller.selectedBatch ? formatGrams(controller.selectedBatch.availableQuantityGrams) : "-"} />
-        </FormGrid>
-
-        <FormGrid columns={2}>
-          <div className="rounded-md border border-green-500/20 bg-green-500/[0.06] p-3">
-            <p className="text-sm font-medium text-green-800 dark:text-green-300">{t("kitchenDispatch.expiredBatchesExcluded")}</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {t(
-                `${batches.filter((b) => b.expired).length} expired batch excluded from selection.`,
-                `تم استبعاد ${batches.filter((b) => b.expired).length} دفعة منتهية من الاختيار.`,
-              )}
-            </p>
+      {!controller.pickList && !controller.loading ? (
+        <SectionCard
+          icon={PackageCheck}
+          title={t("kitchenDispatch.noPickListLoaded")}
+          description={t("kitchenDispatch.loadARealRequestIdToPreviewTheFefo")}
+        >
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Badge variant="outline" className="h-5 text-[10px]">
+              {t("kitchenDispatch.awaitingRequest")}
+            </Badge>
+            {t("kitchenDispatch.enterARealBackendRequestId")}
           </div>
-          <div className="rounded-md border border-blue-500/20 bg-blue-500/[0.06] p-3">
-            <p className="text-sm font-medium text-blue-800 dark:text-blue-300">{t("kitchenDispatch.fifoFallbackNoteForNonPerishable")}</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {request.perishable
-                ? t("kitchenDispatch.perishableItemFefoIsRequired")
-                : t("kitchenDispatch.nonPerishableItemUseFifoIf")}
-            </p>
-          </div>
-        </FormGrid>
-      </SectionCard>
-
-      <ValidationPanel
-        title={t("kitchenDispatch.validationStates")}
-        description={t("kitchenDispatch.systemChecksBeforeDispatchConfirmation")}
-        actions={
-          <>
-            <Button className="w-full gap-1.5" disabled={!validation.canConfirm || controller.confirming} onClick={handleConfirm}>
-              {controller.confirming ? null : <Save className="size-3.5" />}
-              {t("kitchenDispatch.confirmDispatch")}
-            </Button>
-            <Button variant="outline" className="w-full gap-1.5" asChild>
-              <a href="/dashboard/inventory/kitchen-dispatch-queue">
-                <ArrowLeft className="size-3.5" />
-                {t("kitchenDispatch.cancel")}
-              </a>
-            </Button>
-            <Button variant="outline" className="w-full gap-1.5" asChild>
-              <a href={`#${request.deliveryLedgerReference}`}>
-                <BookOpen className="size-3.5" />
-                {t("kitchenDispatch.viewDeliveryLedger")}
-              </a>
-            </Button>
-          </>
-        }
-      >
-        <ValidationItem
-          label={t("kitchenDispatch.cannotDispatchMoreThanRemainingBalance")}
-          ok={!validation.overRemaining}
-          detail={validation.overRemaining ? t("kitchenDispatch.dispatchedQuantityExceedsRemainingBalance") : t("kitchenDispatch.quantityIsWithinRemainingBalance")}
-        />
-        <ValidationItem
-          label={t("kitchenDispatch.cannotDispatchInvalidRequestStates")}
-          ok={!validation.invalidState}
-          detail={validation.invalidState ? t("kitchenDispatch.requestStateBlocksDispatch") : t("kitchenDispatch.requestStateAllowsDispatch")}
-        />
-        <ValidationItem
-          label={t("kitchenDispatch.cannotDispatchZeroOrNegativeQuantity")}
-          ok={!validation.zeroOrNegative}
-          detail={validation.zeroOrNegative ? t("kitchenDispatch.enterAQuantityGreaterThanZero") : t("kitchenDispatch.quantityIsGreaterThanZero")}
-        />
-        <ValidationItem
-          label={t("kitchenDispatch.selectedBatchHasAvailableQuantity")}
-          ok={!validation.overBatch}
-          detail={validation.overBatch ? t("kitchenDispatch.dispatchedQuantityExceedsSelectedBatchAvailability") : t("kitchenDispatch.selectedBatchCanCoverTheDispatch")}
-        />
-      </ValidationPanel>
+        </SectionCard>
+      ) : null}
     </PageContainer>
   );
 }

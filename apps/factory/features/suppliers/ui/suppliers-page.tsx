@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Building2, Pencil, Plus, PowerOff, RefreshCw } from "lucide-react";
+import { Building2, Pencil, Plus, Power, PowerOff, RefreshCw } from "lucide-react";
 import {
   Badge,
   Button,
@@ -183,17 +183,23 @@ export function SuppliersPage() {
                         >
                           <Pencil className="size-3.5" />
                         </Button>
-                        {supplier.isActive ? (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="size-7 text-muted-foreground hover:text-destructive"
-                            onClick={() => setDeactivateTarget(supplier)}
-                            aria-label={t("suppliers.deactivateSupplier_2")}
-                          >
-                            <PowerOff className="size-3.5" />
-                          </Button>
-                        ) : null}
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className={
+                            supplier.isActive
+                              ? "size-7 text-muted-foreground hover:text-destructive"
+                              : "size-7 text-muted-foreground hover:text-foreground"
+                          }
+                          onClick={() => setDeactivateTarget(supplier)}
+                          aria-label={
+                            supplier.isActive
+                              ? t("suppliers.deactivateSupplier_2")
+                              : t("suppliers.activateSupplier")
+                          }
+                        >
+                          {supplier.isActive ? <PowerOff className="size-3.5" /> : <Power className="size-3.5" />}
+                        </Button>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -226,7 +232,7 @@ export function SuppliersPage() {
       <DeactivateSupplierDialog
         target={deactivateTarget}
         onClose={() => setDeactivateTarget(null)}
-        onConfirm={list.deactivate}
+        onConfirm={(id) => (deactivateTarget?.isActive ? list.deactivate(id) : list.activate(id))}
         t={t}
       />
     </PageContainer>

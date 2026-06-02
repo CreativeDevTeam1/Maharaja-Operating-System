@@ -256,6 +256,17 @@ export type AlertsSlice = {
   financeFailures: FinancePushFailure[];
 };
 
+export type CurrentStockItem = {
+  skuId: string;
+  skuCode: string;
+  skuName: Bilingual;
+  locationId: string;
+  locationCode: string;
+  quantityG: number;
+  currentWacPerG: number;
+  stockValue: number;
+};
+
 export type DocumentsSlice = {
   purchaseInvoices: FinancePushEntry[];
   transferVouchers: TransferVoucher[];
@@ -272,6 +283,7 @@ export type InventoryWorkspaceOverview = {
   branchDistribution: BranchDistributionSlice;
   employeeConsumption: EmployeeConsumptionSlice;
   inventoryAdjustments: InventoryAdjustmentsSlice;
+  currentStock: CurrentStockItem[];
   alerts: AlertsSlice;
   documents: DocumentsSlice;
 };

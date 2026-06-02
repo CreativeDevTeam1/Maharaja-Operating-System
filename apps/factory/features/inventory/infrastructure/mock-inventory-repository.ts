@@ -1,7 +1,7 @@
 import type { FactoryInventoryRepository } from "../application/inventory-service";
 import type { InventoryWorkspaceOverview } from "../domain/types";
 
-const overview: InventoryWorkspaceOverview = {
+export const mockInventoryWorkspaceOverview: InventoryWorkspaceOverview = {
   urgentCount: 7,
   pendingCount: 23,
   goodsReceiving: {
@@ -129,6 +129,28 @@ const overview: InventoryWorkspaceOverview = {
       { ref: "ADJ-0105", type: { en: "Count Variance", ar: "انحراف جرد" }, description: { en: "Dry goods", ar: "منتجات جافة" }, qty: "-5 units", reason: { en: "Recount required", ar: "يستلزم إعادة جرد" } },
     ],
   },
+  currentStock: [
+    {
+      skuId: "mock-flour",
+      skuCode: "SKU-FLOUR-55",
+      skuName: { en: "Flour Type 55", ar: "Flour Type 55" },
+      locationId: "main-inventory",
+      locationCode: "MAIN",
+      quantityG: 8_000,
+      currentWacPerG: 0.024,
+      stockValue: 192,
+    },
+    {
+      skuId: "mock-olive-oil",
+      skuCode: "SKU-OIL-EV",
+      skuName: { en: "Olive Oil EV", ar: "Olive Oil EV" },
+      locationId: "main-inventory",
+      locationCode: "MAIN",
+      quantityG: 3_000,
+      currentWacPerG: 0.075,
+      stockValue: 225,
+    },
+  ],
   alerts: {
     lowStock: [
       { name: { en: "Flour Type 55 · 25kg", ar: "دقيق 55 · 25kg" }, value: "8", reorder: "20" },
@@ -196,6 +218,6 @@ const overview: InventoryWorkspaceOverview = {
 
 export class MockFactoryInventoryRepository implements FactoryInventoryRepository {
   async getWorkspaceOverview() {
-    return overview;
+    return mockInventoryWorkspaceOverview;
   }
 }

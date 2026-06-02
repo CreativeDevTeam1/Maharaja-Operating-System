@@ -1,4 +1,8 @@
 import type {
+  BranchRequestResponse,
+  FefoPickListResponse,
+} from "@maharaja/api/factory";
+import type {
   BranchDispatchDraft,
   BranchDispatchRequest,
   BranchDispatchResult,
@@ -21,6 +25,20 @@ export interface BranchDistributionRepository {
   loadLastResult(): BranchDispatchResult | null;
 }
 
+export type StoredBranchDispatch = {
+  requestId: string;
+  pickList: FefoPickListResponse;
+  result: BranchRequestResponse | null;
+};
+
+export interface BranchRequestDispatchRepository {
+  listQueue(): Promise<BranchLine[]>;
+  loadPickList(requestId: string): Promise<FefoPickListResponse>;
+  dispatch(requestId: string): Promise<BranchRequestResponse>;
+  saveDispatchSnapshot(snapshot: StoredBranchDispatch): void;
+  loadDispatchSnapshot(): StoredBranchDispatch | null;
+}
+
 export class BranchDistributionService {
   constructor(private readonly repository: BranchDistributionRepository) {}
 
@@ -38,5 +56,29 @@ export class BranchDistributionService {
 
   loadLastResult() {
     return this.repository.loadLastResult();
+  }
+}
+
+export class BranchRequestDispatchService {
+  constructor(private readonly repository: BranchRequestDispatchRepository) {}
+
+  listQueue() {
+    return this.repository.listQueue();
+  }
+
+  loadPickList(requestId: string) {
+    return this.repository.loadPickList(requestId);
+  }
+
+  dispatch(requestId: string) {
+    return this.repository.dispatch(requestId);
+  }
+
+  saveDispatchSnapshot(snapshot: StoredBranchDispatch) {
+    this.repository.saveDispatchSnapshot(snapshot);
+  }
+
+  loadDispatchSnapshot() {
+    return this.repository.loadDispatchSnapshot();
   }
 }

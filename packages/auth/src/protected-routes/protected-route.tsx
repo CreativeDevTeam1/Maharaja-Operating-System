@@ -19,7 +19,9 @@ export function ProtectedRoute({
 
   React.useEffect(() => {
     if (status === "anonymous") {
-      window.location.assign(loginPath);
+      const currentPath = `${window.location.pathname}${window.location.search}`;
+      const separator = loginPath.includes("?") ? "&" : "?";
+      window.location.replace(`${loginPath}${separator}next=${encodeURIComponent(currentPath)}`);
     }
   }, [loginPath, status]);
 

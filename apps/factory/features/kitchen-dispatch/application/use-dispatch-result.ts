@@ -1,20 +1,29 @@
 "use client";
 
 import * as React from "react";
-import type { DispatchResult } from "../domain/types";
-import { KitchenDispatchService } from "./kitchen-dispatch-service";
-import { MockKitchenDispatchRepository } from "../infrastructure/mock-kitchen-dispatch-repository";
-import { demoDispatchResult } from "../infrastructure/demo-dispatch-result";
+import type { FefoPickListResponse, KitchenRequestResponse } from "@maharaja/api/factory";
+import { loadStoredDispatch } from "./use-kitchen-dispatch";
 
-const kitchenDispatchService = new KitchenDispatchService(new MockKitchenDispatchRepository());
+type DispatchSnapshot = {
+  requestId: string;
+  pickList: FefoPickListResponse;
+  result: KitchenRequestResponse | null;
+};
 
-export function useDispatchResult(): DispatchResult {
-  const [result, setResult] = React.useState<DispatchResult>(demoDispatchResult);
+export function useDispatchResult(requestId?: string): DispatchSnapshot | null {
+  const [snapshot, setSnapshot] = React.useState<DispatchSnapshot | null>(() => {
+    const stored = loadStoredDispatch();
+    if (!stored) return null;
+    if (requestId && stored.requestId !== requestId) return null;
+    return stored;
+  });
 
   React.useEffect(() => {
-    const stored = kitchenDispatchService.loadLastResult();
-    if (stored) setResult(stored);
-  }, []);
+    const stored = loadStoredDispatch();
+    if (!stored) return;
+    if (requestId && stored.requestId !== requestId) return;
+    setSnapshot(stored);
+  }, [requestId]);
 
-  return result;
+  return snapshot;
 }

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, Moon, Sun } from "lucide-react";
 import {
   Alert,
@@ -18,6 +18,11 @@ import {
   useLanguagePreference,
   useTheme,
 } from "@maharaja/ui";
+import {
+  AUTH_ACCESS_TOKEN_STORAGE_KEY,
+  AUTH_REFRESH_TOKEN_STORAGE_KEY,
+  clearSessionCookie,
+} from "@maharaja/auth";
 import { useLoginForm } from "../application/use-login-form";
 
 const copy = {
@@ -26,8 +31,8 @@ const copy = {
     sub: "Precision management for every production layer",
     welcome: "Welcome back",
     desc: "Sign in to your account to continue",
-    email: "Email",
-    emailPlaceholder: "name@maharaja.com",
+    email: "Username or email",
+    emailPlaceholder: "admin or name@maharaja.com",
     password: "Password",
     passwordPlaceholder: "Enter your password",
     submit: "Sign in",
@@ -82,12 +87,24 @@ function ResponsiveLogo({ size }: { size: number }) {
 
 export function LoginPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { theme, toggleTheme } = useTheme();
   const { language, toggleLanguage } = useLanguagePreference();
   const [showPassword, setShowPassword] = React.useState(false);
+  const nextPath = searchParams.get("next") || "/dashboard";
+
+  React.useEffect(() => {
+    sessionStorage.removeItem("maharaja_auth_session_payload");
+    sessionStorage.removeItem(AUTH_ACCESS_TOKEN_STORAGE_KEY);
+    sessionStorage.removeItem(AUTH_REFRESH_TOKEN_STORAGE_KEY);
+    localStorage.removeItem("maharaja_auth_session_payload");
+    localStorage.removeItem(AUTH_ACCESS_TOKEN_STORAGE_KEY);
+    localStorage.removeItem(AUTH_REFRESH_TOKEN_STORAGE_KEY);
+    clearSessionCookie();
+  }, []);
 
   const form = useLoginForm({
-    onSuccess: () => router.replace("/dashboard"),
+    onSuccess: () => router.replace(nextPath.startsWith("/") ? nextPath : "/dashboard"),
   });
 
   const isRtl = language === "ar";
@@ -177,7 +194,7 @@ export function LoginPage() {
               <InputGroup>
                 <InputGroupInput
                   id="email"
-                  type="email"
+                  type="text"
                   value={form.values.email}
                   onChange={(event) => form.updateField("email", event.target.value)}
                   placeholder={t.emailPlaceholder}

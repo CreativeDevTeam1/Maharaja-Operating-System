@@ -16,7 +16,6 @@ export function calculateBlockingErrors({
 }): BlockingErrorKey[] {
   const errors = new Set<BlockingErrorKey>();
 
-  if (!draft.attachment) errors.add("Missing invoice attachment");
   if (draft.attachmentError) errors.add("Upload failure");
   if (isDuplicateInvoice) errors.add("Duplicate invoice");
   if (!supplier?.isActive) errors.add("Invalid supplier/SKU");

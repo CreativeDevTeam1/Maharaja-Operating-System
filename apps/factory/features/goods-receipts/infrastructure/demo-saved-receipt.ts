@@ -25,6 +25,7 @@ export const demoSavedReceipt: SavedReceiptDetail = {
       previousWac: 0.095,
       newWac: 0.096,
       wacPriceSpike: false,
+      expiryDate: "2026-06-20",
     },
   ],
 };

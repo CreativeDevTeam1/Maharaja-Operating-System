@@ -1,9 +1,9 @@
 import { ApiClient, type ClientConfig } from "../clients";
-import { skusApi, suppliersApi } from "./services";
+import { authApi, branchRequestsApi, goodsReceiptsApi, inventoryApi, kitchenRequestsApi, skusApi, suppliersApi } from "./services";
 
 export * from "./dto";
-export { suppliersApi, skusApi } from "./services";
-export type { SuppliersApi, SkusApi } from "./services";
+export { authApi, branchRequestsApi, goodsReceiptsApi, inventoryApi, kitchenRequestsApi, suppliersApi, skusApi } from "./services";
+export type { AuthApi, BranchRequestsApi, GoodsReceiptsApi, InventoryApi, KitchenRequestsApi, SuppliersApi, SkusApi } from "./services";
 
 /**
  * Convenience builder that wires a single ApiClient against every Factory
@@ -20,6 +20,11 @@ export function createFactoryApi(config: ClientConfig) {
   const client = new ApiClient(config);
   return {
     client,
+    auth: authApi(client),
+    branchRequests: branchRequestsApi(client),
+    goodsReceipts: goodsReceiptsApi(client),
+    inventory: inventoryApi(client),
+    kitchenRequests: kitchenRequestsApi(client),
     suppliers: suppliersApi(client),
     skus: skusApi(client),
   };

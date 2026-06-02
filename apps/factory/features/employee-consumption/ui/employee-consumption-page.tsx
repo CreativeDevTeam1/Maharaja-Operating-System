@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   ArrowLeft,
@@ -54,6 +55,7 @@ import type { LineErrorKey } from "../domain/types";
 
 export function EmployeeConsumptionPage() {
   const { t, dir } = useFactoryTranslation();
+  const router = useRouter();
   const controller = useConsumptionRecord();
 
   const lineErrorLabel = React.useCallback(
@@ -73,7 +75,7 @@ export function EmployeeConsumptionPage() {
   async function handleSubmit() {
     const result = await controller.submit();
     if (result) {
-      window.location.href = "/dashboard/inventory/employee-consumption-record/approval-status";
+      router.replace("/dashboard/inventory/employee-consumption-record/approval-status");
     }
   }
 

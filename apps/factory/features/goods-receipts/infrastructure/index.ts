@@ -10,9 +10,9 @@
  */
 
 import { GoodsReceiptService } from "../application/goods-receipt-service";
-import { MockGoodsReceiptRepository } from "./mock-goods-receipt-repository";
+import { ApiGoodsReceiptRepository } from "./api-goods-receipt-repository";
 
-export const goodsReceiptService = new GoodsReceiptService(new MockGoodsReceiptRepository());
+export const goodsReceiptService = new GoodsReceiptService(new ApiGoodsReceiptRepository());
 
 // Single infrastructure import surface for application code.
 export { newLineId } from "./mock-goods-receipt-repository";

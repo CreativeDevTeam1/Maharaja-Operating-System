@@ -1,125 +1,93 @@
 "use client";
 
 import * as React from "react";
-import { formatDateValue } from "../domain/formatting";
-import { validateBranchDispatch, type BranchDispatchValidation } from "../domain/validation";
-import type {
-  BranchDispatchDraft,
-  BranchDispatchRequest,
-  BranchDispatchResult,
-  DistributionBatch,
-} from "../domain/types";
-import { BranchDistributionService } from "./branch-distribution-service";
-import { MockBranchDistributionRepository } from "../infrastructure/mock-branch-distribution-repository";
-
-const service = new BranchDistributionService(new MockBranchDistributionRepository());
-
-const initialDraft: BranchDispatchDraft = {
-  selectedBatchId: "",
-  dispatchQuantity: "",
-  packageCount: "4",
-  handoffNote: "Courier: internal fleet / handoff to branch receiver",
-  dispatchDate: "",
-  dispatchTime: "",
-  attachment: null,
-};
-
-function defaultTime() {
-  return new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-}
+import type { BranchRequestResponse, FefoPickListResponse } from "@maharaja/api/factory";
+import { branchRequestDispatchService } from "../infrastructure";
 
 export type BranchDispatchController = {
+  requestId: string;
+  pickList: FefoPickListResponse | null;
+  result: BranchRequestResponse | null;
   loading: boolean;
-  request: BranchDispatchRequest | null;
-  batches: DistributionBatch[];
-  selectedBatch: DistributionBatch | undefined;
-  draft: BranchDispatchDraft;
-  validation: BranchDispatchValidation;
-  confirming: boolean;
-  setDraft<K extends keyof BranchDispatchDraft>(key: K, value: BranchDispatchDraft[K]): void;
-  setAttachment(file: File | null): void;
-  confirm(): Promise<BranchDispatchResult | null>;
+  dispatching: boolean;
+  error: string | null;
+  setRequestId(value: string): void;
+  load(requestId?: string): Promise<FefoPickListResponse | null>;
+  dispatch(): Promise<BranchRequestResponse | null>;
 };
 
-export function useBranchDispatchDraft(requestId: string): BranchDispatchController {
-  const [loading, setLoading] = React.useState(true);
-  const [request, setRequest] = React.useState<BranchDispatchRequest | null>(null);
-  const [batches, setBatches] = React.useState<DistributionBatch[]>([]);
-  const [draft, setDraftState] = React.useState<BranchDispatchDraft>(initialDraft);
-  const [confirming, setConfirming] = React.useState(false);
+export function useBranchDispatchDraft(initialRequestId = ""): BranchDispatchController {
+  const [requestId, setRequestId] = React.useState(initialRequestId);
+  const [pickList, setPickList] = React.useState<FefoPickListResponse | null>(null);
+  const [result, setResult] = React.useState<BranchRequestResponse | null>(null);
+  const [loading, setLoading] = React.useState(false);
+  const [dispatching, setDispatching] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  const load = React.useCallback(
+    async (nextRequestId?: string) => {
+      const id = (nextRequestId ?? requestId).trim();
+      setRequestId(id);
+      setError(null);
+      setResult(null);
+
+      if (!id) {
+        setPickList(null);
+        return null;
+      }
+
+      setLoading(true);
+      try {
+        const nextPickList = await branchRequestDispatchService.loadPickList(id);
+        setPickList(nextPickList);
+        branchRequestDispatchService.saveDispatchSnapshot({ requestId: id, pickList: nextPickList, result: null });
+        return nextPickList;
+      } catch (cause) {
+        setPickList(null);
+        setError(cause instanceof Error ? cause.message : "Failed to load FEFO pick list.");
+        return null;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [requestId],
+  );
 
   React.useEffect(() => {
-    let cancelled = false;
-    service
-      .getRequest(requestId)
-      .then(({ request: req, batches: bts }) => {
-        if (cancelled) return;
-        const remaining = req.approvedQuantityGrams - req.alreadyDispatchedGrams;
-        setRequest(req);
-        setBatches(bts);
-        setDraftState({
-          ...initialDraft,
-          selectedBatchId: bts[0]?.id ?? "",
-          dispatchQuantity: String(remaining),
-          dispatchDate: formatDateValue(new Date()),
-          dispatchTime: defaultTime(),
-        });
-        setLoading(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [requestId]);
+    if (!initialRequestId.trim()) return;
+    void load(initialRequestId);
+  }, [initialRequestId, load]);
 
-  const selectedBatch = React.useMemo(() => batches.find((b) => b.id === draft.selectedBatchId), [batches, draft.selectedBatchId]);
-
-  const validation = React.useMemo(() => {
-    if (!request) {
-      return {
-        overRemaining: false,
-        zeroOrNegative: true,
-        notGmApproved: true,
-        wrongSource: true,
-        overBatch: true,
-        canConfirm: false,
-        remainingQuantity: 0,
-        qty: 0,
-        packages: 0,
-      };
+  const dispatch = React.useCallback(async () => {
+    const id = requestId.trim();
+    if (!id) {
+      setError("Branch request ID is required.");
+      return null;
     }
-    return validateBranchDispatch(draft, request, selectedBatch);
-  }, [draft, request, selectedBatch]);
+    if (!pickList) {
+      setError("Load the pick list before dispatching.");
+      return null;
+    }
 
-  const setDraft = React.useCallback(<K extends keyof BranchDispatchDraft>(key: K, value: BranchDispatchDraft[K]) => {
-    setDraftState((current) => ({ ...current, [key]: value }));
-  }, []);
+    setDispatching(true);
+    setError(null);
 
-  const setAttachment = React.useCallback((file: File | null) => {
-    setDraftState((current) => ({
-      ...current,
-      attachment: file ? { name: file.name, size: file.size } : null,
-    }));
-  }, []);
-
-  const confirm = React.useCallback(async () => {
-    if (!request || !validation.canConfirm) return null;
-    setConfirming(true);
     try {
-      return await service.confirmDispatch({
-        draft,
-        request,
-        remainingQuantity: validation.remainingQuantity,
-        qty: validation.qty,
-        packages: validation.packages,
-      });
+      const nextResult = await branchRequestDispatchService.dispatch(id);
+      setResult(nextResult);
+      branchRequestDispatchService.saveDispatchSnapshot({ requestId: id, pickList, result: nextResult });
+      return nextResult;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Failed to dispatch branch request.");
+      return null;
     } finally {
-      setConfirming(false);
+      setDispatching(false);
     }
-  }, [draft, request, validation.canConfirm, validation.packages, validation.qty, validation.remainingQuantity]);
+  }, [pickList, requestId]);
 
-  return { loading, request, batches, selectedBatch, draft, validation, confirming, setDraft, setAttachment, confirm };
+  return { requestId, pickList, result, loading, dispatching, error, setRequestId, load, dispatch };
+}
+
+export function loadStoredBranchDispatch() {
+  return branchRequestDispatchService.loadDispatchSnapshot();
 }

@@ -4,7 +4,8 @@ export interface SupplierRepository {
   list(params?: ListSuppliersParams): Promise<Supplier[]>;
   create(data: SupplierCreate): Promise<Supplier>;
   update(id: string, data: SupplierUpdate): Promise<Supplier>;
-  deactivate(id: string): Promise<void>;
+  updateStatus(id: string, isActive: boolean): Promise<Supplier>;
+  deactivate(id: string): Promise<Supplier>;
 }
 
 export class SupplierService {
@@ -20,6 +21,10 @@ export class SupplierService {
 
   update(id: string, data: SupplierUpdate) {
     return this.repository.update(id, data);
+  }
+
+  updateStatus(id: string, isActive: boolean) {
+    return this.repository.updateStatus(id, isActive);
   }
 
   deactivate(id: string) {

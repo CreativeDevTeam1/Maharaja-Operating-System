@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -279,16 +280,18 @@ export function DispatchQueuePage() {
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">{row.lastUpdateTime}</TableCell>
                       <StickyActionsCell>
-                        <Button variant="outline" size="xs" className="gap-1">
-                          <Eye className="size-3" />
-                          {t("kitchenDispatch.viewRequest")}
+                        <Button variant="outline" size="xs" className="gap-1" asChild>
+                          <Link href={`/dashboard/inventory/kitchen-dispatch-queue/record-dispatch?requestId=${encodeURIComponent(row.requestId)}`}>
+                            <Eye className="size-3" />
+                            {t("kitchenDispatch.viewRequest")}
+                          </Link>
                         </Button>
                         <Button size="xs" className="gap-1" disabled={!canDispatch} asChild={canDispatch}>
                           {canDispatch ? (
-                            <a href="/dashboard/inventory/kitchen-dispatch-queue/record-dispatch">
+                            <Link href={`/dashboard/inventory/kitchen-dispatch-queue/record-dispatch?requestId=${encodeURIComponent(row.requestId)}`}>
                               <Truck className="size-3" />
                               {t("kitchenDispatch.recordDispatch")}
-                            </a>
+                            </Link>
                           ) : (
                             <>
                               <Truck className="size-3" />

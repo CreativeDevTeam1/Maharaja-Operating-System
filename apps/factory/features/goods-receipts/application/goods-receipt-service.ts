@@ -3,6 +3,7 @@ import type {
   ReceiptDraft,
   ReceiptLookups,
   SavedReceiptDetail,
+  SavedReceiptSummary,
   SupplierOption,
 } from "../domain/types";
 
@@ -19,6 +20,8 @@ export type SaveReceiptInput = {
 export interface GoodsReceiptRepository {
   getLookups(): Promise<ReceiptLookups>;
   save(input: SaveReceiptInput): Promise<SavedReceiptDetail>;
+  listSaved(): Promise<SavedReceiptSummary[]>;
+  getSaved(id: string): Promise<SavedReceiptDetail | null>;
   loadLastSaved(): SavedReceiptDetail | null;
 }
 
@@ -31,6 +34,14 @@ export class GoodsReceiptService {
 
   save(input: SaveReceiptInput) {
     return this.repository.save(input);
+  }
+
+  listSaved() {
+    return this.repository.listSaved();
+  }
+
+  getSaved(id: string) {
+    return this.repository.getSaved(id);
   }
 
   loadLastSaved() {
