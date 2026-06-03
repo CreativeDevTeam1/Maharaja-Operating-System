@@ -38,6 +38,14 @@ export type KitchenDelivery = {
   status: KitchenDeliveryStatus;
   driverNote: string;
   updatedAt: string;
+  lines?: KitchenDeliveryLine[];
+};
+
+export type KitchenDeliveryLine = {
+  id: string;
+  itemId: string;
+  requestedQtyG: number;
+  approvedQtyG: number;
 };
 
 export type KitchenConsumption = {

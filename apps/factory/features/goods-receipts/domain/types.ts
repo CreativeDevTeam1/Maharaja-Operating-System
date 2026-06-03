@@ -67,7 +67,7 @@ export type SavedReceiptLine = {
 };
 
 export type SavedReceiptDetail = {
-  receiptStatus: "Saved";
+  receiptStatus: string;
   supplier: string;
   invoiceNumber: string;
   invoiceType: string;

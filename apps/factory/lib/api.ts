@@ -58,12 +58,28 @@ const loginClient = new ApiClient({
 })
 
 export const authApi = createAuthApi(loginClient)
+export const attachmentsApi = factoryApi.attachments
+export const attendanceApi = factoryApi.attendance
+export const factoryAdminApi = factoryApi.admin
 export const branchRequestsApi = factoryApi.branchRequests
+export const deadLettersApi = factoryApi.deadLetters
+export const employeesApi = factoryApi.employees
+export const employeeConsumptionsApi = factoryApi.employeeConsumptions
+export const fingerprintDevicesApi = factoryApi.fingerprintDevices
 export const goodsReceiptsApi = factoryApi.goodsReceipts
+export const inventoryAdjustmentsApi = factoryApi.inventoryAdjustments
 export const inventoryApi = factoryApi.inventory
 export const kitchenRequestsApi = factoryApi.kitchenRequests
+export const kitchenTransfersApi = factoryApi.kitchenTransfers
+export const locationsApi = factoryApi.locations
+export const notificationsApi = factoryApi.notifications
+export const productionBatchesApi = factoryApi.productionBatches
+export const recipesApi = factoryApi.recipes
+export const shiftAssignmentsApi = factoryApi.shiftAssignments
+export const shiftsApi = factoryApi.shifts
 export const suppliersApi = factoryApi.suppliers
 export const skusApi = factoryApi.skus
+export const usersApi = factoryApi.users
 
 export type {
   Sku,

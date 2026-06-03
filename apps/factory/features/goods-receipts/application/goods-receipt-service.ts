@@ -22,6 +22,7 @@ export interface GoodsReceiptRepository {
   save(input: SaveReceiptInput): Promise<SavedReceiptDetail>;
   listSaved(): Promise<SavedReceiptSummary[]>;
   getSaved(id: string): Promise<SavedReceiptDetail | null>;
+  voidSaved(id: string): Promise<SavedReceiptDetail>;
   loadLastSaved(): SavedReceiptDetail | null;
 }
 
@@ -42,6 +43,10 @@ export class GoodsReceiptService {
 
   getSaved(id: string) {
     return this.repository.getSaved(id);
+  }
+
+  voidSaved(id: string) {
+    return this.repository.voidSaved(id);
   }
 
   loadLastSaved() {

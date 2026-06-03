@@ -9,10 +9,7 @@ import type {
   AdjustmentSkuOption,
   ReturnedReasonCode,
 } from "../domain/types";
-import { InventoryAdjustmentService } from "./inventory-adjustment-service";
-import { MockInventoryAdjustmentRepository } from "../infrastructure/mock-inventory-adjustment-repository";
-
-const service = new InventoryAdjustmentService(new MockInventoryAdjustmentRepository());
+import { inventoryAdjustmentService } from "../infrastructure";
 
 const INITIAL_DRAFT: AdjustmentDraft = {
   skuId: "",
@@ -32,6 +29,7 @@ export type AdjustmentDraftController = {
   validation: AdjustmentValidation;
   submitting: boolean;
   submitted: boolean;
+  error: string | null;
   setSku(skuId: string): void;
   setBatch(batchId: string): void;
   setQuantity(value: string): void;
@@ -47,21 +45,29 @@ export function useAdjustmentDraft(): AdjustmentDraftController {
   const [draft, setDraft] = React.useState<AdjustmentDraft>(INITIAL_DRAFT);
   const [submitting, setSubmitting] = React.useState(false);
   const [submitted, setSubmitted] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     let cancelled = false;
-    service.listSkus().then((next) => {
-      if (cancelled) return;
-      setSkus(next);
-      const firstSku = next[0];
-      const firstBatch = firstSku?.batches.find((b) => b.location === "Main Inventory") ?? firstSku?.batches[0];
-      setDraft((current) => ({
-        ...current,
-        skuId: firstSku?.id ?? "",
-        batchId: firstBatch?.id ?? "",
-      }));
-      setLoading(false);
-    });
+    inventoryAdjustmentService
+      .listSkus()
+      .then((next) => {
+        if (cancelled) return;
+        setSkus(next);
+        const firstSku = next[0];
+        const firstBatch = firstSku?.batches.find((b) => b.location === "Main Inventory") ?? firstSku?.batches[0];
+        setDraft((current) => ({
+          ...current,
+          skuId: firstSku?.id ?? "",
+          batchId: firstBatch?.id ?? "",
+        }));
+        setLoading(false);
+      })
+      .catch((cause) => {
+        if (cancelled) return;
+        setError(cause instanceof Error ? cause.message : "Failed to load inventory adjustment lookups.");
+        setLoading(false);
+      });
     return () => {
       cancelled = true;
     };
@@ -113,8 +119,9 @@ export function useAdjustmentDraft(): AdjustmentDraftController {
   const submit = React.useCallback(async () => {
     if (!selectedSku || validation.hasErrors) return null;
     setSubmitting(true);
+    setError(null);
     try {
-      const result = await service.submit({
+      const result = await inventoryAdjustmentService.submit({
         draft,
         sku: selectedSku,
         batch: selectedBatch,
@@ -123,6 +130,9 @@ export function useAdjustmentDraft(): AdjustmentDraftController {
       });
       setSubmitted(true);
       return result;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Failed to submit inventory adjustment.");
+      return null;
     } finally {
       setSubmitting(false);
     }
@@ -137,6 +147,7 @@ export function useAdjustmentDraft(): AdjustmentDraftController {
     validation,
     submitting,
     submitted,
+    error,
     setSku,
     setBatch,
     setQuantity,

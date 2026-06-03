@@ -90,6 +90,23 @@ export type CurrentStockParams = {
   locationId?: string;
 };
 
+// ─── Locations ──────────────────────────────────────────────────────────────
+
+export type LocationResponse = {
+  id: string;
+  code: string;
+  nameEn: string;
+  nameAr: string;
+  type: "Factory" | "Kitchen" | "Branch" | "Virtual" | string;
+  isActive: boolean;
+  address: string | null;
+};
+
+export type ListLocationsParams = {
+  type?: "Factory" | "Kitchen" | "Branch" | "Virtual" | string;
+  isActive?: boolean;
+};
+
 // ─── Kitchen dispatch / FEFO ───────────────────────────────────────────────
 
 export type FefoPickListResponse = {
@@ -133,8 +150,49 @@ export type KitchenRequestLineResponse = {
   id: string;
   itemId: string;
   requestedQtyG: number;
-  approvedQtyG?: number;
+  approvedQtyG?: number | null;
   needByDate: string;
+};
+
+export type KitchenRequestCreate = {
+  lines: KitchenRequestCreateLine[];
+};
+
+export type KitchenRequestCreateLine = {
+  itemId: string;
+  requestedQtyG: number;
+  needByDate: string;
+};
+
+export type PartialApprovalRequest = {
+  approvedQtyByLineId: Record<string, number>;
+};
+
+export type KitchenAvailabilityResponse = {
+  skuId: string;
+  onHandG: number;
+  requestedG: number;
+  sufficient: boolean;
+};
+
+export type KitchenTransferRequest = {
+  fromLocationId: string;
+  toLocationId: string;
+  lines: KitchenTransferLineRequest[];
+};
+
+export type KitchenTransferLineRequest = {
+  skuId: string;
+  batchId: string;
+  quantityG: number;
+};
+
+export type KitchenTransferResponse = {
+  id: string;
+  voucherNumber: string;
+  fromLocationId: string;
+  toLocationId: string;
+  createdByUserId: string;
 };
 
 export type ListKitchenRequestsParams = {
@@ -169,10 +227,47 @@ export type BranchRequestLineResponse = {
   skuId: string;
   sourceLocationId: string;
   requestedQtyG: number;
-  approvedQtyG: number;
+  approvedQtyG: number | null;
+  dispatchedQtyG: number | null;
+  receivedQtyG: number | null;
+  needByDate: string;
+};
+
+export type BranchRequestCreate = {
+  branchLocationId: string;
+  externalRequestNumber?: string | null;
+  lines: BranchRequestCreateLine[];
+};
+
+export type BranchRequestCreateLine = {
+  skuId: string;
+  requestedQtyG: number;
+  needByDate: string;
+};
+
+export type BranchAvailabilityResponse = {
+  lineId: string;
+  skuId: string;
+  sourceLocationId: string;
+  requestedQtyG: number;
+  onHandQtyG: number;
+  isAvailable: boolean;
+};
+
+export type BranchCostReportResponse = {
+  branchRequestId: string;
+  branchLocationId: string;
+  totalCost: number;
+  lines: BranchCostReportLineResponse[];
+};
+
+export type BranchCostReportLineResponse = {
+  lineId: string;
+  skuId: string;
   dispatchedQtyG: number;
   receivedQtyG: number;
-  needByDate: string;
+  unitCostAtMovement: number;
+  totalCost: number;
 };
 
 export type ListBranchRequestsParams = {
@@ -183,6 +278,555 @@ export type ListBranchRequestsParams = {
   to?: string;
   limit?: number;
   offset?: number;
+};
+
+export type ConfirmReceiptRequest = {
+  receivedQtyByLineId: Record<string, number>;
+};
+
+// ─── Inventory Adjustments ──────────────────────────────────────────────────
+
+export type InventoryAdjustmentRequest = {
+  reasonCode: string;
+  sourceLocationId: string;
+  notes?: string | null;
+  lines: InventoryAdjustmentLineRequest[];
+};
+
+export type InventoryAdjustmentLineRequest = {
+  skuId: string;
+  quantityG: number;
+  notes?: string | null;
+};
+
+export type InventoryAdjustmentResponse = {
+  id: string;
+  adjustmentNumber: string;
+  reasonCode: string;
+  sourceLocationId: string;
+  status: string;
+  notes: string | null;
+  transferVoucherId: string | null;
+  lines: InventoryAdjustmentLineResponse[];
+};
+
+export type InventoryAdjustmentLineResponse = {
+  id: string;
+  skuId: string;
+  quantityG: number;
+  notes: string | null;
+};
+
+export type ListInventoryAdjustmentsParams = {
+  status?: string;
+  reasonCode?: string;
+  sourceLocationId?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+  offset?: number;
+};
+
+export type RejectRequest = {
+  reason: string;
+};
+
+// ─── Users ──────────────────────────────────────────────────────────────────
+
+export type UserResponse = {
+  id: string;
+  username: string;
+  email: string;
+  fullName: string;
+  isActive: boolean;
+  roleId: string;
+  role: string;
+  permissions: string[];
+};
+
+export type PermissionResponse = {
+  code: string;
+  name: string;
+  description: string;
+};
+
+export type UserCreateRequest = {
+  username: string;
+  email: string;
+  fullName: string;
+  password: string;
+  roleId: string;
+  permissions?: string[];
+};
+
+export type UserRoleUpdateRequest = {
+  roleId: string;
+};
+
+export type UserPermissionsUpdateRequest = {
+  permissions: string[];
+};
+
+export type UserStatusUpdateRequest = {
+  isActive: boolean;
+};
+
+// ─── Employee Consumption ───────────────────────────────────────────────────
+
+export type EmployeeConsumptionRequest = {
+  consumptionDate: string;
+  sourceLocationId: string;
+  notes?: string | null;
+  lines: EmployeeConsumptionLineRequest[];
+};
+
+export type EmployeeConsumptionLineRequest = {
+  skuId: string;
+  quantityG: number;
+  notes?: string | null;
+};
+
+export type EmployeeConsumptionResponse = {
+  id: string;
+  consumptionNumber: string;
+  consumptionDate: string;
+  sourceLocationId: string;
+  status: string;
+  notes: string | null;
+  transferVoucherId: string | null;
+  lines: EmployeeConsumptionLineResponse[];
+};
+
+export type EmployeeConsumptionLineResponse = {
+  id: string;
+  skuId: string;
+  quantityG: number;
+  notes: string | null;
+};
+
+export type ListEmployeeConsumptionsParams = {
+  status?: string;
+  sourceLocationId?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+  offset?: number;
+};
+
+// ─── General Manager Approval Queue ─────────────────────────────────────────
+
+export type ApprovalQueueResponse = {
+  totalCount: number;
+  items: ApprovalQueueItem[];
+};
+
+export type ApprovalQueueItem = {
+  requestId: string;
+  requestType: string;
+  status: string;
+  submittedByUserId: string;
+  submittedAt: string;
+  summary: string;
+  detailPath: string;
+  approvePath: string;
+  rejectPath: string;
+};
+
+export type ApprovalQueueParams = {
+  limit?: number;
+};
+
+export type AdminDashboardResponse = {
+  inventoryValue: number;
+  currentStockG: number;
+  activeSkuCount: number;
+  lowStockSkuCount: number;
+  expiringBatchCount: number;
+  pendingApprovalCount: number;
+  discrepancyCount: number;
+  pendingFinancialOutboundCount: number;
+  approvalBreakdown: { requestType: string; count: number }[];
+};
+
+export type AuditLogParams = {
+  actorId?: string;
+  action?: string;
+  area?: string;
+  affectedEntity?: string;
+  affectedId?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+};
+
+export type AuditLogResponse = {
+  totalCount: number;
+  items: AuditLogItem[];
+};
+
+export type AuditLogItem = {
+  id: string;
+  actorId: string | null;
+  action: string;
+  area: string;
+  affectedEntity: string;
+  affectedId: string;
+  isSelfApproval: boolean;
+  idempotencyKey: string | null;
+  occurredAt: string;
+};
+
+export type DeadLetterSummary = {
+  id: string;
+  originalMessageId: string;
+  destination: string;
+  recordType: string;
+  recordId: string;
+  attemptCount: number;
+  finalError: string;
+  deadLetteredAt: string;
+  manuallyRetriedAt: string | null;
+  manuallyRetriedByUserId: string | null;
+};
+
+export type DeadLetterDetail = DeadLetterSummary & {
+  payloadJson: string;
+  originalCreatedAt: string;
+};
+
+export type OutboundIntegrationQueueRow = {
+  id: string;
+  destination: string;
+  recordType: string;
+  recordId: string;
+  payloadJson: string;
+  status: string;
+  attemptCount: number;
+  lastAttemptAt: string | null;
+  pushedAt: string | null;
+  lastError: string | null;
+  nextAttemptAt: string;
+  createdAt: string;
+};
+
+export type ListDeadLettersParams = {
+  destination?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+};
+
+// ─── HR / Attendance ────────────────────────────────────────────────────────
+
+export type EmployeeResponse = {
+  id: string;
+  code: string;
+  nameEn: string;
+  nameAr: string;
+  phone?: string | null;
+  jobTitle?: string | null;
+  userId?: string | null;
+  status: string;
+  hireDate?: string | null;
+};
+
+export type EmployeeRequest = {
+  code: string;
+  nameEn: string;
+  nameAr: string;
+  phone?: string | null;
+  jobTitle?: string | null;
+  userId?: string | null;
+  hireDate?: string | null;
+};
+
+export type ShiftResponse = {
+  id: string;
+  code: string;
+  nameEn: string;
+  nameAr: string;
+  startsAt: string;
+  endsAt: string;
+  graceMinutes: number;
+  lateAfterMinutes: number;
+  isActive: boolean;
+};
+
+export type ShiftRequest = {
+  code: string;
+  nameEn: string;
+  nameAr: string;
+  startsAt: string;
+  endsAt: string;
+  graceMinutes: number;
+  lateAfterMinutes: number;
+};
+
+export type ShiftAssignmentResponse = {
+  id: string;
+  employeeId: string;
+  shiftId: string;
+  effectiveFrom: string;
+  effectiveTo?: string | null;
+};
+
+export type ListShiftAssignmentsParams = {
+  employeeId?: string;
+};
+
+export type ShiftAssignmentRequest = {
+  employeeId: string;
+  shiftId: string;
+  effectiveFrom: string;
+  effectiveTo?: string | null;
+};
+
+export type FingerprintDeviceResponse = {
+  id: string;
+  code: string;
+  name: string;
+  locationId?: string | null;
+  isActive: boolean;
+  registeredAt: string;
+};
+
+export type FingerprintDeviceRequest = {
+  code: string;
+  name: string;
+  locationId?: string | null;
+};
+
+export type PunchLogRequest = {
+  employeeId: string;
+  fingerprintDeviceId: string;
+  punchedAt: string;
+  direction: "IN" | "OUT";
+  externalPunchId?: string | null;
+  rawPayloadJson?: string | null;
+};
+
+export type PunchLogResponse = {
+  id: string;
+  employeeId: string;
+  fingerprintDeviceId: string;
+  punchedAt: string;
+  direction: "IN" | "OUT" | string;
+  externalPunchId?: string | null;
+  importedAt: string;
+};
+
+export type ProcessAttendanceRequest = {
+  workDate: string;
+};
+
+export type ListAttendanceParams = {
+  workDate?: string;
+  employeeId?: string;
+};
+
+export type AttendanceRecordResponse = {
+  id: string;
+  employeeId: string;
+  shiftId: string;
+  workDate: string;
+  clockInAt?: string | null;
+  clockOutAt?: string | null;
+  status: "PRESENT" | "ABSENT" | "LATE" | "EARLY_CHECKOUT" | string;
+  isManuallyCorrected: boolean;
+  correctedByUserId?: string | null;
+  correctedAt?: string | null;
+  correctionReason?: string | null;
+};
+
+export type AttendanceCorrectionRequest = {
+  clockInAt?: string | null;
+  clockOutAt?: string | null;
+  status: string;
+  reason: string;
+};
+
+// ─── Notifications / Documents ──────────────────────────────────────────────
+
+export type FactoryNotification = {
+  id: string;
+  title?: string;
+  message?: string;
+  type?: string;
+  severity?: string;
+  createdAt?: string;
+  isRead?: boolean;
+  [key: string]: unknown;
+};
+
+export type AdminDocument = {
+  id?: string;
+  documentNumber?: string;
+  documentType?: string;
+  status?: string;
+  createdAt?: string;
+  [key: string]: unknown;
+};
+
+// ─── Recipes ────────────────────────────────────────────────────────────────
+
+export type RecipeSummaryResponse = {
+  id: string;
+  name: string;
+  category: string;
+  primaryRecipeFlag: boolean;
+  isPublic: boolean;
+  currentVersionId: string | null;
+  versionCount: number;
+};
+
+export type ListRecipesParams = {
+  category?: string;
+  isPublic?: boolean;
+  limit?: number;
+  offset?: number;
+};
+
+export type RecipeResponse = {
+  id: string;
+  name: string;
+  category: string;
+  primaryRecipeFlag: boolean;
+  isPublic: boolean;
+  currentVersionId: string | null;
+  versions: RecipeVersionResponse[];
+};
+
+export type RecipeVersionResponse = {
+  id: string;
+  versionNumber: number;
+  cookingLossFactor: number;
+  yieldAdjustmentFactor: number;
+  effectiveFrom: string;
+  effectiveTo: string | null;
+  isArchived: boolean;
+  bomLines: RecipeBomLineResponse[];
+};
+
+export type RecipeBomLineResponse = {
+  id: string;
+  ingredientItemId: string;
+  quantityPerUnit: number;
+};
+
+export type RecipeCreateRequest = {
+  name: string;
+  category: string;
+  isPublic: boolean;
+  cookingLossFactor: number;
+  yieldAdjustmentFactor: number;
+  bomLines: RecipeBomLineRequest[];
+};
+
+export type RecipeVersionCreateRequest = {
+  cookingLossFactor: number;
+  yieldAdjustmentFactor: number;
+  effectiveFrom?: string;
+  bomLines: RecipeBomLineRequest[];
+};
+
+export type RecipeBomLineRequest = {
+  ingredientItemId: string;
+  quantityPerUnit: number;
+};
+
+// ─── Production Batches ─────────────────────────────────────────────────────
+
+export type ProductionBatchSummaryParams = {
+  status?: string;
+  recipeVersionId?: string;
+  outputLocationId?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+  offset?: number;
+};
+
+export type ProductionBatchCreateRequest = {
+  recipeVersionId: string;
+  outputSkuId: string;
+  outputLocationId: string;
+  plannedOutputQtyG: number;
+};
+
+export type ProductionBatchResponse = {
+  id: string;
+  recipeVersionId: string;
+  outputSkuId: string;
+  outputLocationId: string;
+  plannedOutputQtyG: number;
+  status: "IN_PROGRESS" | "FINALIZED" | string;
+  startedAt: string;
+  startedByUserId: string;
+  finalizedAt?: string | null;
+  finalizedByUserId?: string | null;
+  effectiveCostPerG?: number | null;
+  hasDeviation: boolean;
+  deviationAcknowledgedAt?: string | null;
+  deviationAcknowledgedByUserId?: string | null;
+  stages: ProductionBatchStageResponse[];
+  ingredients: ProductionBatchIngredientResponse[];
+};
+
+export type ProductionBatchStageResponse = {
+  id: string;
+  stageName: string;
+  quantityG: number;
+  recordedByUserId: string;
+  recordedAt: string;
+  notes?: string | null;
+};
+
+export type ProductionBatchIngredientResponse = {
+  id: string;
+  ingredientSkuId: string;
+  plannedQuantityG: number;
+  consumedQuantityG?: number | null;
+  costPerUnitG?: number | null;
+};
+
+export type ProductionBatchStageRequest = {
+  stageName: "RECEIVING" | "PREPARATION" | "COOKING" | string;
+  quantityG: number;
+  recordedAt?: string | null;
+  notes?: string | null;
+  inputWeightG?: number | null;
+};
+
+export type AcknowledgeDeviationsRequest = {
+  notes?: string | null;
+};
+
+export type ProductionBatchCostResponse = {
+  batchId: string;
+  effectiveCostPerG?: number | null;
+  totalInputCost?: number | null;
+  plannedOutputQtyG: number;
+};
+
+export type ProductionBatchDeviationResponse = {
+  id: string;
+  ingredientSkuId: string;
+  expectedQtyG: number;
+  actualQtyG: number;
+  variancePercent: number;
+  createdAt: string;
+};
+
+// ─── Attachments ────────────────────────────────────────────────────────────
+
+export type AttachmentResponse = {
+  id: string;
+  storageKey: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  uploadedByUserId: string;
+  uploadedAt: string;
 };
 
 // ─── Goods Receipts ──────────────────────────────────────────────────────────

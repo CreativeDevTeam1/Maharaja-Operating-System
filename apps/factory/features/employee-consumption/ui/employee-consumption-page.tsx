@@ -118,6 +118,15 @@ export function EmployeeConsumptionPage() {
         />
       ) : null}
 
+      {controller.error ? (
+        <StatusBanner
+          tone="danger"
+          icon={AlertCircle}
+          title={t("employeeConsumption.recordHasValidationErrors")}
+          description={controller.error}
+        />
+      ) : null}
+
       <SectionCard icon={ClipboardList} title={t("employeeConsumption.topSummary")}>
         <SummaryGrid columns={5}>
           <div className="rounded-md border border-border/60 p-2.5 sm:p-3">

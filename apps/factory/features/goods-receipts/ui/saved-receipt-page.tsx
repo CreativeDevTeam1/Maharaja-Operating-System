@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -15,6 +16,7 @@ import {
   Plus,
   ReceiptText,
   TrendingUp,
+  Trash2,
 } from "lucide-react";
 import {
   Badge,
@@ -29,6 +31,7 @@ import {
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import {
+  ConfirmDialog,
   DataTableScroll,
   Metric,
   MetricGrid,
@@ -38,15 +41,19 @@ import {
   StatusBanner,
 } from "@/components";
 import { useFactoryTranslation } from "../../../lib";
-import { useSavedReceipt } from "../application/use-saved-receipt";
+import { useSavedReceiptDetail } from "../application/use-saved-receipt";
 import { formatMoney, formatNumber } from "../domain/formatting";
 
 export function SavedReceiptPage() {
   const { t } = useFactoryTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const receipt = useSavedReceipt(searchParams.get("id"));
+  const receiptId = searchParams.get("id");
+  const { receipt, error, voidReceipt } = useSavedReceiptDetail(receiptId);
+  const [voidOpen, setVoidOpen] = useState(false);
   const hasWacSpike = receipt.lines.some((line) => line.wacPriceSpike);
+  const isVoided = receipt.receiptStatus.toLowerCase() === "voided";
+  const canVoid = Boolean(receiptId) && !isVoided;
 
   return (
     <PageContainer>
@@ -73,9 +80,28 @@ export function SavedReceiptPage() {
                 {t("goodsReceipts.savedReceipts")}
               </Link>
             </Button>
+            {canVoid ? (
+              <Button variant="destructive" size="sm" onClick={() => setVoidOpen(true)}>
+                <Trash2 className="size-3.5" />
+                {t("goodsReceipts.voidReceipt")}
+              </Button>
+            ) : null}
           </>
         }
       />
+
+      {error ? (
+        <StatusBanner tone="danger" title={t("goodsReceipts.receiptLoadFailed")} description={error} />
+      ) : null}
+
+      {isVoided ? (
+        <StatusBanner
+          tone="danger"
+          icon={Trash2}
+          title={t("goodsReceipts.receiptVoided")}
+          description={t("goodsReceipts.receiptVoidedDescription")}
+        />
+      ) : null}
 
       {hasWacSpike ? (
         <StatusBanner
@@ -216,6 +242,17 @@ export function SavedReceiptPage() {
           </Button>
         </div>
       </SectionCard>
+
+      <ConfirmDialog
+        open={voidOpen}
+        onOpenChange={setVoidOpen}
+        title={t("goodsReceipts.voidReceipt")}
+        description={t("goodsReceipts.voidReceiptDescription")}
+        confirmLabel={t("goodsReceipts.voidReceipt")}
+        cancelLabel={t("goodsReceipts.cancel")}
+        variant="destructive"
+        onConfirm={voidReceipt}
+      />
     </PageContainer>
   );
 }

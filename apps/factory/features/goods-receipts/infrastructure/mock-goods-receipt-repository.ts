@@ -154,6 +154,14 @@ export class MockGoodsReceiptRepository implements GoodsReceiptRepository {
     return lastSaved?.purchaseInvoiceId === id ? lastSaved : null;
   }
 
+  async voidSaved(id: string): Promise<SavedReceiptDetail> {
+    const lastSaved = this.loadLastSaved();
+    if (!lastSaved || lastSaved.purchaseInvoiceId !== id) throw new Error("Receipt not found");
+    const voided = { ...lastSaved, receiptStatus: "Voided" };
+    if (typeof window !== "undefined") sessionStorage.setItem(STORAGE_KEY, JSON.stringify(voided));
+    return voided;
+  }
+
   loadLastSaved(): SavedReceiptDetail | null {
     if (typeof window === "undefined") return null;
     try {

@@ -164,7 +164,17 @@ function GmHeader({ title, description }: { title: string; description: string }
   );
 }
 
-function ApprovalsTable({ rows }: { rows: GmApproval[] }) {
+function ApprovalsTable({
+  rows,
+  deciding,
+  onApprove,
+  onReject,
+}: {
+  rows: GmApproval[];
+  deciding?: string | null;
+  onApprove?: (row: GmApproval) => void;
+  onReject?: (row: GmApproval) => void;
+}) {
   const { t } = useFactoryTranslation();
   return (
     <SectionCard
@@ -208,13 +218,28 @@ function ApprovalsTable({ rows }: { rows: GmApproval[] }) {
                   </Tooltip>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button size="icon-xs" aria-label={t(`Approve ${row.id}`, `اعتماد ${row.id}`)}><CheckCircle2 className="size-3" /></Button>
+                      <Button
+                        size="icon-xs"
+                        aria-label={t(`Approve ${row.id}`, `اعتماد ${row.id}`)}
+                        disabled={!row.approvePath || deciding === row.id}
+                        onClick={() => onApprove?.(row)}
+                      >
+                        <CheckCircle2 className="size-3" />
+                      </Button>
                     </TooltipTrigger>
                     <TooltipContent>{t("generalManager.approve")}</TooltipContent>
                   </Tooltip>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button size="icon-xs" variant="destructive" aria-label={t(`Reject ${row.id}`, `رفض ${row.id}`)}><XCircle className="size-3" /></Button>
+                      <Button
+                        size="icon-xs"
+                        variant="destructive"
+                        aria-label={t(`Reject ${row.id}`, `رفض ${row.id}`)}
+                        disabled={!row.rejectPath || deciding === row.id}
+                        onClick={() => onReject?.(row)}
+                      >
+                        <XCircle className="size-3" />
+                      </Button>
                     </TooltipTrigger>
                     <TooltipContent>{t("generalManager.reject")}</TooltipContent>
                   </Tooltip>
@@ -306,6 +331,16 @@ export function GmApprovalsPage() {
   }
   const data = workspace.data;
 
+  function handleApprove(row: GmApproval) {
+    if (!row.approvePath) return;
+    void workspace.approve(row.approvePath, row.id);
+  }
+
+  function handleReject(row: GmApproval) {
+    if (!row.rejectPath) return;
+    void workspace.reject(row.rejectPath, row.id, "Rejected by General Manager from approval queue");
+  }
+
   return (
     <ProtectedRoute check={{ allOf: ["factory.gm.approve"] }}>
       <PageContainer>
@@ -318,7 +353,19 @@ export function GmApprovalsPage() {
           title={t("generalManager.decisionNotesRequired")}
           description={t("generalManager.criticalApprovalsRequireAGmReason")}
         />
-        <ApprovalsTable rows={data.approvals} />
+        {workspace.decideError ? (
+          <StatusBanner
+            tone="danger"
+            title={t("generalManager.couldnTLoadApprovalQueue")}
+            description={workspace.decideError}
+          />
+        ) : null}
+        <ApprovalsTable
+          rows={data.approvals}
+          deciding={workspace.deciding}
+          onApprove={handleApprove}
+          onReject={handleReject}
+        />
         <OutcomeList
           icon={Scale}
           title={t("generalManager.decisionPanel")}

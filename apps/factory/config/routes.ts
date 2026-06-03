@@ -15,10 +15,17 @@ export const factoryRoutes = {
   gmOperations: "/dashboard/general-manager/operations",
   gmAnalytics: "/dashboard/general-manager/analytics",
   gmGovernance: "/dashboard/general-manager/governance",
+  adminUsers: "/dashboard/admin/users",
+  adminAudit: "/dashboard/admin/audit",
+  adminHr: "/dashboard/admin/hr",
+  adminDeadLetters: "/dashboard/admin/dead-letters",
+  productionBatches: "/dashboard/production/batches",
+  recipes: "/dashboard/production/recipes",
   suppliers: "/dashboard/suppliers",
   skus: "/dashboard/skus",
   notifications: "/dashboard/notifications",
   financeDocuments: "/dashboard/inventory/documents-finance-status",
+  branchRequests: "/dashboard/inventory/branch-requests",
 } as const;
 
 export type FactoryRoute = (typeof factoryRoutes)[keyof typeof factoryRoutes];
@@ -44,8 +51,15 @@ export const protectedRoutes: FactoryRoutePolicy[] = [
   { href: factoryRoutes.gmOperations, label: "GM Operations", permission: "factory.gm.read" },
   { href: factoryRoutes.gmAnalytics, label: "GM Analytics", permission: "factory.gm.read" },
   { href: factoryRoutes.gmGovernance, label: "GM Governance", permission: "factory.gm.read" },
+  { href: factoryRoutes.adminUsers, label: "Users Management", permission: "factory.gm.read" },
+  { href: factoryRoutes.adminAudit, label: "Admin Audit", permission: "factory.gm.read" },
+  { href: factoryRoutes.adminHr, label: "HR Administration", permission: "factory.gm.read" },
+  { href: factoryRoutes.adminDeadLetters, label: "Dead-Letter Queue", permission: "factory.gm.read" },
+  { href: factoryRoutes.productionBatches, label: "Production Batches", permission: "factory.kitchen.read" },
+  { href: factoryRoutes.recipes, label: "Recipes", permission: "factory.kitchen.read" },
   { href: factoryRoutes.suppliers, label: "Suppliers", permission: "factory.suppliers.read" },
   { href: factoryRoutes.skus, label: "SKUs", permission: "factory.skus.read" },
   { href: factoryRoutes.notifications, label: "Notifications", permission: "factory.notifications.read" },
   { href: factoryRoutes.financeDocuments, label: "Finance Export Status", permission: "factory.finance_export.read" },
+  { href: factoryRoutes.branchRequests, label: "Branch Requests", permission: "factory.gm.read" },
 ];

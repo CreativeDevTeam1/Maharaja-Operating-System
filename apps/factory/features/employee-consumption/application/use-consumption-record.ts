@@ -4,10 +4,7 @@ import * as React from "react";
 import { detailConsumptionLines, summarizeConsumption, type ConsumptionLineDetail } from "../domain/calculations";
 import { formatDateValue } from "../domain/formatting";
 import type { ConsumptionLine, ConsumptionLookups, ConsumptionResult, ConsumptionSkuOption } from "../domain/types";
-import { EmployeeConsumptionService } from "./consumption-service";
-import { MockEmployeeConsumptionRepository, newConsumptionLineId } from "../infrastructure/mock-consumption-repository";
-
-const service = new EmployeeConsumptionService(new MockEmployeeConsumptionRepository());
+import { employeeConsumptionService } from "../infrastructure";
 
 const INITIAL_LOOKUPS: ConsumptionLookups = { employees: [], skus: [] };
 
@@ -19,6 +16,11 @@ function newLine(employees: string[], skus: ConsumptionSkuOption[]): Consumption
     quantityGrams: "1000",
     notes: "",
   };
+}
+
+function newConsumptionLineId(): string {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
+  return Math.random().toString(36).slice(2);
 }
 
 export type ConsumptionRecordController = {
@@ -35,6 +37,7 @@ export type ConsumptionRecordController = {
   submitting: boolean;
   draftSaved: boolean;
   submitted: boolean;
+  error: string | null;
   updateLine(id: string, patch: Partial<ConsumptionLine>): void;
   addLine(): void;
   removeLine(id: string): void;
@@ -50,15 +53,23 @@ export function useConsumptionRecord(): ConsumptionRecordController {
   const [submitted, setSubmitted] = React.useState(false);
   const [draftSaved, setDraftSaved] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     let cancelled = false;
-    service.getLookups().then((next) => {
-      if (cancelled) return;
-      setLookups(next);
-      setLines([newLine(next.employees, next.skus)]);
-      setLoading(false);
-    });
+    employeeConsumptionService
+      .getLookups()
+      .then((next) => {
+        if (cancelled) return;
+        setLookups(next);
+        setLines([newLine(next.employees, next.skus)]);
+        setLoading(false);
+      })
+      .catch((cause) => {
+        if (cancelled) return;
+        setError(cause instanceof Error ? cause.message : "Failed to load employee consumption lookups.");
+        setLoading(false);
+      });
     return () => {
       cancelled = true;
     };
@@ -86,8 +97,9 @@ export function useConsumptionRecord(): ConsumptionRecordController {
   const submit = React.useCallback(async () => {
     if (summary.hasErrors) return null;
     setSubmitting(true);
+    setError(null);
     try {
-      const result = await service.submit({
+      const result = await employeeConsumptionService.submit({
         date,
         details,
         totalQuantity: summary.totalQuantity,
@@ -95,6 +107,9 @@ export function useConsumptionRecord(): ConsumptionRecordController {
       });
       setSubmitted(true);
       return result;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Failed to submit employee consumption.");
+      return null;
     } finally {
       setSubmitting(false);
     }
@@ -114,6 +129,7 @@ export function useConsumptionRecord(): ConsumptionRecordController {
     submitting,
     draftSaved,
     submitted,
+    error,
     updateLine,
     addLine,
     removeLine,

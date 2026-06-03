@@ -163,6 +163,18 @@ export class ApiClient {
     return this.request<T>("GET", path, opts);
   }
 
+  async blob(path: string, opts?: RequestOptions) {
+    const fetcher = this.config.fetchImpl ?? fetch;
+    const res = await fetcher(`${this.config.baseUrl}${path}`, {
+      method: "GET",
+      headers: this.headers("GET", undefined, opts),
+      signal: opts?.signal,
+    });
+
+    if (!res.ok) return this.parseError(res);
+    return res.blob();
+  }
+
   post<T>(path: string, body: unknown, opts?: RequestOptions) {
     return this.request<T>("POST", path, { ...opts, body });
   }

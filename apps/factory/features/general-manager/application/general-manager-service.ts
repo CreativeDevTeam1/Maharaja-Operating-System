@@ -2,6 +2,8 @@ import type { GeneralManagerWorkspace } from "../domain/types";
 
 export interface GeneralManagerRepository {
   getWorkspace(): Promise<GeneralManagerWorkspace>;
+  approve(path: string): Promise<void>;
+  reject(path: string, reason: string): Promise<void>;
 }
 
 export class GeneralManagerService {
@@ -9,5 +11,13 @@ export class GeneralManagerService {
 
   getWorkspace() {
     return this.repository.getWorkspace();
+  }
+
+  approve(path: string) {
+    return this.repository.approve(path);
+  }
+
+  reject(path: string, reason: string) {
+    return this.repository.reject(path, reason);
   }
 }

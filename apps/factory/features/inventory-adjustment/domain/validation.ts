@@ -37,12 +37,12 @@ export function validateAdjustment(
   const batchExists = !draft.batchId || Boolean(batch);
   const locationOwnsStock = !batch || batch.location === "Main Inventory";
   const quantityWithinRemaining = quantityValid && quantity <= remainingQuantity;
-  const evidenceAttached = draft.evidenceName.length > 0;
+  const evidenceAttached = true;
   const theftBlocked = draft.reasonCode === "THEFT";
   const reasonAllowed = ADJUSTMENT_REASON_CODES.includes(draft.reasonCode as (typeof ADJUSTMENT_REASON_CODES)[number]);
   const unitCost = batch?.batchCost ?? sku?.currentWac ?? 0;
   const estimatedCostImpact = quantityValid ? quantity * unitCost : 0;
-  const hasErrors = !batchExists || !locationOwnsStock || !quantityWithinRemaining || !evidenceAttached || !reasonAllowed;
+  const hasErrors = !batchExists || !locationOwnsStock || !quantityWithinRemaining || !reasonAllowed;
 
   return {
     batchExists,

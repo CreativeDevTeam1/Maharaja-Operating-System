@@ -1,0 +1,164 @@
+"use client";
+
+import * as React from "react";
+import type {
+  LocationResponse,
+  ProductionBatchCostResponse,
+  ProductionBatchDeviationResponse,
+  ProductionBatchResponse,
+  RecipeSummaryResponse,
+  Sku,
+} from "@maharaja/api/factory";
+import { locationsApi, recipesApi, skusApi } from "@/lib/api";
+import { ApiProductionBatchesRepository } from "../infrastructure/api-production-batches-repository";
+
+const repository = new ApiProductionBatchesRepository();
+
+type ProductionState =
+  | { status: "loading"; rows: ProductionBatchResponse[]; selected: ProductionBatchResponse | null; cost: ProductionBatchCostResponse | null; deviations: ProductionBatchDeviationResponse[]; recipes: RecipeSummaryResponse[]; skus: Sku[]; locations: LocationResponse[]; error: null }
+  | { status: "ready"; rows: ProductionBatchResponse[]; selected: ProductionBatchResponse | null; cost: ProductionBatchCostResponse | null; deviations: ProductionBatchDeviationResponse[]; recipes: RecipeSummaryResponse[]; skus: Sku[]; locations: LocationResponse[]; error: null }
+  | { status: "error"; rows: ProductionBatchResponse[]; selected: ProductionBatchResponse | null; cost: ProductionBatchCostResponse | null; deviations: ProductionBatchDeviationResponse[]; recipes: RecipeSummaryResponse[]; skus: Sku[]; locations: LocationResponse[]; error: string };
+
+export type ProductionDraft = {
+  recipeVersionId: string;
+  outputSkuId: string;
+  outputLocationId: string;
+  plannedOutputQtyG: string;
+};
+
+export type StageDraft = {
+  stageName: string;
+  quantityG: string;
+  inputWeightG: string;
+  notes: string;
+};
+
+const emptyDraft: ProductionDraft = {
+  recipeVersionId: "",
+  outputSkuId: "",
+  outputLocationId: "",
+  plannedOutputQtyG: "",
+};
+
+const emptyStage: StageDraft = {
+  stageName: "RECEIVING",
+  quantityG: "",
+  inputWeightG: "",
+  notes: "",
+};
+
+export function useProductionBatchesWorkspace() {
+  const [state, setState] = React.useState<ProductionState>({
+    status: "loading",
+    rows: [],
+    selected: null,
+    cost: null,
+    deviations: [],
+    recipes: [],
+    skus: [],
+    locations: [],
+    error: null,
+  });
+  const [draft, setDraft] = React.useState<ProductionDraft>(emptyDraft);
+  const [stageDraft, setStageDraft] = React.useState<StageDraft>(emptyStage);
+  const [saving, setSaving] = React.useState(false);
+  const [actionError, setActionError] = React.useState<string | null>(null);
+
+  const load = React.useCallback(async () => {
+    try {
+      const [rows, recipes, skus, locations] = await Promise.all([
+        repository.list(),
+        recipesApi.list({ limit: 100, offset: 0 }).catch(() => [] as RecipeSummaryResponse[]),
+        skusApi.list({ includeInactive: false }).catch(() => [] as Sku[]),
+        locationsApi.list({ type: "Factory", isActive: true }).catch(() => [] as LocationResponse[]),
+      ]);
+      setState((current) => ({ ...current, status: "ready", rows, recipes, skus, locations, error: null }));
+    } catch (cause) {
+      setState((current) => ({ ...current, status: "error", error: cause instanceof Error ? cause.message : "Failed to load production batches." }));
+    }
+  }, []);
+
+  React.useEffect(() => {
+    void load();
+  }, [load]);
+
+  const selectBatch = React.useCallback(async (id: string) => {
+    setActionError(null);
+    try {
+      const [selected, cost, deviations] = await Promise.all([
+        repository.get(id),
+        repository.cost(id).catch(() => null),
+        repository.deviations(id).catch(() => [] as ProductionBatchDeviationResponse[]),
+      ]);
+      setState((current) => ({ ...current, selected, cost, deviations }));
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : "Failed to load production batch.");
+    }
+  }, []);
+
+  const createBatch = React.useCallback(async () => {
+    setSaving(true);
+    setActionError(null);
+    try {
+      const created = await repository.create({
+        recipeVersionId: draft.recipeVersionId,
+        outputSkuId: draft.outputSkuId,
+        outputLocationId: draft.outputLocationId,
+        plannedOutputQtyG: Number(draft.plannedOutputQtyG),
+      });
+      setDraft(emptyDraft);
+      await load();
+      await selectBatch(created.id);
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : "Failed to create production batch.");
+    } finally {
+      setSaving(false);
+    }
+  }, [draft, load, selectBatch]);
+
+  const addStage = React.useCallback(async () => {
+    if (!state.selected) return;
+    setSaving(true);
+    setActionError(null);
+    try {
+      await repository.addStage(state.selected.id, {
+        stageName: stageDraft.stageName,
+        quantityG: Number(stageDraft.quantityG),
+        inputWeightG: stageDraft.inputWeightG ? Number(stageDraft.inputWeightG) : null,
+        notes: stageDraft.notes || null,
+      });
+      setStageDraft(emptyStage);
+      await selectBatch(state.selected.id);
+      await load();
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : "Failed to add stage.");
+    } finally {
+      setSaving(false);
+    }
+  }, [load, selectBatch, stageDraft, state.selected]);
+
+  const runBatchAction = React.useCallback(async (action: "consume" | "acknowledge" | "finalize") => {
+    if (!state.selected) return;
+    setActionError(null);
+    if (action === "consume") await repository.consume(state.selected.id);
+    if (action === "acknowledge") await repository.acknowledgeDeviations(state.selected.id);
+    if (action === "finalize") await repository.finalize(state.selected.id);
+    await selectBatch(state.selected.id);
+    await load();
+  }, [load, selectBatch, state.selected]);
+
+  return {
+    ...state,
+    draft,
+    stageDraft,
+    saving,
+    actionError,
+    updateDraft: (patch: Partial<ProductionDraft>) => setDraft((current) => ({ ...current, ...patch })),
+    updateStageDraft: (patch: Partial<StageDraft>) => setStageDraft((current) => ({ ...current, ...patch })),
+    createBatch,
+    addStage,
+    selectBatch,
+    runBatchAction,
+    reload: load,
+  };
+}

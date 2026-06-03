@@ -33,8 +33,11 @@ export type StoredBranchDispatch = {
 
 export interface BranchRequestDispatchRepository {
   listQueue(): Promise<BranchLine[]>;
+  listReceiptQueue(): Promise<BranchRequestResponse[]>;
   loadPickList(requestId: string): Promise<FefoPickListResponse>;
   dispatch(requestId: string): Promise<BranchRequestResponse>;
+  confirmReceipt(requestId: string, receivedQtyByLineId: Record<string, number>): Promise<BranchRequestResponse>;
+  closeDiscrepancy(requestId: string): Promise<BranchRequestResponse>;
   saveDispatchSnapshot(snapshot: StoredBranchDispatch): void;
   loadDispatchSnapshot(): StoredBranchDispatch | null;
 }
@@ -66,12 +69,24 @@ export class BranchRequestDispatchService {
     return this.repository.listQueue();
   }
 
+  listReceiptQueue() {
+    return this.repository.listReceiptQueue();
+  }
+
   loadPickList(requestId: string) {
     return this.repository.loadPickList(requestId);
   }
 
   dispatch(requestId: string) {
     return this.repository.dispatch(requestId);
+  }
+
+  confirmReceipt(requestId: string, receivedQtyByLineId: Record<string, number>) {
+    return this.repository.confirmReceipt(requestId, receivedQtyByLineId);
+  }
+
+  closeDiscrepancy(requestId: string) {
+    return this.repository.closeDiscrepancy(requestId);
   }
 
   saveDispatchSnapshot(snapshot: StoredBranchDispatch) {

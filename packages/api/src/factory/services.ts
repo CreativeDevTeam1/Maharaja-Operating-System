@@ -1,20 +1,79 @@
 import type { ApiClient, RequestOptions } from "../clients";
 import type {
+  AdminDocument,
+  AdminDashboardResponse,
+  AcknowledgeDeviationsRequest,
+  ApprovalQueueParams,
+  ApprovalQueueResponse,
+  AttachmentResponse,
+  AttendanceCorrectionRequest,
+  AttendanceRecordResponse,
+  AuditLogParams,
+  AuditLogResponse,
+  BranchAvailabilityResponse,
+  BranchCostReportResponse,
+  BranchRequestCreate,
   BranchRequestResponse,
+  ConfirmReceiptRequest,
   CurrentStockParams,
   CurrentStockResponse,
+  DeadLetterDetail,
+  DeadLetterSummary,
+  EmployeeConsumptionRequest,
+  EmployeeConsumptionResponse,
+  EmployeeRequest,
+  EmployeeResponse,
   FactoryLoginRequest,
   FactoryLoginResponse,
+  FactoryNotification,
   FefoPickListResponse,
+  FingerprintDeviceRequest,
+  FingerprintDeviceResponse,
   GoodsReceiptDetailResponse,
   GoodsReceiptRequest,
   GoodsReceiptResponse,
+  InventoryAdjustmentRequest,
+  InventoryAdjustmentResponse,
+  KitchenAvailabilityResponse,
+  KitchenRequestCreate,
   KitchenRequestResponse,
+  KitchenTransferRequest,
+  KitchenTransferResponse,
+  ListAttendanceParams,
   ListBranchRequestsParams,
-  ListKitchenRequestsParams,
+  ListDeadLettersParams,
+  ListEmployeeConsumptionsParams,
   ListGoodsReceiptsParams,
+  ListInventoryAdjustmentsParams,
+  ListKitchenRequestsParams,
+  ListLocationsParams,
+  ListRecipesParams,
+  ListShiftAssignmentsParams,
   ListSkusParams,
   ListSuppliersParams,
+  LocationResponse,
+  OutboundIntegrationQueueRow,
+  PartialApprovalRequest,
+  PermissionResponse,
+  ProcessAttendanceRequest,
+  ProductionBatchCostResponse,
+  ProductionBatchCreateRequest,
+  ProductionBatchDeviationResponse,
+  ProductionBatchResponse,
+  ProductionBatchStageRequest,
+  ProductionBatchSummaryParams,
+  PunchLogRequest,
+  PunchLogResponse,
+  RecipeCreateRequest,
+  RecipeResponse,
+  RecipeSummaryResponse,
+  RecipeVersionCreateRequest,
+  RecipeVersionResponse,
+  RejectRequest,
+  ShiftAssignmentRequest,
+  ShiftAssignmentResponse,
+  ShiftRequest,
+  ShiftResponse,
   Sku,
   SkuCreate,
   SkuStatusUpdate,
@@ -23,6 +82,11 @@ import type {
   SupplierCreate,
   SupplierStatusUpdate,
   SupplierUpdate,
+  UserCreateRequest,
+  UserPermissionsUpdateRequest,
+  UserResponse,
+  UserRoleUpdateRequest,
+  UserStatusUpdateRequest,
 } from "./dto";
 
 function qs(record: Record<string, string | number | boolean | undefined>) {
@@ -67,6 +131,8 @@ export function suppliersApi(client: ApiClient) {
       client.put<Supplier>(`/api/factory/suppliers/${id}/status`, body, opts),
     deactivate: (id: string, opts?: RequestOptions) =>
       client.put<Supplier>(`/api/factory/suppliers/${id}/status`, { isActive: false }, opts),
+    delete: (id: string, opts?: RequestOptions) =>
+      client.delete<void>(`/api/factory/suppliers/${id}`, opts),
   };
 }
 
@@ -93,6 +159,8 @@ export function skusApi(client: ApiClient) {
       client.put<Sku>(`/api/factory/skus/${id}/status`, body, opts),
     deactivate: (id: string, opts?: RequestOptions) =>
       client.put<Sku>(`/api/factory/skus/${id}/status`, { isActive: false }, opts),
+    delete: (id: string, opts?: RequestOptions) =>
+      client.delete<void>(`/api/factory/skus/${id}`, opts),
   };
 }
 
@@ -109,10 +177,22 @@ export function inventoryApi(client: ApiClient) {
 }
 
 /**
+ * Factory Locations API.
+ */
+export function locationsApi(client: ApiClient) {
+  return {
+    list: (params: ListLocationsParams = {}) =>
+      client.get<LocationResponse[]>(`/api/factory/locations${qs({ type: params.type, isActive: params.isActive })}`),
+  };
+}
+
+/**
  * Kitchen request workflow API.
  */
 export function kitchenRequestsApi(client: ApiClient) {
   return {
+    create: (body: KitchenRequestCreate, opts?: RequestOptions) =>
+      client.post<KitchenRequestResponse>("/api/factory/kitchen/requests", body, opts),
     list: (params: ListKitchenRequestsParams = {}) =>
       client.get<KitchenRequestResponse[]>(
         `/api/factory/kitchen/requests${qs({
@@ -125,7 +205,26 @@ export function kitchenRequestsApi(client: ApiClient) {
         })}`,
       ),
     pickList: (id: string) => client.get<FefoPickListResponse>(`/api/factory/kitchen/requests/${id}/pick-list`),
+    availability: (id: string) =>
+      client.get<KitchenAvailabilityResponse[]>(`/api/factory/kitchen/requests/${id}/availability`),
+    approveFull: (id: string, opts?: RequestOptions) =>
+      client.post<KitchenRequestResponse>(`/api/factory/kitchen/requests/${id}/approve-full`, {}, opts),
+    approvePartial: (id: string, body: PartialApprovalRequest, opts?: RequestOptions) =>
+      client.post<KitchenRequestResponse>(`/api/factory/kitchen/requests/${id}/approve-partial`, body, opts),
+    reject: (id: string, body: RejectRequest, opts?: RequestOptions) =>
+      client.post<KitchenRequestResponse>(`/api/factory/kitchen/requests/${id}/reject`, body, opts),
     dispatch: (id: string) => client.post<KitchenRequestResponse>(`/api/factory/kitchen/requests/${id}/dispatch`, {}),
+    confirmReceipt: (id: string, body: ConfirmReceiptRequest, opts?: RequestOptions) =>
+      client.post<KitchenRequestResponse>(`/api/factory/kitchen/requests/${id}/confirm-receipt`, body, opts),
+    closeDiscrepancy: (id: string, opts?: RequestOptions) =>
+      client.post<KitchenRequestResponse>(`/api/factory/kitchen/requests/${id}/close-discrepancy`, {}, opts),
+  };
+}
+
+export function kitchenTransfersApi(client: ApiClient) {
+  return {
+    create: (body: KitchenTransferRequest, opts?: RequestOptions) =>
+      client.post<KitchenTransferResponse>("/api/factory/kitchen/transfers", body, opts),
   };
 }
 
@@ -134,6 +233,8 @@ export function kitchenRequestsApi(client: ApiClient) {
  */
 export function branchRequestsApi(client: ApiClient) {
   return {
+    create: (body: BranchRequestCreate, opts?: RequestOptions) =>
+      client.post<BranchRequestResponse>("/api/factory/branch-requests", body, opts),
     list: (params: ListBranchRequestsParams = {}) =>
       client.get<BranchRequestResponse[]>(
         `/api/factory/branch-requests${qs({
@@ -148,7 +249,265 @@ export function branchRequestsApi(client: ApiClient) {
       ),
     get: (id: string) => client.get<BranchRequestResponse>(`/api/factory/branch-requests/${id}`),
     pickList: (id: string) => client.get<FefoPickListResponse>(`/api/factory/branch-requests/${id}/pick-list`),
+    availability: (id: string) =>
+      client.get<BranchAvailabilityResponse[]>(`/api/factory/branch-requests/${id}/availability`),
+    costReport: (id: string) =>
+      client.get<BranchCostReportResponse>(`/api/factory/branch-requests/${id}/cost-report`),
+    approveFull: (id: string, opts?: RequestOptions) =>
+      client.post<BranchRequestResponse>(`/api/factory/branch-requests/${id}/approve-full`, {}, opts),
+    approvePartial: (id: string, body: PartialApprovalRequest, opts?: RequestOptions) =>
+      client.post<BranchRequestResponse>(`/api/factory/branch-requests/${id}/approve-partial`, body, opts),
+    reject: (id: string, body: RejectRequest, opts?: RequestOptions) =>
+      client.post<BranchRequestResponse>(`/api/factory/branch-requests/${id}/reject`, body, opts),
     dispatch: (id: string) => client.post<BranchRequestResponse>(`/api/factory/branch-requests/${id}/dispatch`, {}),
+    confirmReceipt: (id: string, body: ConfirmReceiptRequest, opts?: RequestOptions) =>
+      client.post<BranchRequestResponse>(`/api/factory/branch-requests/${id}/confirm-receipt`, body, opts),
+    closeDiscrepancy: (id: string, opts?: RequestOptions) =>
+      client.post<BranchRequestResponse>(`/api/factory/branch-requests/${id}/close-discrepancy`, {}, opts),
+  };
+}
+
+/**
+ * Factory Inventory Adjustments API.
+ */
+export function inventoryAdjustmentsApi(client: ApiClient) {
+  return {
+    list: (params: ListInventoryAdjustmentsParams = {}) =>
+      client.get<InventoryAdjustmentResponse[]>(
+        `/api/factory/inventory-adjustments${qs({
+          status: params.status,
+          reasonCode: params.reasonCode,
+          sourceLocationId: params.sourceLocationId,
+          from: params.from,
+          to: params.to,
+          limit: params.limit,
+          offset: params.offset,
+        })}`,
+      ),
+    create: (body: InventoryAdjustmentRequest, opts?: RequestOptions) =>
+      client.post<InventoryAdjustmentResponse>("/api/factory/inventory-adjustments", body, opts),
+    approve: (id: string, opts?: RequestOptions) =>
+      client.post<InventoryAdjustmentResponse>(`/api/factory/inventory-adjustments/${id}/approve`, {}, opts),
+    reject: (id: string, body: RejectRequest, opts?: RequestOptions) =>
+      client.post<InventoryAdjustmentResponse>(`/api/factory/inventory-adjustments/${id}/reject`, body, opts),
+  };
+}
+
+/**
+ * Factory Employee Consumption API.
+ */
+export function employeeConsumptionsApi(client: ApiClient) {
+  return {
+    list: (params: ListEmployeeConsumptionsParams = {}) =>
+      client.get<EmployeeConsumptionResponse[]>(
+        `/api/factory/employee-consumptions${qs({
+          status: params.status,
+          sourceLocationId: params.sourceLocationId,
+          from: params.from,
+          to: params.to,
+          limit: params.limit,
+          offset: params.offset,
+        })}`,
+      ),
+    create: (body: EmployeeConsumptionRequest, opts?: RequestOptions) =>
+      client.post<EmployeeConsumptionResponse>("/api/factory/employee-consumptions", body, opts),
+    approve: (id: string, opts?: RequestOptions) =>
+      client.post<EmployeeConsumptionResponse>(`/api/factory/employee-consumptions/${id}/approve`, {}, opts),
+    reject: (id: string, body: RejectRequest, opts?: RequestOptions) =>
+      client.post<EmployeeConsumptionResponse>(`/api/factory/employee-consumptions/${id}/reject`, body, opts),
+  };
+}
+
+/**
+ * Factory admin workflow API.
+ */
+export function factoryAdminApi(client: ApiClient) {
+  return {
+    dashboard: () => client.get<AdminDashboardResponse>("/api/factory/admin/dashboard"),
+    approvalQueue: (params: ApprovalQueueParams = {}) =>
+      client.get<ApprovalQueueResponse>(`/api/factory/admin/approval-queue${qs({ limit: params.limit })}`),
+    audit: (params: AuditLogParams = {}) =>
+      client.get<AuditLogResponse>(
+        `/api/factory/admin/audit${qs({
+          actorId: params.actorId,
+          action: params.action,
+          area: params.area,
+          affectedEntity: params.affectedEntity,
+          affectedId: params.affectedId,
+          from: params.from,
+          to: params.to,
+          limit: params.limit,
+        })}`,
+      ),
+    documents: () => client.get<AdminDocument[]>("/api/factory/admin/documents"),
+    documentsExportCsv: () => client.get<string>("/api/factory/admin/documents/export.csv"),
+    documentsExportXlsx: () => client.blob("/api/factory/admin/documents/export.xlsx"),
+    documentsExportPdf: () => client.blob("/api/factory/admin/documents/export.pdf"),
+  };
+}
+
+export function usersApi(client: ApiClient) {
+  return {
+    list: () => client.get<UserResponse[]>("/api/factory/users"),
+    permissions: () => client.get<PermissionResponse[]>("/api/factory/users/permissions"),
+    create: (body: UserCreateRequest, opts?: RequestOptions) =>
+      client.post<UserResponse>("/api/factory/users", body, opts),
+    updateRole: (id: string, body: UserRoleUpdateRequest, opts?: RequestOptions) =>
+      client.put<UserResponse>(`/api/factory/users/${id}/role`, body, opts),
+    updatePermissions: (id: string, body: UserPermissionsUpdateRequest, opts?: RequestOptions) =>
+      client.put<UserResponse>(`/api/factory/users/${id}/permissions`, body, opts),
+    updateStatus: (id: string, body: UserStatusUpdateRequest, opts?: RequestOptions) =>
+      client.put<UserResponse>(`/api/factory/users/${id}/status`, body, opts),
+  };
+}
+
+export function deadLettersApi(client: ApiClient) {
+  return {
+    list: (params: ListDeadLettersParams = {}) =>
+      client.get<DeadLetterSummary[]>(
+        `/api/factory/admin/dead-letters${qs({
+          destination: params.destination,
+          from: params.from,
+          to: params.to,
+          limit: params.limit,
+        })}`,
+      ),
+    get: (id: string) => client.get<DeadLetterDetail>(`/api/factory/admin/dead-letters/${id}`),
+    retry: (id: string, opts?: RequestOptions) =>
+      client.post<OutboundIntegrationQueueRow>(`/api/factory/admin/dead-letters/${id}/retry`, {}, opts),
+  };
+}
+
+export function employeesApi(client: ApiClient) {
+  return {
+    list: () => client.get<EmployeeResponse[]>("/api/factory/admin/employees"),
+    create: (body: EmployeeRequest, opts?: RequestOptions) =>
+      client.post<EmployeeResponse>("/api/factory/admin/employees", body, opts),
+    update: (id: string, body: EmployeeRequest, opts?: RequestOptions) =>
+      client.put<EmployeeResponse>(`/api/factory/admin/employees/${id}`, body, opts),
+    deactivate: (id: string, opts?: RequestOptions) =>
+      client.post<EmployeeResponse>(`/api/factory/admin/employees/${id}/deactivate`, {}, opts),
+  };
+}
+
+export function shiftsApi(client: ApiClient) {
+  return {
+    list: () => client.get<ShiftResponse[]>("/api/factory/admin/shifts"),
+    create: (body: ShiftRequest, opts?: RequestOptions) =>
+      client.post<ShiftResponse>("/api/factory/admin/shifts", body, opts),
+  };
+}
+
+export function shiftAssignmentsApi(client: ApiClient) {
+  return {
+    list: (params: ListShiftAssignmentsParams = {}) =>
+      client.get<ShiftAssignmentResponse[]>(
+        `/api/factory/admin/shift-assignments${qs({ employeeId: params.employeeId })}`,
+      ),
+    create: (body: ShiftAssignmentRequest, opts?: RequestOptions) =>
+      client.post<ShiftAssignmentResponse>("/api/factory/admin/shift-assignments", body, opts),
+  };
+}
+
+export function fingerprintDevicesApi(client: ApiClient) {
+  return {
+    list: () => client.get<FingerprintDeviceResponse[]>("/api/factory/admin/fingerprint-devices"),
+    create: (body: FingerprintDeviceRequest, opts?: RequestOptions) =>
+      client.post<FingerprintDeviceResponse>("/api/factory/admin/fingerprint-devices", body, opts),
+  };
+}
+
+export function attendanceApi(client: ApiClient) {
+  return {
+    createPunchLog: (body: PunchLogRequest, opts?: RequestOptions) =>
+      client.post<PunchLogResponse>("/api/factory/admin/attendance/punch-logs", body, opts),
+    process: (body: ProcessAttendanceRequest, opts?: RequestOptions) =>
+      client.post<AttendanceRecordResponse[]>("/api/factory/admin/attendance/process", body, opts),
+    list: (params: ListAttendanceParams = {}) =>
+      client.get<AttendanceRecordResponse[]>(
+        `/api/factory/admin/attendance${qs({ workDate: params.workDate, employeeId: params.employeeId })}`,
+      ),
+    correct: (id: string, body: AttendanceCorrectionRequest, opts?: RequestOptions) =>
+      client.post<AttendanceRecordResponse>(`/api/factory/admin/attendance/${id}/correct`, body, opts),
+  };
+}
+
+export function recipesApi(client: ApiClient) {
+  return {
+    list: (params: ListRecipesParams = {}) =>
+      client.get<RecipeSummaryResponse[]>(
+        `/api/factory/recipes${qs({
+          category: params.category,
+          isPublic: params.isPublic,
+          limit: params.limit,
+          offset: params.offset,
+        })}`,
+      ),
+    get: (id: string) => client.get<RecipeResponse>(`/api/factory/recipes/${id}`),
+    create: (body: RecipeCreateRequest, opts?: RequestOptions) =>
+      client.post<RecipeResponse>("/api/factory/recipes", body, opts),
+    addVersion: (id: string, body: RecipeVersionCreateRequest, opts?: RequestOptions) =>
+      client.post<RecipeVersionResponse>(`/api/factory/recipes/${id}/versions`, body, opts),
+    archiveVersion: (id: string, versionId: string, opts?: RequestOptions) =>
+      client.post<RecipeVersionResponse>(`/api/factory/recipes/${id}/archive${qs({ versionId })}`, {}, opts),
+    setPrimary: (id: string, opts?: RequestOptions) =>
+      client.put<RecipeResponse>(`/api/factory/recipes/${id}/primary`, {}, opts),
+  };
+}
+
+export function productionBatchesApi(client: ApiClient) {
+  return {
+    list: (params: ProductionBatchSummaryParams = {}) =>
+      client.get<ProductionBatchResponse[]>(
+        `/api/factory/production-batches${qs({
+          status: params.status,
+          recipeVersionId: params.recipeVersionId,
+          outputLocationId: params.outputLocationId,
+          from: params.from,
+          to: params.to,
+          limit: params.limit,
+          offset: params.offset,
+        })}`,
+      ),
+    create: (body: ProductionBatchCreateRequest, opts?: RequestOptions) =>
+      client.post<ProductionBatchResponse>("/api/factory/production-batches", body, opts),
+    get: (id: string) => client.get<ProductionBatchResponse>(`/api/factory/production-batches/${id}`),
+    addStage: (id: string, body: ProductionBatchStageRequest, opts?: RequestOptions) =>
+      client.post<ProductionBatchResponse>(`/api/factory/production-batches/${id}/stages`, body, opts),
+    consume: (id: string, opts?: RequestOptions) =>
+      client.post<ProductionBatchResponse>(`/api/factory/production-batches/${id}/consume`, {}, opts),
+    acknowledgeDeviations: (id: string, body: AcknowledgeDeviationsRequest = {}, opts?: RequestOptions) =>
+      client.post<ProductionBatchResponse>(`/api/factory/production-batches/${id}/acknowledge-deviations`, body, opts),
+    cost: (id: string) => client.get<ProductionBatchCostResponse>(`/api/factory/production-batches/${id}/cost`),
+    deviations: (id: string) =>
+      client.get<ProductionBatchDeviationResponse[]>(`/api/factory/production-batches/${id}/deviations`),
+    finalize: (id: string, opts?: RequestOptions) =>
+      client.post<ProductionBatchResponse>(`/api/factory/production-batches/${id}/finalize`, {}, opts),
+  };
+}
+
+export function attachmentsApi(client: ApiClient) {
+  return {
+    upload: (file: File, opts?: RequestOptions) => {
+      const body = new FormData();
+      body.set("file", file);
+      return client.post<AttachmentResponse>("/api/factory/attachments", body, opts);
+    },
+    download: (id: string) => client.blob(`/api/factory/attachments/${id}`),
+  };
+}
+
+/**
+ * Factory Notifications API.
+ */
+export function notificationsApi(client: ApiClient) {
+  return {
+    unreadCount: () => client.get<number>("/api/factory/notifications/unread-count"),
+    recent: (limit = 50) => client.get<FactoryNotification[]>(`/api/factory/notifications/recent${qs({ limit })}`),
+    markRead: (id: string, opts?: RequestOptions) =>
+      client.post<FactoryNotification>(`/api/factory/notifications/${id}/read`, {}, opts),
+    markAllRead: (opts?: RequestOptions) =>
+      client.post<void>("/api/factory/notifications/mark-all-read", {}, opts),
   };
 }
 
@@ -173,13 +532,31 @@ export function goodsReceiptsApi(client: ApiClient) {
       client.get<GoodsReceiptDetailResponse>(`/api/factory/goods-receipts/${id}`),
     record: (body: GoodsReceiptRequest, opts?: RequestOptions) =>
       client.post<GoodsReceiptResponse>("/api/factory/goods-receipts", body, opts),
+    void: (id: string, opts?: RequestOptions) =>
+      client.post<GoodsReceiptDetailResponse>(`/api/factory/goods-receipts/${id}/void`, {}, opts),
   };
 }
 
 export type SuppliersApi = ReturnType<typeof suppliersApi>;
 export type SkusApi = ReturnType<typeof skusApi>;
+export type AttachmentsApi = ReturnType<typeof attachmentsApi>;
 export type AuthApi = ReturnType<typeof authApi>;
 export type BranchRequestsApi = ReturnType<typeof branchRequestsApi>;
+export type DeadLettersApi = ReturnType<typeof deadLettersApi>;
+export type EmployeesApi = ReturnType<typeof employeesApi>;
+export type EmployeeConsumptionsApi = ReturnType<typeof employeeConsumptionsApi>;
+export type FactoryAdminApi = ReturnType<typeof factoryAdminApi>;
+export type FingerprintDevicesApi = ReturnType<typeof fingerprintDevicesApi>;
 export type InventoryApi = ReturnType<typeof inventoryApi>;
+export type InventoryAdjustmentsApi = ReturnType<typeof inventoryAdjustmentsApi>;
+export type AttendanceApi = ReturnType<typeof attendanceApi>;
 export type KitchenRequestsApi = ReturnType<typeof kitchenRequestsApi>;
+export type KitchenTransfersApi = ReturnType<typeof kitchenTransfersApi>;
+export type LocationsApi = ReturnType<typeof locationsApi>;
 export type GoodsReceiptsApi = ReturnType<typeof goodsReceiptsApi>;
+export type NotificationsApi = ReturnType<typeof notificationsApi>;
+export type ProductionBatchesApi = ReturnType<typeof productionBatchesApi>;
+export type RecipesApi = ReturnType<typeof recipesApi>;
+export type ShiftAssignmentsApi = ReturnType<typeof shiftAssignmentsApi>;
+export type ShiftsApi = ReturnType<typeof shiftsApi>;
+export type UsersApi = ReturnType<typeof usersApi>;

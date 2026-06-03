@@ -2,22 +2,43 @@
 
 import * as React from "react";
 import type { GeneralManagerWorkspace } from "../domain/types";
-import { GeneralManagerService } from "./general-manager-service";
-import { MockGeneralManagerRepository } from "../infrastructure/mock-general-manager-repository";
-
-const generalManagerService = new GeneralManagerService(new MockGeneralManagerRepository());
+import { generalManagerService } from "../infrastructure";
 
 export type GeneralManagerWorkspaceState =
   | { status: "loading"; data: null; error: null }
   | { status: "ready"; data: GeneralManagerWorkspace; error: null }
   | { status: "error"; data: null; error: string };
 
-export function useGeneralManagerWorkspace(): GeneralManagerWorkspaceState {
+export type GeneralManagerWorkspaceController = GeneralManagerWorkspaceState & {
+  deciding: string | null;
+  decideError: string | null;
+  approve(path: string, requestId: string): Promise<void>;
+  reject(path: string, requestId: string, reason: string): Promise<void>;
+  reload(): Promise<void>;
+};
+
+export function useGeneralManagerWorkspace(): GeneralManagerWorkspaceController {
   const [state, setState] = React.useState<GeneralManagerWorkspaceState>({
     status: "loading",
     data: null,
     error: null,
   });
+  const [deciding, setDeciding] = React.useState<string | null>(null);
+  const [decideError, setDecideError] = React.useState<string | null>(null);
+
+  const load = React.useCallback(async () => {
+    setState((current) => (current.status === "ready" ? current : { status: "loading", data: null, error: null }));
+    try {
+      const data = await generalManagerService.getWorkspace();
+      setState({ status: "ready", data, error: null });
+    } catch (cause) {
+      setState({
+        status: "error",
+        data: null,
+        error: cause instanceof Error ? cause.message : "Failed to load general manager workspace",
+      });
+    }
+  }, []);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -40,5 +61,31 @@ export function useGeneralManagerWorkspace(): GeneralManagerWorkspaceState {
     };
   }, []);
 
-  return state;
+  const approve = React.useCallback(async (path: string, requestId: string) => {
+    setDeciding(requestId);
+    setDecideError(null);
+    try {
+      await generalManagerService.approve(path);
+      await load();
+    } catch (cause) {
+      setDecideError(cause instanceof Error ? cause.message : "Failed to approve request.");
+    } finally {
+      setDeciding(null);
+    }
+  }, [load]);
+
+  const reject = React.useCallback(async (path: string, requestId: string, reason: string) => {
+    setDeciding(requestId);
+    setDecideError(null);
+    try {
+      await generalManagerService.reject(path, reason);
+      await load();
+    } catch (cause) {
+      setDecideError(cause instanceof Error ? cause.message : "Failed to reject request.");
+    } finally {
+      setDeciding(null);
+    }
+  }, [load]);
+
+  return { ...state, deciding, decideError, approve, reject, reload: load };
 }

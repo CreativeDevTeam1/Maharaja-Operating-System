@@ -75,7 +75,7 @@ function toSavedSummary(response: GoodsReceiptDetailResponse): SavedReceiptSumma
 
 function toSavedDetail(response: GoodsReceiptDetailResponse | GoodsReceiptResponse): SavedReceiptDetail {
   return {
-    receiptStatus: "Saved",
+    receiptStatus: "status" in response ? response.status : "Saved",
     supplier: response.supplierName,
     invoiceNumber: response.invoiceNumber,
     invoiceType: "Recorded receipt",
@@ -198,6 +198,10 @@ export class ApiGoodsReceiptRepository implements GoodsReceiptRepository {
     } catch {
       return null;
     }
+  }
+
+  async voidSaved(id: string): Promise<SavedReceiptDetail> {
+    return toSavedDetail(await goodsReceiptsApi.void(id));
   }
 
   loadLastSaved(): SavedReceiptDetail | null {

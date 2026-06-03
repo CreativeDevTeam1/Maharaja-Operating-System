@@ -30,3 +30,41 @@ export function useSavedReceipt(id?: string | null): SavedReceiptDetail {
 
   return receipt;
 }
+
+export function useSavedReceiptDetail(id?: string | null) {
+  const [receipt, setReceipt] = React.useState<SavedReceiptDetail>(() => goodsReceiptService.loadLastSaved() ?? demoSavedReceipt);
+  const [loading, setLoading] = React.useState(Boolean(id));
+  const [error, setError] = React.useState<string | null>(null);
+
+  const reload = React.useCallback(async () => {
+    if (!id) {
+      const stored = goodsReceiptService.loadLastSaved();
+      if (stored) setReceipt(stored);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    try {
+      const stored = await goodsReceiptService.getSaved(id);
+      if (stored) setReceipt(stored);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Failed to load receipt.");
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
+
+  React.useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  const voidReceipt = React.useCallback(async () => {
+    if (!id) throw new Error("Receipt id is missing.");
+    const voided = await goodsReceiptService.voidSaved(id);
+    setReceipt(voided);
+  }, [id]);
+
+  return { receipt, loading, error, reload, voidReceipt };
+}

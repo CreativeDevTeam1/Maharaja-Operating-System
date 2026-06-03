@@ -24,11 +24,11 @@ function hoursSince(value: string) {
 }
 
 function totalApproved(request: BranchRequestResponse) {
-  return request.lines.reduce((sum, line) => sum + line.approvedQtyG, 0);
+  return request.lines.reduce((sum, line) => sum + (line.approvedQtyG ?? 0), 0);
 }
 
 function totalDispatched(request: BranchRequestResponse) {
-  return request.lines.reduce((sum, line) => sum + line.dispatchedQtyG, 0);
+  return request.lines.reduce((sum, line) => sum + (line.dispatchedQtyG ?? 0), 0);
 }
 
 function summarizeSkus(request: BranchRequestResponse) {
@@ -73,12 +73,24 @@ export class ApiBranchDistributionRepository implements BranchRequestDispatchRep
     return [...full, ...partial].map(toQueueRow);
   }
 
+  listReceiptQueue() {
+    return branchRequestsApi.list({ status: "DISPATCHED", limit: 100, offset: 0 });
+  }
+
   loadPickList(requestId: string) {
     return branchRequestsApi.pickList(requestId);
   }
 
   dispatch(requestId: string) {
     return branchRequestsApi.dispatch(requestId);
+  }
+
+  confirmReceipt(requestId: string, receivedQtyByLineId: Record<string, number>) {
+    return branchRequestsApi.confirmReceipt(requestId, { receivedQtyByLineId });
+  }
+
+  closeDiscrepancy(requestId: string) {
+    return branchRequestsApi.closeDiscrepancy(requestId);
   }
 
   saveDispatchSnapshot(snapshot: StoredBranchDispatch) {

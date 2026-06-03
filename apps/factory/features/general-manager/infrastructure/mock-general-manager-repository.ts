@@ -36,4 +36,12 @@ export class MockGeneralManagerRepository implements GeneralManagerRepository {
   async getWorkspace(): Promise<GeneralManagerWorkspace> {
     return generalManagerWorkspace;
   }
+
+  async approve(): Promise<void> {
+    return undefined;
+  }
+
+  async reject(): Promise<void> {
+    return undefined;
+  }
 }

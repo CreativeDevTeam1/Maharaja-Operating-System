@@ -36,4 +36,8 @@ export class MockKitchenManagerRepository implements KitchenManagerRepository {
   async getWorkspace(): Promise<KitchenManagerWorkspace> {
     return kitchenManagerWorkspace;
   }
+
+  async confirmDelivery(): Promise<void> {
+    return undefined;
+  }
 }

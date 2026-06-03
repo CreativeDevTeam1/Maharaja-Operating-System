@@ -82,6 +82,15 @@ export function InventoryAdjustmentPage() {
         />
       ) : null}
 
+      {controller.error ? (
+        <StatusBanner
+          tone="danger"
+          icon={AlertCircle}
+          title={t("inventoryAdjustment.recordHasValidationErrors")}
+          description={controller.error}
+        />
+      ) : null}
+
       {validation.theftBlocked ? (
         <StatusBanner
           tone="danger"

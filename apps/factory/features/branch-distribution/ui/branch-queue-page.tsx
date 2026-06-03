@@ -79,12 +79,20 @@ export function BranchQueuePage() {
         title={t("branchDistribution.branchDirectDistributionQueue")}
         description={t("branchDistribution.gmApprovedBranchRequestLinesAssigned")}
         actions={
-          <Button variant="outline" size="sm" asChild>
-            <a href="/dashboard/inventory">
-              <ArrowLeft className="size-3.5" />
-              {t("branchDistribution.backToInventory")}
-            </a>
-          </Button>
+          <>
+            <Button variant="outline" size="sm" asChild>
+              <a href="/dashboard/inventory/branch-direct-distribution-queue/receipt-confirmation">
+                <ReceiptText className="size-3.5" />
+                {t("Receipt confirmation", "تأكيد الاستلام")}
+              </a>
+            </Button>
+            <Button variant="outline" size="sm" asChild>
+              <a href="/dashboard/inventory">
+                <ArrowLeft className="size-3.5" />
+                {t("branchDistribution.backToInventory")}
+              </a>
+            </Button>
+          </>
         }
       />
 

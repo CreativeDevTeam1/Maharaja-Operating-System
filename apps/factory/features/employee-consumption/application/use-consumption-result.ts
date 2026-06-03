@@ -2,17 +2,14 @@
 
 import * as React from "react";
 import type { ConsumptionResult } from "../domain/types";
-import { EmployeeConsumptionService } from "./consumption-service";
-import { MockEmployeeConsumptionRepository } from "../infrastructure/mock-consumption-repository";
 import { demoConsumptionResult } from "../infrastructure/demo-consumption-result";
-
-const service = new EmployeeConsumptionService(new MockEmployeeConsumptionRepository());
+import { employeeConsumptionService } from "../infrastructure";
 
 export function useConsumptionResult(): ConsumptionResult {
   const [result, setResult] = React.useState<ConsumptionResult>(demoConsumptionResult);
 
   React.useEffect(() => {
-    const stored = service.loadLastResult();
+    const stored = employeeConsumptionService.loadLastResult();
     if (stored) setResult(stored);
   }, []);
 

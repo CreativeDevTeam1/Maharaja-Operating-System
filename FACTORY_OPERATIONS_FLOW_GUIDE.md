@@ -1,0 +1,1435 @@
+# Factory OS Operations Flow Guide
+
+This guide is for normal day-to-day users testing or using the Factory OS. It avoids developer language as much as possible and explains what each screen is for, what buttons to press, what should happen, and what different scenarios mean.
+
+HR screens exist, but HR is not the focus of this guide. The core operational flows are:
+
+1. Master data: suppliers and SKUs.
+2. Receiving stock from suppliers.
+3. Viewing stock.
+4. Requesting, approving, dispatching, and receiving kitchen stock.
+5. Requesting, approving, dispatching, and receiving branch stock.
+6. Recording inventory adjustments.
+7. Recording employee consumption.
+8. Recipes and production batches.
+9. General Manager approvals, audit, documents, and exceptions.
+
+## 0. Before You Start
+
+### Login
+
+Open the Factory app:
+
+```text
+http://localhost:3000/login
+```
+
+Use the seeded admin user:
+
+```text
+Username: admin
+Password: Admin@123
+```
+
+If login fails, the error should appear under the username/password area. The app should not jump to the dashboard before the backend returns a successful login.
+
+### Important Rule About Quantities
+
+The system stores quantities in grams.
+
+Use this conversion:
+
+```text
+1 kg = 1,000 g
+40 kg = 40,000 g
+5 kg = 5,000 g
+```
+
+If a supplier gives 40 kg of chicken today, enter:
+
+```text
+40000
+```
+
+If the supplier gives 30 kg tomorrow, enter:
+
+```text
+30000
+```
+
+### Important Business Meaning
+
+SKU means the product master. Create it once.
+
+Inventory batch means one delivery/receipt of that SKU. It is created every time stock enters.
+
+Stock movement means the ledger record showing stock entered, left, or was adjusted.
+
+Example:
+
+```text
+SKU: Chicken
+Today receipt: Chicken, 40,000 g, cost 0.12, expiry 2026-06-08
+Tomorrow receipt: Chicken, 30,000 g, cost 0.13, expiry 2026-06-09
+```
+
+Both receipts use the same Chicken SKU, but they create separate inventory batches.
+
+## 1. Master Data Setup
+
+Before testing operational flows, make sure the basic records exist.
+
+### 1.1 Suppliers
+
+Go to:
+
+```text
+/dashboard/suppliers
+```
+
+Use this page to create and manage supplier records.
+
+What to test:
+
+1. Create a new supplier.
+2. Edit the supplier.
+3. Deactivate the supplier.
+4. Reactivate the supplier.
+5. Delete the supplier.
+
+Expected behavior:
+
+- Deactivate/reactivate should update the supplier status without removing the record.
+- Delete is a soft delete. The backend sets `isActive=false`.
+- The list should update without needing a browser refresh.
+
+Suggested test supplier:
+
+```text
+Code: SUP-CHICKEN-01
+Name: Chicken Demo Supplier
+Contact: Demo Contact
+Phone: 01000000000
+Email: chicken-demo@example.com
+Address: Demo supplier address
+```
+
+### 1.2 SKUs
+
+Go to:
+
+```text
+/dashboard/skus
+```
+
+Use this page to create the product master. Do not create a new SKU every time a supplier delivers the same product.
+
+What to test:
+
+1. Create a SKU.
+2. Link it to a supplier if needed.
+3. Edit the SKU.
+4. Deactivate/reactivate the SKU.
+5. Delete the SKU.
+
+Suggested test SKU:
+
+```text
+Code: DEMO-CHICKEN
+English name: Chicken
+Arabic name: فراخ
+Classification: Raw Material
+Unit: g
+Supplier: Chicken Demo Supplier
+```
+
+Expected behavior:
+
+- SKU is the product master.
+- Stock is not created by creating a SKU.
+- Stock appears only after receiving goods or another stock-in workflow.
+
+## 2. Goods Receipt Flow: Supplier Delivers Stock
+
+This is the main way stock enters the factory.
+
+### 2.1 Record a New Goods Receipt
+
+Go to:
+
+```text
+/dashboard/inventory/new-goods-receipt
+```
+
+Use this when a supplier delivers goods and gives an invoice.
+
+Steps:
+
+1. Select the supplier.
+2. Enter invoice number.
+3. Select invoice date.
+4. Choose invoice/payment type.
+5. Add one or more SKU lines.
+6. For each line, enter:
+   - SKU.
+   - Quantity in grams.
+   - Unit cost per gram.
+   - Expiry date if the item expires.
+7. Save the receipt.
+
+Example first chicken delivery:
+
+```text
+Invoice number: INV-CHICKEN-001
+Supplier: Chicken Demo Supplier
+Invoice date: 2026-06-02
+SKU: DEMO-CHICKEN
+Quantity: 40000
+Unit cost: 0.12
+Expiry date: 2026-06-08
+```
+
+Expected backend behavior:
+
+- Creates a purchase invoice.
+- Creates one inventory batch per receipt line.
+- Increases SKU current stock.
+- Recalculates weighted average cost.
+- Creates receipt stock movement.
+- Shows the generated batch ID in the result.
+
+### 2.2 Record a Second Delivery of the Same SKU
+
+Do not create a second Chicken SKU.
+
+Go again to:
+
+```text
+/dashboard/inventory/new-goods-receipt
+```
+
+Example:
+
+```text
+Invoice number: INV-CHICKEN-002
+Supplier: Chicken Demo Supplier
+Invoice date: 2026-06-03
+SKU: DEMO-CHICKEN
+Quantity: 30000
+Unit cost: 0.13
+Expiry date: 2026-06-09
+```
+
+Expected behavior:
+
+- Same SKU.
+- New inventory batch.
+- Stock increases again.
+- WAC changes based on old stock and new cost.
+
+### 2.3 Saved Receipts
+
+Go to:
+
+```text
+/dashboard/inventory/goods-receipts
+```
+
+This page lists saved receipts.
+
+Open a saved receipt to view:
+
+- Supplier.
+- Invoice number.
+- Receipt status.
+- SKU lines.
+- Batch IDs.
+- Expiry dates.
+- Total value.
+
+Expected behavior:
+
+- Opening a saved receipt should not loop.
+- Going back and forward should not require refreshing the browser.
+
+### 2.4 Void Receipt
+
+Open a saved receipt detail page.
+
+Click:
+
+```text
+Void Receipt
+```
+
+Expected behavior:
+
+- A confirmation dialog appears.
+- After confirming, the receipt status should update to voided.
+- The page should show a warning that backend void currently cancels the invoice status only.
+
+Important limitation:
+
+The current backend void behavior does not reverse stock or recalculate WAC yet. So do not use void as a real stock correction until backend stock reversal exists.
+
+## 3. Current Stock
+
+Go to:
+
+```text
+/dashboard/inventory
+```
+
+Use this page to see current stock by SKU/location.
+
+What to verify after goods receipts:
+
+1. Your SKU appears in stock.
+2. Quantity increased by the received amount.
+3. Stock value and WAC are updated.
+
+Example:
+
+If Chicken was received as:
+
+```text
+40000 g + 30000 g
+```
+
+Then total stock should reflect:
+
+```text
+70000 g
+```
+
+unless some stock was already dispatched, consumed, adjusted, or used in production.
+
+## 4. Kitchen Request Flow
+
+Kitchen flow is:
+
+```text
+Kitchen submits request
+Manager approves request
+Inventory dispatches stock using FEFO
+Kitchen confirms received quantity
+If mismatch is too high, discrepancy review opens
+Manager closes discrepancy
+```
+
+FEFO means earliest expiry first. If two batches exist, the system should pick the batch expiring sooner before later batches.
+
+### 4.1 Create Kitchen Request
+
+Go to:
+
+```text
+/dashboard/kitchen/new-request
+```
+
+Steps:
+
+1. Choose SKU.
+2. Enter quantity in grams.
+3. Enter needed-by date/time.
+4. Submit request.
+
+Expected behavior:
+
+- A success message shows the created request ID.
+- Request should appear in kitchen request list.
+
+Go to:
+
+```text
+/dashboard/kitchen/requests
+```
+
+Expected status after create:
+
+```text
+SUBMITTED
+```
+
+### 4.2 Kitchen Approval
+
+Current frontend has the kitchen queue and backend API support for:
+
+- Approve full.
+- Approve partial.
+- Reject.
+- Availability check.
+
+If the approval buttons are visible in your current build, test these scenarios:
+
+Scenario A: Approve full
+
+1. Open a submitted request.
+2. Check availability.
+3. Approve full.
+
+Expected status:
+
+```text
+APPROVED_FULL
+```
+
+Scenario B: Approve partial
+
+1. Open a submitted request.
+2. Enter approved quantity lower than requested quantity.
+3. Approve partial.
+
+Expected status:
+
+```text
+APPROVED_PARTIAL
+```
+
+Scenario C: Reject
+
+1. Open a submitted request.
+2. Enter rejection reason.
+3. Reject.
+
+Expected status:
+
+```text
+REJECTED
+```
+
+### 4.3 Kitchen Dispatch Queue
+
+Go to:
+
+```text
+/dashboard/inventory/kitchen-dispatch-queue
+```
+
+This page shows approved kitchen requests ready for inventory dispatch.
+
+You should see only requests with statuses:
+
+```text
+APPROVED_FULL
+APPROVED_PARTIAL
+```
+
+If the page is empty, it usually means no approved kitchen request exists yet.
+
+Seeded test requests may include:
+
+```text
+bbbbbbbb-0000-0000-0000-000000000901
+bbbbbbbb-0000-0000-0000-000000000902
+```
+
+### 4.4 Preview FEFO Pick List
+
+From the kitchen dispatch queue, open record dispatch.
+
+Example URL:
+
+```text
+/dashboard/inventory/kitchen-dispatch-queue/record-dispatch?requestId=bbbbbbbb-0000-0000-0000-000000000901
+```
+
+Expected behavior:
+
+- The page shows request lines.
+- The page shows batches selected by FEFO.
+- Earliest expiry should be picked first.
+- If one batch is not enough, the system should split the pick across batches.
+
+Example:
+
+```text
+Approved quantity: 5000 g
+Batch A available: 3000 g, expiry 2026-06-20
+Batch B available: 4000 g, expiry 2026-07-05
+Expected pick:
+Batch A: 3000 g
+Batch B: 2000 g
+```
+
+### 4.5 Dispatch Kitchen Request
+
+On the record dispatch page, dispatch the request.
+
+Expected backend behavior:
+
+- Deducts stock from batches using FEFO.
+- Creates stock movements.
+- Creates transfer voucher.
+- Updates kitchen request status to:
+
+```text
+DISPATCHED
+```
+
+After dispatch, go to result page and verify:
+
+- Dispatch voucher ID exists.
+- Request status is dispatched.
+- Batch pick list was shown before dispatch.
+
+### 4.6 Kitchen Receipt Confirmation
+
+Go to:
+
+```text
+/dashboard/kitchen/deliveries
+```
+
+This page shows dispatched kitchen requests waiting for kitchen receipt confirmation.
+
+Steps:
+
+1. Find the dispatched request.
+2. Review each line.
+3. Enter received quantity.
+4. Click confirm.
+
+Scenario A: Exact match
+
+```text
+Approved/dispatched: 24000 g
+Received: 24000 g
+```
+
+Expected status:
+
+```text
+CLOSED
+```
+
+Scenario B: Small mismatch within backend threshold
+
+Kitchen backend auto-closes if variance is within threshold.
+
+Example:
+
+```text
+Dispatched: 24000 g
+Received: 23500 g
+```
+
+Expected behavior:
+
+- Backend may close the request if variance is within allowed percentage.
+- Delivery ledger records the variance.
+
+Scenario C: Large mismatch
+
+Example:
+
+```text
+Dispatched: 24000 g
+Received: 18000 g
+```
+
+Expected status:
+
+```text
+DISCREPANCY_REVIEW
+```
+
+Important:
+
+Kitchen receipt mismatch creates delivery ledger entries. It does not create stock movement variance records.
+
+### 4.7 Kitchen Discrepancy Close
+
+If a kitchen request is in discrepancy review, manager can close discrepancy.
+
+Expected status after close:
+
+```text
+CLOSED
+```
+
+## 5. Branch Request and Direct Distribution Flow
+
+Branch flow is:
+
+```text
+Branch request is created
+GM approves full/partial or rejects
+Inventory dispatches approved stock using FEFO
+Branch confirms received quantity
+Mismatch opens discrepancy review
+GM closes discrepancy
+```
+
+Current backend treats branch request creation/confirmation as General Manager scope.
+
+### 5.1 Create Branch Request
+
+Go to:
+
+```text
+/dashboard/inventory/branch-requests
+```
+
+Steps:
+
+1. Select branch location.
+2. Enter external request number if available.
+3. Select SKU.
+4. Enter need-by date/time.
+5. Enter quantity in grams.
+6. Create request.
+
+Expected status after create:
+
+```text
+SUBMITTED
+```
+
+### 5.2 Check Availability
+
+On branch requests page, click:
+
+```text
+Availability
+```
+
+Expected behavior:
+
+- The backend returns whether stock is available for each line.
+- Use this before approval.
+
+### 5.3 Approve Branch Request
+
+Scenario A: Approve full
+
+1. Click Full.
+2. Request becomes dispatchable.
+
+Expected status:
+
+```text
+APPROVED_FULL
+```
+
+Scenario B: Approve partial
+
+1. Enter approved quantity per line.
+2. Click Partial.
+
+Expected status:
+
+```text
+APPROVED_PARTIAL
+```
+
+Scenario C: Reject
+
+1. Click Reject.
+
+Expected status:
+
+```text
+REJECTED
+```
+
+### 5.4 Branch Dispatch Queue
+
+Go to:
+
+```text
+/dashboard/inventory/branch-direct-distribution-queue
+```
+
+This page should show branch requests approved for dispatch:
+
+```text
+APPROVED_FULL
+APPROVED_PARTIAL
+```
+
+If it is empty:
+
+- No approved branch request exists.
+- Or backend seed data does not include approved branch requests.
+
+### 5.5 Record Branch Dispatch
+
+Open record dispatch from the branch queue.
+
+Expected behavior:
+
+- FEFO pick list is shown.
+- Earlier expiry batches are selected first.
+- Dispatch button posts to branch dispatch endpoint.
+
+Expected status after dispatch:
+
+```text
+DISPATCHED
+```
+
+Expected backend behavior:
+
+- Deducts batch stock.
+- Creates stock movements.
+- Creates transfer voucher.
+- Enqueues finance integration document.
+
+### 5.6 Branch Receipt Confirmation
+
+Go to:
+
+```text
+/dashboard/inventory/branch-direct-distribution-queue/receipt-confirmation
+```
+
+Steps:
+
+1. Find dispatched branch request.
+2. Enter received quantity per line.
+3. Confirm receipt.
+
+Scenario A: Exact match
+
+```text
+Dispatched: 16000 g
+Received: 16000 g
+```
+
+Expected status:
+
+```text
+CLOSED
+```
+
+Scenario B: Mismatch
+
+```text
+Dispatched: 16000 g
+Received: 14000 g
+```
+
+Expected status:
+
+```text
+DISCREPANCY_REVIEW
+```
+
+Expected backend behavior for branch mismatch:
+
+- Creates stock movement with type:
+
+```text
+DELIVERY_VARIANCE
+```
+
+- Classification:
+
+```text
+BRANCH_DISPATCH
+```
+
+- Reference:
+
+```text
+BRANCH_RECEIPT
+```
+
+### 5.7 Branch Cost Report
+
+On branch request detail/preview areas, cost report shows dispatch/receipt cost data.
+
+Use it to verify:
+
+- Total cost.
+- Line cost.
+- Dispatched quantity.
+- Received quantity.
+- Unit cost at movement.
+
+## 6. Inventory Adjustments
+
+Use inventory adjustments when stock must be reduced because of spoilage, expiry, count variance, theft, or other controlled reasons.
+
+Go to:
+
+```text
+/dashboard/inventory/inventory-adjustment
+```
+
+Steps:
+
+1. Choose reason code.
+2. Choose source location.
+3. Add notes.
+4. Add SKU lines.
+5. Enter quantity in grams.
+6. Submit adjustment.
+
+Reason codes:
+
+```text
+SPOILAGE
+COUNT_VARIANCE
+EXPIRY
+OTHER
+THEFT
+```
+
+Important:
+
+- Submit does not deduct stock.
+- Stock is deducted only after approval.
+- Approval uses FEFO internally.
+
+### 6.1 Adjustment Approval
+
+Go to:
+
+```text
+/dashboard/general-manager/approvals
+```
+
+Find inventory adjustment in approval queue.
+
+Scenario A: Approve
+
+Expected behavior:
+
+- Status becomes Approved.
+- Stock is deducted.
+- Batch remaining quantity is deducted using FEFO.
+- Stock movement is created.
+- Transfer voucher is created.
+
+Scenario B: Reject
+
+Expected behavior:
+
+- Status becomes Rejected.
+- Stock is not deducted.
+
+## 7. Employee Consumption
+
+This is operational consumption, not HR attendance.
+
+Use it when stock is consumed for staff meals or employee-related internal use.
+
+Go to:
+
+```text
+/dashboard/inventory/employee-consumption-record
+```
+
+Steps:
+
+1. Choose consumption date.
+2. Choose source location.
+3. Add notes.
+4. Add SKU lines.
+5. Enter quantity in grams.
+6. Submit.
+
+Important:
+
+- Submit does not deduct stock.
+- Stock is deducted only after approval.
+- Approval uses FEFO.
+
+Approval/rejection happens from:
+
+```text
+/dashboard/general-manager/approvals
+```
+
+Scenario A: Approve
+
+Expected behavior:
+
+- Status becomes Approved.
+- Stock is deducted.
+- Transfer voucher is created.
+
+Scenario B: Reject
+
+Expected behavior:
+
+- Status becomes Rejected.
+- Stock is not deducted.
+
+## 8. Recipes
+
+Recipes define how production consumes ingredients.
+
+Go to:
+
+```text
+/dashboard/production/recipes
+```
+
+Steps:
+
+1. Enter recipe name.
+2. Enter category.
+3. Choose public/private.
+4. Enter cooking loss factor.
+5. Enter yield adjustment factor.
+6. Add BOM lines.
+7. Each BOM line uses an ingredient SKU and quantity per unit.
+8. Create recipe.
+
+Expected behavior:
+
+- Recipe appears in list.
+- Detail can be opened.
+- Recipe has version history.
+
+Scenarios:
+
+### 8.1 Create Recipe
+
+Example:
+
+```text
+Name: Chicken Meal
+Category: Meals
+Public: Yes
+Cooking loss factor: 1
+Yield adjustment factor: 1
+Ingredient: DEMO-CHICKEN
+Quantity per unit: 100
+```
+
+Expected behavior:
+
+- Recipe is created with first version.
+- Current version ID exists.
+
+### 8.2 Set Primary
+
+Open a recipe and click:
+
+```text
+Set primary
+```
+
+Expected behavior:
+
+- Recipe is marked primary.
+
+### 8.3 Archive Current Version
+
+Open a recipe and click:
+
+```text
+Archive current version
+```
+
+Expected behavior:
+
+- Confirmation dialog appears.
+- Current version becomes archived.
+
+## 9. Production Batches
+
+Production batches turn ingredients into produced output.
+
+Go to:
+
+```text
+/dashboard/production/batches
+```
+
+Main production flow:
+
+```text
+Create batch
+Record stages
+Consume materials
+Review deviations
+Acknowledge deviations if needed
+Finalize
+```
+
+### 9.1 Create Production Batch
+
+Steps:
+
+1. Select recipe version.
+2. Select output SKU.
+3. Select output location.
+4. Enter planned output quantity in grams.
+5. Create batch.
+
+Expected status:
+
+```text
+IN_PROGRESS
+```
+
+### 9.2 Record Stages
+
+Backend expects all three stages before finalization:
+
+```text
+RECEIVING
+PREPARATION
+COOKING
+```
+
+For each stage:
+
+1. Choose stage.
+2. Enter quantity.
+3. Optionally enter input weight.
+4. Add notes.
+5. Add stage.
+
+Expected behavior:
+
+- Stage appears on batch detail.
+
+### 9.3 Consume Materials
+
+Click:
+
+```text
+Consume materials
+```
+
+Expected behavior:
+
+- Backend consumes ingredient stock.
+- FEFO selection is used.
+- Stock movements are created.
+- Batch ingredient consumed quantities update.
+
+### 9.4 Deviations
+
+If actual consumption differs from expected, backend may create deviations.
+
+Use the cost/deviations section to review:
+
+- Ingredient SKU.
+- Expected quantity.
+- Actual quantity.
+- Variance percentage.
+
+If deviations exist, click:
+
+```text
+Acknowledge deviations
+```
+
+Expected behavior:
+
+- Deviation acknowledgement is recorded.
+
+### 9.5 Finalize Batch
+
+Click:
+
+```text
+Finalize
+```
+
+Expected successful status:
+
+```text
+FINALIZED
+```
+
+If finalization fails, likely reasons:
+
+- Not all stages were recorded.
+- Deviations exist but are not acknowledged.
+- Materials were not consumed.
+- Backend stock is insufficient.
+
+## 10. General Manager Approval Queue
+
+Go to:
+
+```text
+/dashboard/general-manager/approvals
+```
+
+This is the GM control center for submitted records that need approval.
+
+Common approval types:
+
+- Inventory Adjustment.
+- Employee Consumption.
+- Other operational approvals returned by backend approval queue.
+
+What to test:
+
+1. Submit inventory adjustment.
+2. See it in approval queue.
+3. Approve it.
+4. Verify stock changed.
+5. Submit another adjustment.
+6. Reject it.
+7. Verify stock did not change.
+
+Expected behavior:
+
+- Approval queue uses backend-provided approve/reject paths.
+- Successful approval or rejection updates the row after reload.
+
+## 11. Documents and Finance Status
+
+Go to:
+
+```text
+/dashboard/inventory/documents-finance-status
+```
+
+Use this page to monitor operational documents sent to finance.
+
+Important boundary:
+
+Factory OS does not do accounting.
+
+Factory OS can:
+
+- Generate operational documents.
+- Show send/export status.
+- Export documents.
+
+Factory OS should not:
+
+- Mark invoices as paid.
+- Edit accounting records.
+- Reconcile finance ledgers.
+
+Finance work belongs to the standalone Finance app.
+
+## 12. Dead-Letter Queue
+
+Go to:
+
+```text
+/dashboard/admin/dead-letters
+```
+
+Use this only for failed backend integration messages.
+
+Steps:
+
+1. Review destination.
+2. Review record type and record ID.
+3. Open detail to inspect payload JSON.
+4. Retry if the failure is safe to retry.
+
+Expected behavior after retry:
+
+- Message is requeued.
+- Dead-letter row may disappear or show retry metadata depending on backend behavior.
+
+Do not retry blindly if:
+
+- The same message keeps failing.
+- Payload looks wrong.
+- Backend/finance target is down.
+
+## 13. Admin Dashboard and Audit
+
+Go to:
+
+```text
+/dashboard/admin/audit
+```
+
+Use this page to check:
+
+- Inventory value.
+- Current stock.
+- Pending approvals.
+- Discrepancies.
+- Audit events.
+
+What to test:
+
+1. Create a goods receipt.
+2. Submit an adjustment.
+3. Approve/reject something.
+4. Return to audit.
+5. Check whether audit rows appear.
+
+## 14. Recommended End-to-End Test Script for Workers
+
+Use this exact order when testing from a fresh seeded database.
+
+### Test A: Supplier Receipt to Stock
+
+1. Login as admin.
+2. Create supplier.
+3. Create SKU.
+4. Record goods receipt for 40 kg.
+5. Record second goods receipt for 30 kg.
+6. Open saved receipts.
+7. Open receipt detail.
+8. Verify batch IDs and expiry dates.
+9. Go to inventory.
+10. Verify stock increased.
+
+Pass criteria:
+
+- No routing loop.
+- No forced refresh needed.
+- Receipt details load.
+- Stock quantity is understandable.
+
+### Test B: Kitchen Dispatch
+
+1. Create kitchen request.
+2. Approve it if approval UI is available.
+3. Open kitchen dispatch queue.
+4. Open record dispatch.
+5. Verify FEFO batches.
+6. Dispatch.
+7. Open kitchen deliveries.
+8. Confirm exact received quantity.
+
+Pass criteria:
+
+- Request reaches DISPATCHED.
+- Kitchen receipt closes when quantities match.
+- FEFO chooses earliest expiry first.
+
+### Test C: Kitchen Discrepancy
+
+1. Dispatch a kitchen request.
+2. Confirm received quantity much lower than dispatched.
+3. Check request status.
+
+Pass criteria:
+
+- Large mismatch becomes DISCREPANCY_REVIEW.
+- Small mismatch may close depending on backend threshold.
+
+### Test D: Branch Direct Distribution
+
+1. Create branch request.
+2. Check availability.
+3. Approve full.
+4. Open branch dispatch queue.
+5. Dispatch.
+6. Open branch receipt confirmation.
+7. Enter exact received quantity.
+8. Confirm.
+
+Pass criteria:
+
+- Request moves from SUBMITTED to APPROVED_FULL to DISPATCHED to CLOSED.
+- Dispatch uses FEFO.
+
+### Test E: Branch Discrepancy
+
+1. Dispatch branch request.
+2. Confirm received quantity lower than dispatched.
+
+Pass criteria:
+
+- Request becomes DISCREPANCY_REVIEW.
+- Backend creates DELIVERY_VARIANCE stock movement.
+
+### Test F: Inventory Adjustment Approval
+
+1. Create adjustment with reason SPOILAGE.
+2. Go to GM approvals.
+3. Approve.
+4. Check inventory stock.
+
+Pass criteria:
+
+- Stock is not deducted on submit.
+- Stock is deducted on approval.
+
+### Test G: Employee Consumption Approval
+
+1. Create employee consumption record.
+2. Go to GM approvals.
+3. Approve.
+4. Check stock.
+
+Pass criteria:
+
+- Stock is deducted only after approval.
+
+### Test H: Recipe and Production
+
+1. Create recipe.
+2. Create production batch from recipe.
+3. Record RECEIVING stage.
+4. Record PREPARATION stage.
+5. Record COOKING stage.
+6. Consume materials.
+7. Review deviations.
+8. Acknowledge deviations if any.
+9. Finalize.
+
+Pass criteria:
+
+- Batch finalizes only after required backend rules are satisfied.
+- Cost/deviation section returns useful data.
+
+### Test I: Void Receipt
+
+1. Open saved receipt.
+2. Click Void Receipt.
+3. Confirm.
+
+Pass criteria:
+
+- Receipt status changes to voided.
+- Tester understands stock is not reversed yet.
+
+## 15. Common Problems and What They Usually Mean
+
+### Page is empty
+
+Usually means the correct backend data does not exist yet.
+
+Examples:
+
+- Kitchen dispatch queue needs approved kitchen requests.
+- Branch dispatch queue needs approved branch requests.
+- Receipt confirmation pages need dispatched requests.
+- Approval queue needs submitted approval records.
+
+### A dispatch page shows no batches
+
+Possible reasons:
+
+- No stock exists for that SKU/location.
+- Stock exists but batches are exhausted.
+- Expiry/batch data is not seeded.
+- Request is not in approved status.
+
+### Request cannot dispatch
+
+Possible reasons:
+
+- Status is not APPROVED_FULL or APPROVED_PARTIAL.
+- Stock is insufficient.
+- FEFO selector cannot find available batches.
+
+### Receipt confirmation opens discrepancy
+
+This is expected when received quantity does not match dispatched quantity beyond backend rules.
+
+### Goods receipt void does not reduce stock
+
+This is expected for now. Backend void currently voids invoice status only.
+
+### Approval does not reduce stock
+
+Check whether the record was only submitted. Stock deduction happens on approval, not submission.
+
+## 16. What Workers Should Report Back
+
+When a worker tests, ask them to report using this format:
+
+```text
+Tester name:
+Date/time:
+Flow tested:
+Record IDs used:
+What worked:
+What failed:
+Screenshot or URL:
+Expected result:
+Actual result:
+Did it need browser refresh? yes/no
+Did routing behave normally? yes/no
+Was the wording understandable? yes/no
+```
+
+Most important IDs to capture:
+
+- Supplier ID.
+- SKU ID.
+- Purchase invoice ID.
+- Inventory batch ID.
+- Kitchen request ID.
+- Branch request ID.
+- Dispatch voucher ID.
+- Adjustment ID.
+- Employee consumption ID.
+- Production batch ID.
+
+## 17. Core Status Cheat Sheet
+
+### Request statuses
+
+```text
+SUBMITTED
+APPROVED_FULL
+APPROVED_PARTIAL
+REJECTED
+DISPATCHED
+DISCREPANCY_REVIEW
+CLOSED
+```
+
+### Adjustment / consumption statuses
+
+```text
+Submitted
+Approved
+Rejected
+```
+
+### Production batch statuses
+
+```text
+IN_PROGRESS
+FINALIZED
+```
+
+### Goods receipt statuses
+
+Common examples:
+
+```text
+Saved
+Voided
+```
+
+Exact labels may depend on backend invoice status names.
+
+## 18. Practical Testing Advice
+
+Use small numbers first:
+
+```text
+1000 g
+2000 g
+5000 g
+```
+
+Then test larger realistic values:
+
+```text
+40000 g
+70000 g
+120000 g
+```
+
+Always test both:
+
+- Happy path.
+- Wrong quantity / mismatch path.
+
+For every stock-out flow, check stock before and after:
+
+1. Inventory before.
+2. Submit request/record.
+3. Approve or dispatch.
+4. Inventory after.
+
+This makes it clear whether the backend deducts stock at the correct step.
+

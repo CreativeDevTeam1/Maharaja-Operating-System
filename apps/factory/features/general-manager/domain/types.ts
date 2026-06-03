@@ -25,6 +25,8 @@ export type GmApproval = {
   risk: GmRisk;
   status: GmApprovalStatus;
   age: string;
+  approvePath?: string;
+  rejectPath?: string;
 };
 
 export type GmOperationalSignal = {

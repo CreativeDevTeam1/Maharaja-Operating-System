@@ -7,6 +7,7 @@ export type AdjustmentBatchLocation = "Main Inventory" | "Branch";
 
 export type AdjustmentBatch = {
   id: string;
+  sourceLocationId?: string;
   remainingGrams: number;
   location: AdjustmentBatchLocation;
   batchCost: number;

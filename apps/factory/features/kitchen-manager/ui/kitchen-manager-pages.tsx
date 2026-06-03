@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -60,6 +61,7 @@ import {
 } from "@/components";
 import { formatGrams, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
 import { useKitchenManagerWorkspace } from "../application/use-kitchen-manager-workspace";
+import { useNewKitchenRequest } from "../application/use-new-kitchen-request";
 import type {
   KitchenArea,
   KitchenAlertPriority,
@@ -394,6 +396,7 @@ export function KitchenRequestsPage() {
 
 export function NewKitchenRequestPage() {
   const { t } = useFactoryTranslation();
+  const request = useNewKitchenRequest();
 
   return (
     <ProtectedRoute check={{ allOf: ["factory.kitchen.write"] }}>
@@ -407,6 +410,12 @@ export function NewKitchenRequestPage() {
           title={t("kitchenManager.requestDetails")}
           description={t("kitchenManager.allQuantitiesAreCapturedInGrams")}
         >
+          {request.error ? (
+            <StatusBanner tone="danger" title={t("kitchenManager.requestSubmitFailed", "Request could not be submitted")} description={request.error} />
+          ) : null}
+          {request.status === "saved" && request.createdId ? (
+            <StatusBanner tone="success" title={t("kitchenManager.requestSubmitted", "Request submitted")} description={request.createdId} />
+          ) : null}
           <FormGrid columns={3}>
             <FieldBlock label={t("kitchenManager.kitchenArea")} required>
               <Select defaultValue="main">
@@ -418,18 +427,22 @@ export function NewKitchenRequestPage() {
               </Select>
             </FieldBlock>
             <FieldBlock label={t("kitchenManager.station")} required><Input placeholder={t("kitchenManager.bakeryLine")} /></FieldBlock>
-            <FieldBlock label={t("kitchenManager.neededBy")} required><Input type="datetime-local" dir="ltr" /></FieldBlock>
+            <FieldBlock label={t("kitchenManager.neededBy")} required>
+              <Input type="datetime-local" dir="ltr" value={request.needByDate} onChange={(event) => request.setNeedByDate(event.target.value)} />
+            </FieldBlock>
             <FieldBlock label={t("kitchenManager.sku")} required>
-              <Select defaultValue="flour">
+              <Select value={request.itemId} onValueChange={request.setItemId}>
                 <SelectTrigger aria-label={t("kitchenManager.sku")}><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="flour">Flour Type 55</SelectItem>
-                  <SelectItem value="cream">Heavy Cream</SelectItem>
-                  <SelectItem value="saffron">Saffron Strands</SelectItem>
+                  {request.skus.map((sku) => (
+                    <SelectItem key={sku.id} value={sku.id}>{sku.code} - {sku.nameEn}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </FieldBlock>
-            <FieldBlock label={t("kitchenManager.quantityInGrams")} required><Input type="number" min="1" step="1" defaultValue="24000" dir="ltr" /></FieldBlock>
+            <FieldBlock label={t("kitchenManager.quantityInGrams")} required>
+              <Input type="number" min="1" step="1" value={request.requestedQtyG} onChange={(event) => request.setRequestedQtyG(event.target.value)} dir="ltr" />
+            </FieldBlock>
             <FieldBlock label={t("kitchenManager.priority")} required>
               <Select defaultValue="high">
                 <SelectTrigger aria-label={t("kitchenManager.priority")}><SelectValue /></SelectTrigger>
@@ -459,7 +472,7 @@ export function NewKitchenRequestPage() {
           }
           actions={
             <>
-              <Button className="w-full gap-1.5"><Send className="size-3.5" />{t("kitchenManager.submitRequest")}</Button>
+              <Button className="w-full gap-1.5" disabled={!request.canSubmit || request.status === "saving"} onClick={() => void request.submit()}><Send className="size-3.5" />{t("kitchenManager.submitRequest")}</Button>
               <Button variant="outline" className="w-full gap-1.5" asChild><Link href="/dashboard/kitchen/requests">{t("kitchenManager.cancel")}</Link></Button>
             </>
           }
@@ -500,6 +513,13 @@ export function KitchenDeliveriesPage() {
           title={t("kitchenManager.deliveryConfirmation")}
           description={t("kitchenManager.confirmDispatchedQuantitiesRecordVariancesAnd")}
         />
+        {workspace.actionError ? (
+          <StatusBanner
+            tone="danger"
+            title={t("kitchenManager.couldnTLoadDeliveries")}
+            description={workspace.actionError}
+          />
+        ) : null}
         <SectionCard
           icon={Truck}
           title={t("kitchenManager.inboundDispatches")}
@@ -523,21 +543,72 @@ export function KitchenDeliveriesPage() {
               </TableHeader>
               <TableBody>
                 {data.deliveries.map((row) => (
-                  <TableRow key={row.id} className={toneRowBg[deliveryTone[row.status]]}>
-                    <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
-                    <TableCell className="font-mono text-xs">{row.requestId}</TableCell>
-                    <TableCell>{t(areaKey[row.area])}</TableCell>
-                    <TableCell className="font-mono text-xs">{formatGrams(row.dispatchedGrams)}</TableCell>
-                    <TableCell className="font-mono text-xs">{formatGrams(row.receivedGrams)}</TableCell>
-                    <TableCell className="font-mono text-xs">{formatGrams(row.varianceGrams)}</TableCell>
-                    <TableCell><StatusBadge label={t(deliveryStatusKey[row.status])} tone={deliveryTone[row.status]} /></TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{row.driverNote}</TableCell>
-                    <StickyActionsCell>
-                      <Button size="xs" variant={row.status === "Confirmed" ? "outline" : "default"}>
-                        {row.status === "Confirmed" ? t("kitchenManager.view") : t("kitchenManager.confirm")}
-                      </Button>
-                    </StickyActionsCell>
-                  </TableRow>
+                  <Fragment key={row.id}>
+                    <TableRow className={toneRowBg[deliveryTone[row.status]]}>
+                      <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
+                      <TableCell className="font-mono text-xs">{row.requestId}</TableCell>
+                      <TableCell>{t(areaKey[row.area])}</TableCell>
+                      <TableCell className="font-mono text-xs">{formatGrams(row.dispatchedGrams)}</TableCell>
+                      <TableCell className="font-mono text-xs">{formatGrams(row.receivedGrams)}</TableCell>
+                      <TableCell className="font-mono text-xs">{formatGrams(row.varianceGrams)}</TableCell>
+                      <TableCell><StatusBadge label={t(deliveryStatusKey[row.status])} tone={deliveryTone[row.status]} /></TableCell>
+                      <TableCell className="text-xs text-muted-foreground">{row.driverNote}</TableCell>
+                      <StickyActionsCell>
+                        <Button
+                          size="xs"
+                          variant={row.status === "Confirmed" ? "outline" : "default"}
+                          disabled={row.status === "Confirmed" || workspace.confirming === row.requestId}
+                          onClick={() => void workspace.confirmDelivery(row.requestId)}
+                        >
+                          {row.status === "Confirmed" ? t("kitchenManager.view") : t("kitchenManager.confirm")}
+                        </Button>
+                      </StickyActionsCell>
+                    </TableRow>
+                    {row.lines?.length ? (
+                      <TableRow>
+                        <TableCell colSpan={9} className="bg-muted/20 px-4 py-3">
+                          <div className="overflow-x-auto rounded-md border border-border/60 bg-background">
+                            <Table>
+                              <TableHeader>
+                                <TableRow>
+                                  <TableHead>{t("Line ID", "رقم السطر")}</TableHead>
+                                  <TableHead>{t("kitchenManager.sku")}</TableHead>
+                                  <TableHead>{t("kitchenManager.dispatched")}</TableHead>
+                                  <TableHead>{t("kitchenManager.received")}</TableHead>
+                                  <TableHead>{t("kitchenManager.variance")}</TableHead>
+                                </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                {row.lines.map((line) => {
+                                  const received = Number(workspace.receivedQtyByLineId[line.id] ?? line.approvedQtyG);
+                                  const variance = Number.isFinite(received) ? received - line.approvedQtyG : 0;
+                                  return (
+                                    <TableRow key={line.id}>
+                                      <TableCell className="font-mono text-xs">{line.id}</TableCell>
+                                      <TableCell className="font-mono text-xs">{line.itemId}</TableCell>
+                                      <TableCell className="font-mono text-xs">{formatGrams(line.approvedQtyG)}</TableCell>
+                                      <TableCell>
+                                        <Input
+                                          type="number"
+                                          min="0"
+                                          step="1"
+                                          className="h-8 w-32 font-mono"
+                                          value={workspace.receivedQtyByLineId[line.id] ?? String(line.approvedQtyG)}
+                                          onChange={(event) => workspace.updateReceivedQty(line.id, event.target.value)}
+                                          dir="ltr"
+                                        />
+                                      </TableCell>
+                                      <TableCell className="font-mono text-xs">{formatGrams(Math.abs(variance))}</TableCell>
+                                    </TableRow>
+                                  );
+                                })}
+                              </TableBody>
+                            </Table>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ) : null}
+                  </Fragment>
                 ))}
               </TableBody>
             </Table>
