@@ -21,8 +21,10 @@ import {
   attendanceApi,
   deadLettersApi,
   employeesApi,
+  employeeConsumptionsApi,
   factoryAdminApi,
   fingerprintDevicesApi,
+  inventoryAdjustmentsApi,
   locationsApi,
   shiftAssignmentsApi,
   shiftsApi,
@@ -95,11 +97,17 @@ export function useAdminAudit() {
     setStatus("loading");
     setError(null);
     try {
-      const [dashboardResponse, auditResponse] = await Promise.all([
+      const [dashboardResponse, auditResponse, submittedAdjustments, submittedConsumptions] = await Promise.all([
         factoryAdminApi.dashboard(),
         factoryAdminApi.audit({ limit: 100 }),
+        inventoryAdjustmentsApi.list({ status: "Submitted", limit: 100 }).catch(() => []),
+        employeeConsumptionsApi.list({ status: "Submitted", limit: 100 }).catch(() => []),
       ]);
-      setDashboard(dashboardResponse);
+      const fallbackPendingApprovalCount = submittedAdjustments.length + submittedConsumptions.length;
+      setDashboard({
+        ...dashboardResponse,
+        pendingApprovalCount: Math.max(dashboardResponse.pendingApprovalCount, fallbackPendingApprovalCount),
+      });
       setAudit(auditResponse);
       setStatus("ready");
     } catch (cause) {

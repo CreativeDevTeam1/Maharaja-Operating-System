@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Archive, BookOpen, CheckCircle2, Eye, Plus, Star, Trash2 } from "lucide-react";
-import { ProtectedRoute } from "@maharaja/auth";
+import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
   Badge,
   Button,
@@ -40,8 +40,13 @@ import {
 import { toneBadge, useFactoryTranslation } from "@/lib";
 import { useRecipesWorkspace } from "../application/use-recipes-workspace";
 
+function formatFactor(value: number) {
+  return Number.isFinite(value) ? value.toFixed(3) : "-";
+}
+
 export function RecipesPage() {
   const { t } = useFactoryTranslation();
+  const { user } = useSession();
   const workspace = useRecipesWorkspace();
   const [archiveOpen, setArchiveOpen] = useState(false);
 
@@ -67,6 +72,12 @@ export function RecipesPage() {
     Number(workspace.draft.cookingLossFactor) > 0 &&
     Number(workspace.draft.yieldAdjustmentFactor) > 0 &&
     workspace.draft.bomLines.some((line) => line.ingredientItemId && Number(line.quantityPerUnit) > 0);
+  const skuById = new Map(workspace.skus.map((sku) => [sku.id, sku]));
+  const selectedVersions = workspace.selected?.versions ?? [];
+  const currentVersion = selectedVersions.find((version) => version.id === workspace.selected?.currentVersionId) ?? selectedVersions[0] ?? null;
+  const activeVersions = selectedVersions.filter((version) => !version.isArchived);
+  const archivedVersions = selectedVersions.filter((version) => version.isArchived);
+  const canSetPrimary = user?.role === "general_manager";
 
   return (
     <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
@@ -86,6 +97,9 @@ export function RecipesPage() {
 
         {workspace.actionError ? (
           <StatusBanner tone="danger" title={t("recipes.actionFailed")} description={workspace.actionError} />
+        ) : null}
+        {workspace.actionMessage ? (
+          <StatusBanner tone="success" title={t("recipes.actionCompleted", "Recipe action completed")} description={workspace.actionMessage} />
         ) : null}
 
         <SectionCard
@@ -202,13 +216,117 @@ export function RecipesPage() {
               <Metric icon={Star} label={t("recipes.primary")} value={workspace.selected.primaryRecipeFlag ? t("recipes.yes") : t("recipes.no")} tone={workspace.selected.primaryRecipeFlag ? "success" : "default"} />
               <Metric icon={Archive} label={t("recipes.versions")} value={String(workspace.selected.versions.length)} />
               <Metric icon={Eye} label={t("recipes.visibility")} value={workspace.selected.isPublic ? t("recipes.publicYes") : t("recipes.publicNo")} />
+              <Metric icon={BookOpen} label={t("recipes.cookingLossFactor")} value={currentVersion ? formatFactor(currentVersion.cookingLossFactor) : "-"} />
+              <Metric icon={BookOpen} label={t("recipes.yieldAdjustmentFactor")} value={currentVersion ? formatFactor(currentVersion.yieldAdjustmentFactor) : "-"} />
+              <Metric icon={BookOpen} label={t("recipes.currentBomLines", "Current BOM lines")} value={currentVersion ? String(currentVersion.bomLines.length) : "0"} />
             </MetricGrid>
+            {currentVersion?.isArchived ? (
+              <div className="mt-4">
+                <StatusBanner
+                  tone="warning"
+                  title={t("recipes.currentVersionArchived", "Current version is archived")}
+                  description={t("recipes.currentVersionArchivedDescription", "This recipe has no usable current version for new production until a new version is added. The archived BOM remains visible for history.")}
+                />
+              </div>
+            ) : null}
+            <div className="mt-5">
+              <DataTableScroll>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="ps-4">{t("recipes.version", "Version")}</TableHead>
+                      <TableHead>{t("recipes.cookingLossFactor")}</TableHead>
+                      <TableHead>{t("recipes.yieldAdjustmentFactor")}</TableHead>
+                      <TableHead>{t("recipes.effectiveFrom", "Effective from")}</TableHead>
+                      <TableHead>{t("recipes.status", "Status")}</TableHead>
+                      <TableHead className="min-w-96">{t("recipes.bomLines", "BOM lines")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {activeVersions.map((version) => (
+                      <TableRow key={version.id}>
+                        <TableCell className="ps-4 font-mono text-xs">v{version.versionNumber}</TableCell>
+                        <TableCell className="font-mono text-xs">{formatFactor(version.cookingLossFactor)}</TableCell>
+                        <TableCell className="font-mono text-xs">{formatFactor(version.yieldAdjustmentFactor)}</TableCell>
+                        <TableCell className="font-mono text-xs">{new Date(version.effectiveFrom).toLocaleDateString("en-GB")}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className={toneBadge[version.isArchived ? "default" : "success"]}>
+                            {version.isArchived ? t("recipes.archived", "Archived") : t("recipes.active", "Active")}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="space-y-1.5">
+                            {version.bomLines.length === 0 ? (
+                              <span className="text-xs text-muted-foreground">{t("recipes.noBomLines", "No BOM lines")}</span>
+                            ) : version.bomLines.map((line) => {
+                              const sku = skuById.get(line.ingredientItemId);
+                              return (
+                                <div key={line.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                                  <span className="font-medium">{sku ? `${sku.code} - ${sku.nameEn}` : line.ingredientItemId}</span>
+                                  <span className="font-mono text-muted-foreground">{formatFactor(line.quantityPerUnit)} {t("recipes.perUnit", "per unit")}</span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {activeVersions.length === 0 ? <TableEmptyRow colSpan={6} message={t("recipes.noActiveVersions", "No active recipe versions found.")} /> : null}
+                  </TableBody>
+                </Table>
+              </DataTableScroll>
+            </div>
+            {archivedVersions.length > 0 ? (
+              <div className="mt-5">
+                <h3 className="mb-2 text-sm font-semibold">{t("recipes.archivedVersions", "Archived versions")}</h3>
+                <DataTableScroll>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="ps-4">{t("recipes.version", "Version")}</TableHead>
+                        <TableHead>{t("recipes.cookingLossFactor")}</TableHead>
+                        <TableHead>{t("recipes.yieldAdjustmentFactor")}</TableHead>
+                        <TableHead>{t("recipes.effectiveTo", "Archived at")}</TableHead>
+                        <TableHead className="min-w-96">{t("recipes.bomLines", "BOM lines")}</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {archivedVersions.map((version) => (
+                        <TableRow key={version.id} className="opacity-75">
+                          <TableCell className="ps-4 font-mono text-xs">v{version.versionNumber}</TableCell>
+                          <TableCell className="font-mono text-xs">{formatFactor(version.cookingLossFactor)}</TableCell>
+                          <TableCell className="font-mono text-xs">{formatFactor(version.yieldAdjustmentFactor)}</TableCell>
+                          <TableCell className="font-mono text-xs">{version.effectiveTo ? new Date(version.effectiveTo).toLocaleDateString("en-GB") : "-"}</TableCell>
+                          <TableCell>
+                            <div className="space-y-1.5">
+                              {version.bomLines.length === 0 ? (
+                                <span className="text-xs text-muted-foreground">{t("recipes.noBomLines", "No BOM lines")}</span>
+                              ) : version.bomLines.map((line) => {
+                                const sku = skuById.get(line.ingredientItemId);
+                                return (
+                                  <div key={line.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                                    <span className="font-medium">{sku ? `${sku.code} - ${sku.nameEn}` : line.ingredientItemId}</span>
+                                    <span className="font-mono text-muted-foreground">{formatFactor(line.quantityPerUnit)} {t("recipes.perUnit", "per unit")}</span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </DataTableScroll>
+              </div>
+            ) : null}
             <div className="mt-4 flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" onClick={() => void workspace.setPrimary()}>
-                <Star className="size-3.5" />
-                {t("recipes.setPrimary")}
-              </Button>
-              <Button size="sm" variant="destructive" disabled={!workspace.selected.currentVersionId} onClick={() => setArchiveOpen(true)}>
+              {canSetPrimary ? (
+                <Button size="sm" variant="outline" disabled={workspace.saving || workspace.selected.primaryRecipeFlag} onClick={() => void workspace.setPrimary()}>
+                  <Star className="size-3.5" />
+                  {t("recipes.setPrimary")}
+                </Button>
+              ) : null}
+              <Button size="sm" variant="destructive" disabled={!workspace.selected.currentVersionId || workspace.saving || currentVersion?.isArchived} onClick={() => setArchiveOpen(true)}>
                 <Archive className="size-3.5" />
                 {t("recipes.archiveCurrentVersion")}
               </Button>

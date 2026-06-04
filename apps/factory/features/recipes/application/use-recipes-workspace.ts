@@ -53,6 +53,7 @@ export function useRecipesWorkspace() {
   const [draft, setDraft] = React.useState<RecipeDraft>(emptyDraft);
   const [saving, setSaving] = React.useState(false);
   const [actionError, setActionError] = React.useState<string | null>(null);
+  const [actionMessage, setActionMessage] = React.useState<string | null>(null);
 
   const load = React.useCallback(async () => {
     try {
@@ -102,11 +103,13 @@ export function useRecipesWorkspace() {
   const createRecipe = React.useCallback(async () => {
     setSaving(true);
     setActionError(null);
+    setActionMessage(null);
     try {
       const created = await repository.create(toCreateRequest(draft));
       setDraft(emptyDraft);
       await load();
       await selectRecipe(created.id);
+      setActionMessage("Recipe created and opened.");
     } catch (cause) {
       setActionError(cause instanceof Error ? cause.message : "Failed to create recipe.");
     } finally {
@@ -117,17 +120,37 @@ export function useRecipesWorkspace() {
   const archiveCurrentVersion = React.useCallback(async () => {
     const selected = state.selected;
     if (!selected?.currentVersionId) return;
-    await repository.archiveVersion(selected.id, selected.currentVersionId);
-    await selectRecipe(selected.id);
-    await load();
+    setSaving(true);
+    setActionError(null);
+    setActionMessage(null);
+    try {
+      await repository.archiveVersion(selected.id, selected.currentVersionId);
+      await selectRecipe(selected.id);
+      await load();
+      setActionMessage("Current recipe version archived. It was moved to archived history and is blocked from new production.");
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : "Failed to archive recipe version.");
+    } finally {
+      setSaving(false);
+    }
   }, [load, selectRecipe, state.selected]);
 
   const setPrimary = React.useCallback(async () => {
     const selected = state.selected;
     if (!selected) return;
-    await repository.setPrimary(selected.id);
-    await selectRecipe(selected.id);
-    await load();
+    setSaving(true);
+    setActionError(null);
+    setActionMessage(null);
+    try {
+      await repository.setPrimary(selected.id);
+      await selectRecipe(selected.id);
+      await load();
+      setActionMessage("Recipe set as primary for this category.");
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : "Failed to set recipe as primary.");
+    } finally {
+      setSaving(false);
+    }
   }, [load, selectRecipe, state.selected]);
 
   return {
@@ -135,6 +158,7 @@ export function useRecipesWorkspace() {
     draft,
     saving,
     actionError,
+    actionMessage,
     updateDraft,
     updateLine,
     addLine,

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import * as React from "react";
 import {
   Activity,
   AlertTriangle,
@@ -18,6 +19,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { ProtectedRoute, useSession } from "@maharaja/auth";
+import type { PermissionCheck } from "@maharaja/auth";
 import {
   Badge,
   Button,
@@ -51,6 +53,7 @@ import {
   StickyActionsHead,
   SummaryGrid,
   SummaryItem,
+  TableEmptyRow,
   ValidationItem,
   ValidationPanel,
 } from "@/components";
@@ -104,6 +107,19 @@ const approvalPermissionByType: Partial<Record<GmApprovalType, string>> = {
   "Inventory Adjustment": "adjustments.approve",
   "Employee Consumption": "employee_consumption.approve",
 };
+
+function canDecideApproval(
+  row: GmApproval,
+  can: (check?: PermissionCheck) => boolean,
+  role: string | null | undefined,
+) {
+  if (role === "general_manager") {
+    return true;
+  }
+
+  const permission = approvalPermissionByType[row.type];
+  return permission ? can({ allOf: [permission] }) : false;
+}
 
 const departmentKey: Record<GmApproval["department"], string> = {
   Inventory: "generalManager.department.inventory",
@@ -205,7 +221,9 @@ function ApprovalsTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((row) => (
+            {rows.map((row) => {
+              const canDecide = canDecideApproval(row, can, user?.role);
+              return (
               <TableRow key={row.id} className={toneRowBg[riskTone[row.risk]]}>
                 <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
                 <TableCell>{t(typeKey[row.type])}</TableCell>
@@ -222,22 +240,20 @@ function ApprovalsTable({
                     </TooltipTrigger>
                     <TooltipContent>{t("generalManager.openRecord")}</TooltipContent>
                   </Tooltip>
-                  {can({ allOf: [approvalPermissionByType[row.type] ?? "approvals.manage"] }) ? (
+                  {canDecide ? (
                     <>
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Button
                             size="icon-xs"
                             aria-label={t(`Approve ${row.id}`, `اعتماد ${row.id}`)}
-                            disabled={!row.approvePath || deciding === row.id || row.requester === user?.id}
+                            disabled={!row.approvePath || deciding === row.id}
                             onClick={() => onApprove?.(row)}
                           >
                             <CheckCircle2 className="size-3" />
                           </Button>
                         </TooltipTrigger>
-                        <TooltipContent>
-                          {row.requester === user?.id ? t("generalManager.cannotApproveSelfSubmitted", "Cannot approve your own request") : t("generalManager.approve")}
-                        </TooltipContent>
+                        <TooltipContent>{t("generalManager.approve")}</TooltipContent>
                       </Tooltip>
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -245,21 +261,23 @@ function ApprovalsTable({
                             size="icon-xs"
                             variant="destructive"
                             aria-label={t(`Reject ${row.id}`, `رفض ${row.id}`)}
-                            disabled={!row.rejectPath || deciding === row.id || row.requester === user?.id}
+                            disabled={!row.rejectPath || deciding === row.id}
                             onClick={() => onReject?.(row)}
                           >
                             <XCircle className="size-3" />
                           </Button>
                         </TooltipTrigger>
-                        <TooltipContent>
-                          {row.requester === user?.id ? t("generalManager.cannotApproveSelfSubmitted", "Cannot approve your own request") : t("generalManager.reject")}
-                        </TooltipContent>
+                        <TooltipContent>{t("generalManager.reject")}</TooltipContent>
                       </Tooltip>
                     </>
                   ) : null}
                 </StickyActionsCell>
               </TableRow>
-            ))}
+              );
+            })}
+            {rows.length === 0 ? (
+              <TableEmptyRow colSpan={9} message={t("generalManager.noApprovals", "No approvals found.")} />
+            ) : null}
           </TableBody>
         </Table>
       </DataTableScroll>
@@ -328,6 +346,7 @@ export function GeneralManagerDashboardPage() {
 export function GmApprovalsPage() {
   const { t } = useFactoryTranslation();
   const workspace = useGeneralManagerWorkspace();
+  const [decisionNote, setDecisionNote] = React.useState("");
 
   if (workspace.status === "loading") {
     return (
@@ -352,7 +371,8 @@ export function GmApprovalsPage() {
 
   function handleReject(row: GmApproval) {
     if (!row.rejectPath) return;
-    void workspace.reject(row.rejectPath, row.id, "Rejected by General Manager from approval queue");
+    const reason = decisionNote.trim() || "Rejected by General Manager from approval queue";
+    void workspace.reject(row.rejectPath, row.id, reason);
   }
 
   return (
@@ -384,16 +404,10 @@ export function GmApprovalsPage() {
           icon={Scale}
           title={t("generalManager.decisionPanel")}
           description={t("generalManager.previewOfTheDecisionRulesShown")}
-          actions={
-            <>
-              <Button className="w-full gap-1.5"><CheckCircle2 className="size-3.5" />{t("generalManager.approveSelected")}</Button>
-              <Button variant="destructive" className="w-full gap-1.5"><XCircle className="size-3.5" />{t("generalManager.rejectSelected")}</Button>
-            </>
-          }
         >
           <OutcomeRow icon={ClipboardCheck} label={t("generalManager.workflowEffect")} value={t("generalManager.approvalReleasesTheRecordToInventory")} />
           <OutcomeRow icon={AlertTriangle} label={t("generalManager.riskEffect")} value={t("generalManager.rejectionKeepsStockUnchangedAndRecords")} />
-          <FieldBlock label={t("generalManager.gmDecisionNote")}><Textarea className="min-h-24" placeholder={t("generalManager.reasonConditionOrEscalationNote")} /></FieldBlock>
+          <FieldBlock label={t("generalManager.gmDecisionNote")}><Textarea className="min-h-24" value={decisionNote} onChange={(event) => setDecisionNote(event.target.value)} placeholder={t("generalManager.reasonConditionOrEscalationNote")} /></FieldBlock>
         </OutcomeList>
       </PageContainer>
     </ProtectedRoute>
