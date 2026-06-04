@@ -107,6 +107,7 @@ export type LocationResponse = {
   nameAr: string;
   type: "Factory" | "Kitchen" | "Branch" | "Virtual" | string;
   isActive: boolean;
+  isDefault: boolean;
   address: string | null;
 };
 
@@ -850,7 +851,7 @@ export type AttachmentResponse = {
 // ─── Goods Receipts ──────────────────────────────────────────────────────────
 
 export type GoodsReceiptRequest = {
-  invoiceNumber: string;
+  invoiceNumber?: string;
   supplierId: string;
   locationId: string;
   invoiceDate: string;
@@ -884,6 +885,7 @@ export type GoodsReceiptDetailResponse = GoodsReceiptResponse & {
   status: string;
   vatRate: number;
   notes: string | null;
+  attachmentId: string | null;
 };
 
 export type GoodsReceiptLineResponse = {

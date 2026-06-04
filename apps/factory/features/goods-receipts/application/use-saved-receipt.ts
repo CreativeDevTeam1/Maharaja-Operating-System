@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { isConflict } from "@maharaja/api/errors";
 import type { SavedReceiptDetail } from "../domain/types";
 import { demoSavedReceipt } from "../infrastructure/demo-saved-receipt";
 import { goodsReceiptService } from "../infrastructure";
@@ -62,9 +63,16 @@ export function useSavedReceiptDetail(id?: string | null) {
 
   const voidReceipt = React.useCallback(async () => {
     if (!id) throw new Error("Receipt id is missing.");
-    const voided = await goodsReceiptService.voidSaved(id);
-    setReceipt(voided);
-  }, [id]);
+    try {
+      await goodsReceiptService.voidSaved(id);
+      await reload();
+    } catch (cause) {
+      if (isConflict(cause)) {
+        throw new Error("This receipt cannot be voided because its received stock was already used.");
+      }
+      throw cause;
+    }
+  }, [id, reload]);
 
   return { receipt, loading, error, reload, voidReceipt };
 }

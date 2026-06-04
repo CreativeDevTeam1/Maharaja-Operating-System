@@ -8,6 +8,7 @@ export const demoSavedReceipt: SavedReceiptDetail = {
   paymentTerms: "Net 30",
   dueDate: null,
   uploadedInvoiceAttachment: "supplier-invoice.pdf - 184 KB",
+  attachmentId: null,
   purchaseInvoiceId: "PI-2026-DEMO",
   financialPushStatus: "Pushed",
   auditReference: "AUD-DEMO-10422",

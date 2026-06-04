@@ -20,9 +20,18 @@ export type SkuOption = {
   currentStock: number;
 };
 
+export type ReceivingLocationOption = {
+  id: string;
+  code: string;
+  nameEn: string;
+  nameAr: string;
+  isDefault: boolean;
+};
+
 export type ReceiptLookups = {
   suppliers: SupplierOption[];
   skus: SkuOption[];
+  receivingLocations: ReceivingLocationOption[];
   duplicateInvoiceNumbers: string[];
 };
 
@@ -38,11 +47,12 @@ export type ReceiptLineInput = {
 export type ReceiptAttachment = {
   name: string;
   size: number;
+  file: File;
 };
 
 export type ReceiptDraft = {
   supplierId: string;
-  invoiceNumber: string;
+  locationId: string;
   invoiceDate: string;
   invoiceType: InvoiceType;
   paymentTerms: PaymentTerms;
@@ -74,6 +84,7 @@ export type SavedReceiptDetail = {
   paymentTerms: string;
   dueDate: string | null;
   uploadedInvoiceAttachment: string;
+  attachmentId: string | null;
   purchaseInvoiceId: string;
   financialPushStatus: FinancialPushStatus;
   auditReference: string;
@@ -106,7 +117,6 @@ export type LineErrorKey = (typeof LINE_ERROR_KEYS)[number];
 export const BLOCKING_ERROR_KEYS = [
   "Missing invoice attachment",
   "Expiry missing for perishable SKU",
-  "Duplicate invoice",
   "Invalid supplier/SKU",
   "Quantity less than or equal to zero",
   "Upload failure",

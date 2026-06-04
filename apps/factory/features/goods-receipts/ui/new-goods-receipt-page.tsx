@@ -55,7 +55,7 @@ import { formatGrams, formatMoney } from "../domain/formatting";
 import type { BlockingErrorKey, LineErrorKey } from "../domain/types";
 
 export function NewGoodsReceiptPage() {
-  const { t, dir } = useFactoryTranslation();
+  const { t, dir, isRtl } = useFactoryTranslation();
   const router = useRouter();
   const controller = useReceiptDraft();
 
@@ -74,7 +74,6 @@ export function NewGoodsReceiptPage() {
       const labels: Record<BlockingErrorKey, string> = {
         "Missing invoice attachment": t("goodsReceipts.missingInvoiceAttachment"),
         "Expiry missing for perishable SKU": t("goodsReceipts.expiryMissingForPerishableSku"),
-        "Duplicate invoice": t("goodsReceipts.duplicateInvoice"),
         "Invalid supplier/SKU": t("goodsReceipts.invalidSupplierSku"),
         "Quantity less than or equal to zero": t("goodsReceipts.quantityLessThanOrEqualTo"),
         "Upload failure": t("goodsReceipts.uploadFailure"),
@@ -99,12 +98,12 @@ export function NewGoodsReceiptPage() {
     [t],
   );
 
-  const isPostponed = controller.draft.invoiceType.startsWith("postponed");
+  const isPostponed = controller.draft.invoiceType.startsWith("postponed") || controller.draft.paymentTerms === "custom";
 
   async function handleSave() {
     const result = await controller.save(invoiceTypeOptions);
     if (result) {
-      router.push("/dashboard/inventory/goods-receipts/saved");
+      router.push(`/dashboard/inventory/goods-receipts/saved?id=${encodeURIComponent(result.purchaseInvoiceId)}`);
     }
   }
 
@@ -174,13 +173,19 @@ export function NewGoodsReceiptPage() {
             </Select>
           </FieldBlock>
 
-          <FieldBlock label={t("goodsReceipts.invoiceNumber")} required>
-            <Input
-              value={controller.draft.invoiceNumber}
-              onChange={(event) => controller.setInvoiceNumber(event.target.value)}
-              className="font-mono"
-              dir="ltr"
-            />
+          <FieldBlock label={t("goodsReceipts.receivingLocation")} required>
+            <Select value={controller.draft.locationId} onValueChange={controller.setLocationId}>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder={t("goodsReceipts.selectReceivingLocation")} />
+              </SelectTrigger>
+              <SelectContent>
+                {controller.lookups.receivingLocations.map((location) => (
+                  <SelectItem key={location.id} value={location.id}>
+                    {location.code} - {isRtl ? location.nameAr : location.nameEn}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </FieldBlock>
 
           <FieldBlock label={t("goodsReceipts.invoiceDate")} required>

@@ -1,7 +1,7 @@
 import type { Sku, Supplier } from "@maharaja/api/factory";
 import { skusApi, suppliersApi } from "../../../lib/api";
 import type { GoodsReceiptRepository, SaveReceiptInput } from "../application/goods-receipt-service";
-import type { ReceiptLookups, SavedReceiptDetail, SavedReceiptSummary, SkuOption, SupplierOption } from "../domain/types";
+import type { ReceiptLookups, ReceivingLocationOption, SavedReceiptDetail, SavedReceiptSummary, SkuOption, SupplierOption } from "../domain/types";
 
 const STORAGE_KEY = "maharaja_last_goods_receipt";
 
@@ -16,6 +16,16 @@ const fallbackSkus: SkuOption[] = [
   { id: "sku-cream", code: "RAW-014", name: "Heavy Cream", isActive: true, perishable: true, currentWac: 0.095, currentStock: 64_000 },
   { id: "sku-saffron", code: "RAW-044", name: "Saffron Strands", isActive: true, perishable: false, currentWac: 8.5, currentStock: 900 },
   { id: "sku-old", code: "RAW-099", name: "Inactive Tomato Base", isActive: false, perishable: true, currentWac: 0.047, currentStock: 0 },
+];
+
+const fallbackReceivingLocations: ReceivingLocationOption[] = [
+  {
+    id: "aaaaaaaa-0000-0000-0000-000000000001",
+    code: "FACTORY-MAIN",
+    nameEn: "Main Factory Inventory",
+    nameAr: "مخزون المصنع الرئيسي",
+    isDefault: true,
+  },
 ];
 
 const duplicateInvoiceNumbers = ["INV-9913", "INV-9914", "GULF-2026-018"];
@@ -66,6 +76,7 @@ export class MockGoodsReceiptRepository implements GoodsReceiptRepository {
     return {
       suppliers: supplierRows.length ? supplierRows.map(toSupplierOption) : fallbackSuppliers,
       skus: skuRows.length ? skuRows.map(toSkuOption) : fallbackSkus,
+      receivingLocations: fallbackReceivingLocations,
       duplicateInvoiceNumbers,
     };
   }
@@ -80,7 +91,7 @@ export class MockGoodsReceiptRepository implements GoodsReceiptRepository {
     const detail: SavedReceiptDetail = {
       receiptStatus: "Saved",
       supplier: input.supplier?.name ?? "Unknown supplier",
-      invoiceNumber: input.draft.invoiceNumber,
+      invoiceNumber: `GRN-${Date.now()}`,
       invoiceType: input.invoiceTypeLabel,
       paymentTerms:
         input.draft.paymentTerms === "net-30"
@@ -92,6 +103,7 @@ export class MockGoodsReceiptRepository implements GoodsReceiptRepository {
       uploadedInvoiceAttachment: input.draft.attachment
         ? `${input.draft.attachment.name} - ${Math.ceil(input.draft.attachment.size / 1024)} KB`
         : "No attachment",
+      attachmentId: null,
       purchaseInvoiceId,
       financialPushStatus,
       auditReference: `AUD-${idempotencyKey}-${Date.now().toString().slice(-5)}`,

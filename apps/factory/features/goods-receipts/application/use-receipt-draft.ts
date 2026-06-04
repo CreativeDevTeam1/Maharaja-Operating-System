@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { calculateTotals, detailLines, type LineDetail, type ReceiptTotals } from "../domain/calculations";
-import { calculateBlockingErrors, isDuplicateInvoiceNumber, isFinanceWarning } from "../domain/validation";
+import { calculateBlockingErrors, isFinanceWarning } from "../domain/validation";
 import type {
   BlockingErrorKey,
   ReceiptDraft,
@@ -14,7 +14,7 @@ import type {
 } from "../domain/types";
 import { goodsReceiptService, newLineId } from "../infrastructure";
 
-const INITIAL_LOOKUPS: ReceiptLookups = { suppliers: [], skus: [], duplicateInvoiceNumbers: [] };
+const INITIAL_LOOKUPS: ReceiptLookups = { suppliers: [], skus: [], receivingLocations: [], duplicateInvoiceNumbers: [] };
 
 function todayIsoDate() {
   return new Date().toISOString().slice(0, 10);
@@ -59,14 +59,13 @@ export type ReceiptDraftController = {
   totals: ReceiptTotals;
   supplier: SupplierOption | undefined;
   blockingErrors: BlockingErrorKey[];
-  isDuplicateInvoice: boolean;
   financeWarning: boolean;
   validated: boolean;
   saving: boolean;
   saveError: string | null;
   saveResult: SavedReceiptDetail | null;
   setSupplierId(id: string): void;
-  setInvoiceNumber(value: string): void;
+  setLocationId(id: string): void;
   setInvoiceDate(value: string): void;
   setInvoiceType(value: ReceiptDraft["invoiceType"]): void;
   setPaymentTerms(value: ReceiptDraft["paymentTerms"]): void;
@@ -84,7 +83,7 @@ export function useReceiptDraft(): ReceiptDraftController {
   const [lookups, setLookups] = React.useState<ReceiptLookups>(INITIAL_LOOKUPS);
   const [draft, setDraft] = React.useState<ReceiptDraft>({
     supplierId: "",
-    invoiceNumber: "INV-NEW-001",
+    locationId: "",
     invoiceDate: todayIsoDate(),
     invoiceType: "cash-tax",
     paymentTerms: "net-30",
@@ -108,6 +107,7 @@ export function useReceiptDraft(): ReceiptDraftController {
         setDraft((current) => ({
           ...current,
           supplierId: next.suppliers[0]?.id ?? "",
+          locationId: next.receivingLocations.find((location) => location.isDefault)?.id ?? next.receivingLocations[0]?.id ?? "",
           lines: seedLines(next.skus),
         }));
         setLoading(false);
@@ -124,11 +124,10 @@ export function useReceiptDraft(): ReceiptDraftController {
   const details = React.useMemo(() => detailLines(draft.lines, lookups.skus), [draft.lines, lookups.skus]);
   const totals = React.useMemo(() => calculateTotals(details), [details]);
   const supplier = lookups.suppliers.find((s) => s.id === draft.supplierId);
-  const isDuplicateInvoice = isDuplicateInvoiceNumber(draft.invoiceNumber, lookups.duplicateInvoiceNumbers);
   const financeWarning = isFinanceWarning(totals.totalValue);
   const blockingErrors = React.useMemo(
-    () => calculateBlockingErrors({ draft, details, supplier, isDuplicateInvoice }),
-    [draft, details, supplier, isDuplicateInvoice],
+    () => calculateBlockingErrors({ draft, details, supplier }),
+    [draft, details, supplier],
   );
 
   const clearSaveResult = React.useCallback(() => {
@@ -144,18 +143,18 @@ export function useReceiptDraft(): ReceiptDraftController {
     [clearSaveResult],
   );
 
-  const setInvoiceNumber = React.useCallback(
-    (value: string) => {
-      clearSaveResult();
-      setDraft((current) => ({ ...current, invoiceNumber: value }));
-    },
-    [clearSaveResult],
-  );
-
   const setInvoiceDate = React.useCallback(
     (value: string) => {
       clearSaveResult();
       setDraft((current) => ({ ...current, invoiceDate: value }));
+    },
+    [clearSaveResult],
+  );
+
+  const setLocationId = React.useCallback(
+    (id: string) => {
+      clearSaveResult();
+      setDraft((current) => ({ ...current, locationId: id }));
     },
     [clearSaveResult],
   );
@@ -177,7 +176,7 @@ export function useReceiptDraft(): ReceiptDraftController {
       clearSaveResult();
       setDraft((current) => ({
         ...current,
-        attachment: file ? { name: file.name, size: file.size } : null,
+        attachment: file ? { name: file.name, size: file.size, file } : null,
         attachmentError: file?.name.toLowerCase().includes("fail") ? "Upload failure" : null,
       }));
     },
@@ -252,14 +251,13 @@ export function useReceiptDraft(): ReceiptDraftController {
     totals,
     supplier,
     blockingErrors,
-    isDuplicateInvoice,
     financeWarning,
     validated,
     saving,
     saveError,
     saveResult,
     setSupplierId,
-    setInvoiceNumber,
+    setLocationId,
     setInvoiceDate,
     setInvoiceType,
     setPaymentTerms,

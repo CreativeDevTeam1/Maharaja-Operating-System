@@ -41,6 +41,7 @@ import {
   StatusBanner,
 } from "@/components";
 import { useFactoryTranslation } from "../../../lib";
+import { attachmentsApi } from "../../../lib/api";
 import { useSavedReceiptDetail } from "../application/use-saved-receipt";
 import { formatMoney, formatNumber } from "../domain/formatting";
 
@@ -51,9 +52,31 @@ export function SavedReceiptPage() {
   const receiptId = searchParams.get("id");
   const { receipt, error, voidReceipt } = useSavedReceiptDetail(receiptId);
   const [voidOpen, setVoidOpen] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const hasWacSpike = receipt.lines.some((line) => line.wacPriceSpike);
+
+  async function handleDownload() {
+    if (!receipt.attachmentId) return;
+    setDownloading(true);
+    try {
+      const blob = await attachmentsApi.download(receipt.attachmentId);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = receipt.uploadedInvoiceAttachment;
+      a.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setDownloading(false);
+    }
+  }
   const isVoided = receipt.receiptStatus.toLowerCase() === "voided";
   const canVoid = Boolean(receiptId) && !isVoided;
+
+  async function handleVoidReceipt() {
+    await voidReceipt();
+    router.replace("/dashboard/inventory/goods-receipts");
+  }
 
   return (
     <PageContainer>
@@ -127,7 +150,6 @@ export function SavedReceiptPage() {
             label={t("goodsReceipts.paymentTermsDueDate")}
             value={receipt.dueDate ? `${receipt.paymentTerms} / ${receipt.dueDate}` : receipt.paymentTerms}
           />
-          <Metric icon={Download} label={t("goodsReceipts.uploadedInvoiceAttachment")} value={receipt.uploadedInvoiceAttachment} />
         </MetricGrid>
       </SectionCard>
 
@@ -208,17 +230,13 @@ export function SavedReceiptPage() {
         <Separator />
 
         <div className="grid gap-2">
-          <Button asChild className="justify-start gap-1.5">
-            <a href={`#${receipt.purchaseInvoiceId}`}>
-              <ReceiptText className="size-3.5" />
-              {t("goodsReceipts.viewPurchaseinvoice")}
-            </a>
-          </Button>
-          <Button variant="outline" asChild className="justify-start gap-1.5">
-            <a href="#" download>
-              <Download className="size-3.5" />
-              {t("goodsReceipts.downloadAttachment")}
-            </a>
+          <Button
+            className="justify-start gap-1.5"
+            disabled={!receipt.attachmentId || downloading}
+            onClick={() => void handleDownload()}
+          >
+            <Download className="size-3.5" />
+            {downloading ? t("goodsReceipts.downloading") : t("goodsReceipts.viewPurchaseinvoice")}
           </Button>
           <Button
             variant="outline"
@@ -251,7 +269,7 @@ export function SavedReceiptPage() {
         confirmLabel={t("goodsReceipts.voidReceipt")}
         cancelLabel={t("goodsReceipts.cancel")}
         variant="destructive"
-        onConfirm={voidReceipt}
+        onConfirm={handleVoidReceipt}
       />
     </PageContainer>
   );

@@ -1,14 +1,23 @@
-import type { CurrentStockResponse, GoodsReceiptDetailResponse, GoodsReceiptResponse, Sku, Supplier } from "@maharaja/api/factory";
-import { goodsReceiptsApi, inventoryApi, skusApi, suppliersApi } from "../../../lib/api";
+import type { CurrentStockResponse, GoodsReceiptDetailResponse, GoodsReceiptResponse, LocationResponse, Sku, Supplier } from "@maharaja/api/factory";
+import { attachmentsApi, goodsReceiptsApi, inventoryApi, locationsApi, skusApi, suppliersApi } from "../../../lib/api";
 import type { GoodsReceiptRepository, SaveReceiptInput } from "../application/goods-receipt-service";
 import type { ReceiptLookups, SavedReceiptDetail, SavedReceiptSummary, SkuOption, SupplierOption } from "../domain/types";
 
 const STORAGE_KEY = "maharaja_last_goods_receipt";
-const FACTORY_MAIN_LOCATION_ID = "aaaaaaaa-0000-0000-0000-000000000001";
 const EMPTY_GUID = "00000000-0000-0000-0000-000000000000";
 
 function toSupplierOption(supplier: Supplier): SupplierOption {
   return { id: supplier.id, name: supplier.name, isActive: supplier.isActive };
+}
+
+function toReceivingLocationOption(location: LocationResponse) {
+  return {
+    id: location.id,
+    code: location.code,
+    nameEn: location.nameEn,
+    nameAr: location.nameAr,
+    isDefault: location.isDefault,
+  };
 }
 
 function isLikelyPerishable(sku: Sku): boolean {
@@ -81,7 +90,8 @@ function toSavedDetail(response: GoodsReceiptDetailResponse | GoodsReceiptRespon
     invoiceType: "Recorded receipt",
     paymentTerms: "Not available",
     dueDate: null,
-    uploadedInvoiceAttachment: "No attachment",
+    uploadedInvoiceAttachment: "attachmentId" in response && response.attachmentId ? "Attached document" : "No attachment",
+    attachmentId: "attachmentId" in response ? response.attachmentId : null,
     purchaseInvoiceId: response.purchaseInvoiceId,
     financialPushStatus: "Pushed",
     auditReference: response.purchaseInvoiceId,
@@ -103,30 +113,58 @@ function toSavedDetail(response: GoodsReceiptDetailResponse | GoodsReceiptRespon
   };
 }
 
+function readLastSaved(): SavedReceiptDetail | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as SavedReceiptDetail;
+  } catch {
+    return null;
+  }
+}
+
+function mergeStoredAttachment(detail: SavedReceiptDetail) {
+  const stored = readLastSaved();
+  if (!stored || stored.purchaseInvoiceId !== detail.purchaseInvoiceId || !stored.attachmentId || stored.attachmentId !== detail.attachmentId) return detail;
+
+  return {
+    ...detail,
+    uploadedInvoiceAttachment: stored.uploadedInvoiceAttachment,
+  };
+}
+
 export class ApiGoodsReceiptRepository implements GoodsReceiptRepository {
   async getLookups(): Promise<ReceiptLookups> {
-    const [supplierRows, skuRows, stockRows] = await Promise.all([
+    const [supplierRows, skuRows, stockRows, locationRows] = await Promise.all([
       suppliersApi.list({ includeInactive: true }),
       skusApi.list({ includeInactive: true }),
       inventoryApi.currentStock().catch(() => [] as CurrentStockResponse[]),
+      locationsApi.list({ type: "Factory", isActive: true }),
     ]);
 
     return {
       suppliers: supplierRows.map(toSupplierOption),
       skus: skuRows.map((sku) => toSkuOption(stockRows, sku)),
+      receivingLocations: locationRows.map(toReceivingLocationOption),
       duplicateInvoiceNumbers: [],
     };
   }
 
   async save(input: SaveReceiptInput): Promise<SavedReceiptDetail> {
+    let attachmentId: string | null = null;
+    if (input.draft.attachment?.file) {
+      const uploaded = await attachmentsApi.upload(input.draft.attachment.file);
+      attachmentId = uploaded.id;
+    }
+
     const response = await goodsReceiptsApi.record({
-      invoiceNumber: input.draft.invoiceNumber.trim(),
       supplierId: input.draft.supplierId,
-      locationId: FACTORY_MAIN_LOCATION_ID,
+      locationId: input.draft.locationId,
       invoiceDate: `${input.draft.invoiceDate}T00:00:00.000Z`,
       vatRate: input.draft.invoiceType.endsWith("-tax") ? 14 : 0,
       notes: null,
-      attachmentId: null,
+      attachmentId,
       lines: input.details.map((item) => ({
         skuId: item.line.skuId,
         quantityReceived: item.quantity,
@@ -145,6 +183,7 @@ export class ApiGoodsReceiptRepository implements GoodsReceiptRepository {
       uploadedInvoiceAttachment: input.draft.attachment
         ? `${input.draft.attachment.name} - ${Math.ceil(input.draft.attachment.size / 1024)} KB`
         : "No attachment",
+      attachmentId,
       purchaseInvoiceId: response.purchaseInvoiceId,
       financialPushStatus: "Pushed",
       auditReference: response.purchaseInvoiceId,
@@ -194,7 +233,7 @@ export class ApiGoodsReceiptRepository implements GoodsReceiptRepository {
 
   async getSaved(id: string): Promise<SavedReceiptDetail | null> {
     try {
-      return toSavedDetail(await goodsReceiptsApi.get(id));
+      return mergeStoredAttachment(toSavedDetail(await goodsReceiptsApi.get(id)));
     } catch {
       return null;
     }
@@ -205,13 +244,6 @@ export class ApiGoodsReceiptRepository implements GoodsReceiptRepository {
   }
 
   loadLastSaved(): SavedReceiptDetail | null {
-    if (typeof window === "undefined") return null;
-    try {
-      const raw = sessionStorage.getItem(STORAGE_KEY);
-      if (!raw) return null;
-      return JSON.parse(raw) as SavedReceiptDetail;
-    } catch {
-      return null;
-    }
+    return readLastSaved();
   }
 }

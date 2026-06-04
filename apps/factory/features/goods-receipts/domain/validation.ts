@@ -7,17 +7,15 @@ export function calculateBlockingErrors({
   draft,
   details,
   supplier,
-  isDuplicateInvoice,
 }: {
   draft: ReceiptDraft;
   details: LineDetail[];
   supplier: SupplierOption | undefined;
-  isDuplicateInvoice: boolean;
 }): BlockingErrorKey[] {
   const errors = new Set<BlockingErrorKey>();
 
   if (draft.attachmentError) errors.add("Upload failure");
-  if (isDuplicateInvoice) errors.add("Duplicate invoice");
+  if (!draft.locationId) errors.add("Invalid supplier/SKU");
   if (!supplier?.isActive) errors.add("Invalid supplier/SKU");
   if (details.some((item) => !item.sku?.isActive)) errors.add("Invalid supplier/SKU");
   if (details.some((item) => item.quantity <= 0 || !Number.isFinite(item.quantity))) {
@@ -32,9 +30,4 @@ export function calculateBlockingErrors({
 
 export function isFinanceWarning(totalValue: number): boolean {
   return totalValue > FINANCE_WARNING_THRESHOLD;
-}
-
-export function isDuplicateInvoiceNumber(invoiceNumber: string, duplicates: string[]): boolean {
-  const normalized = invoiceNumber.trim().toUpperCase();
-  return duplicates.includes(normalized);
 }
