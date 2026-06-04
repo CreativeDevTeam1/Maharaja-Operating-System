@@ -10,6 +10,7 @@ import type {
   EmployeeRequest,
   EmployeeResponse,
   FingerprintDeviceResponse,
+  LocationResponse,
   PermissionResponse,
   RoleResponse,
   ShiftAssignmentResponse,
@@ -22,6 +23,7 @@ import {
   employeesApi,
   factoryAdminApi,
   fingerprintDevicesApi,
+  locationsApi,
   shiftAssignmentsApi,
   shiftsApi,
   usersApi,
@@ -156,6 +158,8 @@ export function useHrAdmin() {
   const [assignments, setAssignments] = React.useState<ShiftAssignmentResponse[]>([]);
   const [devices, setDevices] = React.useState<FingerprintDeviceResponse[]>([]);
   const [attendance, setAttendance] = React.useState<AttendanceRecordResponse[]>([]);
+  const [locations, setLocations] = React.useState<LocationResponse[]>([]);
+  const [defaultReceivingLocationId, setDefaultReceivingLocationId] = React.useState<string>("");
   const [status, setStatus] = React.useState<"loading" | "ready" | "error">("loading");
   const [error, setError] = React.useState<string | null>(null);
 
@@ -163,18 +167,21 @@ export function useHrAdmin() {
     setStatus("loading");
     setError(null);
     try {
-      const [employeeRows, shiftRows, assignmentRows, deviceRows, attendanceRows] = await Promise.all([
+      const [employeeRows, shiftRows, assignmentRows, deviceRows, attendanceRows, locationRows] = await Promise.all([
         employeesApi.list(),
         shiftsApi.list(),
         shiftAssignmentsApi.list(),
         fingerprintDevicesApi.list(),
         attendanceApi.list(),
+        locationsApi.list({ type: "Factory", isActive: true }).catch(() => [] as LocationResponse[]),
       ]);
       setEmployees(employeeRows);
       setShifts(shiftRows);
       setAssignments(assignmentRows);
       setDevices(deviceRows);
       setAttendance(attendanceRows);
+      setLocations(locationRows);
+      setDefaultReceivingLocationId(locationRows.find((row) => row.isDefault)?.id ?? "");
       setStatus("ready");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Failed to load HR data.");
@@ -192,6 +199,9 @@ export function useHrAdmin() {
     assignments,
     devices,
     attendance,
+    locations,
+    defaultReceivingLocationId,
+    setDefaultReceivingLocationId,
     status,
     error,
     reload: load,
@@ -217,6 +227,10 @@ export function useHrAdmin() {
     },
     processAttendance: async (workDate: string) => {
       await attendanceApi.process({ workDate });
+      await load();
+    },
+    setDefaultReceivingLocation: async (locationId: string) => {
+      await factoryAdminApi.setDefaultReceivingLocation({ locationId });
       await load();
     },
   };

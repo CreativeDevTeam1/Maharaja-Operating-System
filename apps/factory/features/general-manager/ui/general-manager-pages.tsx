@@ -181,7 +181,7 @@ function ApprovalsTable({
   onReject?: (row: GmApproval) => void;
 }) {
   const { t } = useFactoryTranslation();
-  const { can } = useSession();
+  const { can, user } = useSession();
   return (
     <SectionCard
       icon={ClipboardCheck}
@@ -229,13 +229,15 @@ function ApprovalsTable({
                           <Button
                             size="icon-xs"
                             aria-label={t(`Approve ${row.id}`, `اعتماد ${row.id}`)}
-                            disabled={!row.approvePath || deciding === row.id}
+                            disabled={!row.approvePath || deciding === row.id || row.requester === user?.id}
                             onClick={() => onApprove?.(row)}
                           >
                             <CheckCircle2 className="size-3" />
                           </Button>
                         </TooltipTrigger>
-                        <TooltipContent>{t("generalManager.approve")}</TooltipContent>
+                        <TooltipContent>
+                          {row.requester === user?.id ? t("generalManager.cannotApproveSelfSubmitted", "Cannot approve your own request") : t("generalManager.approve")}
+                        </TooltipContent>
                       </Tooltip>
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -243,13 +245,15 @@ function ApprovalsTable({
                             size="icon-xs"
                             variant="destructive"
                             aria-label={t(`Reject ${row.id}`, `رفض ${row.id}`)}
-                            disabled={!row.rejectPath || deciding === row.id}
+                            disabled={!row.rejectPath || deciding === row.id || row.requester === user?.id}
                             onClick={() => onReject?.(row)}
                           >
                             <XCircle className="size-3" />
                           </Button>
                         </TooltipTrigger>
-                        <TooltipContent>{t("generalManager.reject")}</TooltipContent>
+                        <TooltipContent>
+                          {row.requester === user?.id ? t("generalManager.cannotApproveSelfSubmitted", "Cannot approve your own request") : t("generalManager.reject")}
+                        </TooltipContent>
                       </Tooltip>
                     </>
                   ) : null}
@@ -366,7 +370,7 @@ export function GmApprovalsPage() {
         {workspace.decideError ? (
           <StatusBanner
             tone="danger"
-            title={t("generalManager.couldnTLoadApprovalQueue")}
+            title={t("generalManager.actionFailed", "Action failed")}
             description={workspace.decideError}
           />
         ) : null}

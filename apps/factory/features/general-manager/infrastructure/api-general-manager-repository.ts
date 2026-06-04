@@ -1,5 +1,5 @@
 import type { ApprovalQueueItem } from "@maharaja/api/factory";
-import { employeeConsumptionsApi, factoryAdminApi, inventoryAdjustmentsApi } from "../../../lib/api";
+import { branchRequestsApi, employeeConsumptionsApi, factoryAdminApi, inventoryAdjustmentsApi, kitchenRequestsApi } from "../../../lib/api";
 import type { GeneralManagerRepository } from "../application/general-manager-service";
 import type { GeneralManagerWorkspace, GmApproval, GmApprovalType, GmRisk } from "../domain/types";
 import { generalManagerWorkspace } from "./mock-general-manager-repository";
@@ -89,6 +89,18 @@ export class ApiGeneralManagerRepository implements GeneralManagerRepository {
       return;
     }
 
+    const kitchenRequestId = idFromPath(path, "requests");
+    if (kitchenRequestId) {
+      await kitchenRequestsApi.approveFull(kitchenRequestId);
+      return;
+    }
+
+    const branchRequestId = idFromPath(path, "branch-requests");
+    if (branchRequestId) {
+      await branchRequestsApi.approveFull(branchRequestId);
+      return;
+    }
+
     throw new Error(`Unsupported approval path: ${path}`);
   }
 
@@ -102,6 +114,18 @@ export class ApiGeneralManagerRepository implements GeneralManagerRepository {
     const consumptionId = idFromPath(path, "employee-consumptions");
     if (consumptionId) {
       await employeeConsumptionsApi.reject(consumptionId, { reason });
+      return;
+    }
+
+    const kitchenRequestId = idFromPath(path, "requests");
+    if (kitchenRequestId) {
+      await kitchenRequestsApi.reject(kitchenRequestId, { reason });
+      return;
+    }
+
+    const branchRequestId = idFromPath(path, "branch-requests");
+    if (branchRequestId) {
+      await branchRequestsApi.reject(branchRequestId, { reason });
       return;
     }
 

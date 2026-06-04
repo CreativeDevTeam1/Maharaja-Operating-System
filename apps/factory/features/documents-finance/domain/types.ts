@@ -30,6 +30,8 @@ export type PurchaseInvoice = {
   status: DocStatus;
   financePushStatus: FinancePushStatus;
   attachment: string | null;
+  attachmentId?: string | null;
+  linkedDeadLetterId?: string | null;
   linkedGoodsReceipt: string;
   movementSummary: string;
 };
@@ -45,6 +47,7 @@ export type TransferVoucher = {
   movementSummary: string;
   status: DocStatus;
   financePushStatus: FinancePushStatus;
+  linkedDeadLetterId?: string | null;
   reason: "Kitchen Dispatch" | "Branch Dispatch" | "Employee Consumption" | "Adjustment";
 };
 
@@ -87,6 +90,7 @@ export type FinanceExportLog = {
   pushedAt: string;
   amount: number;
   linkedHref: string;
+  deadLetterId?: string | null;
 };
 
 export type DocumentsFinanceData = {

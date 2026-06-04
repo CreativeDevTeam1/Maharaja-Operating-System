@@ -140,17 +140,21 @@ export function DocumentsFinancePage() {
                   {t("documentsFinance.backToInventory")}
                 </a>
               </Button>
-              <Button variant="outline" size="sm">
+              <Button variant="outline" size="sm" onClick={() => void state.exportXlsx()} disabled={state.busy}>
                 <FileSpreadsheet className="size-3.5" />
                 {t("documentsFinance.exportExcel")}
               </Button>
-              <Button size="sm">
+              <Button size="sm" onClick={() => void state.exportPdf()} disabled={state.busy}>
                 <Download className="size-3.5" />
                 {t("documentsFinance.exportPdf")}
               </Button>
             </>
           }
         />
+
+        {state.error ? <StatusBanner tone="danger" title={t("documentsFinance.financeExportStatus")} description={state.error} /> : null}
+
+        {state.actionError ? <StatusBanner tone="danger" title={t("documentsFinance.actions")} description={state.actionError} /> : null}
 
         {state.pushFailures > 0 ? (
           <StatusBanner
@@ -316,7 +320,7 @@ export function DocumentsFinancePage() {
                                 <Tooltip>
                                   <TooltipTrigger asChild>
                                     <Button size="icon-xs" aria-label={t("documentsFinance.openDocument")} asChild>
-                                      <a href="/dashboard/inventory/goods-receipts/saved">
+                                      <a href={`/dashboard/inventory/goods-receipts/saved?id=${encodeURIComponent(row.invoiceId)}`}>
                                         <ExternalLink className="size-3" />
                                       </a>
                                     </Button>
@@ -326,7 +330,7 @@ export function DocumentsFinancePage() {
                                 {row.attachment && (
                                   <Tooltip>
                                     <TooltipTrigger asChild>
-                                      <Button size="icon-xs" variant="outline" aria-label={t("documentsFinance.downloadAttachment")}>
+                                      <Button size="icon-xs" variant="outline" aria-label={t("documentsFinance.downloadAttachment")} onClick={() => { if (row.attachmentId) void state.downloadAttachment(row.attachmentId, row.attachment); }} disabled={state.busy}>
                                         <Paperclip className="size-3" />
                                       </Button>
                                     </TooltipTrigger>
@@ -335,7 +339,7 @@ export function DocumentsFinancePage() {
                                 )}
                                 <Tooltip>
                                   <TooltipTrigger asChild>
-                                    <Button size="icon-xs" variant="outline" aria-label={t("documentsFinance.exportPdf")}>
+                                    <Button size="icon-xs" variant="outline" aria-label={t("documentsFinance.exportPdf")} onClick={() => void state.exportPdf({ entityId: row.invoiceId, entityType: "PurchaseInvoice" })} disabled={state.busy}>
                                       <Download className="size-3" />
                                     </Button>
                                   </TooltipTrigger>
@@ -344,7 +348,7 @@ export function DocumentsFinancePage() {
                                 {isFailed && canRetryFinanceExport && (
                                   <Tooltip>
                                     <TooltipTrigger asChild>
-                                      <Button size="icon-xs" variant="destructive" aria-label={t("documentsFinance.retrySend")}>
+                                      <Button size="icon-xs" variant="destructive" aria-label={t("documentsFinance.retrySend")} onClick={() => void state.retryFailedRecord(row.invoiceId)} disabled={state.busy}>
                                         <RefreshCcw className="size-3" />
                                       </Button>
                                     </TooltipTrigger>
@@ -501,7 +505,7 @@ export function DocumentsFinancePage() {
                                 </Tooltip>
                                 <Tooltip>
                                   <TooltipTrigger asChild>
-                                    <Button size="icon-xs" variant="outline" aria-label={t("documentsFinance.exportPdf")}>
+                                    <Button size="icon-xs" variant="outline" aria-label={t("documentsFinance.exportPdf")} onClick={() => void state.exportPdf({ entityId: row.voucherId })} disabled={state.busy}>
                                       <Download className="size-3" />
                                     </Button>
                                   </TooltipTrigger>
@@ -903,7 +907,7 @@ export function DocumentsFinancePage() {
                                 {isFailed && canRetryFinanceExport && (
                                   <Tooltip>
                                     <TooltipTrigger asChild>
-                                      <Button size="icon-xs" variant="destructive" aria-label={t("documentsFinance.retrySend_2")}>
+                                      <Button size="icon-xs" variant="destructive" aria-label={t("documentsFinance.retrySend_2")} onClick={() => void state.retryLog(row.logId)} disabled={state.busy}>
                                         <RefreshCcw className="size-3" />
                                       </Button>
                                     </TooltipTrigger>

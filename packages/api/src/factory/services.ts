@@ -17,6 +17,8 @@ import type {
   ConfirmReceiptRequest,
   CurrentStockParams,
   CurrentStockResponse,
+  DocumentSearchParams,
+  DocumentSearchResponse,
   DeadLetterDetail,
   DeadLetterSummary,
   EmployeeConsumptionRequest,
@@ -56,6 +58,8 @@ import type {
   OutboundIntegrationQueueRow,
   PartialApprovalRequest,
   PermissionResponse,
+  PostStockMovementsRequest,
+  PostStockMovementsResponse,
   ProcessAttendanceRequest,
   ProductionBatchCostResponse,
   ProductionBatchCreateRequest,
@@ -85,6 +89,7 @@ import type {
   SupplierCreate,
   SupplierStatusUpdate,
   SupplierUpdate,
+  SetDefaultReceivingLocationRequest,
   UserCreateRequest,
   UserPermissionsUpdateRequest,
   UserResponse,
@@ -177,6 +182,10 @@ export function inventoryApi(client: ApiClient) {
       client.get<CurrentStockResponse[]>(
         `/api/factory/inventory/current-stock${qs({ skuId: params.skuId, locationId: params.locationId })}`,
       ),
+    postStockMovements: (body: PostStockMovementsRequest, opts?: RequestOptions) =>
+      client.post<PostStockMovementsResponse>("/api/factory/inventory/stock-movements", body, opts),
+    recompute: (opts?: RequestOptions) =>
+      client.post<void>("/api/factory/inventory/recompute", {}, opts),
   };
 }
 
@@ -343,10 +352,41 @@ export function factoryAdminApi(client: ApiClient) {
           limit: params.limit,
         })}`,
       ),
-    documents: () => client.get<AdminDocument[]>("/api/factory/admin/documents"),
-    documentsExportCsv: () => client.get<string>("/api/factory/admin/documents/export.csv"),
-    documentsExportXlsx: () => client.blob("/api/factory/admin/documents/export.xlsx"),
-    documentsExportPdf: () => client.blob("/api/factory/admin/documents/export.pdf"),
+    documents: (params: DocumentSearchParams = {}) =>
+      client.get<DocumentSearchResponse>(
+        `/api/factory/admin/documents${qs({
+          entityType: params.entityType,
+          entityId: params.entityId,
+          linkType: params.linkType,
+          limit: params.limit,
+        })}`,
+      ),
+    documentsExportCsv: (params: DocumentSearchParams = {}) =>
+      client.get<string>(
+        `/api/factory/admin/documents/export.csv${qs({
+          entityType: params.entityType,
+          entityId: params.entityId,
+          linkType: params.linkType,
+        })}`,
+      ),
+    documentsExportXlsx: (params: DocumentSearchParams = {}) =>
+      client.blob(
+        `/api/factory/admin/documents/export.xlsx${qs({
+          entityType: params.entityType,
+          entityId: params.entityId,
+          linkType: params.linkType,
+        })}`,
+      ),
+    documentsExportPdf: (params: DocumentSearchParams = {}) =>
+      client.blob(
+        `/api/factory/admin/documents/export.pdf${qs({
+          entityType: params.entityType,
+          entityId: params.entityId,
+          linkType: params.linkType,
+        })}`,
+      ),
+    setDefaultReceivingLocation: (body: SetDefaultReceivingLocationRequest, opts?: RequestOptions) =>
+      client.put<LocationResponse>("/api/factory/admin/settings/default-receiving-location", body, opts),
   };
 }
 
