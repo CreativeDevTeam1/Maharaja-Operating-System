@@ -21,7 +21,7 @@ import {
   SectionCard,
   StatusBanner,
 } from "@/components";
-import { useFactoryTranslation } from "../../../lib";
+import { useFactoryTranslation, useLocationNames } from "../../../lib";
 import { formatGrams } from "../domain/formatting";
 import { useBranchReceiptConfirmation } from "../application/use-branch-receipt-confirmation";
 
@@ -35,6 +35,7 @@ function lineDispatched(line: { dispatchedQtyG: number | null; approvedQtyG: num
 
 export function BranchReceiptConfirmationPage() {
   const { t } = useFactoryTranslation();
+  const { resolve: resolveLocation } = useLocationNames();
   const queue = useBranchReceiptConfirmation();
 
   if (queue.status === "loading") return <PageLoading variant="table" />;
@@ -88,7 +89,7 @@ export function BranchReceiptConfirmationPage() {
                 <Fragment key={request.id}>
                   <TableRow key={request.id}>
                     <TableCell className="ps-4 font-mono text-xs">{request.id}</TableCell>
-                    <TableCell>{request.externalRequestNumber ?? request.branchLocationId}</TableCell>
+                    <TableCell>{request.externalRequestNumber ?? resolveLocation(request.branchLocationId)}</TableCell>
                     <TableCell>{request.status}</TableCell>
                     <TableCell className="font-mono text-xs">{request.lines.length}</TableCell>
                     <TableCell className="font-mono text-xs">{formatGrams(totalDispatched(request.lines))}</TableCell>

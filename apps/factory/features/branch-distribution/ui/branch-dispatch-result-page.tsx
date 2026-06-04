@@ -30,7 +30,7 @@ import {
   SummaryGrid,
   SummaryItem,
 } from "@/components";
-import { useFactoryTranslation } from "../../../lib";
+import { useFactoryTranslation, useLocationNames } from "../../../lib";
 import { useBranchDispatchResult } from "../application/use-branch-dispatch-result";
 import { formatGrams } from "../domain/formatting";
 
@@ -49,6 +49,7 @@ function formatDate(value: string | null) {
 
 export function BranchDispatchResultPage({ requestId }: { requestId?: string }) {
   const { t } = useFactoryTranslation();
+  const { resolve: resolveLocation } = useLocationNames();
   const snapshot = useBranchDispatchResult(requestId);
   const result = snapshot?.result;
   const pickList = snapshot?.pickList;
@@ -90,7 +91,7 @@ export function BranchDispatchResultPage({ requestId }: { requestId?: string }) 
           <MetricGrid columns={4}>
             <Metric icon={CheckCircle2} label={t("branchDistribution.status")} value={result.status} tone={result.status === "DISPATCHED" ? "success" : "info"} />
             <Metric icon={PackageCheck} label={t("branchDistribution.branchRequestId")} value={result.id} />
-            <Metric icon={PackageCheck} label={t("branchDistribution.branch")} value={result.externalRequestNumber ?? result.branchLocationId} />
+            <Metric icon={PackageCheck} label={t("branchDistribution.branch")} value={result.externalRequestNumber ?? resolveLocation(result.branchLocationId)} />
             <Metric icon={Truck} label={t("branchDistribution.transfervoucherReference")} value={result.dispatchVoucherId ?? "—"} />
             <Metric icon={Clock} label={t("branchDistribution.dispatchedAt")} value={formatDateTime(result.dispatchedAt)} />
             <Metric icon={Clock} label={t("Approved at", "وقت الاعتماد")} value={formatDateTime(result.approvedAt)} />
