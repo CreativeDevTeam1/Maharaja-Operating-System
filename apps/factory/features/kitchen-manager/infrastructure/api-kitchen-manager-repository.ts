@@ -1,15 +1,41 @@
 import type { KitchenRequestResponse } from "@maharaja/api/factory";
 import { kitchenRequestsApi } from "../../../lib/api";
 import type { KitchenManagerRepository } from "../application/kitchen-manager-service";
-import type { KitchenDelivery, KitchenManagerWorkspace } from "../domain/types";
+import type { KitchenDelivery, KitchenManagerWorkspace, KitchenRequest, KitchenRequestStatus } from "../domain/types";
 import { kitchenManagerWorkspace } from "./mock-kitchen-manager-repository";
 
-function totalApproved(request: KitchenRequestResponse) {
+function sumApproved(request: KitchenRequestResponse) {
   return request.lines.reduce((sum, line) => sum + (line.approvedQtyG ?? 0), 0);
 }
 
+const apiStatusMap: Record<string, KitchenRequestStatus> = {
+  SUBMITTED: "Pending GM Approval",
+  APPROVED: "Approved",
+  DISPATCHED: "Partially Fulfilled",
+  RECEIVED: "Fulfilled",
+  REJECTED: "Rejected",
+};
+
+function toRequest(request: KitchenRequestResponse): KitchenRequest {
+  const totalRequested = request.lines.reduce((sum, l) => sum + l.requestedQtyG, 0);
+  const totalApproved = request.lines.reduce((sum, l) => sum + (l.approvedQtyG ?? 0), 0);
+  const neededBy = request.lines.map((l) => l.needByDate).filter(Boolean).sort()[0] ?? "—";
+  return {
+    id: request.id,
+    area: "Main Kitchen",
+    station: "—",
+    skuSummary: `${request.lines.length} item${request.lines.length !== 1 ? "s" : ""}`,
+    requestedGrams: totalRequested,
+    approvedGrams: totalApproved,
+    status: apiStatusMap[request.status] ?? "Draft",
+    priority: "Medium",
+    neededBy,
+    owner: request.requestedByUserId,
+  };
+}
+
 function toDelivery(request: KitchenRequestResponse): KitchenDelivery {
-  const dispatchedGrams = totalApproved(request);
+  const dispatchedGrams = sumApproved(request);
   return {
     id: request.dispatchVoucherId ?? request.id,
     requestId: request.id,
@@ -31,17 +57,25 @@ function toDelivery(request: KitchenRequestResponse): KitchenDelivery {
 
 export class ApiKitchenManagerRepository implements KitchenManagerRepository {
   async getWorkspace(): Promise<KitchenManagerWorkspace> {
-    const dispatched = await kitchenRequestsApi.list({ status: "DISPATCHED", limit: 100, offset: 0 });
+    const [allRequests, dispatched] = await Promise.all([
+      kitchenRequestsApi.list({ limit: 100, offset: 0 }),
+      kitchenRequestsApi.list({ status: "DISPATCHED", limit: 100, offset: 0 }),
+    ]);
+    const requestQueue = allRequests.map(toRequest);
     const deliveries = dispatched.map(toDelivery);
+    const pending = allRequests.filter((r) => r.status === "SUBMITTED").length;
+    const approved = allRequests.filter((r) => r.status === "APPROVED").length;
     return {
       ...kitchenManagerWorkspace,
       generatedAt: new Date().toLocaleString("en-GB"),
+      requestQueue,
       deliveries,
-      kpis: kitchenManagerWorkspace.kpis.map((kpi) =>
-        kpi.id === "deliveries"
-          ? { ...kpi, value: String(deliveries.length), sub: "Waiting receipt confirmation", tone: deliveries.length ? "warning" : "success" }
-          : kpi,
-      ),
+      kpis: kitchenManagerWorkspace.kpis.map((kpi) => {
+        if (kpi.id === "pending") return { ...kpi, value: String(pending), sub: `${pending} awaiting approval` };
+        if (kpi.id === "approved") return { ...kpi, value: String(approved), sub: "Awaiting inventory issue", tone: approved ? "info" : "success" };
+        if (kpi.id === "deliveries") return { ...kpi, value: String(deliveries.length), sub: "Waiting receipt confirmation", tone: deliveries.length ? "warning" : "success" };
+        return kpi;
+      }),
     };
   }
 

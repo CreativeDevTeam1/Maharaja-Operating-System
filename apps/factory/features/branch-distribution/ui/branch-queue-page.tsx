@@ -4,6 +4,7 @@ import * as React from "react";
 import {
   ArrowLeft,
   Boxes,
+  CheckCircle2,
   Clock,
   Eye,
   FileWarning,
@@ -102,6 +103,10 @@ export function BranchQueuePage() {
         title={t("branchDistribution.directDistributionScope")}
         description={t("branchDistribution.kitchenSourcedFinishedFoodAndSpice")}
       />
+
+      {queue.actionError ? (
+        <StatusBanner tone="danger" title={t("Could not close discrepancy", "تعذر إغلاق الاختلاف")} description={queue.actionError} />
+      ) : null}
 
       <MiniKpiGrid>
         <MiniKpi label={t("branchDistribution.visibleDirectLines")} value={summary.total} />
@@ -257,12 +262,24 @@ export function BranchQueuePage() {
                           <Eye className="size-3" />
                           {t("branchDistribution.viewLineDetails")}
                         </Button>
-                        <Button size="xs" className="gap-1" asChild>
-                          <a href={`/dashboard/inventory/branch-direct-distribution-queue/record-dispatch?requestId=${encodeURIComponent(line.branchRequestId)}`}>
-                            <Truck className="size-3" />
-                            {t("branchDistribution.recordBranchDispatch")}
-                          </a>
-                        </Button>
+                        {hasDiscrepancy ? (
+                          <Button
+                            size="xs"
+                            className="gap-1"
+                            disabled={queue.closingDiscrepancy === line.branchRequestId}
+                            onClick={() => void queue.closeDiscrepancy(line.branchRequestId)}
+                          >
+                            <CheckCircle2 className="size-3" />
+                            {t("Close discrepancy", "إغلاق الاختلاف")}
+                          </Button>
+                        ) : (
+                          <Button size="xs" className="gap-1" asChild>
+                            <a href={`/dashboard/inventory/branch-direct-distribution-queue/record-dispatch?requestId=${encodeURIComponent(line.branchRequestId)}`}>
+                              <Truck className="size-3" />
+                              {t("branchDistribution.recordBranchDispatch")}
+                            </a>
+                          </Button>
+                        )}
                         <Button variant="outline" size="icon-xs" aria-label={t("branchDistribution.viewTransfervoucher")}>
                           <ReceiptText className="size-3" />
                         </Button>

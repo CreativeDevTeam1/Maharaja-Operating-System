@@ -41,6 +41,7 @@ function summarizeSkus(request: BranchRequestResponse) {
 function toQueueRow(request: BranchRequestResponse): BranchLine {
   const waitingHours = hoursSince(request.approvedAt ?? request.submittedAt);
   const approvedQuantityGrams = totalApproved(request);
+  const isDiscrepancy = request.status === "DISCREPANCY_REVIEW";
 
   return {
     branchRequestId: request.id,
@@ -57,7 +58,7 @@ function toQueueRow(request: BranchRequestResponse): BranchLine {
     slaHours: 48,
     waitingHours,
     lastUpdate: request.dispatchedAt ?? request.approvedAt ?? request.submittedAt,
-    branchConfirmationStatus: request.receivedAt ? "CONFIRMED" : "PENDING",
+    branchConfirmationStatus: isDiscrepancy ? "DISCREPANCY" : request.receivedAt ? "CONFIRMED" : "PENDING",
     transferVoucherId: request.dispatchVoucherId ?? "Not generated",
     deliveryRecordId: request.id,
   };
@@ -65,12 +66,13 @@ function toQueueRow(request: BranchRequestResponse): BranchLine {
 
 export class ApiBranchDistributionRepository implements BranchRequestDispatchRepository {
   async listQueue(): Promise<BranchLine[]> {
-    const [full, partial] = await Promise.all([
+    const [full, partial, discrepancy] = await Promise.all([
       branchRequestsApi.list({ status: "APPROVED_FULL", limit: 100, offset: 0 }).catch(() => [] as BranchRequestResponse[]),
       branchRequestsApi.list({ status: "APPROVED_PARTIAL", limit: 100, offset: 0 }).catch(() => [] as BranchRequestResponse[]),
+      branchRequestsApi.list({ status: "DISCREPANCY_REVIEW", limit: 100, offset: 0 }).catch(() => [] as BranchRequestResponse[]),
     ]);
 
-    return [...full, ...partial].map(toQueueRow);
+    return [...full, ...partial, ...discrepancy].map(toQueueRow);
   }
 
   listReceiptQueue() {

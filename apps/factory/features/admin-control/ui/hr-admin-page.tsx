@@ -1,9 +1,23 @@
 "use client";
 
 import * as React from "react";
-import { CalendarClock, Fingerprint, UserPlus, Users } from "lucide-react";
+import { CalendarClock, Fingerprint, MapPinned, UserPlus, Users } from "lucide-react";
 import { ProtectedRoute } from "@maharaja/auth";
-import { Button, Input, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@maharaja/ui";
+import {
+  Button,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@maharaja/ui";
 import { DataTableScroll, FieldBlock, FormGrid, PageContainer, PageError, PageHeader, PageLoading, SectionCard, StatusBanner, TableEmptyRow } from "@/components";
 import { useFactoryTranslation } from "@/lib";
 import { useHrAdmin } from "../application/use-admin-control";
@@ -38,6 +52,29 @@ export function HrAdminPage() {
         <PageHeader icon={Users} iconTone="primary" title={t("admin.hrTitle")} description={t("admin.hrDescription")} />
 
         {actionError ? <StatusBanner tone="danger" title={t("admin.hrActionFailed")} description={actionError} /> : null}
+
+        <SectionCard icon={MapPinned} title={t("Default receiving location", "موقع الاستلام الافتراضي")} description={t("Choose which active factory location should be preselected for new goods receipts.", "اختر موقع المصنع النشط الذي يجب تحديده افتراضيًا في إذن الاستلام الجديد.")}>
+          <div className="grid gap-3 md:grid-cols-[minmax(0,20rem)_auto] md:items-end">
+            <FieldBlock label={t("Receiving location", "موقع الاستلام")}>
+              <Select value={hr.defaultReceivingLocationId} onValueChange={hr.setDefaultReceivingLocationId}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder={t("Select location", "اختر الموقع")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {hr.locations.map((location) => (
+                    <SelectItem key={location.id} value={location.id}>
+                      {location.code} - {location.nameEn}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FieldBlock>
+            <Button size="sm" disabled={!hr.defaultReceivingLocationId} onClick={() => void run(() => hr.setDefaultReceivingLocation(hr.defaultReceivingLocationId))}>
+              <MapPinned className="size-3.5" />
+              {t("Set default", "تعيين كافتراضي")}
+            </Button>
+          </div>
+        </SectionCard>
 
         <SectionCard icon={UserPlus} title={t("admin.createEmployee")} description={t("admin.createEmployeeDescription")}>
           <FormGrid columns={4}>
@@ -86,11 +123,12 @@ export function HrAdminPage() {
         </SectionCard>
 
         <SectionCard icon={Fingerprint} title={t("admin.hrReferences")} description={t("admin.hrReferencesDescription")}>
-          <div className="grid gap-3 md:grid-cols-4">
+          <div className="grid gap-3 md:grid-cols-5">
             <div className="rounded-md border p-3 text-sm">{t("admin.shifts")}: <span className="font-mono">{hr.shifts.length}</span></div>
             <div className="rounded-md border p-3 text-sm">{t("admin.devices")}: <span className="font-mono">{hr.devices.length}</span></div>
             <div className="rounded-md border p-3 text-sm">{t("admin.assignments")}: <span className="font-mono">{hr.assignments.length}</span></div>
             <div className="rounded-md border p-3 text-sm">{t("admin.attendance")}: <span className="font-mono">{hr.attendance.length}</span></div>
+            <div className="rounded-md border p-3 text-sm">{t("Factory locations", "مواقع المصنع")}: <span className="font-mono">{hr.locations.length}</span></div>
           </div>
         </SectionCard>
       </PageContainer>

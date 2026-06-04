@@ -98,6 +98,48 @@ export type CurrentStockParams = {
   locationId?: string;
 };
 
+export type PostStockMovementsRequest = {
+  referenceDocumentType: string;
+  referenceDocumentId: string;
+  requestId?: string | null;
+  lines: PostStockMovementLineRequest[];
+};
+
+export type PostStockMovementLineRequest = {
+  skuId: string;
+  supplierId?: string | null;
+  sourceDocumentId?: string | null;
+  sourceDocumentType?: string | null;
+  sourceLocationId?: string | null;
+  destinationLocationId?: string | null;
+  quantityG: number;
+  unitPricePerG?: number | null;
+  expiryDate?: string | null;
+  movementType: string;
+  classification: string;
+};
+
+export type PostStockMovementsResponse = {
+  movements: StockMovementResponse[];
+  currentStock: CurrentStockResponse[];
+};
+
+export type StockMovementResponse = {
+  id: string;
+  skuId: string;
+  batchId?: string | null;
+  sourceLocationId?: string | null;
+  destinationLocationId?: string | null;
+  quantityG: number;
+  unitCostAtMovement: number;
+  totalCost: number;
+  movementType: string;
+  classification: string;
+  referenceDocumentType: string;
+  referenceDocumentId: string;
+  createdAt: string;
+};
+
 // ─── Locations ──────────────────────────────────────────────────────────────
 
 export type LocationResponse = {
@@ -677,13 +719,35 @@ export type FactoryNotification = {
   [key: string]: unknown;
 };
 
+export type DocumentSearchParams = {
+  entityType?: string;
+  entityId?: string;
+  linkType?: string;
+  limit?: number;
+};
+
 export type AdminDocument = {
-  id?: string;
-  documentNumber?: string;
-  documentType?: string;
-  status?: string;
-  createdAt?: string;
-  [key: string]: unknown;
+  linkId: string;
+  attachmentId: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  uploadedByUserId: string;
+  uploadedAt: string;
+  entityType: string;
+  entityId: string;
+  linkType: string;
+  linkedByUserId: string;
+  linkedAt: string;
+};
+
+export type DocumentSearchResponse = {
+  totalCount: number;
+  items: AdminDocument[];
+};
+
+export type SetDefaultReceivingLocationRequest = {
+  locationId: string;
 };
 
 // ─── Recipes ────────────────────────────────────────────────────────────────
