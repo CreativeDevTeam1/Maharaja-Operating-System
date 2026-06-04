@@ -33,6 +33,7 @@ import {
   Textarea,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
+import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
   DataTableScroll,
   DatePicker,
@@ -48,15 +49,17 @@ import {
   ValidationItem,
   ValidationPanel,
 } from "@/components";
-import { useFactoryTranslation } from "../../../lib";
+import { toneBadge, useFactoryTranslation } from "../../../lib";
 import { useConsumptionRecord } from "../application/use-consumption-record";
 import { formatGrams, formatMoney } from "../domain/formatting";
 import type { LineErrorKey } from "../domain/types";
 
 export function EmployeeConsumptionPage() {
   const { t, dir } = useFactoryTranslation();
+  const { can } = useSession();
   const router = useRouter();
   const controller = useConsumptionRecord();
+  const canSubmit = can({ allOf: ["employee_consumption.submit"] });
 
   const lineErrorLabel = React.useCallback(
     (key: LineErrorKey): string => {
@@ -80,10 +83,11 @@ export function EmployeeConsumptionPage() {
   }
 
   if (controller.loading) {
-    return <PageLoading variant="form" />;
+    return <ProtectedRoute check={{ allOf: ["employee_consumption.read"] }}><PageLoading variant="form" /></ProtectedRoute>;
   }
 
   return (
+    <ProtectedRoute check={{ allOf: ["employee_consumption.read"] }}>
     <PageContainer>
       <PageHeader
         icon={UserMinus}
@@ -232,14 +236,14 @@ export function EmployeeConsumptionPage() {
                   <TableCell>{sku.name}</TableCell>
                   <TableCell className="font-mono text-xs tabular-nums">{Number.isFinite(quantity) ? formatGrams(quantity) : "-"}</TableCell>
                   <TableCell>
-                    <Badge variant="outline" className="h-5 border-blue-500/30 bg-blue-500/10 text-[10px] text-blue-700 dark:text-blue-400">
+                    <Badge variant="outline" className={cn("h-5 text-[10px]", toneBadge["info"])}>
                       EMPLOYEE_CONSUMPTION
                     </Badge>
                   </TableCell>
                   <TableCell className="font-mono text-xs tabular-nums">{formatGrams(sku.availableUnexpiredGrams)}</TableCell>
                   <TableCell className="font-mono text-xs tabular-nums">{formatMoney(estimatedCost)}</TableCell>
                   <TableCell>
-                    <Badge variant="outline" className={cn("h-5 text-[10px]", errors.length ? "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400" : "border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400")}>
+                    <Badge variant="outline" className={cn("h-5 text-[10px]", errors.length ? toneBadge["danger"] : toneBadge["success"])}>
                       {errors.length ? lineErrorLabel(errors[0]) : t("employeeConsumption.valid")}
                     </Badge>
                   </TableCell>
@@ -284,10 +288,10 @@ export function EmployeeConsumptionPage() {
         }
         actions={
           <>
-            <Button className="w-full gap-1.5" disabled={controller.hasErrors || controller.submitting} onClick={handleSubmit}>
+            {canSubmit ? <Button className="w-full gap-1.5" disabled={controller.hasErrors || controller.submitting} onClick={handleSubmit}>
               <Send className="size-3.5" />
               {t("employeeConsumption.submitForGmApproval")}
-            </Button>
+            </Button> : null}
             <Button variant="outline" className="w-full gap-1.5" onClick={controller.saveDraft}>
               <Save className="size-3.5" />
               {t("employeeConsumption.saveDraft")}
@@ -309,5 +313,6 @@ export function EmployeeConsumptionPage() {
         <ValidationItem label={t("employeeConsumption.noNegativeStock")} ok={controller.details.every((item) => item.sku.availableUnexpiredGrams - item.quantity >= 0)} detail={t("employeeConsumption.thePreviewBlocksDeductionsThatWould")} />
       </ValidationPanel>
     </PageContainer>
+    </ProtectedRoute>
   );
 }

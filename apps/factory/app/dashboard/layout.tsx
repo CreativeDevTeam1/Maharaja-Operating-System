@@ -8,7 +8,6 @@ import { FactoryShell } from "../../components/FactoryShell";
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
     <AuthProtectedRoute
-      check={{ allOf: ["factory.dashboard.read"] }}
       fallback={<PageLoading label="Loading factory workspace" />}
     >
       <FactoryShell>{children}</FactoryShell>

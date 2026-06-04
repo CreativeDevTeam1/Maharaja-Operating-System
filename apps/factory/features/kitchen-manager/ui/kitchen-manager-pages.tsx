@@ -179,14 +179,14 @@ export function KitchenManagerDashboardPage() {
 
   if (workspace.status === "loading") {
     return (
-      <ProtectedRoute check={{ allOf: ["factory.kitchen.read"] }}>
+      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
         <PageLoading variant="table" />
       </ProtectedRoute>
     );
   }
   if (workspace.status === "error") {
     return (
-      <ProtectedRoute check={{ allOf: ["factory.kitchen.read"] }}>
+      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
         <PageError title={t("kitchenManager.couldnTLoadKitchenWorkspace")} message={workspace.error} />
       </ProtectedRoute>
     );
@@ -194,7 +194,7 @@ export function KitchenManagerDashboardPage() {
   const data = workspace.data;
 
   return (
-    <ProtectedRoute check={{ allOf: ["factory.kitchen.read"] }}>
+    <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
       <PageContainer spacing="loose">
         <KitchenHeader
           title={t("kitchenManager.kitchenManagerDashboard")}
@@ -293,14 +293,14 @@ export function KitchenRequestsPage() {
 
   if (workspace.status === "loading") {
     return (
-      <ProtectedRoute check={{ allOf: ["factory.kitchen.read"] }}>
+      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
         <PageLoading variant="table" />
       </ProtectedRoute>
     );
   }
   if (workspace.status === "error") {
     return (
-      <ProtectedRoute check={{ allOf: ["factory.kitchen.read"] }}>
+      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
         <PageError title={t("kitchenManager.couldnTLoadKitchenRequests")} message={workspace.error} />
       </ProtectedRoute>
     );
@@ -308,7 +308,7 @@ export function KitchenRequestsPage() {
   const data = workspace.data;
 
   return (
-    <ProtectedRoute check={{ allOf: ["factory.kitchen.read"] }}>
+    <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
       <PageContainer>
         <KitchenHeader
           title={t("kitchenManager.kitchenRequestQueue")}
@@ -399,7 +399,7 @@ export function NewKitchenRequestPage() {
   const request = useNewKitchenRequest();
 
   return (
-    <ProtectedRoute check={{ allOf: ["factory.kitchen.write"] }}>
+    <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
       <PageContainer>
         <KitchenHeader
           title={t("kitchenManager.newKitchenRequest")}
@@ -492,14 +492,14 @@ export function KitchenDeliveriesPage() {
 
   if (workspace.status === "loading") {
     return (
-      <ProtectedRoute check={{ allOf: ["factory.kitchen.confirm"] }}>
+      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
         <PageLoading variant="table" />
       </ProtectedRoute>
     );
   }
   if (workspace.status === "error") {
     return (
-      <ProtectedRoute check={{ allOf: ["factory.kitchen.confirm"] }}>
+      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
         <PageError title={t("kitchenManager.couldnTLoadDeliveries")} message={workspace.error} />
       </ProtectedRoute>
     );
@@ -507,7 +507,7 @@ export function KitchenDeliveriesPage() {
   const data = workspace.data;
 
   return (
-    <ProtectedRoute check={{ allOf: ["factory.kitchen.confirm"] }}>
+    <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
       <PageContainer>
         <KitchenHeader
           title={t("kitchenManager.deliveryConfirmation")}
@@ -625,14 +625,14 @@ export function KitchenConsumptionPage() {
 
   if (workspace.status === "loading") {
     return (
-      <ProtectedRoute check={{ allOf: ["factory.kitchen.read"] }}>
+      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
         <PageLoading variant="table" />
       </ProtectedRoute>
     );
   }
   if (workspace.status === "error") {
     return (
-      <ProtectedRoute check={{ allOf: ["factory.kitchen.read"] }}>
+      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
         <PageError title={t("kitchenManager.couldnTLoadConsumption")} message={workspace.error} />
       </ProtectedRoute>
     );
@@ -640,7 +640,7 @@ export function KitchenConsumptionPage() {
   const data = workspace.data;
 
   return (
-    <ProtectedRoute check={{ allOf: ["factory.kitchen.read"] }}>
+    <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
       <PageContainer>
         <KitchenHeader
           title={t("kitchenManager.kitchenConsumptionMonitoring")}
@@ -697,14 +697,14 @@ export function KitchenAlertsPage() {
 
   if (workspace.status === "loading") {
     return (
-      <ProtectedRoute check={{ allOf: ["factory.kitchen.read"] }}>
+      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
         <PageLoading variant="table" />
       </ProtectedRoute>
     );
   }
   if (workspace.status === "error") {
     return (
-      <ProtectedRoute check={{ allOf: ["factory.kitchen.read"] }}>
+      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
         <PageError title={t("kitchenManager.couldnTLoadKitchenAlerts")} message={workspace.error} />
       </ProtectedRoute>
     );
@@ -712,7 +712,7 @@ export function KitchenAlertsPage() {
   const data = workspace.data;
 
   return (
-    <ProtectedRoute check={{ allOf: ["factory.kitchen.read"] }}>
+    <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
       <PageContainer>
         <KitchenHeader
           title={t("kitchenManager.kitchenAlerts")}

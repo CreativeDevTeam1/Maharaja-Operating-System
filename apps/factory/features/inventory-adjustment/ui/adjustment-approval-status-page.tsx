@@ -15,6 +15,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { Button, Separator } from "@maharaja/ui";
+import { ProtectedRoute } from "@maharaja/auth";
 import {
   ApprovalStatusBadge,
   Metric,
@@ -46,6 +47,7 @@ export function AdjustmentApprovalStatusPage() {
   const isRejected = state === "rejected";
 
   return (
+    <ProtectedRoute check={{ allOf: ["adjustments.read"] }}>
     <PageContainer>
       <PageHeader
         icon={StatusIcon}
@@ -193,5 +195,6 @@ export function AdjustmentApprovalStatusPage() {
         ) : null}
       </OutcomeList>
     </PageContainer>
+    </ProtectedRoute>
   );
 }

@@ -19,6 +19,7 @@ import {
   SelectValue,
   Textarea,
 } from "@maharaja/ui";
+import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
   FieldBlock,
   FormGrid,
@@ -37,8 +38,10 @@ import { ADJUSTMENT_REASON_CODES, type ReturnedReasonCode } from "../domain/type
 
 export function InventoryAdjustmentPage() {
   const { t } = useFactoryTranslation();
+  const { can } = useSession();
   const router = useRouter();
   const controller = useAdjustmentDraft();
+  const canSubmit = can({ allOf: ["adjustments.submit"] });
 
   async function handleSubmit() {
     const result = await controller.submit();
@@ -48,12 +51,13 @@ export function InventoryAdjustmentPage() {
   }
 
   if (controller.loading || !controller.selectedSku) {
-    return <PageLoading variant="form" />;
+    return <ProtectedRoute check={{ allOf: ["adjustments.read"] }}><PageLoading variant="form" /></ProtectedRoute>;
   }
 
   const { draft, validation, selectedSku, selectedBatch } = controller;
 
   return (
+    <ProtectedRoute check={{ allOf: ["adjustments.read"] }}>
     <PageContainer>
       <PageHeader
         icon={SlidersHorizontal}
@@ -65,10 +69,10 @@ export function InventoryAdjustmentPage() {
             <Button variant="outline" size="sm" asChild>
               <a href="/dashboard/inventory">{t("inventoryAdjustment.cancel")}</a>
             </Button>
-            <Button size="sm" className="gap-1.5" disabled={validation.hasErrors || controller.submitting} onClick={handleSubmit}>
+            {canSubmit ? <Button size="sm" className="gap-1.5" disabled={validation.hasErrors || controller.submitting} onClick={handleSubmit}>
               <Save className="size-3.5" />
               {t("inventoryAdjustment.submitForGmApproval")}
-            </Button>
+            </Button> : null}
           </>
         }
       />
@@ -198,5 +202,6 @@ export function InventoryAdjustmentPage() {
         </SummaryGrid>
       </SectionCard>
     </PageContainer>
+    </ProtectedRoute>
   );
 }

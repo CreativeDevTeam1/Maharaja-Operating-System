@@ -36,8 +36,24 @@ export function AuthSessionProvider({
       if (cancelled) return;
 
       const initialSession = authService.getSession();
-      setSession(initialSession);
-      setStatus(initialSession ? "authenticated" : "anonymous");
+      if (!initialSession) {
+        setSession(null);
+        setStatus("anonymous");
+        return;
+      }
+
+      void authService.refresh()
+        .then((nextSession) => {
+          if (cancelled) return;
+          setSession(nextSession);
+          setStatus(nextSession ? "authenticated" : "anonymous");
+        })
+        .catch((cause) => {
+          if (cancelled) return;
+          setSession(null);
+          setStatus("anonymous");
+          setError(cause instanceof Error ? cause.message : "Unable to refresh session.");
+        });
     });
 
     return () => {

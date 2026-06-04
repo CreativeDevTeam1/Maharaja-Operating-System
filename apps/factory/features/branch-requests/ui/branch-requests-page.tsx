@@ -14,14 +14,14 @@ export function BranchRequestsPage() {
   const workspace = useBranchRequestsWorkspace();
 
   if (workspace.status === "loading") {
-    return <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}><PageLoading variant="table" /></ProtectedRoute>;
+    return <ProtectedRoute check={{ roles: ["general_manager"] }}><PageLoading variant="table" /></ProtectedRoute>;
   }
   if (workspace.status === "error") {
-    return <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}><PageError title={t("branchRequests.loadFailed")} message={workspace.error} /></ProtectedRoute>;
+    return <ProtectedRoute check={{ roles: ["general_manager"] }}><PageError title={t("branchRequests.loadFailed")} message={workspace.error} /></ProtectedRoute>;
   }
 
   return (
-    <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}>
+    <ProtectedRoute check={{ roles: ["general_manager"] }}>
       <PageContainer>
         <PageHeader
           icon={Building2}

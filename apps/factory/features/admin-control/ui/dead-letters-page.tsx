@@ -15,10 +15,10 @@ export function DeadLettersPage() {
   const [actionError, setActionError] = React.useState<string | null>(null);
 
   if (deadLetters.status === "loading") {
-    return <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}><PageLoading variant="table" /></ProtectedRoute>;
+    return <ProtectedRoute check={{ roles: ["general_manager", "factory_admin"] }}><PageLoading variant="table" /></ProtectedRoute>;
   }
   if (deadLetters.status === "error") {
-    return <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}><PageError title={t("admin.deadLettersLoadFailed")} message={deadLetters.error ?? ""} /></ProtectedRoute>;
+    return <ProtectedRoute check={{ roles: ["general_manager", "factory_admin"] }}><PageError title={t("admin.deadLettersLoadFailed")} message={deadLetters.error ?? ""} /></ProtectedRoute>;
   }
 
   async function retrySelected() {
@@ -32,7 +32,7 @@ export function DeadLettersPage() {
   }
 
   return (
-    <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}>
+    <ProtectedRoute check={{ roles: ["general_manager", "factory_admin"] }}>
       <PageContainer>
         <PageHeader icon={AlertTriangle} iconTone="danger" title={t("admin.deadLettersTitle")} description={t("admin.deadLettersDescription")} />
 

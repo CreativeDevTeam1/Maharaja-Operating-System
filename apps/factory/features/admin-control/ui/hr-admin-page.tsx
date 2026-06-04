@@ -17,10 +17,10 @@ export function HrAdminPage() {
   const [actionError, setActionError] = React.useState<string | null>(null);
 
   if (hr.status === "loading") {
-    return <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}><PageLoading variant="table" /></ProtectedRoute>;
+    return <ProtectedRoute check={{ roles: ["general_manager", "factory_admin"] }}><PageLoading variant="table" /></ProtectedRoute>;
   }
   if (hr.status === "error") {
-    return <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}><PageError title={t("admin.hrLoadFailed")} message={hr.error ?? ""} /></ProtectedRoute>;
+    return <ProtectedRoute check={{ roles: ["general_manager", "factory_admin"] }}><PageError title={t("admin.hrLoadFailed")} message={hr.error ?? ""} /></ProtectedRoute>;
   }
 
   async function run(action: () => Promise<void>) {
@@ -33,7 +33,7 @@ export function HrAdminPage() {
   }
 
   return (
-    <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}>
+    <ProtectedRoute check={{ roles: ["general_manager", "factory_admin"] }}>
       <PageContainer>
         <PageHeader icon={Users} iconTone="primary" title={t("admin.hrTitle")} description={t("admin.hrDescription")} />
 

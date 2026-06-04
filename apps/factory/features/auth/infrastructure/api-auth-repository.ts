@@ -1,7 +1,7 @@
-import type { AuthRepository, AuthSession, AuthPermission, AuthRole, LoginCredentials, LoginResult } from "@maharaja/auth";
-import { InvalidCredentialsError, permissionsForRole } from "@maharaja/auth";
+import type { AuthRepository, AuthSession, AuthRole, LoginCredentials, LoginResult } from "@maharaja/auth";
+import { InvalidCredentialsError } from "@maharaja/auth";
 import { isUnauthorized } from "@maharaja/api/errors";
-import { authApi } from "../../../lib/api";
+import { authApi, currentUserApi } from "../../../lib/api";
 
 const roleMap: Record<string, AuthRole> = {
   GeneralManager: "general_manager",
@@ -14,37 +14,12 @@ const roleMap: Record<string, AuthRole> = {
   FinanceReviewer: "finance_reviewer",
 };
 
-const permissionMap: Record<string, AuthPermission> = {
-  "inventory.view": "factory.inventory.read",
-  "inventory.post": "factory.inventory.write",
-  "goods_receipts.record": "factory.inventory.write",
-  "adjustments.submit": "factory.inventory.write",
-  "adjustments.approve": "factory.gm.approve",
-  "employee_consumption.submit": "factory.inventory.write",
-  "employee_consumption.approve": "factory.gm.approve",
-  "skus.manage": "factory.skus.read",
-  "suppliers.manage": "factory.suppliers.read",
-  "users.manage": "factory.admin",
-  "attachments.manage": "factory.inventory.write",
-  "notifications.view": "factory.notifications.read",
-  "stock.recompute": "factory.admin",
-};
-
 function mapRole(role: string): AuthRole {
   return roleMap[role] ?? "factory_operator";
 }
 
-function uniquePermissions(permissions: AuthPermission[]) {
+function uniquePermissions(permissions: string[]) {
   return Array.from(new Set(permissions));
-}
-
-function mapPermissions(role: AuthRole, backendPermissions: string[]): AuthPermission[] {
-  const mapped = backendPermissions.flatMap((permission) => {
-    const direct = permissionMap[permission];
-    return direct ? [direct] : [];
-  });
-
-  return uniquePermissions([...permissionsForRole(role), ...mapped]);
 }
 
 export class ApiAuthRepository implements AuthRepository {
@@ -63,7 +38,7 @@ export class ApiAuthRepository implements AuthRepository {
           name: response.username,
           email: credentials.email,
           role,
-          permissions: mapPermissions(role, response.permissions),
+          permissions: uniquePermissions(response.permissions),
         },
         issuedAt: now.toISOString(),
         expiresAt: response.expiresAtUtc,
@@ -85,7 +60,19 @@ export class ApiAuthRepository implements AuthRepository {
   }
 
   async refresh(session: AuthSession): Promise<LoginResult> {
-    return { session };
+    const currentUser = await currentUserApi.me();
+    return {
+      session: {
+        ...session,
+        user: {
+          ...session.user,
+          id: currentUser.id,
+          name: currentUser.username,
+          role: mapRole(currentUser.role),
+          permissions: uniquePermissions(currentUser.permissions),
+        },
+      },
+    };
   }
 
   async revoke(): Promise<void> {

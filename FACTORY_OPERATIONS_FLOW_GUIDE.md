@@ -279,35 +279,57 @@ There are two layers of access control:
 1. Backend authorization: this is the final authority. If backend says 401 or 403, the user cannot perform the action.
 2. Frontend visibility: the menu and pages hide or guard screens using permission checks so users do not see actions that do not belong to them.
 
-Important: GeneralManager currently bypasses backend permission policies according to the backend contract you gave.
+Important: GeneralManager receives the full backend permission catalog. Permission names and endpoint policy requirements are fixed by backend code; GeneralManager configures which roles and users receive those permissions.
 
 ### Frontend Navigation Access Today
 
-The current frontend navigation uses permission checks like this:
+The frontend uses the backend permission catalog where the backend has normalized policies. The source of truth is:
+
+```text
+GET /api/factory/auth/me
+```
+
+The response contains the effective permission list for the signed-in user:
+
+```ts
+type CurrentUserResponse = {
+  id: string;
+  username: string;
+  roleId: string;
+  role: string;
+  permissions: string[];
+};
+```
+
+The frontend does not expand permissions from role names anymore. It stores backend permission strings directly. For backend areas that are still role-based, the frontend uses role guards until backend adds real policy names.
 
 | Area | Main route | Frontend check today | Expected owner |
 | --- | --- | --- | --- |
-| Dashboard | `/dashboard` | `factory.dashboard.read` | All operational managers |
-| Inventory workspace | `/dashboard/inventory` | `factory.inventory.read` | Inventory Manager, General Manager |
-| Kitchen workspace | `/dashboard/kitchen` | `factory.kitchen.read` | Kitchen Manager, General Manager |
-| General Manager workspace | `/dashboard/general-manager` | `factory.gm.read` | General Manager |
-| Suppliers | `/dashboard/suppliers` | `factory.suppliers.read` | Inventory/Purchasing/GM depending setup |
-| SKUs | `/dashboard/skus` | `factory.skus.read` | Inventory/Purchasing/GM depending setup |
-| Goods receipt | `/dashboard/inventory/new-goods-receipt` | `factory.inventory.write` | Inventory Manager |
-| Kitchen dispatch queue | `/dashboard/inventory/kitchen-dispatch-queue` | `factory.inventory.write` | Inventory Manager |
-| Branch distribution queue | `/dashboard/inventory/branch-direct-distribution-queue` | `factory.inventory.write` | Inventory Manager |
-| Branch requests | `/dashboard/inventory/branch-requests` | `factory.gm.read` | General Manager |
-| Inventory adjustment | `/dashboard/inventory/inventory-adjustment` | `factory.inventory.write` | Inventory Manager submits, GM approves |
-| New kitchen request | `/dashboard/kitchen/new-request` | `factory.kitchen.write` | Kitchen Manager |
-| GM approval queue | `/dashboard/general-manager/approvals` | `factory.gm.approve` | General Manager |
-| Finance export status | `/dashboard/inventory/documents-finance-status` | `factory.finance_export.read` | Inventory Manager, GM, Admin |
-| Notifications | `/dashboard/notifications` | `factory.notifications.read` | All relevant users |
-| Recipes | `/dashboard/production/recipes` | `factory.gm.read` or `factory.kitchen.read` | GM, Kitchen Manager |
-| Production batches | `/dashboard/production/batches` | `factory.gm.read` or `factory.kitchen.read` | GM, Kitchen Manager |
-| Users management | `/dashboard/admin/users` | `factory.gm.read` | GM/Admin |
-| Admin audit | `/dashboard/admin/audit` | `factory.gm.read` | GM/Admin |
-| Dead-letter queue | `/dashboard/admin/dead-letters` | `factory.gm.read` | GM/Admin |
-| HR administration | `/dashboard/admin/hr` | `factory.gm.read` | GM/Admin, not core for now |
+| Dashboard shell | `/dashboard` | Authenticated session only | All authenticated Factory users |
+| Inventory workspace | `/dashboard/inventory` | `inventory.view` | Inventory Manager, General Manager |
+| Kitchen workspace | `/dashboard/kitchen` | Role: GeneralManager or KitchenManager | Kitchen Manager, General Manager |
+| General Manager workspace | `/dashboard/general-manager` | Role: GeneralManager | General Manager |
+| Suppliers | `/dashboard/suppliers` | `suppliers.manage` | Inventory/Purchasing/GM depending setup |
+| SKUs | `/dashboard/skus` | `skus.manage` | Inventory/Purchasing/GM depending setup |
+| Goods receipt | `/dashboard/inventory/new-goods-receipt` | `goods_receipts.record` | Inventory Manager |
+| Kitchen dispatch queue | `/dashboard/inventory/kitchen-dispatch-queue` | `inventory.post` | Inventory Manager |
+| Branch distribution queue | `/dashboard/inventory/branch-direct-distribution-queue` | Role: GeneralManager | General Manager until branch permissions are normalized |
+| Branch requests | `/dashboard/inventory/branch-requests` | Role: GeneralManager | General Manager |
+| Inventory adjustment page | `/dashboard/inventory/inventory-adjustment` | `adjustments.read` | Authorized adjustment users |
+| Inventory adjustment submit button | Same page | `adjustments.submit` | Inventory Manager or configured submitter |
+| New kitchen request | `/dashboard/kitchen/new-request` | Role: GeneralManager or KitchenManager | Kitchen Manager |
+| GM approval queue | `/dashboard/general-manager/approvals` | `adjustments.approve` or `employee_consumption.approve` | General Manager or configured approver |
+| Finance export status | `/dashboard/inventory/documents-finance-status` | Role: GeneralManager, InventoryManager, or FactoryAdmin | Inventory Manager, GM, Admin |
+| Finance export retry action | Same page | Role: GeneralManager or FactoryAdmin | GM/Admin |
+| Notifications | `/dashboard/notifications` | `notifications.view` | All relevant users |
+| Recipes | `/dashboard/production/recipes` | Role: GeneralManager or KitchenManager | GM, Kitchen Manager |
+| Production batches | `/dashboard/production/batches` | Role: GeneralManager or KitchenManager | GM, Kitchen Manager |
+| Users management page | `/dashboard/admin/users` | `users.read` | GM/Admin |
+| Create/status/direct user permission edits | Same page | `users.manage` | GM/Admin |
+| Role changes and role permission matrix | Same page | `roles.manage` | GM/Admin |
+| Admin audit | `/dashboard/admin/audit` | Role: GeneralManager or FactoryAdmin | GM/Admin |
+| Dead-letter queue | `/dashboard/admin/dead-letters` | Role: GeneralManager or FactoryAdmin | GM/Admin |
+| HR administration | `/dashboard/admin/hr` | Role: GeneralManager or FactoryAdmin | GM/Admin, not core for now |
 
 ### Backend Roles and Policies Mentioned in the Contracts
 
@@ -326,7 +348,9 @@ The current frontend navigation uses permission checks like this:
 | Inventory adjustments approve/reject | `adjustments.approve` | GM approval |
 | Employee consumption submit | `employee_consumption.submit` | Inventory/authorized submitter |
 | Employee consumption approve/reject | `employee_consumption.approve` | GM approval |
-| Users management | `users.manage` | GM bypasses policies |
+| Users list/page | `users.read` | User administration page access |
+| Users create/status/direct permissions | `users.manage` | Create users, activate/deactivate users, edit direct user permissions |
+| Role permission management | `roles.manage` | Change role assignments and role permission matrix |
 | Admin dashboard/audit | GeneralManager | GM/Admin only |
 | HR | GeneralManager | Not core for now |
 | Dead letters | GeneralManager | GM/Admin only |
@@ -340,18 +364,52 @@ The frontend does have route/menu guards, but it is not a replacement for backen
 
 Current state:
 
-- Navigation items have permission checks.
+- Navigation items use backend permission strings.
+- Unnormalized backend areas still use role guards.
 - Many pages also use `ProtectedRoute`.
 - Backend still enforces the real role/policy rules.
-- Some newly added first-pass pages use broad checks like `factory.gm.read` because the frontend auth permission model uses the older `factory.*` permission names, while the backend contracts use newer policy names like `adjustments.submit`, `users.manage`, and role names like `GeneralManager`.
+- The frontend no longer maps backend permissions into legacy `factory.*` names.
+- The frontend no longer derives permission lists from role names.
+- Page access and action access are separated where the backend contract is normalized.
+- Approval buttons are hidden unless the user has the workflow-specific approve permission.
 
 What still needs tightening later:
 
-1. Align frontend permission names with backend policy names.
-2. Separate “can view page” from “can press action button.”
-3. Hide approve/reject buttons unless the user has the actual approve permission.
+1. Finish the backend permission pass for branch, kitchen, recipe, production, admin, and legacy adjustment/consumption controllers.
+2. Align those remaining backend endpoints with the frontend domain permission names documented above, or update the frontend names to match the final backend catalog.
+3. Add branch scoping when backend supports user branch assignment, branchId claims, and “own branch only” enforcement.
 4. Add a proper Branch/POS role when backend supports it.
 5. Add a Warehouse Staff role if physical picking should become a separate user workflow.
+
+### Configurable Permissions
+
+GeneralManager can configure which permissions a role or individual user receives.
+
+The frontend uses these endpoints:
+
+```text
+GET /api/factory/users/permissions
+GET /api/factory/users/roles
+PUT /api/factory/users/roles/{id}/permissions
+PUT /api/factory/users/{id}/permissions
+PUT /api/factory/users/{id}/role
+PUT /api/factory/users/{id}/status
+```
+
+Effective permissions:
+
+```text
+GeneralManager = full backend permission catalog
+Other users = role permissions + direct user permissions
+```
+
+Important boundaries:
+
+- GeneralManager can grant or remove existing permissions from roles/users.
+- GeneralManager cannot create new permission names.
+- GeneralManager cannot change what a permission means.
+- Backend endpoint-to-permission rules remain hardcoded and are not configurable from the frontend.
+- Branch scoping is not implemented yet: no user branch assignment, no branchId claim, and no “own branch only” enforcement.
 
 ## 0. Before You Start
 

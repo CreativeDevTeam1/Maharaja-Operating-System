@@ -15,6 +15,14 @@ export type FactoryLoginResponse = {
   expiresAtUtc: string;
 };
 
+export type FactoryCurrentUserResponse = {
+  id: string;
+  username: string;
+  roleId: string;
+  role: string;
+  permissions: string[];
+};
+
 // ─── Suppliers ───────────────────────────────────────────────────────────────
 
 export type Supplier = TimestampedEntity & {
@@ -344,6 +352,12 @@ export type UserResponse = {
   permissions: string[];
 };
 
+export type RoleResponse = {
+  id: string;
+  name: string;
+  permissions: string[];
+};
+
 export type PermissionResponse = {
   code: string;
   name: string;
@@ -364,6 +378,10 @@ export type UserRoleUpdateRequest = {
 };
 
 export type UserPermissionsUpdateRequest = {
+  permissions: string[];
+};
+
+export type RolePermissionsUpdateRequest = {
   permissions: string[];
 };
 

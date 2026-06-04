@@ -68,7 +68,7 @@ import type { DocumentFinanceTab, FinancePushStatus } from "../domain/types";
 export function DocumentsFinancePage() {
   const { t, isRtl } = useFactoryTranslation();
   const { can } = useSession();
-  const canRetryFinanceExport = can({ allOf: ["factory.finance_export.retry"] });
+  const canRetryFinanceExport = can({ roles: ["general_manager", "factory_admin"] });
 
   const state = useDocumentsFinance();
 
@@ -120,7 +120,7 @@ export function DocumentsFinancePage() {
   );
 
   return (
-    <ProtectedRoute check={{ allOf: ["factory.finance_export.read"] }}>
+    <ProtectedRoute check={{ roles: ["general_manager", "inventory_manager", "factory_admin"] }}>
       <PageContainer>
         <PageHeader
           icon={FileText}

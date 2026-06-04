@@ -11,6 +11,7 @@ import type {
   EmployeeResponse,
   FingerprintDeviceResponse,
   PermissionResponse,
+  RoleResponse,
   ShiftAssignmentResponse,
   ShiftResponse,
   UserResponse,
@@ -26,14 +27,9 @@ import {
   usersApi,
 } from "@/lib/api";
 
-export const ROLE_OPTIONS = [
-  { id: "11111111-0000-0000-0000-000000000001", name: "GeneralManager" },
-  { id: "11111111-0000-0000-0000-000000000002", name: "InventoryManager" },
-  { id: "11111111-0000-0000-0000-000000000003", name: "KitchenManager" },
-];
-
 export function useUsersAdmin() {
   const [rows, setRows] = React.useState<UserResponse[]>([]);
+  const [roles, setRoles] = React.useState<RoleResponse[]>([]);
   const [permissions, setPermissions] = React.useState<PermissionResponse[]>([]);
   const [status, setStatus] = React.useState<"loading" | "ready" | "error">("loading");
   const [error, setError] = React.useState<string | null>(null);
@@ -42,8 +38,9 @@ export function useUsersAdmin() {
     setStatus("loading");
     setError(null);
     try {
-      const [userRows, permissionRows] = await Promise.all([usersApi.list(), usersApi.permissions()]);
+      const [userRows, roleRows, permissionRows] = await Promise.all([usersApi.list(), usersApi.roles(), usersApi.permissions()]);
       setRows(userRows);
+      setRoles(roleRows);
       setPermissions(permissionRows);
       setStatus("ready");
     } catch (cause) {
@@ -58,6 +55,7 @@ export function useUsersAdmin() {
 
   return {
     rows,
+    roles,
     permissions,
     status,
     error,
@@ -76,6 +74,10 @@ export function useUsersAdmin() {
     },
     updatePermissions: async (id: string, permissions: string[]) => {
       await usersApi.updatePermissions(id, { permissions });
+      await load();
+    },
+    updateRolePermissions: async (id: string, permissions: string[]) => {
+      await usersApi.updateRolePermissions(id, { permissions });
       await load();
     },
   };

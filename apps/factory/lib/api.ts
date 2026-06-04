@@ -58,6 +58,7 @@ const loginClient = new ApiClient({
 })
 
 export const authApi = createAuthApi(loginClient)
+export const currentUserApi = factoryApi.auth
 export const attachmentsApi = factoryApi.attachments
 export const attendanceApi = factoryApi.attendance
 export const factoryAdminApi = factoryApi.admin

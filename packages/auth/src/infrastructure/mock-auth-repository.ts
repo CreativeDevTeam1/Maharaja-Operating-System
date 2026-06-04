@@ -1,11 +1,29 @@
 import type { AuthRepository, LoginResult } from "../domain/contracts";
 import { InvalidCredentialsError } from "../domain/errors";
 import type { AuthSession, AuthUser, LoginCredentials } from "../domain/types";
-import { permissionsForRole } from "../permissions";
 
 type MockUserRecord = AuthUser & {
   password: string;
 };
+
+const gmPermissions = [
+  "inventory.view",
+  "inventory.post",
+  "goods_receipts.record",
+  "adjustments.read",
+  "adjustments.submit",
+  "adjustments.approve",
+  "employee_consumption.read",
+  "employee_consumption.submit",
+  "employee_consumption.approve",
+  "users.read",
+  "users.manage",
+  "roles.manage",
+  "skus.manage",
+  "suppliers.manage",
+  "notifications.view",
+  "stock.recompute",
+];
 
 const mockUsers: MockUserRecord[] = [
   {
@@ -14,7 +32,7 @@ const mockUsers: MockUserRecord[] = [
     email: "admin@maharaja.com",
     password: "Maharaja@2026",
     role: "factory_admin",
-    permissions: permissionsForRole("factory_admin"),
+    permissions: gmPermissions,
   },
   {
     id: "usr_inventory_manager",
@@ -22,7 +40,18 @@ const mockUsers: MockUserRecord[] = [
     email: "inventory@maharaja.com",
     password: "Maharaja@2026",
     role: "inventory_manager",
-    permissions: permissionsForRole("inventory_manager"),
+    permissions: [
+      "inventory.view",
+      "inventory.post",
+      "goods_receipts.record",
+      "adjustments.read",
+      "adjustments.submit",
+      "employee_consumption.read",
+      "employee_consumption.submit",
+      "skus.manage",
+      "suppliers.manage",
+      "notifications.view",
+    ],
   },
   {
     id: "usr_kitchen_manager",
@@ -30,7 +59,7 @@ const mockUsers: MockUserRecord[] = [
     email: "kitchen@maharaja.com",
     password: "Maharaja@2026",
     role: "kitchen_manager",
-    permissions: permissionsForRole("kitchen_manager"),
+    permissions: ["notifications.view"],
   },
   {
     id: "usr_general_manager",
@@ -38,7 +67,7 @@ const mockUsers: MockUserRecord[] = [
     email: "gm@maharaja.com",
     password: "Maharaja@2026",
     role: "general_manager",
-    permissions: permissionsForRole("general_manager"),
+    permissions: gmPermissions,
   },
 ];
 

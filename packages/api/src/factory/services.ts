@@ -25,6 +25,7 @@ import type {
   EmployeeResponse,
   FactoryLoginRequest,
   FactoryLoginResponse,
+  FactoryCurrentUserResponse,
   FactoryNotification,
   FefoPickListResponse,
   FingerprintDeviceRequest,
@@ -70,6 +71,8 @@ import type {
   RecipeVersionCreateRequest,
   RecipeVersionResponse,
   RejectRequest,
+  RolePermissionsUpdateRequest,
+  RoleResponse,
   ShiftAssignmentRequest,
   ShiftAssignmentResponse,
   ShiftRequest,
@@ -106,6 +109,7 @@ export function authApi(client: ApiClient) {
   return {
     login: (body: FactoryLoginRequest) =>
       client.post<FactoryLoginResponse>("/api/factory/auth/login", body),
+    me: () => client.get<FactoryCurrentUserResponse>("/api/factory/auth/me"),
   };
 }
 
@@ -349,6 +353,7 @@ export function factoryAdminApi(client: ApiClient) {
 export function usersApi(client: ApiClient) {
   return {
     list: () => client.get<UserResponse[]>("/api/factory/users"),
+    roles: () => client.get<RoleResponse[]>("/api/factory/users/roles"),
     permissions: () => client.get<PermissionResponse[]>("/api/factory/users/permissions"),
     create: (body: UserCreateRequest, opts?: RequestOptions) =>
       client.post<UserResponse>("/api/factory/users", body, opts),
@@ -356,6 +361,8 @@ export function usersApi(client: ApiClient) {
       client.put<UserResponse>(`/api/factory/users/${id}/role`, body, opts),
     updatePermissions: (id: string, body: UserPermissionsUpdateRequest, opts?: RequestOptions) =>
       client.put<UserResponse>(`/api/factory/users/${id}/permissions`, body, opts),
+    updateRolePermissions: (id: string, body: RolePermissionsUpdateRequest, opts?: RequestOptions) =>
+      client.put<RoleResponse>(`/api/factory/users/roles/${id}/permissions`, body, opts),
     updateStatus: (id: string, body: UserStatusUpdateRequest, opts?: RequestOptions) =>
       client.put<UserResponse>(`/api/factory/users/${id}/status`, body, opts),
   };

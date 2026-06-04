@@ -47,7 +47,7 @@ export function RecipesPage() {
 
   if (workspace.status === "loading") {
     return (
-      <ProtectedRoute check={{ anyOf: ["factory.gm.read", "factory.kitchen.read"] }}>
+      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
         <PageLoading variant="table" />
       </ProtectedRoute>
     );
@@ -55,7 +55,7 @@ export function RecipesPage() {
 
   if (workspace.status === "error") {
     return (
-      <ProtectedRoute check={{ anyOf: ["factory.gm.read", "factory.kitchen.read"] }}>
+      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
         <PageError title={t("recipes.loadFailed")} message={workspace.error} />
       </ProtectedRoute>
     );
@@ -69,7 +69,7 @@ export function RecipesPage() {
     workspace.draft.bomLines.some((line) => line.ingredientItemId && Number(line.quantityPerUnit) > 0);
 
   return (
-    <ProtectedRoute check={{ anyOf: ["factory.gm.read", "factory.kitchen.read"] }}>
+    <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
       <PageContainer>
         <PageHeader
           icon={BookOpen}

@@ -22,6 +22,9 @@ This document defines the primary factory-side personas and the boundary between
 - `factory.notifications.read`
 - `factory.finance_export.read`
 - `factory.finance_export.retry`
+- Full factory-side administrative access.
+- Read/write master data where assigned.
+- Retry technical Finance app exports when needed.
 
 **Restricted from**
 - Directly editing accounting records in Factory OS.
@@ -81,24 +84,6 @@ This document defines the primary factory-side personas and the boundary between
 - Dispatching from warehouse inventory.
 - Approving their own governed requests.
 
-## Purchasing Department
-
-**Role purpose:** Owns supplier and procurement coordination before goods are received into inventory.
-
-**Primary goals**
-- Maintain supplier-facing purchasing context.
-- Support purchase requests and supplier follow-up.
-- Coordinate documents needed for goods receiving.
-
-**Core permissions**
-- View supplier and SKU references.
-- View purchase-related request status.
-- Receive notifications for procurement follow-up.
-
-**Restricted from**
-- Posting stock movements.
-- Approving GM-governed inventory actions.
-- Editing finance/accounting outcomes.
 
 ## Warehouse Staff
 
@@ -137,48 +122,6 @@ This document defines the primary factory-side personas and the boundary between
 - Viewing full inventory valuation.
 - Editing stock records.
 - Approving governed workflows.
-
-## Factory Administrator
-
-**Role purpose:** Configures and maintains the Factory OS application, roles, master data access, and operational support controls.
-
-**Primary goals**
-- Manage user access and role assignments.
-- Support system configuration, navigation access, and operational troubleshooting.
-- Monitor integration health between Factory OS and other apps.
-
-**Core permissions**
-- Full factory-side administrative access.
-- Read/write master data where assigned.
-- Retry technical Finance app exports when needed.
-
-**Restricted from**
-- Acting as the Finance Department inside Factory OS.
-- Changing standalone Finance app accounting outcomes unless they also hold Finance app permissions.
-
-## Standalone Finance App User
-
-**Role purpose:** Receives finalized operational documents from Factory OS and owns all financial/accounting outcomes in the standalone Finance app.
-
-**Primary goals**
-- Review received purchase invoices, transfer vouchers, stock movements, and delivery ledgers.
-- Mark invoices as paid.
-- Reconcile payments.
-- Manage accounting records.
-- Resolve finance-side validation and posting errors.
-
-**Core permissions in Finance app**
-- Receive factory documents.
-- Review supplier invoices.
-- Update payment status.
-- Reconcile and post accounting records.
-- Override accounting errors according to finance governance.
-
-**Factory OS boundary**
-- Factory OS sends operational truth.
-- Finance app owns financial truth.
-- Factory users can monitor send status, but do not control accounting state.
-
 ## Permission Boundary Summary
 
 | Capability | Factory OS Owner | Standalone Finance App Owner |

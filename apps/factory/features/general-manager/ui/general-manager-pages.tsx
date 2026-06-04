@@ -17,7 +17,7 @@ import {
   XCircle,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { ProtectedRoute } from "@maharaja/auth";
+import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
   Badge,
   Button,
@@ -100,6 +100,11 @@ const typeKey: Record<GmApprovalType, string> = {
   "Spoilage / Theft": "generalManager.type.spoilageTheft",
 };
 
+const approvalPermissionByType: Partial<Record<GmApprovalType, string>> = {
+  "Inventory Adjustment": "adjustments.approve",
+  "Employee Consumption": "employee_consumption.approve",
+};
+
 const departmentKey: Record<GmApproval["department"], string> = {
   Inventory: "generalManager.department.inventory",
   "Main Kitchen": "generalManager.department.mainKitchen",
@@ -176,6 +181,7 @@ function ApprovalsTable({
   onReject?: (row: GmApproval) => void;
 }) {
   const { t } = useFactoryTranslation();
+  const { can } = useSession();
   return (
     <SectionCard
       icon={ClipboardCheck}
@@ -216,33 +222,37 @@ function ApprovalsTable({
                     </TooltipTrigger>
                     <TooltipContent>{t("generalManager.openRecord")}</TooltipContent>
                   </Tooltip>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        size="icon-xs"
-                        aria-label={t(`Approve ${row.id}`, `اعتماد ${row.id}`)}
-                        disabled={!row.approvePath || deciding === row.id}
-                        onClick={() => onApprove?.(row)}
-                      >
-                        <CheckCircle2 className="size-3" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>{t("generalManager.approve")}</TooltipContent>
-                  </Tooltip>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        size="icon-xs"
-                        variant="destructive"
-                        aria-label={t(`Reject ${row.id}`, `رفض ${row.id}`)}
-                        disabled={!row.rejectPath || deciding === row.id}
-                        onClick={() => onReject?.(row)}
-                      >
-                        <XCircle className="size-3" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>{t("generalManager.reject")}</TooltipContent>
-                  </Tooltip>
+                  {can({ allOf: [approvalPermissionByType[row.type] ?? "approvals.manage"] }) ? (
+                    <>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            size="icon-xs"
+                            aria-label={t(`Approve ${row.id}`, `اعتماد ${row.id}`)}
+                            disabled={!row.approvePath || deciding === row.id}
+                            onClick={() => onApprove?.(row)}
+                          >
+                            <CheckCircle2 className="size-3" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>{t("generalManager.approve")}</TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            size="icon-xs"
+                            variant="destructive"
+                            aria-label={t(`Reject ${row.id}`, `رفض ${row.id}`)}
+                            disabled={!row.rejectPath || deciding === row.id}
+                            onClick={() => onReject?.(row)}
+                          >
+                            <XCircle className="size-3" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>{t("generalManager.reject")}</TooltipContent>
+                      </Tooltip>
+                    </>
+                  ) : null}
                 </StickyActionsCell>
               </TableRow>
             ))}
@@ -259,14 +269,14 @@ export function GeneralManagerDashboardPage() {
 
   if (workspace.status === "loading") {
     return (
-      <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}>
+      <ProtectedRoute check={{ roles: ["general_manager"] }}>
         <PageLoading variant="table" />
       </ProtectedRoute>
     );
   }
   if (workspace.status === "error") {
     return (
-      <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}>
+      <ProtectedRoute check={{ roles: ["general_manager"] }}>
         <PageError title={t("generalManager.couldnTLoadGmWorkspace")} message={workspace.error} />
       </ProtectedRoute>
     );
@@ -274,7 +284,7 @@ export function GeneralManagerDashboardPage() {
   const data = workspace.data;
 
   return (
-    <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}>
+    <ProtectedRoute check={{ roles: ["general_manager"] }}>
       <PageContainer spacing="loose">
         <GmHeader
           title={t("generalManager.generalManagerDashboard")}
@@ -317,14 +327,14 @@ export function GmApprovalsPage() {
 
   if (workspace.status === "loading") {
     return (
-      <ProtectedRoute check={{ allOf: ["factory.gm.approve"] }}>
+      <ProtectedRoute check={{ anyOf: ["adjustments.approve", "employee_consumption.approve"] }}>
         <PageLoading variant="table" />
       </ProtectedRoute>
     );
   }
   if (workspace.status === "error") {
     return (
-      <ProtectedRoute check={{ allOf: ["factory.gm.approve"] }}>
+      <ProtectedRoute check={{ anyOf: ["adjustments.approve", "employee_consumption.approve"] }}>
         <PageError title={t("generalManager.couldnTLoadApprovalQueue")} message={workspace.error} />
       </ProtectedRoute>
     );
@@ -342,7 +352,7 @@ export function GmApprovalsPage() {
   }
 
   return (
-    <ProtectedRoute check={{ allOf: ["factory.gm.approve"] }}>
+    <ProtectedRoute check={{ anyOf: ["adjustments.approve", "employee_consumption.approve"] }}>
       <PageContainer>
         <GmHeader
           title={t("generalManager.gmApprovalQueue")}
@@ -392,14 +402,14 @@ export function GmOperationsPage() {
 
   if (workspace.status === "loading") {
     return (
-      <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}>
+      <ProtectedRoute check={{ roles: ["general_manager"] }}>
         <PageLoading variant="table" />
       </ProtectedRoute>
     );
   }
   if (workspace.status === "error") {
     return (
-      <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}>
+      <ProtectedRoute check={{ roles: ["general_manager"] }}>
         <PageError title={t("generalManager.couldnTLoadOperations")} message={workspace.error} />
       </ProtectedRoute>
     );
@@ -407,7 +417,7 @@ export function GmOperationsPage() {
   const data = workspace.data;
 
   return (
-    <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}>
+    <ProtectedRoute check={{ roles: ["general_manager"] }}>
       <PageContainer>
         <GmHeader
           title={t("generalManager.operationsMonitoring")}
@@ -464,14 +474,14 @@ export function GmAnalyticsPage() {
 
   if (workspace.status === "loading") {
     return (
-      <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}>
+      <ProtectedRoute check={{ roles: ["general_manager"] }}>
         <PageLoading variant="detail" />
       </ProtectedRoute>
     );
   }
   if (workspace.status === "error") {
     return (
-      <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}>
+      <ProtectedRoute check={{ roles: ["general_manager"] }}>
         <PageError title={t("generalManager.couldnTLoadAnalytics")} message={workspace.error} />
       </ProtectedRoute>
     );
@@ -479,7 +489,7 @@ export function GmAnalyticsPage() {
   const data = workspace.data;
 
   return (
-    <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}>
+    <ProtectedRoute check={{ roles: ["general_manager"] }}>
       <PageContainer>
         <GmHeader
           title={t("generalManager.gmAnalytics")}
@@ -506,7 +516,7 @@ export function GmAnalyticsPage() {
 export function GmGovernancePage() {
   const { t } = useFactoryTranslation();
   return (
-    <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}>
+    <ProtectedRoute check={{ allOf: ["roles.manage"] }}>
       <PageContainer>
         <GmHeader
           title={t("generalManager.governanceRules")}

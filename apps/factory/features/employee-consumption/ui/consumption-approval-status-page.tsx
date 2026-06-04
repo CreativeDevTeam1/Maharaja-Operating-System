@@ -24,6 +24,8 @@ import {
   TableHeader,
   TableRow,
 } from "@maharaja/ui";
+import { cn } from "@maharaja/ui/lib/utils";
+import { ProtectedRoute } from "@maharaja/auth";
 import {
   ApprovalStatusBadge,
   DataTableScroll,
@@ -38,7 +40,7 @@ import {
   approvalStateVisual,
 } from "@/components";
 import type { ApprovalState } from "@/components";
-import { useFactoryTranslation } from "../../../lib";
+import { toneBadge, useFactoryTranslation } from "../../../lib";
 import { useConsumptionResult } from "../application/use-consumption-result";
 import { formatGrams, formatMoney } from "../domain/formatting";
 
@@ -56,6 +58,7 @@ export function ConsumptionApprovalStatusPage() {
   const isRejected = state === "rejected";
 
   return (
+    <ProtectedRoute check={{ allOf: ["employee_consumption.read"] }}>
     <PageContainer>
       <PageHeader
         icon={StatusIcon}
@@ -131,45 +134,46 @@ export function ConsumptionApprovalStatusPage() {
         title={t("employeeConsumption.consumptionDetails")}
         description={t("employeeConsumption.dateEmployeeGroupSkuLinesGrams")}
         contentClassName="space-y-4"
+        contentPadding="bare"
       >
-        <MetricGrid columns={3}>
-          <Metric icon={Clock} label={t("employeeConsumption.date")} value={result.date} />
-          <Metric icon={PackageCheck} label={t("employeeConsumption.totalQuantity")} value={formatGrams(result.totalQuantity)} />
-          <Metric icon={ReceiptText} label={t("employeeConsumption.estimatedOrFinalWacCost")} value={formatMoney(result.totalEstimatedCost)} />
-        </MetricGrid>
-
-        <div className="rounded-md border border-border">
-          <DataTableScroll>
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="min-w-44 ps-4">{t("employeeConsumption.employeeGroup")}</TableHead>
-                  <TableHead className="min-w-44">{t("employeeConsumption.sku")}</TableHead>
-                  <TableHead className="min-w-36">{t("employeeConsumption.quantityInGrams")}</TableHead>
-                  <TableHead className="min-w-44">{t("employeeConsumption.classification")}</TableHead>
-                  <TableHead className="min-w-36">{t("employeeConsumption.wacCost")}</TableHead>
-                  <TableHead className="min-w-52">{t("employeeConsumption.notes")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {result.lines.map((line, index) => (
-                  <TableRow key={`${line.employeeGroup}-${line.sku}-${index}`}>
-                    <TableCell className="ps-4 text-sm font-medium">{line.employeeGroup}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{line.sku}</TableCell>
-                    <TableCell className="font-mono text-xs tabular-nums">{formatGrams(line.quantityGrams)}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className="h-5 border-blue-500/30 bg-blue-500/10 text-[10px] text-blue-700 dark:text-blue-400">
-                        {line.classification}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="font-mono text-xs tabular-nums">{formatMoney(line.wacCost)}</TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{line.notes || "-"}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </DataTableScroll>
+        <div className="px-4 pt-4">
+          <MetricGrid columns={3}>
+            <Metric icon={Clock} label={t("employeeConsumption.date")} value={result.date} />
+            <Metric icon={PackageCheck} label={t("employeeConsumption.totalQuantity")} value={formatGrams(result.totalQuantity)} />
+            <Metric icon={ReceiptText} label={t("employeeConsumption.estimatedOrFinalWacCost")} value={formatMoney(result.totalEstimatedCost)} />
+          </MetricGrid>
         </div>
+
+        <DataTableScroll>
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="min-w-44 ps-4">{t("employeeConsumption.employeeGroup")}</TableHead>
+                <TableHead className="min-w-44">{t("employeeConsumption.sku")}</TableHead>
+                <TableHead className="min-w-36">{t("employeeConsumption.quantityInGrams")}</TableHead>
+                <TableHead className="min-w-44">{t("employeeConsumption.classification")}</TableHead>
+                <TableHead className="min-w-36">{t("employeeConsumption.wacCost")}</TableHead>
+                <TableHead className="min-w-52">{t("employeeConsumption.notes")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {result.lines.map((line, index) => (
+                <TableRow key={`${line.employeeGroup}-${line.sku}-${index}`}>
+                  <TableCell className="ps-4 text-sm font-medium">{line.employeeGroup}</TableCell>
+                  <TableCell className="text-sm text-muted-foreground">{line.sku}</TableCell>
+                  <TableCell className="font-mono text-xs tabular-nums">{formatGrams(line.quantityGrams)}</TableCell>
+                  <TableCell>
+                    <Badge variant="outline" className={cn("h-5 text-[10px]", toneBadge["info"])}>
+                      {line.classification}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="font-mono text-xs tabular-nums">{formatMoney(line.wacCost)}</TableCell>
+                  <TableCell className="text-xs text-muted-foreground">{line.notes || "-"}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </DataTableScroll>
       </SectionCard>
 
       <OutcomeList
@@ -222,5 +226,6 @@ export function ConsumptionApprovalStatusPage() {
         ) : null}
       </OutcomeList>
     </PageContainer>
+    </ProtectedRoute>
   );
 }

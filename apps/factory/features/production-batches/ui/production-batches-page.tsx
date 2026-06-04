@@ -49,7 +49,7 @@ export function ProductionBatchesPage() {
 
   if (workspace.status === "loading") {
     return (
-      <ProtectedRoute check={{ anyOf: ["factory.gm.read", "factory.kitchen.read"] }}>
+      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
         <PageLoading variant="table" />
       </ProtectedRoute>
     );
@@ -57,7 +57,7 @@ export function ProductionBatchesPage() {
 
   if (workspace.status === "error") {
     return (
-      <ProtectedRoute check={{ anyOf: ["factory.gm.read", "factory.kitchen.read"] }}>
+      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
         <PageError title={t("production.loadFailed")} message={workspace.error} />
       </ProtectedRoute>
     );
@@ -72,7 +72,7 @@ export function ProductionBatchesPage() {
   const selected = workspace.selected;
 
   return (
-    <ProtectedRoute check={{ anyOf: ["factory.gm.read", "factory.kitchen.read"] }}>
+    <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
       <PageContainer>
         <PageHeader
           icon={Factory}
