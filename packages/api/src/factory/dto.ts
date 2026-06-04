@@ -37,7 +37,8 @@ export type Supplier = TimestampedEntity & {
 };
 
 export type SupplierCreate = {
-  code: string;
+  /** Optional — when omitted the backend auto-generates a sequential SUP-#### code. */
+  code?: string;
   name: string;
   contactPerson: string;
   phone: string;
@@ -65,13 +66,15 @@ export type Sku = TimestampedEntity &
   };
 
 export type SkuCreate = BilingualName & {
-  code: string;
+  /** Optional — when omitted the backend auto-generates a code from the classification (e.g. RAW-0001). */
+  code?: string;
   classification: string;
   unitOfMeasure: string;
   supplierId: string | null;
 };
 
 export type SkuUpdate = BilingualName & {
+  classification: string;
   unitOfMeasure: string;
   supplierId: string | null;
 };

@@ -3,10 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import type { AlertRow, AlertStatus } from "../domain/types";
-import { AlertsService } from "./alerts-service";
-import { MockAlertsRepository } from "../infrastructure/mock-alerts-repository";
-
-const alertsService = new AlertsService(new MockAlertsRepository());
+import { alertsService } from "../infrastructure";
 
 type QueueState =
   | { status: "loading"; rows: AlertRow[]; error: null }

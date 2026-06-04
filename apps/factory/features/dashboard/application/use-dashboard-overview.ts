@@ -2,10 +2,7 @@
 
 import * as React from "react";
 import type { FactoryDashboardOverview } from "../domain/types";
-import { FactoryDashboardService } from "./dashboard-service";
-import { MockFactoryDashboardRepository } from "../infrastructure/mock-dashboard-repository";
-
-const dashboardService = new FactoryDashboardService(new MockFactoryDashboardRepository());
+import { dashboardService } from "../infrastructure";
 
 type DashboardState =
   | { status: "loading"; data: null; error: null }

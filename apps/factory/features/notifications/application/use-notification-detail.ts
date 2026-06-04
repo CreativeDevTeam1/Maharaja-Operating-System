@@ -2,10 +2,8 @@
 
 import * as React from "react";
 import type { Notification } from "../domain/types";
-import { NotificationService } from "./notification-service";
-import { MockNotificationRepository } from "../infrastructure/mock-notification-repository";
-
-const notificationService = new NotificationService(new MockNotificationRepository());
+import { notificationService } from "../infrastructure";
+import { notificationsApi } from "../../../lib/api";
 
 type DetailState =
   | { status: "loading"; notification: null; error: null }
@@ -40,6 +38,9 @@ export function useNotificationDetail(id: string) {
   const markRead = React.useCallback(() => {
     setState((current) => {
       if (current.status !== "ready") return current;
+      void notificationsApi.markRead(current.notification.id).catch(() => {
+        /* optimistic — UI stays read even if the sync fails */
+      });
       return { ...current, notification: { ...current.notification, unread: false } };
     });
   }, []);

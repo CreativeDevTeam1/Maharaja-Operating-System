@@ -89,9 +89,8 @@ function SkuFormBody({
     if (Object.keys(errors).length) {
       const first = Object.keys(errors)[0] as keyof typeof errors;
       const lookup: Record<string, [string, string]> = {
-        code: ["Code, English name, and Arabic name are required.", "الرمز والاسم الإنجليزي والعربي مطلوبة."],
-        nameEn: ["Code, English name, and Arabic name are required.", "الرمز والاسم الإنجليزي والعربي مطلوبة."],
-        nameAr: ["Code, English name, and Arabic name are required.", "الرمز والاسم الإنجليزي والعربي مطلوبة."],
+        nameEn: ["English name and Arabic name are required.", "الاسم الإنجليزي والعربي مطلوبان."],
+        nameAr: ["English name and Arabic name are required.", "الاسم الإنجليزي والعربي مطلوبان."],
         classification: ["Classification is required.", "التصنيف مطلوب."],
         unitOfMeasure: ["Unit of measure is required.", "وحدة القياس مطلوبة."],
       };
@@ -103,11 +102,14 @@ function SkuFormBody({
     setError(null);
     try {
       if (mode === "create") {
-        await onCreate(form);
+        // Code is auto-generated server-side — omit it from the create payload.
+        const { code: _code, ...createPayload } = form;
+        await onCreate(createPayload);
       } else if (target) {
         await onUpdate(target.id, {
           nameEn: form.nameEn,
           nameAr: form.nameAr,
+          classification: form.classification,
           unitOfMeasure: form.unitOfMeasure,
           supplierId: form.supplierId,
         });
@@ -130,15 +132,13 @@ function SkuFormBody({
 
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <Label htmlFor="sku-code">
-              {t("skus.code")} <span className="text-destructive">*</span>
-            </Label>
+            <Label htmlFor="sku-code">{t("skus.code")}</Label>
             <Input
               id="sku-code"
-              value={form.code}
-              onChange={(event) => setField("code", event.target.value)}
-              disabled={mode === "edit"}
-              placeholder="SKU-001"
+              value={mode === "edit" ? (form.code ?? "") : ""}
+              readOnly
+              disabled
+              placeholder={t("Auto-generated on save", "يُنشأ تلقائيًا عند الحفظ")}
               className="font-mono"
               dir="ltr"
             />
@@ -175,7 +175,7 @@ function SkuFormBody({
           <Label htmlFor="sku-class">
             {t("skus.classification")} <span className="text-destructive">*</span>
           </Label>
-          <Select value={form.classification} onValueChange={(value) => setField("classification", value)} disabled={mode === "edit"}>
+          <Select value={form.classification} onValueChange={(value) => setField("classification", value)}>
             <SelectTrigger id="sku-class" className="w-full">
               <SelectValue placeholder={t("skus.selectClassification")} />
             </SelectTrigger>

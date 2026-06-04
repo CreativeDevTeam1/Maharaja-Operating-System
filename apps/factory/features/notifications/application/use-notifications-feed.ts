@@ -2,10 +2,8 @@
 
 import * as React from "react";
 import type { Notification } from "../domain/types";
-import { NotificationService } from "./notification-service";
-import { MockNotificationRepository } from "../infrastructure/mock-notification-repository";
-
-const notificationService = new NotificationService(new MockNotificationRepository());
+import { notificationService } from "../infrastructure";
+import { notificationsApi } from "../../../lib/api";
 
 type FeedState =
   | { status: "loading"; rows: Notification[]; error: null }
@@ -40,6 +38,9 @@ export function useNotificationsFeed() {
       ...current,
       rows: current.rows.map((row) => (row.id === id ? { ...row, unread: false } : row)),
     }));
+    void notificationsApi.markRead(id).catch(() => {
+      /* optimistic — keep the row marked read even if the sync fails */
+    });
   }, []);
 
   const markAllRead = React.useCallback(() => {
@@ -47,6 +48,9 @@ export function useNotificationsFeed() {
       ...current,
       rows: current.rows.map((row) => ({ ...row, unread: false })),
     }));
+    void notificationsApi.markAllRead().catch(() => {
+      /* optimistic */
+    });
   }, []);
 
   const dismiss = React.useCallback((id: string) => {

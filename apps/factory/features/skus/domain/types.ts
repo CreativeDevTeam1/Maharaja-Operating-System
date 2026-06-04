@@ -19,4 +19,4 @@ export const EMPTY_SKU_FORM = {
   supplierId: null,
 } as const;
 
-export const DEFAULT_CLASSIFICATIONS = ["Raw", "Packaging", "Finished", "Consumable"] as const;
+export const DEFAULT_CLASSIFICATIONS = ["Distribution", "Production", "DistributionProduction"] as const;

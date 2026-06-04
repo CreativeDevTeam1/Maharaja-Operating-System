@@ -2,11 +2,8 @@
 
 import * as React from "react";
 import type { AlertRow, AlertStatus } from "../domain/types";
-import { AlertsService } from "./alerts-service";
-import { MockAlertsRepository } from "../infrastructure/mock-alerts-repository";
+import { alertsService } from "../infrastructure";
 import { demoSelectedAlert } from "../infrastructure/demo-selected-alert";
-
-const alertsService = new AlertsService(new MockAlertsRepository());
 
 export function useAlertDetail() {
   const [alert, setAlert] = React.useState<AlertRow>(demoSelectedAlert);
