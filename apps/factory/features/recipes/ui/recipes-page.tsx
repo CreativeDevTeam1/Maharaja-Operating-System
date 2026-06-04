@@ -56,7 +56,7 @@ export function RecipesPage() {
   if (workspace.status === "error") {
     return (
       <ProtectedRoute check={{ anyOf: ["factory.gm.read", "factory.kitchen.read"] }}>
-        <PageError title={t("recipes.loadFailed", "Recipes could not be loaded")} message={workspace.error} />
+        <PageError title={t("recipes.loadFailed")} message={workspace.error} />
       </ProtectedRoute>
     );
   }
@@ -74,42 +74,42 @@ export function RecipesPage() {
         <PageHeader
           icon={BookOpen}
           iconTone="info"
-          title={t("recipes.title", "Recipes")}
-          description={t("recipes.description", "Manage recipe masters, version history, BOM lines, and public visibility.")}
+          title={t("recipes.title")}
+          description={t("recipes.description")}
           actions={
             <Button size="sm" disabled={!draftValid || workspace.saving} onClick={() => void workspace.createRecipe()}>
               <Plus className="size-3.5" />
-              {t("recipes.create", "Create recipe")}
+              {t("recipes.create")}
             </Button>
           }
         />
 
         {workspace.actionError ? (
-          <StatusBanner tone="danger" title={t("recipes.actionFailed", "Recipe action failed")} description={workspace.actionError} />
+          <StatusBanner tone="danger" title={t("recipes.actionFailed")} description={workspace.actionError} />
         ) : null}
 
         <SectionCard
           icon={Plus}
-          title={t("recipes.createTitle", "Create Recipe")}
-          description={t("recipes.createDescription", "Create the recipe master and its first BOM version.")}
+          title={t("recipes.createTitle")}
+          description={t("recipes.createDescription")}
         >
           <FormGrid columns={3}>
-            <FieldBlock label={t("recipes.name", "Name")} required>
+            <FieldBlock label={t("recipes.name")} required>
               <Input value={workspace.draft.name} onChange={(event) => workspace.updateDraft({ name: event.target.value })} />
             </FieldBlock>
-            <FieldBlock label={t("recipes.category", "Category")} required>
+            <FieldBlock label={t("recipes.category")} required>
               <Input value={workspace.draft.category} onChange={(event) => workspace.updateDraft({ category: event.target.value })} />
             </FieldBlock>
-            <FieldBlock label={t("recipes.public", "Public")}>
+            <FieldBlock label={t("recipes.public")}>
               <div className="flex h-10 items-center gap-2">
                 <Switch checked={workspace.draft.isPublic} onCheckedChange={(isPublic) => workspace.updateDraft({ isPublic })} />
-                <span className="text-sm text-muted-foreground">{workspace.draft.isPublic ? t("recipes.publicYes", "Visible") : t("recipes.publicNo", "Private")}</span>
+                <span className="text-sm text-muted-foreground">{workspace.draft.isPublic ? t("recipes.publicYes") : t("recipes.publicNo")}</span>
               </div>
             </FieldBlock>
-            <FieldBlock label={t("recipes.cookingLossFactor", "Cooking loss factor")} required>
+            <FieldBlock label={t("recipes.cookingLossFactor")} required>
               <Input type="number" min="0" step="0.01" value={workspace.draft.cookingLossFactor} onChange={(event) => workspace.updateDraft({ cookingLossFactor: event.target.value })} />
             </FieldBlock>
-            <FieldBlock label={t("recipes.yieldAdjustmentFactor", "Yield adjustment factor")} required>
+            <FieldBlock label={t("recipes.yieldAdjustmentFactor")} required>
               <Input type="number" min="0" step="0.01" value={workspace.draft.yieldAdjustmentFactor} onChange={(event) => workspace.updateDraft({ yieldAdjustmentFactor: event.target.value })} />
             </FieldBlock>
           </FormGrid>
@@ -117,10 +117,10 @@ export function RecipesPage() {
           <div className="mt-4 space-y-3">
             {workspace.draft.bomLines.map((line, index) => (
               <FormGrid key={index} columns={3}>
-                <FieldBlock label={t("recipes.ingredientSku", "Ingredient SKU")} required>
+                <FieldBlock label={t("recipes.ingredientSku")} required>
                   <Select value={line.ingredientItemId} onValueChange={(ingredientItemId) => workspace.updateLine(index, { ingredientItemId })}>
-                    <SelectTrigger aria-label={t("recipes.ingredientSku", "Ingredient SKU")}>
-                      <SelectValue placeholder={t("recipes.chooseSku", "Choose SKU")} />
+                    <SelectTrigger aria-label={t("recipes.ingredientSku")}>
+                      <SelectValue placeholder={t("recipes.chooseSku")} />
                     </SelectTrigger>
                     <SelectContent>
                       {workspace.skus.map((sku) => (
@@ -129,40 +129,40 @@ export function RecipesPage() {
                     </SelectContent>
                   </Select>
                 </FieldBlock>
-                <FieldBlock label={t("recipes.quantityPerUnit", "Quantity per unit")} required>
+                <FieldBlock label={t("recipes.quantityPerUnit")} required>
                   <Input type="number" min="0" step="0.001" value={line.quantityPerUnit} onChange={(event) => workspace.updateLine(index, { quantityPerUnit: event.target.value })} />
                 </FieldBlock>
                 <div className="flex items-end">
                   <Button type="button" variant="outline" size="sm" onClick={() => workspace.removeLine(index)} disabled={workspace.draft.bomLines.length === 1}>
                     <Trash2 className="size-3.5" />
-                    {t("recipes.removeLine", "Remove line")}
+                    {t("recipes.removeLine")}
                   </Button>
                 </div>
               </FormGrid>
             ))}
             <Button type="button" variant="outline" size="sm" onClick={workspace.addLine}>
               <Plus className="size-3.5" />
-              {t("recipes.addBomLine", "Add BOM line")}
+              {t("recipes.addBomLine")}
             </Button>
           </div>
         </SectionCard>
 
         <SectionCard
           icon={BookOpen}
-          title={t("recipes.listTitle", "Recipe List")}
-          description={t("recipes.listDescription", "Open a recipe to inspect its full version history.")}
+          title={t("recipes.listTitle")}
+          description={t("recipes.listDescription")}
           contentPadding="bare"
         >
           <DataTableScroll>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="ps-4">{t("recipes.name", "Name")}</TableHead>
-                  <TableHead>{t("recipes.category", "Category")}</TableHead>
-                  <TableHead>{t("recipes.versionCount", "Versions")}</TableHead>
-                  <TableHead>{t("recipes.visibility", "Visibility")}</TableHead>
-                  <TableHead>{t("recipes.primary", "Primary")}</TableHead>
-                  <StickyActionsHead minWidth="8rem">{t("recipes.actions", "Actions")}</StickyActionsHead>
+                  <TableHead className="ps-4">{t("recipes.name")}</TableHead>
+                  <TableHead>{t("recipes.category")}</TableHead>
+                  <TableHead>{t("recipes.versionCount")}</TableHead>
+                  <TableHead>{t("recipes.visibility")}</TableHead>
+                  <TableHead>{t("recipes.primary")}</TableHead>
+                  <StickyActionsHead minWidth="8rem">{t("recipes.actions")}</StickyActionsHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -173,19 +173,19 @@ export function RecipesPage() {
                     <TableCell className="font-mono text-xs">{row.versionCount}</TableCell>
                     <TableCell>
                       <Badge variant="outline" className={toneBadge[row.isPublic ? "success" : "default"]}>
-                        {row.isPublic ? t("recipes.publicYes", "Visible") : t("recipes.publicNo", "Private")}
+                        {row.isPublic ? t("recipes.publicYes") : t("recipes.publicNo")}
                       </Badge>
                     </TableCell>
                     <TableCell>{row.primaryRecipeFlag ? <CheckCircle2 className="size-4 text-success" /> : "-"}</TableCell>
                     <StickyActionsCell>
                       <Button size="xs" variant="outline" onClick={() => void workspace.selectRecipe(row.id)}>
                         <Eye className="size-3" />
-                        {t("recipes.view", "View")}
+                        {t("recipes.view")}
                       </Button>
                     </StickyActionsCell>
                   </TableRow>
                 ))}
-                {workspace.rows.length === 0 ? <TableEmptyRow colSpan={6} message={t("recipes.empty", "No recipes found.")} /> : null}
+                {workspace.rows.length === 0 ? <TableEmptyRow colSpan={6} message={t("recipes.empty")} /> : null}
               </TableBody>
             </Table>
           </DataTableScroll>
@@ -195,22 +195,22 @@ export function RecipesPage() {
           <SectionCard
             icon={Archive}
             title={workspace.selected.name}
-            description={t("recipes.detailDescription", "Current version, BOM lines, and governance actions.")}
+            description={t("recipes.detailDescription")}
           >
             <MetricGrid columns={4}>
-              <Metric icon={BookOpen} label={t("recipes.category", "Category")} value={workspace.selected.category} />
-              <Metric icon={Star} label={t("recipes.primary", "Primary")} value={workspace.selected.primaryRecipeFlag ? t("recipes.yes", "Yes") : t("recipes.no", "No")} tone={workspace.selected.primaryRecipeFlag ? "success" : "default"} />
-              <Metric icon={Archive} label={t("recipes.versions", "Versions")} value={String(workspace.selected.versions.length)} />
-              <Metric icon={Eye} label={t("recipes.visibility", "Visibility")} value={workspace.selected.isPublic ? t("recipes.publicYes", "Visible") : t("recipes.publicNo", "Private")} />
+              <Metric icon={BookOpen} label={t("recipes.category")} value={workspace.selected.category} />
+              <Metric icon={Star} label={t("recipes.primary")} value={workspace.selected.primaryRecipeFlag ? t("recipes.yes") : t("recipes.no")} tone={workspace.selected.primaryRecipeFlag ? "success" : "default"} />
+              <Metric icon={Archive} label={t("recipes.versions")} value={String(workspace.selected.versions.length)} />
+              <Metric icon={Eye} label={t("recipes.visibility")} value={workspace.selected.isPublic ? t("recipes.publicYes") : t("recipes.publicNo")} />
             </MetricGrid>
             <div className="mt-4 flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => void workspace.setPrimary()}>
                 <Star className="size-3.5" />
-                {t("recipes.setPrimary", "Set primary")}
+                {t("recipes.setPrimary")}
               </Button>
               <Button size="sm" variant="destructive" disabled={!workspace.selected.currentVersionId} onClick={() => setArchiveOpen(true)}>
                 <Archive className="size-3.5" />
-                {t("recipes.archiveCurrentVersion", "Archive current version")}
+                {t("recipes.archiveCurrentVersion")}
               </Button>
             </div>
           </SectionCard>
@@ -219,9 +219,9 @@ export function RecipesPage() {
         <ConfirmDialog
           open={archiveOpen}
           onOpenChange={setArchiveOpen}
-          title={t("recipes.archiveCurrentVersion", "Archive current version")}
-          description={t("recipes.archiveDescription", "Archive the current version for this recipe?")}
-          confirmLabel={t("recipes.archive", "Archive")}
+          title={t("recipes.archiveCurrentVersion")}
+          description={t("recipes.archiveDescription")}
+          confirmLabel={t("recipes.archive")}
           cancelLabel={t("goodsReceipts.cancel")}
           variant="destructive"
           onConfirm={workspace.archiveCurrentVersion}

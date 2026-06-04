@@ -15,7 +15,7 @@ export function AdminAuditPage() {
     return <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}><PageLoading variant="table" /></ProtectedRoute>;
   }
   if (admin.status === "error") {
-    return <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}><PageError title={t("admin.auditLoadFailed", "Admin dashboard could not be loaded")} message={admin.error ?? ""} /></ProtectedRoute>;
+    return <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}><PageError title={t("admin.auditLoadFailed")} message={admin.error ?? ""} /></ProtectedRoute>;
   }
 
   return (
@@ -24,32 +24,32 @@ export function AdminAuditPage() {
         <PageHeader
           icon={Gauge}
           iconTone="primary"
-          title={t("admin.auditTitle", "Admin Dashboard & Audit")}
-          description={t("admin.auditDescription", "Factory-wide control metrics and immutable audit events.")}
+          title={t("admin.auditTitle")}
+          description={t("admin.auditDescription")}
         />
 
         {admin.dashboard ? (
-          <SectionCard icon={Gauge} title={t("admin.kpis", "Dashboard KPIs")} description={t("admin.kpisDescription", "Summary returned by /api/factory/admin/dashboard.")}>
+          <SectionCard icon={Gauge} title={t("admin.kpis")} description={t("admin.kpisDescription")}>
             <MetricGrid columns={4}>
-              <Metric icon={ShieldCheck} label={t("admin.inventoryValue", "Inventory value")} value={formatMoney(admin.dashboard.inventoryValue)} />
-              <Metric icon={Activity} label={t("admin.currentStock", "Current stock")} value={formatGrams(admin.dashboard.currentStockG)} />
-              <Metric icon={ClipboardList} label={t("admin.pendingApprovals", "Pending approvals")} value={formatNumber(admin.dashboard.pendingApprovalCount)} tone={admin.dashboard.pendingApprovalCount ? "warning" : "success"} />
-              <Metric icon={AlertTriangle} label={t("admin.discrepancies", "Discrepancies")} value={formatNumber(admin.dashboard.discrepancyCount)} tone={admin.dashboard.discrepancyCount ? "danger" : "success"} />
+              <Metric icon={ShieldCheck} label={t("admin.inventoryValue")} value={formatMoney(admin.dashboard.inventoryValue)} />
+              <Metric icon={Activity} label={t("admin.currentStock")} value={formatGrams(admin.dashboard.currentStockG)} />
+              <Metric icon={ClipboardList} label={t("admin.pendingApprovals")} value={formatNumber(admin.dashboard.pendingApprovalCount)} tone={admin.dashboard.pendingApprovalCount ? "warning" : "success"} />
+              <Metric icon={AlertTriangle} label={t("admin.discrepancies")} value={formatNumber(admin.dashboard.discrepancyCount)} tone={admin.dashboard.discrepancyCount ? "danger" : "success"} />
             </MetricGrid>
           </SectionCard>
         ) : null}
 
-        <SectionCard icon={ClipboardList} title={t("admin.auditLog", "Audit Log")} description={t("admin.auditLogDescription", "Latest audit records from the backend audit endpoint.")} contentPadding="bare">
+        <SectionCard icon={ClipboardList} title={t("admin.auditLog")} description={t("admin.auditLogDescription")} contentPadding="bare">
           <DataTableScroll>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="ps-4">{t("admin.action", "Action")}</TableHead>
-                  <TableHead>{t("admin.area", "Area")}</TableHead>
-                  <TableHead>{t("admin.entity", "Entity")}</TableHead>
-                  <TableHead>{t("admin.actor", "Actor")}</TableHead>
-                  <TableHead>{t("admin.selfApproval", "Self approval")}</TableHead>
-                  <TableHead>{t("admin.occurredAt", "Occurred at")}</TableHead>
+                  <TableHead className="ps-4">{t("admin.action")}</TableHead>
+                  <TableHead>{t("admin.area")}</TableHead>
+                  <TableHead>{t("admin.entity")}</TableHead>
+                  <TableHead>{t("admin.actor")}</TableHead>
+                  <TableHead>{t("admin.selfApproval")}</TableHead>
+                  <TableHead>{t("admin.occurredAt")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -59,11 +59,11 @@ export function AdminAuditPage() {
                     <TableCell>{row.area}</TableCell>
                     <TableCell className="font-mono text-xs">{row.affectedEntity} / {row.affectedId}</TableCell>
                     <TableCell className="font-mono text-xs">{row.actorId ?? "-"}</TableCell>
-                    <TableCell>{row.isSelfApproval ? t("admin.yes", "Yes") : t("admin.no", "No")}</TableCell>
+                    <TableCell>{row.isSelfApproval ? t("admin.yes") : t("admin.no")}</TableCell>
                     <TableCell className="font-mono text-xs">{row.occurredAt}</TableCell>
                   </TableRow>
                 ))}
-                {(admin.audit?.items.length ?? 0) === 0 ? <TableEmptyRow colSpan={6} message={t("admin.noAudit", "No audit events found.")} /> : null}
+                {(admin.audit?.items.length ?? 0) === 0 ? <TableEmptyRow colSpan={6} message={t("admin.noAudit")} /> : null}
               </TableBody>
             </Table>
           </DataTableScroll>

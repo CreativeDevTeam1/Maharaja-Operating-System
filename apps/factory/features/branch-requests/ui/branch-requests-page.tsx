@@ -17,7 +17,7 @@ export function BranchRequestsPage() {
     return <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}><PageLoading variant="table" /></ProtectedRoute>;
   }
   if (workspace.status === "error") {
-    return <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}><PageError title={t("branchRequests.loadFailed", "Branch requests could not be loaded")} message={workspace.error} /></ProtectedRoute>;
+    return <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}><PageError title={t("branchRequests.loadFailed")} message={workspace.error} /></ProtectedRoute>;
   }
 
   return (
@@ -26,43 +26,43 @@ export function BranchRequestsPage() {
         <PageHeader
           icon={Building2}
           iconTone="primary"
-          title={t("branchRequests.title", "Branch Requests")}
-          description={t("branchRequests.description", "Create branch stock requests and govern approval before dispatch.")}
-          actions={<Button size="sm" disabled={!workspace.canCreate} onClick={() => void workspace.create()}><Plus className="size-3.5" />{t("branchRequests.create", "Create request")}</Button>}
+          title={t("branchRequests.title")}
+          description={t("branchRequests.description")}
+          actions={<Button size="sm" disabled={!workspace.canCreate} onClick={() => void workspace.create()}><Plus className="size-3.5" />{t("branchRequests.create")}</Button>}
         />
 
-        {workspace.actionError ? <StatusBanner tone="danger" title={t("branchRequests.actionFailed", "Branch request action failed")} description={workspace.actionError} /> : null}
+        {workspace.actionError ? <StatusBanner tone="danger" title={t("branchRequests.actionFailed")} description={workspace.actionError} /> : null}
 
-        <SectionCard icon={Plus} title={t("branchRequests.createTitle", "Create Branch Request")} description={t("branchRequests.createDescription", "Submit a branch request line using active branch locations and SKUs.")}>
+        <SectionCard icon={Plus} title={t("branchRequests.createTitle")} description={t("branchRequests.createDescription")}>
           <FormGrid columns={4}>
-            <FieldBlock label={t("branchRequests.branch", "Branch")} required>
+            <FieldBlock label={t("branchRequests.branch")} required>
               <Select value={workspace.draft.branchLocationId} onValueChange={(branchLocationId) => workspace.setDraft({ branchLocationId })}>
-                <SelectTrigger aria-label={t("branchRequests.branch", "Branch")}><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label={t("branchRequests.branch")}><SelectValue /></SelectTrigger>
                 <SelectContent>{workspace.branches.map((branch) => <SelectItem key={branch.id} value={branch.id}>{branch.code} - {branch.nameEn}</SelectItem>)}</SelectContent>
               </Select>
             </FieldBlock>
-            <FieldBlock label={t("branchRequests.externalNumber", "External number")}><Input value={workspace.draft.externalRequestNumber} onChange={(event) => workspace.setDraft({ externalRequestNumber: event.target.value })} /></FieldBlock>
-            <FieldBlock label={t("branchRequests.sku", "SKU")} required>
+            <FieldBlock label={t("branchRequests.externalNumber")}><Input value={workspace.draft.externalRequestNumber} onChange={(event) => workspace.setDraft({ externalRequestNumber: event.target.value })} /></FieldBlock>
+            <FieldBlock label={t("branchRequests.sku")} required>
               <Select value={workspace.draft.skuId} onValueChange={(skuId) => workspace.setDraft({ skuId })}>
-                <SelectTrigger aria-label={t("branchRequests.sku", "SKU")}><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label={t("branchRequests.sku")}><SelectValue /></SelectTrigger>
                 <SelectContent>{workspace.skus.map((sku) => <SelectItem key={sku.id} value={sku.id}>{sku.code} - {sku.nameEn}</SelectItem>)}</SelectContent>
               </Select>
             </FieldBlock>
-            <FieldBlock label={t("branchRequests.needBy", "Need by")} required><Input type="datetime-local" value={workspace.draft.needByDate} onChange={(event) => workspace.setDraft({ needByDate: event.target.value })} /></FieldBlock>
-            <FieldBlock label={t("branchRequests.quantityG", "Quantity g")} required><Input type="number" min="1" step="1" value={workspace.draft.requestedQtyG} onChange={(event) => workspace.setDraft({ requestedQtyG: event.target.value })} /></FieldBlock>
+            <FieldBlock label={t("branchRequests.needBy")} required><Input type="datetime-local" value={workspace.draft.needByDate} onChange={(event) => workspace.setDraft({ needByDate: event.target.value })} /></FieldBlock>
+            <FieldBlock label={t("branchRequests.quantityG")} required><Input type="number" min="1" step="1" value={workspace.draft.requestedQtyG} onChange={(event) => workspace.setDraft({ requestedQtyG: event.target.value })} /></FieldBlock>
           </FormGrid>
         </SectionCard>
 
-        <SectionCard icon={Building2} title={t("branchRequests.listTitle", "Request List")} description={t("branchRequests.listDescription", "Use availability before approving submitted branch requests.")} contentPadding="bare">
+        <SectionCard icon={Building2} title={t("branchRequests.listTitle")} description={t("branchRequests.listDescription")} contentPadding="bare">
           <DataTableScroll>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="ps-4">{t("branchRequests.request", "Request")}</TableHead>
-                  <TableHead>{t("branchRequests.branch", "Branch")}</TableHead>
-                  <TableHead>{t("branchRequests.status", "Status")}</TableHead>
-                  <TableHead>{t("branchRequests.lines", "Lines")}</TableHead>
-                  <StickyActionsHead minWidth="18rem">{t("branchRequests.actions", "Actions")}</StickyActionsHead>
+                  <TableHead className="ps-4">{t("branchRequests.request")}</TableHead>
+                  <TableHead>{t("branchRequests.branch")}</TableHead>
+                  <TableHead>{t("branchRequests.status")}</TableHead>
+                  <TableHead>{t("branchRequests.lines")}</TableHead>
+                  <StickyActionsHead minWidth="18rem">{t("branchRequests.actions")}</StickyActionsHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -77,31 +77,31 @@ export function BranchRequestsPage() {
                           <div key={line.id} className="flex flex-wrap items-center gap-2 text-xs">
                             <span className="font-mono">{line.skuId}</span>
                             <span>{formatGrams(line.requestedQtyG)}</span>
-                            <Input className="h-8 w-28" type="number" min="0" value={workspace.partialQty[line.id] ?? String(line.requestedQtyG)} onChange={(event) => workspace.setPartialQty(line.id, event.target.value)} aria-label={t("branchRequests.approvedQty", "Approved quantity")} />
+                            <Input className="h-8 w-28" type="number" min="0" value={workspace.partialQty[line.id] ?? String(line.requestedQtyG)} onChange={(event) => workspace.setPartialQty(line.id, event.target.value)} aria-label={t("branchRequests.approvedQty")} />
                           </div>
                         ))}
                       </div>
                     </TableCell>
                     <StickyActionsCell>
-                      <Button size="xs" variant="outline" onClick={() => void workspace.loadAvailability(row.id)}><Eye className="size-3" />{t("branchRequests.availability", "Availability")}</Button>
-                      <Button size="xs" disabled={dispatchable.has(row.status)} onClick={() => void workspace.approveFull(row.id)}><CheckCircle2 className="size-3" />{t("branchRequests.full", "Full")}</Button>
-                      <Button size="xs" variant="outline" disabled={dispatchable.has(row.status)} onClick={() => void workspace.approvePartial(row)}>{t("branchRequests.partial", "Partial")}</Button>
-                      <Button size="xs" variant="destructive" disabled={row.status === "REJECTED"} onClick={() => void workspace.reject(row.id, "Rejected from frontend") }><XCircle className="size-3" />{t("branchRequests.reject", "Reject")}</Button>
+                      <Button size="xs" variant="outline" onClick={() => void workspace.loadAvailability(row.id)}><Eye className="size-3" />{t("branchRequests.availability")}</Button>
+                      <Button size="xs" disabled={dispatchable.has(row.status)} onClick={() => void workspace.approveFull(row.id)}><CheckCircle2 className="size-3" />{t("branchRequests.full")}</Button>
+                      <Button size="xs" variant="outline" disabled={dispatchable.has(row.status)} onClick={() => void workspace.approvePartial(row)}>{t("branchRequests.partial")}</Button>
+                      <Button size="xs" variant="destructive" disabled={row.status === "REJECTED"} onClick={() => void workspace.reject(row.id, "Rejected from frontend") }><XCircle className="size-3" />{t("branchRequests.reject")}</Button>
                     </StickyActionsCell>
                   </TableRow>
                 ))}
-                {workspace.rows.length === 0 ? <TableEmptyRow colSpan={5} message={t("branchRequests.empty", "No branch requests found.")} /> : null}
+                {workspace.rows.length === 0 ? <TableEmptyRow colSpan={5} message={t("branchRequests.empty")} /> : null}
               </TableBody>
             </Table>
           </DataTableScroll>
         </SectionCard>
 
         {(workspace.availability.length || workspace.cost) ? (
-          <SectionCard icon={Eye} title={t("branchRequests.availabilityAndCost", "Availability & Cost")} description={t("branchRequests.availabilityDescription", "Latest availability/cost preview loaded for the selected request.")}>
+          <SectionCard icon={Eye} title={t("branchRequests.availabilityAndCost")} description={t("branchRequests.availabilityDescription")}>
             <MetricGrid columns={3}>
-              <Metric icon={CheckCircle2} label={t("branchRequests.availableLines", "Available lines")} value={String(workspace.availability.filter((line) => line.isAvailable).length)} />
-              <Metric icon={Building2} label={t("branchRequests.totalCost", "Total cost")} value={workspace.cost ? formatMoney(workspace.cost.totalCost) : "-"} />
-              <Metric icon={Eye} label={t("branchRequests.previewLines", "Preview lines")} value={String(workspace.availability.length)} />
+              <Metric icon={CheckCircle2} label={t("branchRequests.availableLines")} value={String(workspace.availability.filter((line) => line.isAvailable).length)} />
+              <Metric icon={Building2} label={t("branchRequests.totalCost")} value={workspace.cost ? formatMoney(workspace.cost.totalCost) : "-"} />
+              <Metric icon={Eye} label={t("branchRequests.previewLines")} value={String(workspace.availability.length)} />
             </MetricGrid>
           </SectionCard>
         ) : null}

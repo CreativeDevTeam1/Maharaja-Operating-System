@@ -20,7 +20,7 @@ export function HrAdminPage() {
     return <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}><PageLoading variant="table" /></ProtectedRoute>;
   }
   if (hr.status === "error") {
-    return <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}><PageError title={t("admin.hrLoadFailed", "HR data could not be loaded")} message={hr.error ?? ""} /></ProtectedRoute>;
+    return <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}><PageError title={t("admin.hrLoadFailed")} message={hr.error ?? ""} /></ProtectedRoute>;
   }
 
   async function run(action: () => Promise<void>) {
@@ -35,62 +35,62 @@ export function HrAdminPage() {
   return (
     <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}>
       <PageContainer>
-        <PageHeader icon={Users} iconTone="primary" title={t("admin.hrTitle", "HR Administration")} description={t("admin.hrDescription", "Employees, shifts, devices, and attendance processing.")} />
+        <PageHeader icon={Users} iconTone="primary" title={t("admin.hrTitle")} description={t("admin.hrDescription")} />
 
-        {actionError ? <StatusBanner tone="danger" title={t("admin.hrActionFailed", "HR action failed")} description={actionError} /> : null}
+        {actionError ? <StatusBanner tone="danger" title={t("admin.hrActionFailed")} description={actionError} /> : null}
 
-        <SectionCard icon={UserPlus} title={t("admin.createEmployee", "Create Employee")} description={t("admin.createEmployeeDescription", "Register an employee record for attendance and shift assignment.")}>
+        <SectionCard icon={UserPlus} title={t("admin.createEmployee")} description={t("admin.createEmployeeDescription")}>
           <FormGrid columns={4}>
-            <FieldBlock label={t("admin.code", "Code")} required><Input value={employee.code} onChange={(event) => setEmployee((current) => ({ ...current, code: event.target.value }))} /></FieldBlock>
-            <FieldBlock label={t("admin.nameEn", "Name EN")} required><Input value={employee.nameEn} onChange={(event) => setEmployee((current) => ({ ...current, nameEn: event.target.value }))} /></FieldBlock>
-            <FieldBlock label={t("admin.nameAr", "Name AR")} required><Input value={employee.nameAr} onChange={(event) => setEmployee((current) => ({ ...current, nameAr: event.target.value }))} /></FieldBlock>
-            <FieldBlock label={t("admin.hireDate", "Hire date")}><Input type="date" value={employee.hireDate} onChange={(event) => setEmployee((current) => ({ ...current, hireDate: event.target.value }))} /></FieldBlock>
+            <FieldBlock label={t("admin.code")} required><Input value={employee.code} onChange={(event) => setEmployee((current) => ({ ...current, code: event.target.value }))} /></FieldBlock>
+            <FieldBlock label={t("admin.nameEn")} required><Input value={employee.nameEn} onChange={(event) => setEmployee((current) => ({ ...current, nameEn: event.target.value }))} /></FieldBlock>
+            <FieldBlock label={t("admin.nameAr")} required><Input value={employee.nameAr} onChange={(event) => setEmployee((current) => ({ ...current, nameAr: event.target.value }))} /></FieldBlock>
+            <FieldBlock label={t("admin.hireDate")}><Input type="date" value={employee.hireDate} onChange={(event) => setEmployee((current) => ({ ...current, hireDate: event.target.value }))} /></FieldBlock>
           </FormGrid>
           <div className="mt-4">
             <Button size="sm" disabled={!employee.code || !employee.nameEn || !employee.nameAr} onClick={() => void run(async () => { await hr.createEmployee({ ...employee, phone: employee.phone || null, jobTitle: employee.jobTitle || null, hireDate: employee.hireDate || null }); setEmployee({ code: "", nameEn: "", nameAr: "", phone: "", jobTitle: "", hireDate: "" }); })}>
               <UserPlus className="size-3.5" />
-              {t("admin.createEmployee", "Create Employee")}
+              {t("admin.createEmployee")}
             </Button>
           </div>
         </SectionCard>
 
-        <SectionCard icon={CalendarClock} title={t("admin.createShift", "Create Shift")} description={t("admin.createShiftDescription", "Create a reusable attendance shift.")}>
+        <SectionCard icon={CalendarClock} title={t("admin.createShift")} description={t("admin.createShiftDescription")}>
           <FormGrid columns={4}>
-            <FieldBlock label={t("admin.code", "Code")} required><Input value={shift.code} onChange={(event) => setShift((current) => ({ ...current, code: event.target.value }))} /></FieldBlock>
-            <FieldBlock label={t("admin.nameEn", "Name EN")} required><Input value={shift.nameEn} onChange={(event) => setShift((current) => ({ ...current, nameEn: event.target.value }))} /></FieldBlock>
-            <FieldBlock label={t("admin.startsAt", "Starts at")} required><Input type="time" value={shift.startsAt.slice(0, 5)} onChange={(event) => setShift((current) => ({ ...current, startsAt: `${event.target.value}:00` }))} /></FieldBlock>
-            <FieldBlock label={t("admin.endsAt", "Ends at")} required><Input type="time" value={shift.endsAt.slice(0, 5)} onChange={(event) => setShift((current) => ({ ...current, endsAt: `${event.target.value}:00` }))} /></FieldBlock>
+            <FieldBlock label={t("admin.code")} required><Input value={shift.code} onChange={(event) => setShift((current) => ({ ...current, code: event.target.value }))} /></FieldBlock>
+            <FieldBlock label={t("admin.nameEn")} required><Input value={shift.nameEn} onChange={(event) => setShift((current) => ({ ...current, nameEn: event.target.value }))} /></FieldBlock>
+            <FieldBlock label={t("admin.startsAt")} required><Input type="time" value={shift.startsAt.slice(0, 5)} onChange={(event) => setShift((current) => ({ ...current, startsAt: `${event.target.value}:00` }))} /></FieldBlock>
+            <FieldBlock label={t("admin.endsAt")} required><Input type="time" value={shift.endsAt.slice(0, 5)} onChange={(event) => setShift((current) => ({ ...current, endsAt: `${event.target.value}:00` }))} /></FieldBlock>
           </FormGrid>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button size="sm" disabled={!shift.code || !shift.nameEn} onClick={() => void run(() => hr.createShift({ ...shift, graceMinutes: Number(shift.graceMinutes), lateAfterMinutes: Number(shift.lateAfterMinutes) }))}>
               <CalendarClock className="size-3.5" />
-              {t("admin.createShift", "Create Shift")}
+              {t("admin.createShift")}
             </Button>
             <div className="flex items-center gap-2">
-              <Input type="date" value={processDate} onChange={(event) => setProcessDate(event.target.value)} className="h-9 w-40" aria-label={t("admin.processDate", "Process date")} />
-              <Button size="sm" variant="outline" onClick={() => void run(() => hr.processAttendance(processDate))}>{t("admin.processAttendance", "Process attendance")}</Button>
+              <Input type="date" value={processDate} onChange={(event) => setProcessDate(event.target.value)} className="h-9 w-40" aria-label={t("admin.processDate")} />
+              <Button size="sm" variant="outline" onClick={() => void run(() => hr.processAttendance(processDate))}>{t("admin.processAttendance")}</Button>
             </div>
           </div>
         </SectionCard>
 
-        <SectionCard icon={Users} title={t("admin.employees", "Employees")} description={t("admin.employeesDescription", "Current employee records.")} contentPadding="bare">
+        <SectionCard icon={Users} title={t("admin.employees")} description={t("admin.employeesDescription")} contentPadding="bare">
           <DataTableScroll>
             <Table>
-              <TableHeader><TableRow><TableHead className="ps-4">{t("admin.employee", "Employee")}</TableHead><TableHead>{t("admin.jobTitle", "Job title")}</TableHead><TableHead>{t("admin.status", "Status")}</TableHead><TableHead>{t("admin.actions", "Actions")}</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead className="ps-4">{t("admin.employee")}</TableHead><TableHead>{t("admin.jobTitle")}</TableHead><TableHead>{t("admin.status")}</TableHead><TableHead>{t("admin.actions")}</TableHead></TableRow></TableHeader>
               <TableBody>
-                {hr.employees.map((row) => <TableRow key={row.id}><TableCell className="ps-4">{row.code} - {row.nameEn}</TableCell><TableCell>{row.jobTitle ?? "-"}</TableCell><TableCell>{row.status}</TableCell><TableCell><Button size="xs" variant="outline" onClick={() => void run(() => hr.deactivateEmployee(row.id))}>{t("admin.deactivate", "Deactivate")}</Button></TableCell></TableRow>)}
-                {hr.employees.length === 0 ? <TableEmptyRow colSpan={4} message={t("admin.noEmployees", "No employees found.")} /> : null}
+                {hr.employees.map((row) => <TableRow key={row.id}><TableCell className="ps-4">{row.code} - {row.nameEn}</TableCell><TableCell>{row.jobTitle ?? "-"}</TableCell><TableCell>{row.status}</TableCell><TableCell><Button size="xs" variant="outline" onClick={() => void run(() => hr.deactivateEmployee(row.id))}>{t("admin.deactivate")}</Button></TableCell></TableRow>)}
+                {hr.employees.length === 0 ? <TableEmptyRow colSpan={4} message={t("admin.noEmployees")} /> : null}
               </TableBody>
             </Table>
           </DataTableScroll>
         </SectionCard>
 
-        <SectionCard icon={Fingerprint} title={t("admin.hrReferences", "HR References")} description={t("admin.hrReferencesDescription", "Shifts, devices, assignments, and attendance records currently loaded.")}>
+        <SectionCard icon={Fingerprint} title={t("admin.hrReferences")} description={t("admin.hrReferencesDescription")}>
           <div className="grid gap-3 md:grid-cols-4">
-            <div className="rounded-md border p-3 text-sm">{t("admin.shifts", "Shifts")}: <span className="font-mono">{hr.shifts.length}</span></div>
-            <div className="rounded-md border p-3 text-sm">{t("admin.devices", "Devices")}: <span className="font-mono">{hr.devices.length}</span></div>
-            <div className="rounded-md border p-3 text-sm">{t("admin.assignments", "Assignments")}: <span className="font-mono">{hr.assignments.length}</span></div>
-            <div className="rounded-md border p-3 text-sm">{t("admin.attendance", "Attendance")}: <span className="font-mono">{hr.attendance.length}</span></div>
+            <div className="rounded-md border p-3 text-sm">{t("admin.shifts")}: <span className="font-mono">{hr.shifts.length}</span></div>
+            <div className="rounded-md border p-3 text-sm">{t("admin.devices")}: <span className="font-mono">{hr.devices.length}</span></div>
+            <div className="rounded-md border p-3 text-sm">{t("admin.assignments")}: <span className="font-mono">{hr.assignments.length}</span></div>
+            <div className="rounded-md border p-3 text-sm">{t("admin.attendance")}: <span className="font-mono">{hr.attendance.length}</span></div>
           </div>
         </SectionCard>
       </PageContainer>

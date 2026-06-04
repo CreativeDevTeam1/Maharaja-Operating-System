@@ -18,7 +18,7 @@ export function DeadLettersPage() {
     return <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}><PageLoading variant="table" /></ProtectedRoute>;
   }
   if (deadLetters.status === "error") {
-    return <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}><PageError title={t("admin.deadLettersLoadFailed", "Dead letters could not be loaded")} message={deadLetters.error ?? ""} /></ProtectedRoute>;
+    return <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}><PageError title={t("admin.deadLettersLoadFailed")} message={deadLetters.error ?? ""} /></ProtectedRoute>;
   }
 
   async function retrySelected() {
@@ -34,21 +34,21 @@ export function DeadLettersPage() {
   return (
     <ProtectedRoute check={{ allOf: ["factory.gm.read"] }}>
       <PageContainer>
-        <PageHeader icon={AlertTriangle} iconTone="danger" title={t("admin.deadLettersTitle", "Dead-Letter Queue")} description={t("admin.deadLettersDescription", "Inspect failed outbound integration messages and retry them manually.")} />
+        <PageHeader icon={AlertTriangle} iconTone="danger" title={t("admin.deadLettersTitle")} description={t("admin.deadLettersDescription")} />
 
-        {actionError ? <StatusBanner tone="danger" title={t("admin.retryFailed", "Retry failed")} description={actionError} /> : null}
+        {actionError ? <StatusBanner tone="danger" title={t("admin.retryFailed")} description={actionError} /> : null}
 
-        <SectionCard icon={AlertTriangle} title={t("admin.deadLetters", "Dead letters")} description={t("admin.deadLettersListDescription", "Failed messages returned by /api/factory/admin/dead-letters.")} contentPadding="bare">
+        <SectionCard icon={AlertTriangle} title={t("admin.deadLetters")} description={t("admin.deadLettersListDescription")} contentPadding="bare">
           <DataTableScroll>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="ps-4">{t("admin.destination", "Destination")}</TableHead>
-                  <TableHead>{t("admin.record", "Record")}</TableHead>
-                  <TableHead>{t("admin.attempts", "Attempts")}</TableHead>
-                  <TableHead>{t("admin.error", "Error")}</TableHead>
-                  <TableHead>{t("admin.deadLetteredAt", "Dead-lettered at")}</TableHead>
-                  <StickyActionsHead minWidth="10rem">{t("admin.actions", "Actions")}</StickyActionsHead>
+                  <TableHead className="ps-4">{t("admin.destination")}</TableHead>
+                  <TableHead>{t("admin.record")}</TableHead>
+                  <TableHead>{t("admin.attempts")}</TableHead>
+                  <TableHead>{t("admin.error")}</TableHead>
+                  <TableHead>{t("admin.deadLetteredAt")}</TableHead>
+                  <StickyActionsHead minWidth="10rem">{t("admin.actions")}</StickyActionsHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -60,20 +60,20 @@ export function DeadLettersPage() {
                     <TableCell className="max-w-96 truncate text-xs text-muted-foreground">{row.finalError}</TableCell>
                     <TableCell className="font-mono text-xs">{row.deadLetteredAt}</TableCell>
                     <StickyActionsCell>
-                      <Button size="xs" variant="outline" onClick={() => void deadLetters.select(row.id)}><Eye className="size-3" />{t("admin.view", "View")}</Button>
-                      <Button size="xs" variant="destructive" onClick={() => setRetryId(row.id)}><RotateCcw className="size-3" />{t("admin.retry", "Retry")}</Button>
+                      <Button size="xs" variant="outline" onClick={() => void deadLetters.select(row.id)}><Eye className="size-3" />{t("admin.view")}</Button>
+                      <Button size="xs" variant="destructive" onClick={() => setRetryId(row.id)}><RotateCcw className="size-3" />{t("admin.retry")}</Button>
                     </StickyActionsCell>
                   </TableRow>
                 ))}
-                {deadLetters.rows.length === 0 ? <TableEmptyRow colSpan={6} message={t("admin.noDeadLetters", "No dead letters found.")} /> : null}
+                {deadLetters.rows.length === 0 ? <TableEmptyRow colSpan={6} message={t("admin.noDeadLetters")} /> : null}
               </TableBody>
             </Table>
           </DataTableScroll>
         </SectionCard>
 
         {deadLetters.selected ? (
-          <SectionCard icon={Eye} title={t("admin.deadLetterDetail", "Dead-letter Detail")} description={deadLetters.selected.id}>
-            <FieldBlock label={t("admin.payloadJson", "Payload JSON")}>
+          <SectionCard icon={Eye} title={t("admin.deadLetterDetail")} description={deadLetters.selected.id}>
+            <FieldBlock label={t("admin.payloadJson")}>
               <Textarea readOnly value={deadLetters.selected.payloadJson} className="min-h-48 font-mono text-xs" />
             </FieldBlock>
           </SectionCard>
@@ -82,9 +82,9 @@ export function DeadLettersPage() {
         <ConfirmDialog
           open={Boolean(retryId)}
           onOpenChange={(open) => setRetryId(open ? retryId : null)}
-          title={t("admin.retryDeadLetter", "Retry dead letter")}
-          description={t("admin.retryDeadLetterDescription", "Requeue this failed outbound message?")}
-          confirmLabel={t("admin.retry", "Retry")}
+          title={t("admin.retryDeadLetter")}
+          description={t("admin.retryDeadLetterDescription")}
+          confirmLabel={t("admin.retry")}
           cancelLabel={t("goodsReceipts.cancel")}
           variant="destructive"
           onConfirm={retrySelected}

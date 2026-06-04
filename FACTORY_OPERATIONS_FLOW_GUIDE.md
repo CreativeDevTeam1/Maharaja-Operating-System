@@ -14,6 +14,345 @@ HR screens exist, but HR is not the focus of this guide. The core operational fl
 8. Recipes and production batches.
 9. General Manager approvals, audit, documents, and exceptions.
 
+## Who Uses the System
+
+The Factory OS is not one screen for one person. Different people use different parts of the same operational chain.
+
+This section explains each persona in normal language: what their job is, what they should use, what they should not touch, and what they should report if something looks wrong.
+
+### General Manager
+
+The General Manager is the main approval and control person.
+
+Their job is not to do every stock transaction manually. Their job is to control risk, approve sensitive actions, and see the whole operation.
+
+Main responsibilities:
+
+1. Review approval queue.
+2. Approve or reject inventory adjustments.
+3. Approve or reject employee consumption records.
+4. Approve branch requests.
+5. Review discrepancies.
+6. Monitor audit, dead letters, finance export status, and high-risk operational issues.
+7. Manage users if acting as system admin.
+
+Main screens:
+
+```text
+/dashboard/general-manager
+/dashboard/general-manager/approvals
+/dashboard/inventory/branch-requests
+/dashboard/admin/audit
+/dashboard/admin/dead-letters
+/dashboard/admin/users
+/dashboard/inventory/documents-finance-status
+```
+
+What the General Manager should test:
+
+- Can see the GM dashboard.
+- Can see approval queue.
+- Can approve and reject adjustment/consumption records.
+- Can create/approve/reject branch requests.
+- Can open audit.
+- Can open dead-letter queue.
+- Can retry a dead-letter only when it is safe.
+- Can view finance export status.
+
+What the General Manager should not do inside Factory OS:
+
+- Mark supplier invoices as paid.
+- Reconcile payments.
+- Edit accounting records.
+- Override Finance app accounting errors.
+
+Those belong to the standalone Finance app.
+
+### Inventory Manager
+
+The Inventory Manager owns the truth of stock inside the factory.
+
+Their job is to receive stock, dispatch approved stock, record controlled stock exits, and monitor inventory problems.
+
+Main responsibilities:
+
+1. Create and maintain suppliers when allowed.
+2. Create and maintain SKUs when allowed.
+3. Record goods receipts from suppliers.
+4. Review saved receipts.
+5. Watch current stock.
+6. Dispatch approved kitchen requests.
+7. Dispatch approved branch requests.
+8. Record inventory adjustments.
+9. Record employee consumption.
+10. Monitor alerts, expiry, low stock, WAC spikes, and finance export send failures.
+
+Main screens:
+
+```text
+/dashboard/inventory
+/dashboard/inventory/new-goods-receipt
+/dashboard/inventory/goods-receipts
+/dashboard/inventory/kitchen-dispatch-queue
+/dashboard/inventory/branch-direct-distribution-queue
+/dashboard/inventory/branch-direct-distribution-queue/receipt-confirmation
+/dashboard/inventory/inventory-adjustment
+/dashboard/inventory/employee-consumption-record
+/dashboard/inventory/documents-finance-status
+/dashboard/suppliers
+/dashboard/skus
+```
+
+What the Inventory Manager should test:
+
+- Can receive stock from a supplier.
+- Can see the new stock in inventory.
+- Can dispatch kitchen approved requests.
+- Can dispatch branch approved requests.
+- Can confirm branch delivery if this responsibility is assigned operationally.
+- Can submit adjustments.
+- Can submit employee consumption.
+- Can see finance export status.
+
+What the Inventory Manager should not do:
+
+- Approve their own governed stock reductions if GM approval is required.
+- Create fake SKUs for every delivery.
+- Dispatch unapproved requests.
+- Change finance/accounting outcomes.
+
+### Kitchen Manager
+
+The Kitchen Manager owns kitchen demand and kitchen-side receipt confirmation.
+
+They request ingredients. They do not directly reduce warehouse stock.
+
+Main responsibilities:
+
+1. Create kitchen ingredient requests.
+2. Track whether requests are submitted, approved, rejected, or dispatched.
+3. Confirm what the kitchen actually received.
+4. Report shortages and delivery mismatches.
+5. Follow recipe/production workflows if assigned.
+
+Main screens:
+
+```text
+/dashboard/kitchen
+/dashboard/kitchen/new-request
+/dashboard/kitchen/requests
+/dashboard/kitchen/deliveries
+/dashboard/production/recipes
+/dashboard/production/batches
+```
+
+What the Kitchen Manager should test:
+
+- Can create a kitchen request.
+- Can see the request in kitchen request list.
+- Can confirm received quantities after inventory dispatches.
+- Can enter exact received quantity.
+- Can enter lower received quantity to trigger discrepancy behavior.
+- Can use recipe and production batch pages if the kitchen team owns production.
+
+What the Kitchen Manager should not do:
+
+- Dispatch from main inventory.
+- Approve their own governed requests if approval is required.
+- Directly edit stock.
+- Create supplier receipts.
+
+### Factory Administrator
+
+The Factory Administrator supports the system itself.
+
+This person is not necessarily the operational decision maker. They help configure users and troubleshoot system/integration issues.
+
+Main responsibilities:
+
+1. Manage users.
+2. Assign roles and permissions.
+3. Review audit events.
+4. Review dead-letter queue.
+5. Help troubleshoot integration problems.
+
+Main screens:
+
+```text
+/dashboard/admin/users
+/dashboard/admin/audit
+/dashboard/admin/dead-letters
+```
+
+What the Factory Administrator should test:
+
+- Can create users.
+- Can activate/deactivate users.
+- Can change user role.
+- Can assign permission codes.
+- Can inspect audit.
+- Can inspect failed integration messages.
+
+What the Factory Administrator should not do:
+
+- Pretend to be Finance inside Factory OS.
+- Mark invoices paid.
+- Change accounting records.
+
+### Purchasing / Procurement
+
+Purchasing coordinates suppliers and procurement documents before goods arrive.
+
+In the current frontend, purchasing is not a fully separate role yet. Some supplier/SKU screens may be handled by Inventory Manager or General Manager depending on permissions.
+
+Main responsibilities:
+
+1. Keep supplier information accurate.
+2. Help follow up with suppliers.
+3. Support goods receipt documentation.
+
+Likely screens:
+
+```text
+/dashboard/suppliers
+/dashboard/skus
+/dashboard/inventory/goods-receipts
+```
+
+What Purchasing should not do:
+
+- Post stock movements.
+- Approve governed stock changes.
+- Dispatch inventory.
+- Change finance outcomes.
+
+### Warehouse Staff
+
+Warehouse staff help physically receive and pick stock, but the system confirmation is controlled by Inventory Manager.
+
+Main responsibilities:
+
+1. Help check delivered quantities.
+2. Help identify batch labels and expiry dates.
+3. Pick stock according to the FEFO plan.
+4. Report physical mismatch to Inventory Manager.
+
+Likely screens if access is granted later:
+
+```text
+/dashboard/inventory/kitchen-dispatch-queue
+/dashboard/inventory/branch-direct-distribution-queue
+/dashboard/inventory/new-goods-receipt
+```
+
+What Warehouse Staff should not do:
+
+- Approve stock changes.
+- Override FEFO.
+- Dispatch unapproved requests.
+- Close discrepancies without manager review.
+
+### Finance App User
+
+Finance is not handled inside Factory OS.
+
+The Finance user works in the standalone Finance app after Factory OS sends operational documents.
+
+Factory OS can show:
+
+- Purchase invoice document was created.
+- Transfer voucher was created.
+- Finance export status.
+- Export retry state.
+
+Factory OS should not do:
+
+- Payment reconciliation.
+- Mark invoice paid.
+- Accounting journal edits.
+- Finance-side posting override.
+
+## Who Can See What
+
+There are two layers of access control:
+
+1. Backend authorization: this is the final authority. If backend says 401 or 403, the user cannot perform the action.
+2. Frontend visibility: the menu and pages hide or guard screens using permission checks so users do not see actions that do not belong to them.
+
+Important: GeneralManager currently bypasses backend permission policies according to the backend contract you gave.
+
+### Frontend Navigation Access Today
+
+The current frontend navigation uses permission checks like this:
+
+| Area | Main route | Frontend check today | Expected owner |
+| --- | --- | --- | --- |
+| Dashboard | `/dashboard` | `factory.dashboard.read` | All operational managers |
+| Inventory workspace | `/dashboard/inventory` | `factory.inventory.read` | Inventory Manager, General Manager |
+| Kitchen workspace | `/dashboard/kitchen` | `factory.kitchen.read` | Kitchen Manager, General Manager |
+| General Manager workspace | `/dashboard/general-manager` | `factory.gm.read` | General Manager |
+| Suppliers | `/dashboard/suppliers` | `factory.suppliers.read` | Inventory/Purchasing/GM depending setup |
+| SKUs | `/dashboard/skus` | `factory.skus.read` | Inventory/Purchasing/GM depending setup |
+| Goods receipt | `/dashboard/inventory/new-goods-receipt` | `factory.inventory.write` | Inventory Manager |
+| Kitchen dispatch queue | `/dashboard/inventory/kitchen-dispatch-queue` | `factory.inventory.write` | Inventory Manager |
+| Branch distribution queue | `/dashboard/inventory/branch-direct-distribution-queue` | `factory.inventory.write` | Inventory Manager |
+| Branch requests | `/dashboard/inventory/branch-requests` | `factory.gm.read` | General Manager |
+| Inventory adjustment | `/dashboard/inventory/inventory-adjustment` | `factory.inventory.write` | Inventory Manager submits, GM approves |
+| New kitchen request | `/dashboard/kitchen/new-request` | `factory.kitchen.write` | Kitchen Manager |
+| GM approval queue | `/dashboard/general-manager/approvals` | `factory.gm.approve` | General Manager |
+| Finance export status | `/dashboard/inventory/documents-finance-status` | `factory.finance_export.read` | Inventory Manager, GM, Admin |
+| Notifications | `/dashboard/notifications` | `factory.notifications.read` | All relevant users |
+| Recipes | `/dashboard/production/recipes` | `factory.gm.read` or `factory.kitchen.read` | GM, Kitchen Manager |
+| Production batches | `/dashboard/production/batches` | `factory.gm.read` or `factory.kitchen.read` | GM, Kitchen Manager |
+| Users management | `/dashboard/admin/users` | `factory.gm.read` | GM/Admin |
+| Admin audit | `/dashboard/admin/audit` | `factory.gm.read` | GM/Admin |
+| Dead-letter queue | `/dashboard/admin/dead-letters` | `factory.gm.read` | GM/Admin |
+| HR administration | `/dashboard/admin/hr` | `factory.gm.read` | GM/Admin, not core for now |
+
+### Backend Roles and Policies Mentioned in the Contracts
+
+| Capability | Backend access from contract | Notes |
+| --- | --- | --- |
+| Goods receipts | `GoodsReceipts.Record` policy | Used by inventory receiving flow |
+| Kitchen create request | Any authenticated user | Frontend treats it as kitchen write |
+| Kitchen approve full/partial/reject | GeneralManager or KitchenManager | Approval buttons should not be shown to normal kitchen users if self-approval is not allowed operationally |
+| Kitchen dispatch | Business endpoint under kitchen requests | Inventory dispatch workflow uses it |
+| Kitchen confirm receipt | Any authenticated user in backend contract | Frontend treats it as kitchen confirmation |
+| Kitchen close discrepancy | GeneralManager or KitchenManager | Manager-level action |
+| Branch requests | GeneralManager | Current backend branch flow is GM-only |
+| Branch dispatch | GeneralManager in backend contract | Operationally Inventory Manager dispatches, but backend contract says GM for branch endpoints |
+| Branch confirm receipt | GeneralManager | No branch role yet |
+| Inventory adjustments submit | `adjustments.submit` | Inventory Manager submits |
+| Inventory adjustments approve/reject | `adjustments.approve` | GM approval |
+| Employee consumption submit | `employee_consumption.submit` | Inventory/authorized submitter |
+| Employee consumption approve/reject | `employee_consumption.approve` | GM approval |
+| Users management | `users.manage` | GM bypasses policies |
+| Admin dashboard/audit | GeneralManager | GM/Admin only |
+| HR | GeneralManager | Not core for now |
+| Dead letters | GeneralManager | GM/Admin only |
+| Recipes | GeneralManager or KitchenManager | Production preparation |
+| Production batches | GeneralManager or KitchenManager | Production operation |
+| Attachments | `attachments.manage` | Used by document upload/download |
+
+### Honest Implementation Note
+
+The frontend does have route/menu guards, but it is not a replacement for backend authorization.
+
+Current state:
+
+- Navigation items have permission checks.
+- Many pages also use `ProtectedRoute`.
+- Backend still enforces the real role/policy rules.
+- Some newly added first-pass pages use broad checks like `factory.gm.read` because the frontend auth permission model uses the older `factory.*` permission names, while the backend contracts use newer policy names like `adjustments.submit`, `users.manage`, and role names like `GeneralManager`.
+
+What still needs tightening later:
+
+1. Align frontend permission names with backend policy names.
+2. Separate “can view page” from “can press action button.”
+3. Hide approve/reject buttons unless the user has the actual approve permission.
+4. Add a proper Branch/POS role when backend supports it.
+5. Add a Warehouse Staff role if physical picking should become a separate user workflow.
+
 ## 0. Before You Start
 
 ### Login
@@ -1432,4 +1771,3 @@ For every stock-out flow, check stock before and after:
 4. Inventory after.
 
 This makes it clear whether the backend deducts stock at the correct step.
-

@@ -411,10 +411,10 @@ export function NewKitchenRequestPage() {
           description={t("kitchenManager.allQuantitiesAreCapturedInGrams")}
         >
           {request.error ? (
-            <StatusBanner tone="danger" title={t("kitchenManager.requestSubmitFailed", "Request could not be submitted")} description={request.error} />
+            <StatusBanner tone="danger" title={t("kitchenManager.requestSubmitFailed")} description={request.error} />
           ) : null}
           {request.status === "saved" && request.createdId ? (
-            <StatusBanner tone="success" title={t("kitchenManager.requestSubmitted", "Request submitted")} description={request.createdId} />
+            <StatusBanner tone="success" title={t("kitchenManager.requestSubmitted")} description={request.createdId} />
           ) : null}
           <FormGrid columns={3}>
             <FieldBlock label={t("kitchenManager.kitchenArea")} required>
@@ -571,7 +571,7 @@ export function KitchenDeliveriesPage() {
                             <Table>
                               <TableHeader>
                                 <TableRow>
-                                  <TableHead>{t("Line ID", "رقم السطر")}</TableHead>
+                                  <TableHead>{t("kitchenManager.lineId")}</TableHead>
                                   <TableHead>{t("kitchenManager.sku")}</TableHead>
                                   <TableHead>{t("kitchenManager.dispatched")}</TableHead>
                                   <TableHead>{t("kitchenManager.received")}</TableHead>

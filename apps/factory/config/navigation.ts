@@ -186,22 +186,22 @@ export const factoryQuickActions: FactoryNavItem[] = [
     icon: Send,
     check: { allOf: ["factory.inventory.write"] },
   },
-      {
-        label: "Branch Distribution",
+  {
+    label: "Branch Distribution",
     labelKey: "nav.branchDistribution",
     href: "/dashboard/inventory/branch-direct-distribution-queue",
     icon: Truck,
     check: { allOf: ["factory.inventory.write"] },
-      },
-      {
-        label: "Branch Requests",
-        labelKey: "nav.branchRequests",
-        href: factoryRoutes.branchRequests,
-        icon: Building2,
-        check: { allOf: ["factory.gm.read"] },
-      },
-      {
-        label: "Adjustments",
+  },
+  {
+    label: "Branch Requests",
+    labelKey: "nav.branchRequests",
+    href: factoryRoutes.branchRequests,
+    icon: Building2,
+    check: { allOf: ["factory.gm.read"] },
+  },
+  {
+    label: "Adjustments",
     labelKey: "nav.adjustments",
     href: "/dashboard/inventory/inventory-adjustment",
     icon: ClipboardList,
