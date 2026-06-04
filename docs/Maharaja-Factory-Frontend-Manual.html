@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Maharaja Factory OS — Frontend Manual</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 20mm 16mm; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #1f2933; font-size: 11.2px; line-height: 1.55; margin: 0;
+  }
+  h1, h2, h3, h4 { color: #0f2d4a; line-height: 1.25; margin: 1.1em 0 0.4em; }
+  h1 { font-size: 26px; }
+  h2 { font-size: 19px; border-bottom: 2px solid #c79a3b; padding-bottom: 4px; margin-top: 1.6em; }
+  h3 { font-size: 15px; color: #154a73; }
+  h4 { font-size: 12.5px; color: #2a4d69; margin-bottom: .2em; }
+  p { margin: .45em 0; }
+  code, pre { font-family: "JetBrains Mono", "Consolas", monospace; }
+  code { background: #f1f4f8; color: #b8330b; padding: 1px 4px; border-radius: 3px; font-size: 10.2px; }
+  pre {
+    background: #0f2d4a; color: #e8eef4; padding: 11px 13px; border-radius: 6px;
+    font-size: 9.8px; line-height: 1.45; overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  }
+  pre code { background: none; color: inherit; padding: 0; }
+  table { border-collapse: collapse; width: 100%; margin: .6em 0; font-size: 10.2px; }
+  th, td { border: 1px solid #d4dce5; padding: 5px 7px; text-align: left; vertical-align: top; }
+  th { background: #eaf1f8; color: #0f2d4a; font-weight: 600; }
+  tr:nth-child(even) td { background: #f7fafc; }
+  .tag { display: inline-block; background: #154a73; color: #fff; font-size: 8.6px; font-weight: 700;
+         padding: 1px 6px; border-radius: 10px; letter-spacing: .3px; vertical-align: middle; }
+  .tag.get { background: #1f7a4d; } .tag.post { background: #b8730b; }
+  .tag.put { background: #6b3fa0; } .tag.del { background: #b8330b; }
+  .note { background: #fff8e8; border-left: 4px solid #c79a3b; padding: 8px 12px; margin: .7em 0; border-radius: 0 5px 5px 0; }
+  .warn { background: #fdeeee; border-left: 4px solid #c0392b; padding: 8px 12px; margin: .7em 0; border-radius: 0 5px 5px 0; }
+  .ok   { background: #ecf8f1; border-left: 4px solid #1f7a4d; padding: 8px 12px; margin: .7em 0; border-radius: 0 5px 5px 0; }
+  .cover { text-align: center; padding-top: 130px; page-break-after: always; }
+  .cover .crest { font-size: 60px; }
+  .cover h1 { font-size: 40px; border: none; margin: 14px 0 6px; }
+  .cover .sub { font-size: 16px; color: #6b7a89; }
+  .cover .meta { margin-top: 60px; font-size: 12px; color: #8a98a6; }
+  .cover .bar { width: 120px; height: 4px; background: #c79a3b; margin: 20px auto; }
+  .toc { page-break-after: always; }
+  .toc ol { line-height: 1.9; }
+  .pb { page-break-before: always; }
+  .small { font-size: 9.8px; color: #5a6b7b; }
+  ul, ol { margin: .4em 0; padding-left: 20px; }
+  li { margin: .15em 0; }
+  .flow { background: #f4f7fa; border: 1px solid #d4dce5; border-radius: 6px; padding: 10px 14px; margin: .6em 0; font-family: monospace; font-size: 10px; white-space: pre-wrap; }
+  .kbd { background: #eef2f6; border: 1px solid #cfd9e2; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: 9.6px; font-family: monospace; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; }
+</style>
+</head>
+<body>
+
+<!-- ===================== COVER ===================== -->
+<div class="cover">
+  <div class="crest">👑</div>
+  <h1>Maharaja Factory OS</h1>
+  <div class="bar"></div>
+  <div class="sub">Frontend Manual &amp; API Integration Guide</div>
+  <div class="meta">
+    A complete, step-by-step walkthrough of every section, function, and data flow<br>
+    in the Factory web application — and exactly how it talks to your backend API.<br><br>
+    Version 0.1.0 &nbsp;·&nbsp; Generated 2026-06-04
+  </div>
+</div>
+
+<!-- ===================== TOC ===================== -->
+<div class="toc">
+<h2 style="border-color:#c79a3b">Table of Contents</h2>
+<ol>
+  <li>What This Application Is</li>
+  <li>Technology Stack</li>
+  <li>Project &amp; Folder Structure (the Monorepo)</li>
+  <li>Running the Application Locally</li>
+  <li>The Architecture — How a Screen Is Built (4 Layers)</li>
+  <li>The API Client — How the Frontend Talks to HTTP</li>
+  <li>Wiring the Frontend to <em>Your</em> API (the single most important file)</li>
+  <li>Authentication &amp; Session — Step by Step</li>
+  <li>Roles, Permissions &amp; Route Guards</li>
+  <li>The App Shell, Routes &amp; Navigation Map</li>
+  <li>Section-by-Section Guide (every screen + its endpoints)</li>
+  <li>Error Handling &amp; HTTP Status Conventions</li>
+  <li>Idempotency &amp; Safe Mutations</li>
+  <li>Internationalization (English / Arabic) &amp; RTL</li>
+  <li>How to Consume This Frontend With Your API — Practical Checklist</li>
+  <li>Known Gaps &amp; Caveats</li>
+  <li>Appendix A — Full Endpoint Quick Reference</li>
+</ol>
+</div>
+
+<!-- ===================== 1 ===================== -->
+<h2>1. What This Application Is</h2>
+<p><strong>Maharaja Factory OS</strong> is the web control room for a central food-production
+factory. It is the screen that factory staff, kitchen managers, inventory managers, and the
+General Manager use to run day-to-day operations: receiving goods from suppliers, tracking
+stock, fulfilling kitchen and branch requests, running production batches, recording staff
+consumption, approving things, and watching alerts.</p>
+
+<p>Think of it as a warehouse-and-kitchen ERP front end. It does <strong>not</strong> hold any
+business logic or data itself — every number you see and every action you take is a call to your
+backend API at <code>/api/factory/...</code>. The frontend's job is to present that data clearly,
+guard who can do what, and turn button clicks into correctly-shaped API requests.</p>
+
+<div class="note"><strong>The big picture in one sentence:</strong> the user logs in → receives a
+token + a role + a list of permissions → the app shows only the screens that role is allowed to
+see → each screen reads data from your API and writes changes back to it.</div>
+
+<h3>The operational modules</h3>
+<div class="two small">
+<div>• Dashboard (KPIs)</div><div>• Inventory &amp; current stock</div>
+<div>• Goods receipts (receiving)</div><div>• Inventory adjustments</div>
+<div>• Kitchen requests &amp; dispatch</div><div>• Branch requests &amp; distribution</div>
+<div>• Production batches</div><div>• Recipes</div>
+<div>• Employee consumption</div><div>• Suppliers &amp; SKUs (master data)</div>
+<div>• GM approvals &amp; analytics</div><div>• Users &amp; permissions</div>
+<div>• Audit log &amp; documents/finance</div><div>• HR (employees, shifts, attendance)</div>
+<div>• Dead-letter queue (integration retries)</div><div>• Notifications &amp; alerts</div>
+</div>
+
+<!-- ===================== 2 ===================== -->
+<h2>2. Technology Stack</h2>
+<table>
+<tr><th>Concern</th><th>Choice</th><th>Why it matters to you</th></tr>
+<tr><td>Framework</td><td>Next.js 16 (App Router, Turbopack)</td><td>File-based routing — a folder under <code>app/</code> = a URL.</td></tr>
+<tr><td>Language</td><td>TypeScript 5.9</td><td>Every API request/response is strongly typed (DTOs).</td></tr>
+<tr><td>UI library</td><td>React 19</td><td>Components are functions; data is loaded in hooks.</td></tr>
+<tr><td>Styling</td><td>Tailwind CSS 4 + a shared design system</td><td>Consistent look; RTL-aware.</td></tr>
+<tr><td>Icons</td><td>lucide-react</td><td>Used in the navigation config.</td></tr>
+<tr><td>Monorepo tool</td><td>Turborepo + npm workspaces</td><td>One repo, many apps + shared packages.</td></tr>
+<tr><td>HTTP</td><td>Native <code>fetch</code>, wrapped in a typed <code>ApiClient</code></td><td>No axios. One client handles auth, idempotency, errors.</td></tr>
+<tr><td>Tests</td><td>Vitest (unit) + Playwright (e2e)</td><td>Smoke flows exist for factory.</td></tr>
+</table>
+
+<!-- ===================== 3 ===================== -->
+<h2>3. Project &amp; Folder Structure (the Monorepo)</h2>
+<p>The repository is a <strong>monorepo</strong>: several independent apps plus shared packages they
+all reuse. The frontend you are documenting is the <code>factory</code> app.</p>
+
+<pre><code>Maharaja-Operating-System/
+├─ apps/
+│  ├─ factory/      ← THE app this manual covers (port 3000)
+│  ├─ pos/          ← Point-of-sale app (separate)
+│  ├─ finance/      ← Finance app (separate)
+│  └─ storybook/    ← Component playground
+└─ packages/        ← shared, reused by every app
+   ├─ api/          ← the typed API client + all DTOs   ★ key
+   ├─ auth/         ← login session, roles, permissions, route guards
+   ├─ ui/           ← shared React components (buttons, tables, loaders)
+   ├─ design-system/← theme, tokens, primitives
+   ├─ types/        ← shared TS types
+   ├─ utils/        ← helpers
+   └─ config/       ← shared eslint/ts config</code></pre>
+
+<h3>Inside the factory app</h3>
+<pre><code>apps/factory/
+├─ app/                 ← Next.js routes (URLs). Each page.tsx = a screen.
+│  ├─ (auth)/login/     ← /login
+│  ├─ dashboard/        ← everything behind authentication
+│  │  ├─ layout.tsx     ← the guard + shell wrapping all dashboard pages
+│  │  ├─ inventory/ ... ← inventory screens
+│  │  ├─ kitchen/ ...   ← kitchen screens
+│  │  ├─ general-manager/, admin/, production/, suppliers/, skus/, notifications/
+│  └─ layout.tsx        ← root layout (providers, fonts, direction)
+├─ features/            ← business logic, grouped by domain (see §5)
+│  └─ <feature>/{domain, application, infrastructure, ui}
+├─ components/          ← reusable factory-specific UI (FactoryShell, tables, cards…)
+├─ config/
+│  ├─ routes.ts         ← every route + its required permission
+│  └─ navigation.ts     ← the sidebar menu definition
+├─ lib/
+│  ├─ api.ts            ← ★ builds the API singletons (points at YOUR backend)
+│  ├─ i18n.ts, use-factory-translation.ts ← translation
+│  └─ formatting.ts     ← currency/number/weight formatting
+├─ localization/        ← en.json + ar.json (all on-screen text)
+└─ providers/           ← React context providers (auth session)</code></pre>
+
+<!-- ===================== 4 ===================== -->
+<h2>4. Running the Application Locally</h2>
+<p>From the repository root:</p>
+<pre><code># 1. install everything once (workspace-aware)
+npm install
+
+# 2. point the app at your backend (create apps/factory/.env.local)
+echo "NEXT_PUBLIC_FACTORY_API_URL=http://localhost:5087" &gt; apps/factory/.env.local
+
+# 3. start just the factory app
+npm run dev:factory          # → http://localhost:3000
+
+# …or start every app at once
+npm run dev</code></pre>
+<table>
+<tr><th>Command</th><th>What it does</th></tr>
+<tr><td><code>npm run dev:factory</code></td><td>Factory app on <code>:3000</code></td></tr>
+<tr><td><code>npm run dev:pos</code> / <code>dev:finance</code></td><td>Other apps</td></tr>
+<tr><td><code>npm run build</code></td><td>Production build (all apps via Turbo)</td></tr>
+<tr><td><code>npm run lint</code> / <code>typecheck</code> / <code>test</code></td><td>Quality gates</td></tr>
+<tr><td><code>npm run storybook</code></td><td>Component gallery</td></tr>
+</table>
+<div class="ok"><strong>Verified:</strong> the factory dev server boots on Next.js 16.2.6 and serves the
+login screen at <code>http://localhost:3000</code> with HTTP 200. If the backend is not running, the UI
+still loads but data calls fail and you are bounced to <code>/login</code> on the first 401.</div>
+
+<!-- ===================== 5 ===================== -->
+<h2 class="pb">5. The Architecture — How a Screen Is Built (4 Layers)</h2>
+<p>This is the single most important concept in the codebase. Every feature under
+<code>features/&lt;name&gt;/</code> is split into <strong>four layers</strong>. Data flows in one
+direction. Once you understand this for one feature, you understand all of them.</p>
+
+<table>
+<tr><th>Layer</th><th>Folder</th><th>Responsibility</th><th>Knows about the API?</th></tr>
+<tr><td><strong>Domain</strong></td><td><code>domain/</code></td><td>Pure types, validation rules, and calculations. No React, no fetch.</td><td>No</td></tr>
+<tr><td><strong>Application</strong></td><td><code>application/</code></td><td>A <code>Service</code> class + React hooks (<code>use…</code>) that orchestrate the flow and hold screen state.</td><td>No (talks to a <em>Repository interface</em>)</td></tr>
+<tr><td><strong>Infrastructure</strong></td><td><code>infrastructure/</code></td><td>The <em>real</em> implementation: calls <code>@maharaja/api</code>, maps backend DTOs ⇄ domain types. A <code>mock-</code> variant also exists for offline UI.</td><td><strong>Yes</strong> — this is the only layer that hits HTTP</td></tr>
+<tr><td><strong>UI</strong></td><td><code>ui/</code></td><td>React components that render state and call hook actions. No fetch logic.</td><td>No</td></tr>
+</table>
+
+<h3>The data flow (read this twice)</h3>
+<div class="flow">User opens a screen
+        │
+   [ UI component ]  ── calls ──►  [ use… hook  (application) ]
+        ▲                                   │
+        │ renders state                     │ asks
+        │                                   ▼
+        │                          [ Service class (application) ]
+        │                                   │ depends on an INTERFACE
+        │                                   ▼
+        │                        [ Repository (infrastructure) ]
+        │                                   │ calls the typed client
+        │                                   ▼
+        └────────── maps DTO ◄──── [ @maharaja/api → fetch → YOUR API ]</div>
+
+<p><strong>Why this matters for you:</strong> to change how the app talks to the backend, you only
+ever touch the <strong>infrastructure</strong> layer (and <code>lib/api.ts</code>). The UI never
+changes. To swap real data for a demo, the app swaps the <em>repository</em>, not the screen.</p>
+
+<h4>Concrete example — the Inventory feature</h4>
+<ul>
+<li><code>domain/types.ts</code> — defines <code>CurrentStockItem</code>, <code>InventoryWorkspaceOverview</code>.</li>
+<li><code>application/inventory-service.ts</code> — declares <code>interface FactoryInventoryRepository { getWorkspaceOverview() }</code> and a thin <code>FactoryInventoryService</code> that calls it.</li>
+<li><code>infrastructure/api-inventory-repository.ts</code> — the real one: <code>await inventoryApi.currentStock()</code>, then maps each backend row into a <code>CurrentStockItem</code>.</li>
+<li><code>infrastructure/mock-inventory-repository.ts</code> — fake data for design/offline.</li>
+<li><code>ui/inventory-workspace.tsx</code> + <code>ui/sections/*</code> — the actual screen, broken into sections (current-stock, alerts, goods-receiving, …).</li>
+</ul>
+
+<!-- ===================== 6 ===================== -->
+<h2>6. The API Client — How the Frontend Talks to HTTP</h2>
+<p>All HTTP lives in one shared package: <code>packages/api</code>. You will rarely edit it, but you
+must understand it, because every screen's data passes through it.</p>
+
+<h3>6.1 &nbsp;<code>ApiClient</code> — the low-level transport</h3>
+<p>Defined in <code>packages/api/src/clients/index.ts</code>. One class wraps <code>fetch</code> and
+gives you <code>get / post / put / patch / delete / blob</code>. It automatically:</p>
+<ul>
+<li>Prefixes every path with the configured <code>baseUrl</code> (your backend).</li>
+<li>Adds <code>Authorization: Bearer &lt;token&gt;</code> using the <code>getToken()</code> callback you supply.</li>
+<li>Adds <code>Accept: application/json</code> and (for JSON bodies) <code>Content-Type: application/json</code>. For <code>FormData</code> uploads it deliberately omits Content-Type so the browser sets the multipart boundary.</li>
+<li>Adds an <code>Idempotency-Key</code> header (a fresh UUID) on <strong>every</strong> POST/PUT/PATCH/DELETE — see §13.</li>
+<li>Turns any non-2xx response into a typed error (<code>ValidationError</code>, <code>UnauthorizedError</code>, <code>ConflictError</code>, or generic <code>ApiError</code>) and reads the message from <code>{message}</code>, <code>{error}</code> or <code>{title}</code>.</li>
+<li>On <strong>401</strong>, calls your <code>onUnauthorized()</code> handler (the app uses this to clear the session and redirect to <code>/login</code>).</li>
+<li>Treats <code>204 No Content</code> / non-JSON as <code>undefined</code>.</li>
+</ul>
+
+<pre><code>// what the client config looks like
+new ApiClient({
+  baseUrl: "http://localhost:5087",
+  getToken: () =&gt; sessionStorage.getItem("…access token…"),
+  onUnauthorized: () =&gt; redirectToLogin(),
+})</code></pre>
+
+<h3>6.2 &nbsp;Service groups — typed functions per domain</h3>
+<p>Defined in <code>packages/api/src/factory/services.ts</code>. Each backend area has a small factory
+function that returns typed methods. Examples:</p>
+<pre><code>suppliersApi(client).list({ includeInactive: false })   // GET  /api/factory/suppliers
+skusApi(client).create(body)                             // POST /api/factory/skus
+kitchenRequestsApi(client).approveFull(id)               // POST /api/factory/kitchen/requests/{id}/approve-full
+goodsReceiptsApi(client).record(body)                    // POST /api/factory/goods-receipts
+productionBatchesApi(client).finalize(id)                // POST /api/factory/production-batches/{id}/finalize</code></pre>
+<p>Query strings are built by a helper that drops empty/undefined values, so passing
+<code>{ status: undefined }</code> simply omits it.</p>
+
+<h3>6.3 &nbsp;<code>createFactoryApi()</code> — one object with everything</h3>
+<p>Defined in <code>packages/api/src/factory/index.ts</code>. It builds <em>one</em> <code>ApiClient</code>
+and attaches every service group, so the app has a single typed gateway:</p>
+<pre><code>const factoryApi = createFactoryApi({ baseUrl, getToken, onUnauthorized })
+factoryApi.suppliers.list()
+factoryApi.inventory.currentStock()
+factoryApi.kitchenRequests.dispatch(id)
+factoryApi.notifications.unreadCount()</code></pre>
+
+<!-- ===================== 7 ===================== -->
+<h2 class="pb">7. Wiring the Frontend to <em>Your</em> API</h2>
+<p>This is the file you change to connect the UI to your backend:
+<strong><code>apps/factory/lib/api.ts</code></strong>. It builds the singletons and decides where requests
+go and how the token is found.</p>
+
+<table>
+<tr><th>What</th><th>Where it comes from</th><th>Default</th></tr>
+<tr><td>Backend base URL</td><td><code>process.env.NEXT_PUBLIC_FACTORY_API_URL</code></td><td><code>http://localhost:5087</code></td></tr>
+<tr><td>Token read</td><td><code>sessionStorage</code> first, then <code>localStorage</code> (key from <code>@maharaja/auth</code>)</td><td>—</td></tr>
+<tr><td>On 401</td><td><code>handleUnauthorized()</code> — clears all auth storage + cookie, redirects to <code>/login?next=…</code></td><td>—</td></tr>
+</table>
+
+<div class="note"><strong>The env var is build-time.</strong> Because it is prefixed
+<code>NEXT_PUBLIC_</code>, Next.js inlines it when you build. Set it in
+<code>apps/factory/.env.local</code> for dev, and in your deployment environment for production —
+a build with the wrong URL will call the wrong backend.</div>
+
+<p>The file then exports a named API object per domain that the whole app imports:</p>
+<pre><code>// apps/factory/lib/api.ts  (excerpt)
+const factoryApi = createFactoryApi({ baseUrl: BASE, getToken, onUnauthorized })
+
+export const goodsReceiptsApi   = factoryApi.goodsReceipts
+export const inventoryApi       = factoryApi.inventory
+export const kitchenRequestsApi = factoryApi.kitchenRequests
+export const branchRequestsApi  = factoryApi.branchRequests
+export const suppliersApi       = factoryApi.suppliers
+export const skusApi            = factoryApi.skus
+// …and one for every module</code></pre>
+<p>Login uses a <em>separate</em> client with no token (you have none yet) and a no-op 401 handler so a
+bad password shows a form error instead of a redirect loop.</p>
+
+<!-- ===================== 8 ===================== -->
+<h2>8. Authentication &amp; Session — Step by Step</h2>
+<p>Authentication is handled by the shared <code>@maharaja/auth</code> package plus three small files in
+<code>features/auth/</code>. Here is the entire flow from typing a password to seeing the dashboard.</p>
+
+<ol>
+<li><strong>Login screen</strong> (<code>features/auth/ui/login-page.tsx</code>) renders email + password
+fields driven by the <code>useLoginForm</code> hook.</li>
+<li><strong>Validate</strong> — <code>domain/login-form.ts</code> checks the fields client-side before any
+network call.</li>
+<li><strong>Submit</strong> — the hook calls <code>login(values)</code> from the auth session context.</li>
+<li><strong>Repository</strong> — <code>ApiAuthRepository.login()</code> calls
+<code>POST /api/factory/auth/login</code> with <code>{ username, password }</code>.</li>
+<li><strong>Map the response</strong> — the backend returns
+<code>{ token, username, role, permissions[], expiresAtUtc }</code>. The repository:
+  <ul>
+    <li>maps the backend <code>role</code> string → an internal <code>AuthRole</code> (e.g. <code>GeneralManager</code> → <code>general_manager</code>);</li>
+    <li>maps backend permission strings (e.g. <code>inventory.view</code>) → internal permissions (e.g. <code>factory.inventory.read</code>), and merges in the role's default permission set;</li>
+    <li>builds an <code>AuthSession</code> containing the user, the <code>accessToken</code>, and <code>expiresAt</code>.</li>
+  </ul></li>
+<li><strong>Persist</strong> — the session provider stores the token (session/local storage + a cookie used by middleware) so every later request can attach it.</li>
+<li><strong>Redirect</strong> — on success the user is sent to <code>/dashboard</code> (or the <code>?next=</code> URL they were bounced from).</li>
+<li><strong>From now on</strong> — <code>getToken()</code> in <code>lib/api.ts</code> finds that token and the
+<code>ApiClient</code> attaches <code>Authorization: Bearer …</code> to every protected call.</li>
+<li><strong>Expiry / logout</strong> — any <code>401</code> triggers <code>handleUnauthorized()</code>: storage
+is cleared and the user returns to login with a <code>next</code> param.</li>
+</ol>
+<div class="warn"><strong>Bad credentials</strong> surface as a <code>401</code>, which the repository converts
+into an <code>InvalidCredentialsError</code> so the form shows "invalid username or password" instead of
+redirecting.</div>
+
+<!-- ===================== 9 ===================== -->
+<h2 class="pb">9. Roles, Permissions &amp; Route Guards</h2>
+<p>What a user can see and do is decided entirely by <strong>permissions</strong>, which come from their
+<strong>role</strong> (plus any per-user overrides from the backend).</p>
+
+<h3>9.1 Roles</h3>
+<p>Internal roles (<code>packages/auth/src/roles</code>): <code>super_admin</code>, <code>factory_admin</code>,
+<code>general_manager</code>, <code>inventory_manager</code>, <code>kitchen_manager</code>,
+<code>factory_operator</code>, <code>finance_reviewer</code>.</p>
+
+<h3>9.2 Permissions per role</h3>
+<table>
+<tr><th>Permission</th><th>GM</th><th>Inv. Mgr</th><th>Kitchen Mgr</th><th>Operator</th><th>Finance</th></tr>
+<tr><td>factory.dashboard.read</td><td>✔</td><td>✔</td><td>✔</td><td>✔</td><td>✔</td></tr>
+<tr><td>factory.inventory.read</td><td>✔</td><td>✔</td><td>—</td><td>✔</td><td>✔</td></tr>
+<tr><td>factory.inventory.write</td><td>✔</td><td>✔</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td>factory.kitchen.read / write / confirm</td><td>✔</td><td>—</td><td>✔</td><td>—</td><td>—</td></tr>
+<tr><td>factory.gm.read</td><td>✔</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td>factory.gm.approve</td><td>✔</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td>factory.suppliers.read / skus.read</td><td>✔</td><td>✔</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td>factory.finance_export.read</td><td>✔</td><td>✔</td><td>—</td><td>—</td><td>✔</td></tr>
+<tr><td>factory.notifications.read</td><td>✔</td><td>✔</td><td>✔</td><td>✔</td><td>✔</td></tr>
+</table>
+<p class="small">(<code>super_admin</code> / <code>factory_admin</code> get everything. <code>finance_reviewer</code> additionally gets <code>factory.finance.read</code>.)</p>
+
+<h3>9.3 How permissions are enforced (three places)</h3>
+<ol>
+<li><strong>The dashboard layout</strong> (<code>app/dashboard/layout.tsx</code>) wraps <em>all</em> protected
+pages in <code>&lt;ProtectedRoute check={{ allOf: ["factory.dashboard.read"] }}&gt;</code>. No permission → no dashboard.</li>
+<li><strong>Per-route policy</strong> (<code>config/routes.ts</code>) — each route lists the permission it
+requires, used for guards and middleware.</li>
+<li><strong>Navigation gating</strong> (<code>config/navigation.ts</code>) — every sidebar item carries a
+<code>check</code> (e.g. <code>{ allOf: ["factory.gm.approve"] }</code>). The shell hides items the user can't access via the <code>canAccess(user, check)</code> helper.</li>
+</ol>
+<div class="note">The check helper supports <code>roles</code>, <code>allOf</code> (must have every
+permission), and <code>anyOf</code> (at least one). This is exactly how you decide button/menu
+visibility from the <code>permissions[]</code> your login endpoint returns.</div>
+
+<!-- ===================== 10 ===================== -->
+<h2>10. The App Shell, Routes &amp; Navigation Map</h2>
+<p>After login everything renders inside <strong>FactoryShell</strong> (sidebar + header + breadcrumb +
+content). The sidebar is generated from <code>config/navigation.ts</code>, grouped into
+<strong>Workspace</strong> and <strong>Control</strong>, plus a set of <strong>Quick Actions</strong>.</p>
+
+<table>
+<tr><th>Sidebar item</th><th>Route</th><th>Needs permission</th></tr>
+<tr><td>Dashboard</td><td>/dashboard</td><td>dashboard.read</td></tr>
+<tr><td>Inventory</td><td>/dashboard/inventory</td><td>inventory.read</td></tr>
+<tr><td>Kitchen</td><td>/dashboard/kitchen</td><td>kitchen.read</td></tr>
+<tr><td>General Manager</td><td>/dashboard/general-manager</td><td>gm.read</td></tr>
+<tr><td>Production Batches</td><td>/dashboard/production/batches</td><td>gm.read OR kitchen.read</td></tr>
+<tr><td>Recipes</td><td>/dashboard/production/recipes</td><td>gm.read OR kitchen.read</td></tr>
+<tr><td>Suppliers</td><td>/dashboard/suppliers</td><td>suppliers.read</td></tr>
+<tr><td>SKUs</td><td>/dashboard/skus</td><td>skus.read</td></tr>
+<tr><td>Alerts</td><td>/dashboard/inventory/alerts-monitoring</td><td>inventory/kitchen/gm read</td></tr>
+<tr><td>GM Approvals</td><td>/dashboard/general-manager/approvals</td><td>gm.approve</td></tr>
+<tr><td>Users Management</td><td>/dashboard/admin/users</td><td>gm.read</td></tr>
+<tr><td>Admin Audit</td><td>/dashboard/admin/audit</td><td>gm.read</td></tr>
+<tr><td>HR Administration</td><td>/dashboard/admin/hr</td><td>gm.read</td></tr>
+<tr><td>Dead-Letter Queue</td><td>/dashboard/admin/dead-letters</td><td>gm.read</td></tr>
+<tr><td>Finance Export Status</td><td>/dashboard/inventory/documents-finance-status</td><td>finance_export.read</td></tr>
+<tr><td>Notifications</td><td>/dashboard/notifications</td><td>notifications.read</td></tr>
+</table>
+<p class="small"><strong>Quick actions:</strong> New Goods Receipt, Dispatch Queue, Branch Distribution,
+Branch Requests, Adjustments, New Kitchen Request, GM Approval Queue — each gated by its own permission.</p>
+
+<!-- ===================== 11 ===================== -->
+<h2 class="pb">11. Section-by-Section Guide</h2>
+<p>For every module: what the screen is for, the key actions, and the exact endpoints it calls. The base
+path for all of these is <code>/api/factory</code>.</p>
+
+<!-- Login -->
+<h3>11.1 Login</h3>
+<p>Single screen at <code>/login</code>. Captures username/password, calls login, stores the session.</p>
+<p><span class="tag post">POST</span> <code>/auth/login</code> → <code>{ token, role, permissions[], expiresAtUtc }</code></p>
+
+<!-- Dashboard -->
+<h3>11.2 Dashboard (Home)</h3>
+<p>First screen after login. KPI cards: inventory value, current stock (g), active SKUs, low-stock count,
+expiring batches, pending approvals, discrepancies, pending financial outbound, and an approval breakdown.</p>
+<table>
+<tr><th>Action</th><th>Method</th><th>Endpoint</th></tr>
+<tr><td>Load KPIs</td><td><span class="tag get">GET</span></td><td>/admin/dashboard</td></tr>
+<tr><td>Approval inbox</td><td><span class="tag get">GET</span></td><td>/admin/approval-queue?limit=100</td></tr>
+<tr><td>Header unread badge</td><td><span class="tag get">GET</span></td><td>/notifications/unread-count</td></tr>
+<tr><td>Notification list</td><td><span class="tag get">GET</span></td><td>/notifications/recent?limit=50</td></tr>
+</table>
+
+<!-- Inventory -->
+<h3>11.3 Inventory &amp; Current Stock</h3>
+<p>The inventory workspace shows current stock per SKU/location (quantity, weighted-average cost "WAC",
+stock value), low-stock items, and alert tiles. Stock can be moved or recomputed by privileged users.</p>
+<table>
+<tr><th>Action</th><th>Method</th><th>Endpoint</th><th>Permission</th></tr>
+<tr><td>Current stock</td><td><span class="tag get">GET</span></td><td>/inventory/current-stock?skuId=&amp;locationId=</td><td>inventory.view</td></tr>
+<tr><td>Post stock movements</td><td><span class="tag post">POST</span></td><td>/inventory/stock-movements</td><td>inventory.post</td></tr>
+<tr><td>Recompute (admin repair)</td><td><span class="tag post">POST</span></td><td>/inventory/recompute → 204</td><td>stock.recompute</td></tr>
+</table>
+<p class="small">Movement types include RECEIPT, ISSUANCE, TRANSFER, ADJUSTMENT, CONSUMPTION, PRODUCTION_INPUT/OUTPUT,
+KITCHEN_DISPATCH, BRANCH_DISPATCH, RETURN, DISCREPANCY, DELIVERY_VARIANCE.</p>
+
+<!-- Goods receipts -->
+<h3>11.4 Goods Receipts (Receiving)</h3>
+<p>Records a supplier delivery against an invoice. A multi-step form: pick supplier, enter invoice details,
+add SKU lines with quantity + unit cost, optionally attach the invoice file, save. On save the backend
+creates inventory batches and pushes a financial document. The saved page shows generated batch IDs and a
+recomputed WAC per line (with a price-spike flag &gt;10%).</p>
+<table>
+<tr><th>Step</th><th>Method</th><th>Endpoint</th></tr>
+<tr><td>Load suppliers / SKUs / stock (lookups)</td><td><span class="tag get">GET</span></td><td>/suppliers · /skus · /inventory/current-stock</td></tr>
+<tr><td>Upload invoice file (optional, first)</td><td><span class="tag post">POST</span></td><td>/attachments (multipart <code>file</code>)</td></tr>
+<tr><td>Record receipt</td><td><span class="tag post">POST</span></td><td>/goods-receipts</td></tr>
+<tr><td>List / search receipts</td><td><span class="tag get">GET</span></td><td>/goods-receipts?status=&amp;supplierId=&amp;invoiceNumber=</td></tr>
+<tr><td>View one</td><td><span class="tag get">GET</span></td><td>/goods-receipts/{id}</td></tr>
+<tr><td>Void</td><td><span class="tag post">POST</span></td><td>/goods-receipts/{id}/void</td></tr>
+</table>
+<div class="warn">Void currently only sets the invoice status to <em>Cancelled</em>. Full stock reversal and
+WAC/financial correction are backend work still to come.</div>
+
+<!-- Inventory adjustments -->
+<h3>11.5 Inventory Adjustments</h3>
+<p>Submit and approve stock corrections (spoilage, count variance, expiry, theft, other). Submit → Approved/Rejected.</p>
+<table>
+<tr><th>Action</th><th>Method</th><th>Endpoint</th><th>Permission</th></tr>
+<tr><td>List</td><td><span class="tag get">GET</span></td><td>/inventory-adjustments?status=&amp;reasonCode=</td><td>adjustments.submit</td></tr>
+<tr><td>Submit</td><td><span class="tag post">POST</span></td><td>/inventory-adjustments</td><td>adjustments.submit</td></tr>
+<tr><td>Approve</td><td><span class="tag post">POST</span></td><td>/inventory-adjustments/{id}/approve</td><td>adjustments.approve</td></tr>
+<tr><td>Reject (needs reason)</td><td><span class="tag post">POST</span></td><td>/inventory-adjustments/{id}/reject</td><td>adjustments.approve</td></tr>
+</table>
+<p class="small"><code>THEFT</code> has stricter backend authorization — expect 403 for users without it.</p>
+
+<!-- Employee consumption -->
+<h3>11.6 Employee Consumption</h3>
+<p>Records staff meals / internal consumption that exits stock. Approval deducts stock and creates a transfer
+voucher / financial outbound row.</p>
+<table>
+<tr><th>Action</th><th>Method</th><th>Endpoint</th></tr>
+<tr><td>List</td><td><span class="tag get">GET</span></td><td>/employee-consumptions?status=&amp;sourceLocationId=</td></tr>
+<tr><td>Submit</td><td><span class="tag post">POST</span></td><td>/employee-consumptions</td></tr>
+<tr><td>Approve / Reject</td><td><span class="tag post">POST</span></td><td>/employee-consumptions/{id}/approve · /reject</td></tr>
+</table>
+
+<!-- Kitchen -->
+<h3 class="pb">11.7 Kitchen Requests, Dispatch &amp; Deliveries</h3>
+<p>The kitchen asks the factory for ingredients. Lifecycle:
+<code>DRAFT → SUBMITTED → APPROVED_FULL/PARTIAL → DISPATCHED → RECEIVED → (DISCREPANCY_REVIEW) → CLOSED</code>
+(or <code>REJECTED</code>).</p>
+<table>
+<tr><th>Action</th><th>Method</th><th>Endpoint</th></tr>
+<tr><td>List / filter requests</td><td><span class="tag get">GET</span></td><td>/kitchen/requests?status=&amp;requesterId=&amp;from=&amp;to=</td></tr>
+<tr><td>Submit a request</td><td><span class="tag post">POST</span></td><td>/kitchen/requests</td></tr>
+<tr><td>Check availability (before approval)</td><td><span class="tag get">GET</span></td><td>/kitchen/requests/{id}/availability</td></tr>
+<tr><td>FEFO pick list (after approval)</td><td><span class="tag get">GET</span></td><td>/kitchen/requests/{id}/pick-list</td></tr>
+<tr><td>Approve full / partial</td><td><span class="tag post">POST</span></td><td>…/approve-full · …/approve-partial</td></tr>
+<tr><td>Reject (reason)</td><td><span class="tag post">POST</span></td><td>…/reject</td></tr>
+<tr><td>Dispatch</td><td><span class="tag post">POST</span></td><td>…/dispatch</td></tr>
+<tr><td>Confirm receipt</td><td><span class="tag post">POST</span></td><td>…/confirm-receipt</td></tr>
+<tr><td>Close discrepancy</td><td><span class="tag post">POST</span></td><td>…/close-discrepancy</td></tr>
+<tr><td>Direct kitchen↔kitchen transfer</td><td><span class="tag post">POST</span></td><td>/kitchen/transfers</td></tr>
+</table>
+<p class="small"><strong>UI rules:</strong> show approve only when <code>SUBMITTED</code>; dispatch only after approval;
+confirm receipt only after dispatch; a received-vs-dispatched mismatch routes to discrepancy review. Invalid
+transitions return <code>409</code>.</p>
+
+<!-- Branch -->
+<h3>11.8 Branch Requests &amp; Direct Distribution</h3>
+<p>Same shape as kitchen requests, but the requester is a branch/POS. Adds a cost report. Lifecycle ends at
+<code>CLOSED</code>; supports partial approval and discrepancy review.</p>
+<table>
+<tr><th>Action</th><th>Method</th><th>Endpoint</th></tr>
+<tr><td>List</td><td><span class="tag get">GET</span></td><td>/branch-requests?status=&amp;branchLocationId=&amp;externalRequestNumber=</td></tr>
+<tr><td>Submit / detail</td><td><span class="tag post">POST</span>/<span class="tag get">GET</span></td><td>/branch-requests · /branch-requests/{id}</td></tr>
+<tr><td>Availability / pick list</td><td><span class="tag get">GET</span></td><td>…/availability · …/pick-list</td></tr>
+<tr><td>Approve / reject / dispatch / confirm / close</td><td><span class="tag post">POST</span></td><td>same suffixes as kitchen</td></tr>
+<tr><td>Cost report</td><td><span class="tag get">GET</span></td><td>…/cost-report</td></tr>
+</table>
+<div class="warn">No dedicated Branch/POS role exists yet — branch submit &amp; confirm are currently
+<strong>GeneralManager</strong>-guarded. The backend also blocks self-approval.</div>
+
+<!-- Production -->
+<h3>11.9 Production Batches</h3>
+<p>Turns raw ingredients into a finished SKU via a recipe version. Status <code>IN_PROGRESS → FINALIZED</code>,
+with required stages <code>RECEIVING → PREPARATION → COOKING</code>.</p>
+<table>
+<tr><th>Action</th><th>Method</th><th>Endpoint</th></tr>
+<tr><td>List / start</td><td><span class="tag get">GET</span>/<span class="tag post">POST</span></td><td>/production-batches</td></tr>
+<tr><td>Detail</td><td><span class="tag get">GET</span></td><td>/production-batches/{id}</td></tr>
+<tr><td>Record a stage</td><td><span class="tag post">POST</span></td><td>…/stages</td></tr>
+<tr><td>Consume ingredients</td><td><span class="tag post">POST</span></td><td>…/consume</td></tr>
+<tr><td>Deviations / acknowledge</td><td><span class="tag get">GET</span>/<span class="tag post">POST</span></td><td>…/deviations · …/acknowledge-deviations</td></tr>
+<tr><td>Cost</td><td><span class="tag get">GET</span></td><td>…/cost</td></tr>
+<tr><td>Finalize</td><td><span class="tag post">POST</span></td><td>…/finalize</td></tr>
+</table>
+<p class="small">Record required stages and consume before finalizing; if <code>hasDeviation</code>, fetch and acknowledge first.</p>
+
+<!-- Recipes -->
+<h3>11.10 Recipes</h3>
+<p>Define a bill of materials (BOM), cooking-loss and yield factors, and versions.</p>
+<table>
+<tr><th>Action</th><th>Method</th><th>Endpoint</th></tr>
+<tr><td>List / create</td><td><span class="tag get">GET</span>/<span class="tag post">POST</span></td><td>/recipes</td></tr>
+<tr><td>Detail</td><td><span class="tag get">GET</span></td><td>/recipes/{id}</td></tr>
+<tr><td>Add version</td><td><span class="tag post">POST</span></td><td>/recipes/{id}/versions</td></tr>
+<tr><td>Archive version</td><td><span class="tag post">POST</span></td><td>/recipes/{id}/archive?versionId=</td></tr>
+<tr><td>Set primary</td><td><span class="tag put">PUT</span></td><td>/recipes/{id}/primary</td></tr>
+</table>
+
+<!-- Master data -->
+<h3 class="pb">11.11 Master Data — SKUs &amp; Suppliers</h3>
+<p>SKUs and suppliers feed every selector in the app (receiving, requests, recipes, adjustments…). Full CRUD;
+<em>delete is treated as deactivate</em>.</p>
+<table>
+<tr><th>Resource</th><th>Endpoints</th></tr>
+<tr><td>SKU classifications (anonymous)</td><td><span class="tag get">GET</span> /skus/classifications</td></tr>
+<tr><td>SKUs</td><td>GET/POST /skus · GET/PUT/DELETE /skus/{id} · PUT /skus/{id}/status</td></tr>
+<tr><td>Suppliers</td><td>GET/POST /suppliers · GET/PUT/DELETE /suppliers/{id} · PUT /suppliers/{id}/status</td></tr>
+</table>
+
+<!-- Users -->
+<h3>11.12 Users &amp; Permissions</h3>
+<p>Admin table to create users, change role, override fine-grained permissions, and toggle active/inactive.</p>
+<table>
+<tr><th>Action</th><th>Method</th><th>Endpoint</th></tr>
+<tr><td>List users</td><td><span class="tag get">GET</span></td><td>/users</td></tr>
+<tr><td>Permission catalogue (for the checklist)</td><td><span class="tag get">GET</span></td><td>/users/permissions</td></tr>
+<tr><td>Create</td><td><span class="tag post">POST</span></td><td>/users</td></tr>
+<tr><td>Update role / permissions / status</td><td><span class="tag put">PUT</span></td><td>/users/{id}/role · /permissions · /status</td></tr>
+</table>
+
+<!-- Admin -->
+<h3>11.13 Admin Back-Office</h3>
+<table>
+<tr><th>Area</th><th>Endpoints</th></tr>
+<tr><td>Audit log</td><td><span class="tag get">GET</span> /admin/audit (actor, action, area, entity, dates)</td></tr>
+<tr><td>Documents / Finance export</td><td><span class="tag get">GET</span> /admin/documents + export.csv / .xlsx / .pdf</td></tr>
+<tr><td>Employees (HR)</td><td>GET/POST /admin/employees · PUT /{id} · POST /{id}/deactivate</td></tr>
+<tr><td>Shifts &amp; assignments</td><td>GET/POST /admin/shifts · /admin/shift-assignments</td></tr>
+<tr><td>Fingerprint devices</td><td>GET/POST /admin/fingerprint-devices</td></tr>
+<tr><td>Attendance</td><td>POST /admin/attendance/punch-logs · /process · GET /admin/attendance · POST /{id}/correct</td></tr>
+<tr><td>Dead-letter queue</td><td>GET /admin/dead-letters · /{id} · POST /{id}/retry</td></tr>
+</table>
+
+<!-- Notifications -->
+<h3>11.14 Notifications</h3>
+<table>
+<tr><th>Action</th><th>Method</th><th>Endpoint</th></tr>
+<tr><td>Unread badge</td><td><span class="tag get">GET</span></td><td>/notifications/unread-count</td></tr>
+<tr><td>Recent list</td><td><span class="tag get">GET</span></td><td>/notifications/recent?limit=50</td></tr>
+<tr><td>Mark one / all read</td><td><span class="tag post">POST</span></td><td>/notifications/{id}/read · /mark-all-read</td></tr>
+</table>
+
+<!-- ===================== 12 ===================== -->
+<h2 class="pb">12. Error Handling &amp; HTTP Status Conventions</h2>
+<p>The client maps statuses to typed errors so screens can react consistently:</p>
+<table>
+<tr><th>Status</th><th>Client throws</th><th>What the UI should do</th></tr>
+<tr><td>400 / 422</td><td><code>ValidationError</code> (carries <code>fieldErrors</code>)</td><td>Show field / form validation messages.</td></tr>
+<tr><td>401</td><td><code>UnauthorizedError</code> → fires <code>onUnauthorized</code></td><td>Clear session, redirect to <code>/login</code>.</td></tr>
+<tr><td>403</td><td><code>ApiError</code> (status 403)</td><td>Hide/disable the action for future renders.</td></tr>
+<tr><td>404</td><td><code>ApiError</code></td><td>Refresh the list; show "record not found".</td></tr>
+<tr><td>409</td><td><code>ConflictError</code></td><td>Show the backend message as a business blocker (e.g. invalid status transition).</td></tr>
+<tr><td>500</td><td><code>ApiError</code></td><td>Show retry / support state.</td></tr>
+</table>
+<div class="note"><strong>Backend message contract:</strong> the client reads the human message from
+<code>{ "message": … }</code>, then <code>{ "error": … }</code>, then <code>{ "title": … }</code>. Return one of
+these and it appears in the UI automatically. For validation, return <code>fieldErrors</code> or
+<code>errors</code> as <code>{ field: [messages] }</code>.</div>
+
+<!-- ===================== 13 ===================== -->
+<h2>13. Idempotency &amp; Safe Mutations</h2>
+<p>Every non-GET request automatically carries an <code>Idempotency-Key</code> header (a fresh UUID per call).
+This protects stock-impacting actions from double-submission (double receipts, double approvals). When
+retrying a failed mutation, pass an explicit key so the backend recognises the retry:</p>
+<pre><code>goodsReceiptsApi.record(body, { idempotencyKey: myStableUuid })</code></pre>
+<p>Endpoints that rely on this internally include goods-receipt recording, stock-movement posting, adjustment
+approval, employee-consumption approval, and similar stock-posting actions. Your backend should treat a repeated
+key as "already processed" and return the original result.</p>
+
+<!-- ===================== 14 ===================== -->
+<h2>14. Internationalization (English / Arabic) &amp; RTL</h2>
+<p>All on-screen text lives in <code>localization/en.json</code> and <code>localization/ar.json</code> as flat
+key→string maps (e.g. <code>"admin.auditTitle": "Admin Dashboard &amp; Audit"</code>). Components call a
+<code>t("key")</code> translation hook (<code>lib/use-factory-translation.ts</code>) rather than hard-coding
+strings. Navigation items carry a <code>labelKey</code> resolved at render time. Arabic switches the layout to
+RTL (mirrored chevrons, right-aligned tables). Numbers and currency (EGP) are formatted via
+<code>lib/formatting.ts</code>.</p>
+<div class="note"><strong>To add a label:</strong> add the same key to both <code>en.json</code> and
+<code>ar.json</code>, then reference it with <code>t("your.key")</code>. Missing keys fall back to the English
+default defined in the nav config.</div>
+
+<!-- ===================== 15 ===================== -->
+<h2 class="pb">15. How to Consume This Frontend With Your API — Practical Checklist</h2>
+<p>Follow these steps to point the app at a real backend and make every screen work.</p>
+
+<h3>Step 1 — Set the base URL</h3>
+<pre><code># apps/factory/.env.local
+NEXT_PUBLIC_FACTORY_API_URL=https://your-api.example.com</code></pre>
+<p>This is the only place the host is configured. Rebuild after changing it (it is inlined at build time).</p>
+
+<h3>Step 2 — Implement the login contract</h3>
+<p>Your <code>POST /api/factory/auth/login</code> must return exactly:</p>
+<pre><code>{
+  "token": "&lt;bearer token&gt;",
+  "username": "admin",
+  "role": "GeneralManager",
+  "permissions": ["inventory.view", "adjustments.approve"],
+  "expiresAtUtc": "2026-06-01T12:00:00Z"
+}</code></pre>
+<p>The <code>role</code> string must be one the app maps (GeneralManager, KitchenManager, InventoryManager,
+FactoryAdmin/Admin, SuperAdmin, FactoryOperator, FinanceReviewer). The <code>permissions</code> strings drive
+menu/button visibility (see the mapping in §8).</p>
+
+<h3>Step 3 — Honour the Bearer token</h3>
+<p>Every protected endpoint receives <code>Authorization: Bearer &lt;token&gt;</code>. Return <code>401</code>
+when it is missing/expired — the app will clear the session and redirect to login automatically.</p>
+
+<h3>Step 4 — Match the request/response DTOs</h3>
+<p>The exact JSON shapes are defined in <code>packages/api/src/factory/dto.ts</code> (the single source of
+truth). Keep field names and casing identical. Use the Appendix and §11 tables for the endpoint list.</p>
+
+<h3>Step 5 — Use the documented status codes &amp; messages</h3>
+<p>Return <code>400/422</code> with <code>fieldErrors</code> for validation, <code>409</code> with a
+<code>message</code> for business-rule conflicts (e.g. illegal status transition), <code>403</code> for
+"authenticated but not allowed". The UI already knows how to render each (§12).</p>
+
+<h3>Step 6 — Support idempotency on mutations</h3>
+<p>Read the <code>Idempotency-Key</code> header on stock-impacting POSTs and de-duplicate retries (§13).</p>
+
+<h3>Step 7 — Honour list conventions</h3>
+<p>New list endpoints accept <code>limit</code> (1–500) and <code>offset</code> (≥0). Unknown <code>status</code>
+filters should return an empty array, not an error.</p>
+
+<h3>Step 8 — Where to add a brand-new endpoint in the frontend</h3>
+<ol>
+<li>Add the DTO types in <code>packages/api/src/factory/dto.ts</code>.</li>
+<li>Add the typed method to the right group in <code>packages/api/src/factory/services.ts</code>.</li>
+<li>Export it from <code>createFactoryApi</code> in <code>factory/index.ts</code> and re-export in
+<code>apps/factory/lib/api.ts</code>.</li>
+<li>Call it from a feature's <code>infrastructure/</code> repository and map the DTO to a domain type.</li>
+<li>The UI consumes it through the feature's hook — no fetch in components.</li>
+</ol>
+
+<div class="ok"><strong>Minimal "is it wired?" test:</strong> after Step 1–3, log in. If the dashboard KPI cards
+populate, your <code>/auth/login</code>, token attachment, and <code>/admin/dashboard</code> are all working
+end-to-end.</div>
+
+<!-- ===================== 16 ===================== -->
+<h2>16. Known Gaps &amp; Caveats</h2>
+<ul>
+<li><strong>Branch/POS role</strong> is not modelled yet — branch submit/confirm are GeneralManager-guarded.</li>
+<li><strong>Goods-receipt void</strong> only flips status to Cancelled; no stock/WAC/financial reversal yet.</li>
+<li><strong>Location management</strong> endpoints are minimal; some flows use known/seeded location IDs
+(e.g. the goods-receipt screen uses a fixed factory-main location ID).</li>
+<li><strong>Legacy</strong> <code>/adjustments</code> and <code>/consumption</code> endpoints still exist; prefer
+the newer <code>/inventory-adjustments</code> and <code>/employee-consumptions</code> screens.</li>
+<li><strong>Mock repositories</strong> exist beside the API ones — some screens fall back to demo data if a call
+fails, so verify against a real backend before trusting numbers.</li>
+<li><strong>SLA flows</strong> were intentionally excluded per client scope.</li>
+</ul>
+
+<!-- ===================== APPENDIX ===================== -->
+<h2 class="pb">Appendix A — Full Endpoint Quick Reference</h2>
+<p class="small">Base path <code>/api/factory</code> unless noted. Auth = required permission/role.</p>
+<table>
+<tr><th>Module</th><th>Method + Path</th><th>Auth</th></tr>
+<tr><td>Auth</td><td>POST /auth/login</td><td>anonymous</td></tr>
+<tr><td>Dashboard</td><td>GET /admin/dashboard · GET /admin/approval-queue</td><td>GeneralManager</td></tr>
+<tr><td>Inventory</td><td>GET /inventory/current-stock</td><td>inventory.view</td></tr>
+<tr><td>Inventory</td><td>POST /inventory/stock-movements</td><td>inventory.post</td></tr>
+<tr><td>Inventory</td><td>POST /inventory/recompute</td><td>stock.recompute</td></tr>
+<tr><td>Goods receipts</td><td>GET/POST /goods-receipts · GET /{id} · POST /{id}/void</td><td>goods_receipts.record</td></tr>
+<tr><td>Adjustments</td><td>GET/POST /inventory-adjustments · POST /{id}/approve · /reject</td><td>adjustments.submit / .approve</td></tr>
+<tr><td>Employee consumption</td><td>GET/POST /employee-consumptions · POST /{id}/approve · /reject</td><td>employee_consumption.*</td></tr>
+<tr><td>Kitchen</td><td>GET/POST /kitchen/requests · {id}/availability·pick-list·approve-full·approve-partial·reject·dispatch·confirm-receipt·close-discrepancy</td><td>GM / KitchenManager</td></tr>
+<tr><td>Kitchen</td><td>POST /kitchen/transfers</td><td>GM / KitchenManager</td></tr>
+<tr><td>Branch</td><td>GET/POST /branch-requests · {id}+ availability·pick-list·approve·reject·dispatch·confirm·close·cost-report</td><td>GeneralManager</td></tr>
+<tr><td>Production</td><td>GET/POST /production-batches · {id}+ stages·consume·deviations·acknowledge-deviations·cost·finalize</td><td>GM / KitchenManager</td></tr>
+<tr><td>Recipes</td><td>GET/POST /recipes · GET /{id} · POST /{id}/versions · /archive · PUT /{id}/primary</td><td>GM / KitchenManager</td></tr>
+<tr><td>SKUs</td><td>GET /skus/classifications · GET/POST /skus · GET/PUT/DELETE /{id} · PUT /{id}/status</td><td>skus.manage</td></tr>
+<tr><td>Suppliers</td><td>GET/POST /suppliers · GET/PUT/DELETE /{id} · PUT /{id}/status</td><td>suppliers.manage</td></tr>
+<tr><td>Users</td><td>GET /users · /users/permissions · POST /users · PUT /{id}/role·/permissions·/status</td><td>users.manage</td></tr>
+<tr><td>Audit / Docs</td><td>GET /admin/audit · /admin/documents · /admin/documents/export.{csv,xlsx,pdf}</td><td>GeneralManager</td></tr>
+<tr><td>HR</td><td>/admin/employees · /admin/shifts · /admin/shift-assignments · /admin/fingerprint-devices · /admin/attendance*</td><td>GeneralManager</td></tr>
+<tr><td>Dead letters</td><td>GET /admin/dead-letters · /{id} · POST /{id}/retry</td><td>GeneralManager</td></tr>
+<tr><td>Attachments</td><td>POST /attachments (multipart) · GET /attachments/{id}</td><td>attachments.manage</td></tr>
+<tr><td>Notifications</td><td>GET /notifications/unread-count · /recent · POST /{id}/read · /mark-all-read</td><td>notifications.view</td></tr>
+<tr><td>Health</td><td>GET /healthz</td><td>none</td></tr>
+</table>
+
+<p class="small" style="margin-top:30px; text-align:center; color:#8a98a6;">
+Maharaja Factory OS — Frontend Manual · generated from source on 2026-06-04 ·
+canonical DTOs: <code>packages/api/src/factory/dto.ts</code> · wiring: <code>apps/factory/lib/api.ts</code>
+</p>
+
+</body>
+</html>
