@@ -317,6 +317,7 @@
   "branchRequests.empty": "لا توجد طلبات فروع.",
   "branchRequests.externalNumber": "رقم الطلب الخارجي",
   "branchRequests.full": "كامل",
+  "branchRequests.cannotSelfApprove": "لا يمكنك اعتماد طلب قمت بإنشائه. اطلب من مدير عام آخر اعتماده.",
   "branchRequests.lines": "الأسطر",
   "branchRequests.listDescription": "استخدم التوفر قبل اعتماد طلبات الفروع.",
   "branchRequests.listTitle": "قائمة الطلبات",

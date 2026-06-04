@@ -69,7 +69,7 @@ export function BranchRequestsPage() {
                 {workspace.rows.map((row) => (
                   <TableRow key={row.id}>
                     <TableCell className="ps-4 font-mono text-xs">{row.id}</TableCell>
-                    <TableCell>{row.externalRequestNumber ?? row.branchLocationId}</TableCell>
+                    <TableCell>{row.externalRequestNumber ?? workspace.branchName(row.branchLocationId)}</TableCell>
                     <TableCell>{row.status}</TableCell>
                     <TableCell>
                       <div className="space-y-2">
@@ -84,8 +84,8 @@ export function BranchRequestsPage() {
                     </TableCell>
                     <StickyActionsCell>
                       <Button size="xs" variant="outline" onClick={() => void workspace.loadAvailability(row.id)}><Eye className="size-3" />{t("branchRequests.availability")}</Button>
-                      <Button size="xs" disabled={dispatchable.has(row.status)} onClick={() => void workspace.approveFull(row.id)}><CheckCircle2 className="size-3" />{t("branchRequests.full")}</Button>
-                      <Button size="xs" variant="outline" disabled={dispatchable.has(row.status)} onClick={() => void workspace.approvePartial(row)}>{t("branchRequests.partial")}</Button>
+                      <Button size="xs" disabled={dispatchable.has(row.status) || !workspace.canApprove(row)} title={!workspace.canApprove(row) ? t("branchRequests.cannotSelfApprove") : undefined} onClick={() => void workspace.approveFull(row.id)}><CheckCircle2 className="size-3" />{t("branchRequests.full")}</Button>
+                      <Button size="xs" variant="outline" disabled={dispatchable.has(row.status) || !workspace.canApprove(row)} title={!workspace.canApprove(row) ? t("branchRequests.cannotSelfApprove") : undefined} onClick={() => void workspace.approvePartial(row)}>{t("branchRequests.partial")}</Button>
                       <Button size="xs" variant="destructive" disabled={row.status === "REJECTED"} onClick={() => void workspace.reject(row.id, "Rejected from frontend") }><XCircle className="size-3" />{t("branchRequests.reject")}</Button>
                     </StickyActionsCell>
                   </TableRow>

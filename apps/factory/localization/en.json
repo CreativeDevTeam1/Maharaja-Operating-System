@@ -317,6 +317,7 @@
   "branchRequests.empty": "No branch requests found.",
   "branchRequests.externalNumber": "External number",
   "branchRequests.full": "Full",
+  "branchRequests.cannotSelfApprove": "You can't approve a request you submitted. Ask another General Manager.",
   "branchRequests.lines": "Lines",
   "branchRequests.listDescription": "Use availability before approving submitted branch requests.",
   "branchRequests.listTitle": "Request List",

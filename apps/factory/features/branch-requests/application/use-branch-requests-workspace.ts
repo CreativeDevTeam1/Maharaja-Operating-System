@@ -2,7 +2,9 @@
 
 import * as React from "react";
 import type { BranchAvailabilityResponse, BranchCostReportResponse, BranchRequestResponse, LocationResponse, Sku } from "@maharaja/api/factory";
-import { branchRequestsApi, locationsApi, skusApi } from "@/lib/api";
+import { branchRequestsApi, currentUserApi, locationsApi, skusApi } from "@/lib/api";
+
+const SELF_APPROVAL_HINT = "same user who submitted";
 
 type BranchRequestsState =
   | { status: "loading"; rows: BranchRequestResponse[]; availability: BranchAvailabilityResponse[]; cost: BranchCostReportResponse | null; skus: Sku[]; branches: LocationResponse[]; error: null }
@@ -14,14 +16,17 @@ export function useBranchRequestsWorkspace() {
   const [draft, setDraft] = React.useState({ branchLocationId: "", externalRequestNumber: "", skuId: "", requestedQtyG: "1000", needByDate: "" });
   const [actionError, setActionError] = React.useState<string | null>(null);
   const [partialQty, setPartialQty] = React.useState<Record<string, string>>({});
+  const [currentUserId, setCurrentUserId] = React.useState<string | null>(null);
 
   const load = React.useCallback(async () => {
     try {
-      const [rows, skus, branches] = await Promise.all([
+      const [rows, skus, branches, me] = await Promise.all([
         branchRequestsApi.list({ limit: 100, offset: 0 }),
         skusApi.list({ includeInactive: false }).catch(() => [] as Sku[]),
         locationsApi.list({ type: "Branch", isActive: true }).catch(() => [] as LocationResponse[]),
+        currentUserApi.me().catch(() => null),
       ]);
+      setCurrentUserId(me?.id ?? null);
       setState((current) => ({ ...current, status: "ready", rows, skus, branches, error: null }));
       setDraft((current) => ({
         ...current,
@@ -43,7 +48,12 @@ export function useBranchRequestsWorkspace() {
       await action();
       await load();
     } catch (cause) {
-      setActionError(cause instanceof Error ? cause.message : "Branch request action failed.");
+      const message = cause instanceof Error ? cause.message : "Branch request action failed.";
+      setActionError(
+        message.includes(SELF_APPROVAL_HINT)
+          ? "You can't approve a branch request you submitted. Ask another General Manager to approve it."
+          : message,
+      );
     }
   }
 
@@ -67,11 +77,28 @@ export function useBranchRequestsWorkspace() {
     });
   });
 
+  const branchName = React.useCallback(
+    (id: string) => {
+      const match = state.branches.find((branch) => branch.id === id);
+      return match ? `${match.code} - ${match.nameEn}` : id;
+    },
+    [state.branches],
+  );
+
+  // A GeneralManager cannot approve a request they submitted (backend returns 409).
+  const canApprove = React.useCallback(
+    (request: BranchRequestResponse) => !currentUserId || request.submittedByUserId !== currentUserId,
+    [currentUserId],
+  );
+
   return {
     ...state,
     draft,
     partialQty,
     actionError,
+    currentUserId,
+    branchName,
+    canApprove,
     canCreate: Boolean(draft.branchLocationId && draft.skuId && draft.needByDate && Number(draft.requestedQtyG) > 0),
     setDraft: (patch: Partial<typeof draft>) => setDraft((current) => ({ ...current, ...patch })),
     setPartialQty: (lineId: string, value: string) => setPartialQty((current) => ({ ...current, [lineId]: value })),
