@@ -662,12 +662,18 @@ Void Receipt
 Expected behavior:
 
 - A confirmation dialog appears.
-- After confirming, the receipt status should update to voided.
-- The page should show a warning that backend void currently cancels the invoice status only.
+- After confirming, the receipt status updates to voided.
+- Stock is reduced and WAC is unwound for every batch in the receipt.
+- The void is blocked if any batch from the receipt has already been partially consumed or transferred. In that case, use an inventory adjustment instead.
 
-Important limitation:
+Pass criteria for Test I:
 
-The current backend void behavior does not reverse stock or recalculate WAC yet. So do not use void as a real stock correction until backend stock reversal exists.
+1. Open saved receipt.
+2. Click Void Receipt.
+3. Confirm.
+4. Go to inventory.
+5. Verify stock decreased by the voided quantities.
+6. Verify WAC updated correctly.
 
 ## 3. Current Stock
 
@@ -1720,7 +1726,7 @@ This is expected when received quantity does not match dispatched quantity beyon
 
 ### Goods receipt void does not reduce stock
 
-This is expected for now. Backend void currently voids invoice status only.
+This is no longer true. The void endpoint fully reverses stock, deducts the batch to zero, and unwinds the WAC. The void is blocked if any stock from the receipt has already been consumed or transferred — in that case the user must create an inventory adjustment instead.
 
 ### Approval does not reduce stock
 

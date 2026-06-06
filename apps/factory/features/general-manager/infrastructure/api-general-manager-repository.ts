@@ -1,7 +1,7 @@
-import type { ApprovalQueueItem, EmployeeConsumptionResponse, InventoryAdjustmentResponse } from "@maharaja/api/factory";
-import { employeeConsumptionsApi, factoryAdminApi, factoryApiClient, inventoryAdjustmentsApi } from "../../../lib/api";
+import type { ApprovalQueueItem, BranchRequestResponse, EmployeeConsumptionResponse, InventoryAdjustmentResponse, KitchenRequestResponse } from "@maharaja/api/factory";
+import { branchRequestsApi, employeeConsumptionsApi, factoryAdminApi, factoryApiClient, inventoryAdjustmentsApi, kitchenRequestsApi } from "../../../lib/api";
 import type { GeneralManagerRepository } from "../application/general-manager-service";
-import type { GeneralManagerWorkspace, GmApproval, GmApprovalType, GmRisk } from "../domain/types";
+import type { GeneralManagerWorkspace, GmApproval, GmApprovalType, GmDiscrepancy, GmRisk } from "../domain/types";
 import { generalManagerWorkspace } from "./mock-general-manager-repository";
 
 function typeFromBackend(value: string): GmApprovalType {
@@ -111,13 +111,52 @@ async function safeList<T>(loader: () => Promise<T[]>): Promise<T[]> {
   }
 }
 
+function ageSinceIso(value: string | undefined | null) {
+  if (!value) return "—";
+  return ageSince(value);
+}
+
+function toDiscrepancy(
+  item: KitchenRequestResponse,
+  source: GmDiscrepancy["source"],
+  reference: string,
+): GmDiscrepancy {
+  return {
+    id: item.id,
+    source,
+    reference,
+    summary: `Delivered quantity did not match approved quantity`,
+    submittedBy: item.requestedByUserId,
+    age: ageSinceIso(item.submittedAt),
+    closeDiscrepancyPath:
+      source === "Kitchen"
+        ? `/api/factory/kitchen/requests/${item.id}/close-discrepancy`
+        : `/api/factory/branch-requests/${item.id}/close-discrepancy`,
+  };
+}
+
+function toBranchDiscrepancy(item: BranchRequestResponse): GmDiscrepancy {
+  return {
+    id: item.id,
+    source: "Branch",
+    reference: item.externalRequestNumber ?? item.id.slice(0, 8),
+    summary: `Branch delivery discrepancy pending GM closure`,
+    submittedBy: item.submittedByUserId,
+    age: ageSinceIso(item.submittedAt),
+    closeDiscrepancyPath: `/api/factory/branch-requests/${item.id}/close-discrepancy`,
+  };
+}
+
 export class ApiGeneralManagerRepository implements GeneralManagerRepository {
   async getWorkspace(): Promise<GeneralManagerWorkspace> {
-    const [queue, employeeConsumptions, inventoryAdjustments] = await Promise.all([
-      factoryAdminApi.approvalQueue({ limit: 100 }),
-      safeList(() => employeeConsumptionsApi.list({ status: "Submitted", limit: 100 })),
-      safeList(() => inventoryAdjustmentsApi.list({ status: "Submitted", limit: 100 })),
-    ]);
+    const [queue, employeeConsumptions, inventoryAdjustments, kitchenDiscrepancyItems, branchDiscrepancyItems] =
+      await Promise.all([
+        factoryAdminApi.approvalQueue({ limit: 100 }),
+        safeList(() => employeeConsumptionsApi.list({ status: "Submitted", limit: 100 })),
+        safeList(() => inventoryAdjustmentsApi.list({ status: "Submitted", limit: 100 })),
+        safeList(() => kitchenRequestsApi.list({ status: "DiscrepancyReview", limit: 100 })),
+        safeList(() => branchRequestsApi.list({ status: "DiscrepancyReview", limit: 100 })),
+      ]);
 
     const employeeById = new Map(employeeConsumptions.map((item) => [item.id, item]));
     const adjustmentById = new Map(inventoryAdjustments.map((item) => [item.id, item]));
@@ -129,9 +168,17 @@ export class ApiGeneralManagerRepository implements GeneralManagerRepository {
     const queueItems = [...queue.items, ...fallbackItems];
     const approvals = queueItems.map((item) => toApproval(item, employeeById.get(item.requestId) ?? adjustmentById.get(item.requestId)));
 
+    const discrepancies: GmDiscrepancy[] = [
+      ...kitchenDiscrepancyItems.map((item) =>
+        toDiscrepancy(item, "Kitchen", item.id.slice(0, 8)),
+      ),
+      ...branchDiscrepancyItems.map(toBranchDiscrepancy),
+    ];
+
     return {
       ...generalManagerWorkspace,
       generatedAt: new Date().toLocaleString("en-GB"),
+      discrepancies,
       kpis: generalManagerWorkspace.kpis.map((kpi) =>
         kpi.id === "pending-approvals"
           ? { ...kpi, value: String(approvals.length), sub: `${approvals.filter((item) => item.risk === "Critical").length} critical` }
@@ -147,5 +194,9 @@ export class ApiGeneralManagerRepository implements GeneralManagerRepository {
 
   async reject(path: string, reason: string): Promise<void> {
     await factoryApiClient.post<void>(assertBackendDecisionPath(path), { reason });
+  }
+
+  async closeDiscrepancy(path: string): Promise<void> {
+    await factoryApiClient.post<void>(assertBackendDecisionPath(path), {});
   }
 }

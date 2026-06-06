@@ -12,6 +12,7 @@ import {
   Gauge,
   ChefHat,
   LayoutDashboard,
+  MapPin,
   Package,
   PackageCheck,
   ShieldAlert,
@@ -19,6 +20,7 @@ import {
   Send,
   SquarePen,
   Truck,
+  Utensils,
   Users,
 } from "lucide-react";
 import type { PermissionCheck } from "@maharaja/auth";
@@ -64,6 +66,13 @@ export const factoryNavGroups: FactoryNavGroup[] = [
         labelKey: "nav.kitchen",
         href: factoryRoutes.kitchen,
         icon: ChefHat,
+        check: { roles: ["general_manager", "kitchen_manager"] },
+      },
+      {
+        label: "Kitchen Stock",
+        labelKey: "nav.kitchenStock",
+        href: factoryRoutes.kitchenStock,
+        icon: Utensils,
         check: { roles: ["general_manager", "kitchen_manager"] },
       },
       {
@@ -157,6 +166,13 @@ export const factoryNavGroups: FactoryNavGroup[] = [
         href: factoryRoutes.financeDocuments,
         icon: FileText,
         check: { roles: ["general_manager", "inventory_manager", "factory_admin"] },
+      },
+      {
+        label: "Locations",
+        labelKey: "nav.adminLocations",
+        href: factoryRoutes.adminLocations,
+        icon: MapPin,
+        check: { roles: ["general_manager", "factory_admin"] },
       },
       {
         label: "Notifications",

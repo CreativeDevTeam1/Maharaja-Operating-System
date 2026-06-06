@@ -1,7 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Boxes, ChefHat, Eye, Factory, Flame, Play, Plus, Scale, ShieldCheck } from "lucide-react";
+import {
+  AlertTriangle,
+  Boxes,
+  CheckCircle2,
+  ChefHat,
+  Factory,
+  Flame,
+  Play,
+  Plus,
+  Scale,
+  ShieldCheck,
+} from "lucide-react";
 import { ProtectedRoute } from "@maharaja/auth";
 import {
   Badge,
@@ -42,9 +53,64 @@ import { useProductionBatchesWorkspace } from "../application/use-production-bat
 
 const stageOptions = ["RECEIVING", "PREPARATION", "COOKING"];
 
+type WizardStep = "create" | "stages" | "consume" | "deviations" | "finalize";
+
+function stepLabel(step: WizardStep): string {
+  const map: Record<WizardStep, string> = {
+    create: "1. Create Batch",
+    stages: "2. Record Stages",
+    consume: "3. Consume Ingredients",
+    deviations: "4. Deviations",
+    finalize: "5. Finalize",
+  };
+  return map[step];
+}
+
+const allSteps: WizardStep[] = ["create", "stages", "consume", "deviations", "finalize"];
+
+function StepIndicator({ current }: { current: WizardStep }) {
+  return (
+    <div className="flex items-center gap-1 overflow-x-auto py-1">
+      {allSteps.map((step, i) => {
+        const idx = allSteps.indexOf(current);
+        const done = i < idx;
+        const active = i === idx;
+        return (
+          <div key={step} className="flex items-center gap-1">
+            <div
+              className={[
+                "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
+                done
+                  ? "bg-success text-success-foreground"
+                  : active
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted text-muted-foreground",
+              ].join(" ")}
+            >
+              {done ? <CheckCircle2 className="size-3.5" /> : i + 1}
+            </div>
+            <span
+              className={[
+                "whitespace-nowrap text-xs",
+                active ? "font-semibold text-foreground" : "text-muted-foreground",
+              ].join(" ")}
+            >
+              {stepLabel(step).replace(/^\d+\. /, "")}
+            </span>
+            {i < allSteps.length - 1 ? (
+              <div className={["h-px w-4 shrink-0", done ? "bg-success" : "bg-border"].join(" ")} />
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function ProductionBatchesPage() {
   const { t } = useFactoryTranslation();
   const workspace = useProductionBatchesWorkspace();
+  const [step, setStep] = useState<WizardStep>("create");
   const [finalizeOpen, setFinalizeOpen] = useState(false);
 
   if (workspace.status === "loading") {
@@ -68,8 +134,33 @@ export function ProductionBatchesPage() {
     workspace.draft.outputSkuId &&
     workspace.draft.outputLocationId &&
     Number(workspace.draft.plannedOutputQtyG) > 0;
-  const validStage = workspace.selected && workspace.stageDraft.stageName && Number(workspace.stageDraft.quantityG) > 0;
+
+  const validStage =
+    workspace.selected &&
+    workspace.stageDraft.stageName &&
+    Number(workspace.stageDraft.quantityG) > 0;
+
   const selected = workspace.selected;
+  const hasDeviations = workspace.deviations.length > 0;
+
+  async function handleCreate() {
+    await workspace.createBatch();
+    setStep("stages");
+  }
+
+  async function handleConsume() {
+    await workspace.runBatchAction("consume");
+    setStep(hasDeviations ? "deviations" : "finalize");
+  }
+
+  async function handleAcknowledge() {
+    await workspace.runBatchAction("acknowledge");
+    setStep("finalize");
+  }
+
+  function advanceFromStages() {
+    setStep("consume");
+  }
 
   return (
     <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
@@ -79,204 +170,396 @@ export function ProductionBatchesPage() {
           iconTone="primary"
           title={t("production.title")}
           description={t("production.description")}
-          actions={
-            <Button size="sm" disabled={!validDraft || workspace.saving} onClick={() => void workspace.createBatch()}>
-              <Plus className="size-3.5" />
-              {t("production.create")}
-            </Button>
-          }
         />
+
+        <StepIndicator current={step} />
 
         {workspace.actionError ? (
           <StatusBanner tone="danger" title={t("production.actionFailed")} description={workspace.actionError} />
         ) : null}
 
-        <SectionCard
-          icon={Plus}
-          title={t("production.createTitle")}
-          description={t("production.createDescription")}
-        >
-          <FormGrid columns={4}>
-            <FieldBlock label={t("production.recipeVersion")} required>
-              <Select value={workspace.draft.recipeVersionId} onValueChange={(recipeVersionId) => workspace.updateDraft({ recipeVersionId })}>
-                <SelectTrigger aria-label={t("production.recipeVersion")}>
-                  <SelectValue placeholder={t("production.chooseRecipe")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {workspace.recipes.filter((recipe) => recipe.currentVersionId).map((recipe) => (
-                    <SelectItem key={recipe.id} value={recipe.currentVersionId ?? ""}>{recipe.name} - {recipe.category}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FieldBlock>
-            <FieldBlock label={t("production.outputSku")} required>
-              <Select value={workspace.draft.outputSkuId} onValueChange={(outputSkuId) => workspace.updateDraft({ outputSkuId })}>
-                <SelectTrigger aria-label={t("production.outputSku")}>
-                  <SelectValue placeholder={t("production.chooseSku")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {workspace.skus.map((sku) => (
-                    <SelectItem key={sku.id} value={sku.id}>{sku.code} - {sku.nameEn}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FieldBlock>
-            <FieldBlock label={t("production.outputLocation")} required>
-              <Select value={workspace.draft.outputLocationId} onValueChange={(outputLocationId) => workspace.updateDraft({ outputLocationId })}>
-                <SelectTrigger aria-label={t("production.outputLocation")}>
-                  <SelectValue placeholder={t("production.chooseLocation")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {workspace.locations.map((location) => (
-                    <SelectItem key={location.id} value={location.id}>{location.code} - {location.nameEn}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FieldBlock>
-            <FieldBlock label={t("production.plannedOutput")} required>
-              <Input type="number" min="1" step="1" value={workspace.draft.plannedOutputQtyG} onChange={(event) => workspace.updateDraft({ plannedOutputQtyG: event.target.value })} />
-            </FieldBlock>
-          </FormGrid>
-        </SectionCard>
+        {/* ── Step 1: Create ── */}
+        {step === "create" ? (
+          <SectionCard
+            icon={Plus}
+            title={t("production.createTitle")}
+            description={t("production.createDescription")}
+          >
+            <FormGrid columns={2}>
+              <FieldBlock label={t("production.recipeVersion")} required>
+                <Select
+                  value={workspace.draft.recipeVersionId}
+                  onValueChange={(recipeVersionId) => workspace.updateDraft({ recipeVersionId })}
+                >
+                  <SelectTrigger aria-label={t("production.recipeVersion")}>
+                    <SelectValue placeholder={t("production.chooseRecipe")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {workspace.recipes
+                      .filter((recipe) => recipe.currentVersionId)
+                      .map((recipe) => (
+                        <SelectItem key={recipe.id} value={recipe.currentVersionId ?? ""}>
+                          {recipe.name} — {recipe.category}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+              </FieldBlock>
+              <FieldBlock label={t("production.outputSku")} required>
+                <Select
+                  value={workspace.draft.outputSkuId}
+                  onValueChange={(outputSkuId) => workspace.updateDraft({ outputSkuId })}
+                >
+                  <SelectTrigger aria-label={t("production.outputSku")}>
+                    <SelectValue placeholder={t("production.chooseSku")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {workspace.skus.map((sku) => (
+                      <SelectItem key={sku.id} value={sku.id}>
+                        {sku.code} — {sku.nameEn}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </FieldBlock>
+              <FieldBlock label={t("production.outputLocation")} required>
+                <Select
+                  value={workspace.draft.outputLocationId}
+                  onValueChange={(outputLocationId) => workspace.updateDraft({ outputLocationId })}
+                >
+                  <SelectTrigger aria-label={t("production.outputLocation")}>
+                    <SelectValue placeholder={t("production.chooseLocation")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {workspace.locations.map((location) => (
+                      <SelectItem key={location.id} value={location.id}>
+                        {location.code} — {location.nameEn}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </FieldBlock>
+              <FieldBlock label={`${t("production.plannedOutput")} (g)`} required>
+                <Input
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={workspace.draft.plannedOutputQtyG}
+                  onChange={(event) => workspace.updateDraft({ plannedOutputQtyG: event.target.value })}
+                />
+              </FieldBlock>
+            </FormGrid>
+            <div className="mt-6 flex gap-2">
+              <Button
+                disabled={!validDraft || workspace.saving}
+                onClick={() => void handleCreate()}
+              >
+                <Plus className="size-3.5" />
+                {t("production.create")}
+              </Button>
+            </div>
 
-        <SectionCard
-          icon={Boxes}
-          title={t("production.listTitle")}
-          description={t("production.listDescription")}
-          contentPadding="bare"
-        >
-          <DataTableScroll>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="ps-4">{t("production.batch")}</TableHead>
-                  <TableHead>{t("production.status")}</TableHead>
-                  <TableHead>{t("production.outputSku")}</TableHead>
-                  <TableHead>{t("production.plannedOutput")}</TableHead>
-                  <TableHead>{t("production.startedAt")}</TableHead>
-                  <TableHead>{t("production.deviation")}</TableHead>
-                  <StickyActionsHead minWidth="8rem">{t("production.actions")}</StickyActionsHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {workspace.rows.map((row) => (
-                  <TableRow key={row.id}>
-                    <TableCell className="ps-4 font-mono text-xs">{row.id}</TableCell>
-                    <TableCell><Badge variant="outline" className={toneBadge[row.status === "FINALIZED" ? "success" : "info"]}>{row.status}</Badge></TableCell>
-                    <TableCell className="font-mono text-xs">{row.outputSkuId}</TableCell>
-                    <TableCell className="font-mono text-xs">{formatGrams(row.plannedOutputQtyG)}</TableCell>
-                    <TableCell className="font-mono text-xs">{row.startedAt}</TableCell>
-                    <TableCell>{row.hasDeviation ? <Badge variant="outline" className={toneBadge["warning"]}>{t("production.hasDeviation")}</Badge> : "-"}</TableCell>
-                    <StickyActionsCell>
-                      <Button size="xs" variant="outline" onClick={() => void workspace.selectBatch(row.id)}>
-                        <Eye className="size-3" />
-                        {t("production.view")}
-                      </Button>
-                    </StickyActionsCell>
-                  </TableRow>
-                ))}
-                {workspace.rows.length === 0 ? <TableEmptyRow colSpan={7} message={t("production.empty")} /> : null}
-              </TableBody>
-            </Table>
-          </DataTableScroll>
-        </SectionCard>
-
-        {selected ? (
-          <>
-            <SectionCard
-              icon={ChefHat}
-              title={t("production.detailTitle")}
-              description={selected.id}
-            >
-              <MetricGrid columns={4}>
-                <Metric icon={Scale} label={t("production.plannedOutput")} value={formatGrams(selected.plannedOutputQtyG)} />
-                <Metric icon={Flame} label={t("production.effectiveCost")} value={selected.effectiveCostPerG == null ? "-" : `${formatNumber(selected.effectiveCostPerG, 4)} EGP/g`} />
-                <Metric icon={AlertTriangle} label={t("production.deviations")} value={String(workspace.deviations.length)} tone={workspace.deviations.length ? "warning" : "success"} />
-                <Metric icon={ShieldCheck} label={t("production.status")} value={selected.status} tone={selected.status === "FINALIZED" ? "success" : "info"} />
-              </MetricGrid>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Button size="sm" variant="outline" onClick={() => void workspace.runBatchAction("consume")}>
-                  <Play className="size-3.5" />
-                  {t("production.consume")}
-                </Button>
-                <Button size="sm" variant="outline" disabled={!selected.hasDeviation} onClick={() => void workspace.runBatchAction("acknowledge")}>
-                  <ShieldCheck className="size-3.5" />
-                  {t("production.acknowledge")}
-                </Button>
-                <Button size="sm" onClick={() => setFinalizeOpen(true)}>
-                  <CheckIcon />
-                  {t("production.finalize")}
-                </Button>
-              </div>
-            </SectionCard>
-
-            <SectionCard
-              icon={Plus}
-              title={t("production.recordStage")}
-              description={t("production.recordStageDescription")}
-            >
-              <FormGrid columns={4}>
-                <FieldBlock label={t("production.stage")} required>
-                  <Select value={workspace.stageDraft.stageName} onValueChange={(stageName) => workspace.updateStageDraft({ stageName })}>
-                    <SelectTrigger aria-label={t("production.stage")}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {stageOptions.map((stage) => <SelectItem key={stage} value={stage}>{stage}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </FieldBlock>
-                <FieldBlock label={t("production.quantity")} required>
-                  <Input type="number" min="1" step="1" value={workspace.stageDraft.quantityG} onChange={(event) => workspace.updateStageDraft({ quantityG: event.target.value })} />
-                </FieldBlock>
-                <FieldBlock label={t("production.inputWeight")}>
-                  <Input type="number" min="0" step="1" value={workspace.stageDraft.inputWeightG} onChange={(event) => workspace.updateStageDraft({ inputWeightG: event.target.value })} />
-                </FieldBlock>
-                <FieldBlock label={t("production.notes")}>
-                  <Textarea value={workspace.stageDraft.notes} onChange={(event) => workspace.updateStageDraft({ notes: event.target.value })} />
-                </FieldBlock>
-              </FormGrid>
-              <div className="mt-4">
-                <Button size="sm" disabled={!validStage || workspace.saving} onClick={() => void workspace.addStage()}>
-                  <Plus className="size-3.5" />
-                  {t("production.addStage")}
-                </Button>
-              </div>
-            </SectionCard>
-
-            <SectionCard icon={AlertTriangle} title={t("production.costAndDeviations")} description={t("production.costDescription")}>
-              <MetricGrid columns={3}>
-                <Metric icon={Scale} label={t("production.totalInputCost")} value={workspace.cost?.totalInputCost == null ? "-" : formatMoney(workspace.cost.totalInputCost)} />
-                <Metric icon={Flame} label={t("production.effectiveCost")} value={workspace.cost?.effectiveCostPerG == null ? "-" : `${formatNumber(workspace.cost.effectiveCostPerG, 4)} EGP/g`} />
-                <Metric icon={Boxes} label={t("production.plannedOutput")} value={workspace.cost ? formatGrams(workspace.cost.plannedOutputQtyG) : "-"} />
-              </MetricGrid>
-              <div className="mt-4">
-                <DataTableScroll>
+            {/* Recent batches for reference */}
+            {workspace.rows.length > 0 ? (
+              <div className="mt-6">
+                <p className="mb-2 text-xs font-medium text-muted-foreground">
+                  {t("production.recentBatches", "Recent batches")}
+                </p>
+                <DataTableScroll maxHeight="12rem">
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="ps-4">{t("production.ingredientSku")}</TableHead>
-                        <TableHead>{t("production.expected")}</TableHead>
-                        <TableHead>{t("production.actual")}</TableHead>
-                        <TableHead>{t("production.variance")}</TableHead>
+                        <TableHead className="ps-4">{t("production.batch")}</TableHead>
+                        <TableHead>{t("production.status")}</TableHead>
+                        <TableHead>{t("production.plannedOutput")}</TableHead>
+                        <StickyActionsHead minWidth="7rem">{t("production.actions")}</StickyActionsHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {workspace.deviations.map((row) => (
+                      {workspace.rows.slice(0, 10).map((row) => (
                         <TableRow key={row.id}>
-                          <TableCell className="ps-4 font-mono text-xs">{row.ingredientSkuId}</TableCell>
-                          <TableCell className="font-mono text-xs">{formatGrams(row.expectedQtyG)}</TableCell>
-                          <TableCell className="font-mono text-xs">{formatGrams(row.actualQtyG)}</TableCell>
-                          <TableCell className="font-mono text-xs">{formatPercent(row.variancePercent)}</TableCell>
+                          <TableCell className="ps-4 font-mono text-xs">{row.id.slice(0, 12)}</TableCell>
+                          <TableCell>
+                            <Badge
+                              variant="outline"
+                              className={toneBadge[row.status === "FINALIZED" ? "success" : "info"]}
+                            >
+                              {row.status}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="font-mono text-xs">{formatGrams(row.plannedOutputQtyG)}</TableCell>
+                          <StickyActionsCell>
+                            <Button
+                              size="xs"
+                              variant="outline"
+                              onClick={async () => {
+                                await workspace.selectBatch(row.id);
+                                setStep("stages");
+                              }}
+                            >
+                              {t("production.resume", "Resume")}
+                            </Button>
+                          </StickyActionsCell>
                         </TableRow>
                       ))}
-                      {workspace.deviations.length === 0 ? <TableEmptyRow colSpan={4} message={t("production.noDeviations")} /> : null}
                     </TableBody>
                   </Table>
                 </DataTableScroll>
               </div>
-            </SectionCard>
-          </>
+            ) : null}
+          </SectionCard>
+        ) : null}
+
+        {/* ── Step 2: Record Stages ── */}
+        {step === "stages" && selected ? (
+          <SectionCard
+            icon={ChefHat}
+            title={t("production.recordStage")}
+            description={t("production.recordStageDescription")}
+          >
+            <StatusBanner
+              tone="info"
+              title={t("production.stageBatchRef", `Batch: ${selected.id.slice(0, 12)}`)}
+              description={t(
+                "production.stageHint",
+                "Record each cooking stage as it happens. Add RECEIVING first, then PREPARATION, then COOKING. When all stages are done, press Next."
+              )}
+            />
+
+            <FormGrid columns={2} className="mt-4">
+              <FieldBlock label={t("production.stage")} required>
+                <Select
+                  value={workspace.stageDraft.stageName}
+                  onValueChange={(stageName) => workspace.updateStageDraft({ stageName })}
+                >
+                  <SelectTrigger aria-label={t("production.stage")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {stageOptions.map((stage) => (
+                      <SelectItem key={stage} value={stage}>
+                        {stage}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </FieldBlock>
+              <FieldBlock label={`${t("production.quantity")} (g)`} required>
+                <Input
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={workspace.stageDraft.quantityG}
+                  onChange={(event) => workspace.updateStageDraft({ quantityG: event.target.value })}
+                />
+              </FieldBlock>
+              <FieldBlock label={`${t("production.inputWeight")} (g)`}>
+                <Input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={workspace.stageDraft.inputWeightG}
+                  onChange={(event) => workspace.updateStageDraft({ inputWeightG: event.target.value })}
+                />
+              </FieldBlock>
+              <FieldBlock label={t("production.notes")}>
+                <Textarea
+                  value={workspace.stageDraft.notes}
+                  onChange={(event) => workspace.updateStageDraft({ notes: event.target.value })}
+                />
+              </FieldBlock>
+            </FormGrid>
+
+            <div className="mt-4 flex gap-2">
+              <Button
+                variant="outline"
+                disabled={!validStage || workspace.saving}
+                onClick={() => void workspace.addStage()}
+              >
+                <Plus className="size-3.5" />
+                {t("production.addStage")}
+              </Button>
+              <Button onClick={advanceFromStages}>
+                {t("production.next", "Next: Consume Ingredients")}
+              </Button>
+            </div>
+          </SectionCard>
+        ) : null}
+
+        {/* ── Step 3: Consume ── */}
+        {step === "consume" && selected ? (
+          <SectionCard
+            icon={Play}
+            title={t("production.consume")}
+            description={t(
+              "production.consumeDescription",
+              "Consuming will deduct the required ingredients from kitchen stock using FEFO (oldest batches first). This cannot be undone."
+            )}
+          >
+            <MetricGrid columns={3}>
+              <Metric
+                icon={Scale}
+                label={t("production.plannedOutput")}
+                value={formatGrams(selected.plannedOutputQtyG)}
+              />
+              <Metric
+                icon={Flame}
+                label={t("production.effectiveCost")}
+                value={
+                  selected.effectiveCostPerG == null
+                    ? "-"
+                    : `${formatNumber(selected.effectiveCostPerG, 4)} EGP/g`
+                }
+              />
+              <Metric
+                icon={AlertTriangle}
+                label={t("production.status")}
+                value={selected.status}
+                tone={selected.status === "FINALIZED" ? "success" : "info"}
+              />
+            </MetricGrid>
+
+            <div className="mt-6 flex gap-2">
+              <Button variant="outline" onClick={() => setStep("stages")}>
+                {t("production.back", "Back")}
+              </Button>
+              <Button onClick={() => void handleConsume()}>
+                <Play className="size-3.5" />
+                {t("production.consumeNow", "Consume Ingredients")}
+              </Button>
+            </div>
+          </SectionCard>
+        ) : null}
+
+        {/* ── Step 4: Deviations ── */}
+        {step === "deviations" && selected ? (
+          <SectionCard
+            icon={AlertTriangle}
+            title={t("production.costAndDeviations")}
+            description={t("production.costDescription")}
+          >
+            <StatusBanner
+              tone="warning"
+              title={t("production.deviationsFound", "Deviations detected")}
+              description={t(
+                "production.deviationsHint",
+                "The actual quantities used differed from the recipe. Review and acknowledge before finalizing."
+              )}
+            />
+
+            <MetricGrid columns={3} className="mt-4">
+              <Metric
+                icon={Scale}
+                label={t("production.totalInputCost")}
+                value={
+                  workspace.cost?.totalInputCost == null ? "-" : formatMoney(workspace.cost.totalInputCost)
+                }
+              />
+              <Metric
+                icon={Flame}
+                label={t("production.effectiveCost")}
+                value={
+                  workspace.cost?.effectiveCostPerG == null
+                    ? "-"
+                    : `${formatNumber(workspace.cost.effectiveCostPerG, 4)} EGP/g`
+                }
+              />
+              <Metric
+                icon={Boxes}
+                label={t("production.plannedOutput")}
+                value={workspace.cost ? formatGrams(workspace.cost.plannedOutputQtyG) : "-"}
+              />
+            </MetricGrid>
+
+            <div className="mt-4">
+              <DataTableScroll>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="ps-4">{t("production.ingredientSku")}</TableHead>
+                      <TableHead>{t("production.expected")}</TableHead>
+                      <TableHead>{t("production.actual")}</TableHead>
+                      <TableHead>{t("production.variance")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {workspace.deviations.map((row) => (
+                      <TableRow key={row.id}>
+                        <TableCell className="ps-4 font-mono text-xs">{row.ingredientSkuId}</TableCell>
+                        <TableCell className="font-mono text-xs">{formatGrams(row.expectedQtyG)}</TableCell>
+                        <TableCell className="font-mono text-xs">{formatGrams(row.actualQtyG)}</TableCell>
+                        <TableCell className="font-mono text-xs">{formatPercent(row.variancePercent)}</TableCell>
+                      </TableRow>
+                    ))}
+                    {workspace.deviations.length === 0 ? (
+                      <TableEmptyRow colSpan={4} message={t("production.noDeviations")} />
+                    ) : null}
+                  </TableBody>
+                </Table>
+              </DataTableScroll>
+            </div>
+
+            <div className="mt-4 flex gap-2">
+              <Button
+                variant="outline"
+                disabled={!selected.hasDeviation}
+                onClick={() => void handleAcknowledge()}
+              >
+                <ShieldCheck className="size-3.5" />
+                {t("production.acknowledge")}
+              </Button>
+              <Button onClick={() => setStep("finalize")}>
+                {t("production.next", "Next: Finalize")}
+              </Button>
+            </div>
+          </SectionCard>
+        ) : null}
+
+        {/* ── Step 5: Finalize ── */}
+        {step === "finalize" && selected ? (
+          <SectionCard
+            icon={CheckCircle2}
+            title={t("production.finalize")}
+            description={t("production.finalizeDescription")}
+          >
+            <StatusBanner
+              tone="success"
+              title={t("production.readyToFinalize", "Ready to finalize")}
+              description={t(
+                "production.finalizeHint",
+                "Finalizing will record the finished goods into kitchen stock and calculate the blended WAC. This step is irreversible."
+              )}
+            />
+
+            <MetricGrid columns={3} className="mt-4">
+              <Metric icon={Scale} label={t("production.plannedOutput")} value={formatGrams(selected.plannedOutputQtyG)} />
+              <Metric
+                icon={Flame}
+                label={t("production.effectiveCost")}
+                value={
+                  selected.effectiveCostPerG == null
+                    ? "-"
+                    : `${formatNumber(selected.effectiveCostPerG, 4)} EGP/g`
+                }
+              />
+              <Metric
+                icon={AlertTriangle}
+                label={t("production.deviations")}
+                value={String(workspace.deviations.length)}
+                tone={workspace.deviations.length ? "warning" : "success"}
+              />
+            </MetricGrid>
+
+            <div className="mt-6 flex gap-2">
+              <Button variant="outline" onClick={() => setStep(hasDeviations ? "deviations" : "consume")}>
+                {t("production.back", "Back")}
+              </Button>
+              <Button onClick={() => setFinalizeOpen(true)}>
+                <CheckCircle2 className="size-3.5" />
+                {t("production.finalize")}
+              </Button>
+            </div>
+          </SectionCard>
         ) : null}
 
         <ConfirmDialog
@@ -286,13 +569,14 @@ export function ProductionBatchesPage() {
           description={t("production.finalizeDescription")}
           confirmLabel={t("production.finalize")}
           cancelLabel={t("goodsReceipts.cancel")}
-          onConfirm={() => workspace.runBatchAction("finalize")}
+          onConfirm={() => {
+            void workspace.runBatchAction("finalize").then(() => {
+              setStep("create");
+            });
+          }}
         />
       </PageContainer>
     </ProtectedRoute>
   );
 }
 
-function CheckIcon() {
-  return <ShieldCheck className="size-3.5" />;
-}

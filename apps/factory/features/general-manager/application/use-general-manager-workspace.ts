@@ -14,6 +14,7 @@ export type GeneralManagerWorkspaceController = GeneralManagerWorkspaceState & {
   decideError: string | null;
   approve(path: string, requestId: string): Promise<void>;
   reject(path: string, requestId: string, reason: string): Promise<void>;
+  closeDiscrepancy(path: string, requestId: string): Promise<void>;
   reload(): Promise<void>;
 };
 
@@ -87,5 +88,18 @@ export function useGeneralManagerWorkspace(): GeneralManagerWorkspaceController 
     }
   }, [load]);
 
-  return { ...state, deciding, decideError, approve, reject, reload: load };
+  const closeDiscrepancy = React.useCallback(async (path: string, requestId: string) => {
+    setDeciding(requestId);
+    setDecideError(null);
+    try {
+      await generalManagerService.closeDiscrepancy(path);
+      await load();
+    } catch (cause) {
+      setDecideError(cause instanceof Error ? cause.message : "Failed to close discrepancy.");
+    } finally {
+      setDeciding(null);
+    }
+  }, [load]);
+
+  return { ...state, deciding, decideError, approve, reject, closeDiscrepancy, reload: load };
 }

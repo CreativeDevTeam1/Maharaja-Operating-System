@@ -4,6 +4,7 @@ export interface GeneralManagerRepository {
   getWorkspace(): Promise<GeneralManagerWorkspace>;
   approve(path: string): Promise<void>;
   reject(path: string, reason: string): Promise<void>;
+  closeDiscrepancy(path: string): Promise<void>;
 }
 
 export class GeneralManagerService {
@@ -19,5 +20,9 @@ export class GeneralManagerService {
 
   reject(path: string, reason: string) {
     return this.repository.reject(path, reason);
+  }
+
+  closeDiscrepancy(path: string) {
+    return this.repository.closeDiscrepancy(path);
   }
 }

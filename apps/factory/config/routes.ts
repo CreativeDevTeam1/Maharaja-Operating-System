@@ -26,6 +26,8 @@ export const factoryRoutes = {
   notifications: "/dashboard/notifications",
   financeDocuments: "/dashboard/inventory/documents-finance-status",
   branchRequests: "/dashboard/inventory/branch-requests",
+  kitchenStock: "/dashboard/kitchen/stock",
+  adminLocations: "/dashboard/admin/locations",
 } as const;
 
 export type FactoryRoute = (typeof factoryRoutes)[keyof typeof factoryRoutes];
@@ -62,4 +64,6 @@ export const protectedRoutes: FactoryRoutePolicy[] = [
   { href: factoryRoutes.notifications, label: "Notifications", permission: "notifications.view" },
   { href: factoryRoutes.financeDocuments, label: "Finance Export Status", check: { roles: ["general_manager", "inventory_manager", "factory_admin"] } },
   { href: factoryRoutes.branchRequests, label: "Branch Requests", check: { roles: ["general_manager"] } },
+  { href: factoryRoutes.kitchenStock, label: "Kitchen Stock", check: { roles: ["general_manager", "kitchen_manager"] } },
+  { href: factoryRoutes.adminLocations, label: "Locations", check: { roles: ["general_manager", "factory_admin"] } },
 ];

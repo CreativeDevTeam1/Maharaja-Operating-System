@@ -46,10 +46,23 @@ export type GmAnalytics = {
   tone: Tone;
 };
 
+export type GmDiscrepancySource = "Kitchen" | "Branch";
+
+export type GmDiscrepancy = {
+  id: string;
+  source: GmDiscrepancySource;
+  reference: string;
+  summary: string;
+  submittedBy: string;
+  age: string;
+  closeDiscrepancyPath: string;
+};
+
 export type GeneralManagerWorkspace = {
   generatedAt: string;
   kpis: GmKpi[];
   approvals: GmApproval[];
+  discrepancies: GmDiscrepancy[];
   signals: GmOperationalSignal[];
   analytics: GmAnalytics[];
 };

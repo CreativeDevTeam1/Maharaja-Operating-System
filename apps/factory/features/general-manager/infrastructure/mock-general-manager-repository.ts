@@ -3,6 +3,7 @@ import type { GeneralManagerWorkspace } from "../domain/types";
 
 export const generalManagerWorkspace: GeneralManagerWorkspace = {
   generatedAt: "2026-05-31 10:45",
+  discrepancies: [],
   kpis: [
     { id: "pending-approvals", iconKey: "approvals", label: "Pending approvals", value: "9", sub: "3 critical", tone: "danger" },
     { id: "ops-risk", iconKey: "risk", label: "Operational risk", value: "7", sub: "Stock, delivery, kitchen", tone: "warning" },
@@ -42,6 +43,10 @@ export class MockGeneralManagerRepository implements GeneralManagerRepository {
   }
 
   async reject(): Promise<void> {
+    return undefined;
+  }
+
+  async closeDiscrepancy(): Promise<void> {
     return undefined;
   }
 }

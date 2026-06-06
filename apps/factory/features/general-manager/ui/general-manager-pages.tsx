@@ -12,6 +12,7 @@ import {
   ExternalLink,
   Eye,
   Gauge,
+  GitMerge,
   Scale,
   ShieldAlert,
   ShieldCheck,
@@ -63,6 +64,7 @@ import type {
   GmApproval,
   GmApprovalStatus,
   GmApprovalType,
+  GmDiscrepancy,
   GmKpiIconKey,
   GmRisk,
 } from "../domain/types";
@@ -343,6 +345,84 @@ export function GeneralManagerDashboardPage() {
   );
 }
 
+function DiscrepanciesTable({
+  rows,
+  deciding,
+  onClose,
+}: {
+  rows: GmDiscrepancy[];
+  deciding?: string | null;
+  onClose?: (row: GmDiscrepancy) => void;
+}) {
+  const { t } = useFactoryTranslation();
+  return (
+    <SectionCard
+      icon={GitMerge}
+      title={t("generalManager.discrepancyReview", "Discrepancy Review")}
+      description={t(
+        "generalManager.discrepancyReviewDesc",
+        "Kitchen and branch deliveries where the received quantity did not match the approved amount. Closing accepts the actual quantity as final."
+      )}
+      contentPadding="bare"
+    >
+      <DataTableScroll>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="ps-4">{t("generalManager.reference", "Reference")}</TableHead>
+              <TableHead>{t("generalManager.source", "Source")}</TableHead>
+              <TableHead>{t("generalManager.summary", "Summary")}</TableHead>
+              <TableHead>{t("generalManager.requester", "Submitted by")}</TableHead>
+              <TableHead>{t("generalManager.age", "Age")}</TableHead>
+              <StickyActionsHead minWidth="9rem">{t("generalManager.decision", "Decision")}</StickyActionsHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((row) => (
+              <TableRow key={row.id} className={toneRowBg["warning"]}>
+                <TableCell className="ps-4 font-mono text-xs font-semibold">{row.reference}</TableCell>
+                <TableCell>
+                  <ToneBadge
+                    label={row.source}
+                    tone={row.source === "Kitchen" ? "info" : "primary"}
+                  />
+                </TableCell>
+                <TableCell className="min-w-64 text-xs text-muted-foreground">{row.summary}</TableCell>
+                <TableCell className="text-xs">{row.submittedBy}</TableCell>
+                <TableCell className="text-xs text-muted-foreground">{row.age}</TableCell>
+                <StickyActionsCell>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        size="sm"
+                        disabled={deciding === row.id}
+                        onClick={() => onClose?.(row)}
+                        aria-label={t(`Close discrepancy ${row.id}`, `إغلاق تباين ${row.id}`)}
+                      >
+                        <CheckCircle2 className="size-3.5" />
+                        {t("generalManager.closeDiscrepancy", "Close")}
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      {t("generalManager.closeDiscrepancyHint", "Accept actual quantity and close the discrepancy")}
+                    </TooltipContent>
+                  </Tooltip>
+                </StickyActionsCell>
+              </TableRow>
+            ))}
+            {rows.length === 0 ? (
+              <TableEmptyRow
+                colSpan={6}
+                message={t("generalManager.noDiscrepancies", "No delivery discrepancies pending review.")}
+              />
+            ) : null}
+          </TableBody>
+        </Table>
+      </DataTableScroll>
+    </SectionCard>
+  );
+}
+
 export function GmApprovalsPage() {
   const { t } = useFactoryTranslation();
   const workspace = useGeneralManagerWorkspace();
@@ -375,6 +455,10 @@ export function GmApprovalsPage() {
     void workspace.reject(row.rejectPath, row.id, reason);
   }
 
+  function handleCloseDiscrepancy(row: GmDiscrepancy) {
+    void workspace.closeDiscrepancy(row.closeDiscrepancyPath, row.id);
+  }
+
   return (
     <ProtectedRoute check={{ anyOf: ["adjustments.approve", "employee_consumption.approve"] }}>
       <PageContainer>
@@ -399,6 +483,11 @@ export function GmApprovalsPage() {
           deciding={workspace.deciding}
           onApprove={handleApprove}
           onReject={handleReject}
+        />
+        <DiscrepanciesTable
+          rows={data.discrepancies}
+          deciding={workspace.deciding}
+          onClose={handleCloseDiscrepancy}
         />
         <OutcomeList
           icon={Scale}
