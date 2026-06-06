@@ -103,7 +103,7 @@ export function KitchenStockPage() {
     return (
       <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
         <PageError
-          title={t("kitchenStock.loadFailed", "Failed to load kitchen stock")}
+          title={t("kitchenStock.loadFailed")}
           message={state.error}
         />
       </ProtectedRoute>
@@ -126,21 +126,18 @@ export function KitchenStockPage() {
         <PageHeader
           icon={Utensils}
           iconTone="info"
-          title={t("kitchenStock.title", "Kitchen Stock")}
-          description={t(
-            "kitchenStock.description",
-            "Current ingredients and produced goods held in kitchen storage."
-          )}
+          title={t("kitchenStock.title")}
+          description={t("kitchenStock.description")}
           actions={
             <Button
               size="sm"
               variant="outline"
               disabled={refreshing}
               onClick={() => void load()}
-              aria-label={t("kitchenStock.refresh", "Refresh kitchen stock")}
+              aria-label={t("kitchenStock.refresh")}
             >
               <RefreshCw className="size-3.5" />
-              {t("kitchenStock.refresh", "Refresh")}
+              {t("kitchenStock.refresh")}
             </Button>
           }
         />
@@ -148,27 +145,21 @@ export function KitchenStockPage() {
         {lowStockCount > 0 ? (
           <StatusBanner
             tone="warning"
-            title={t(
-              "kitchenStock.lowStockWarning",
-              `${lowStockCount} SKU(s) below 1,000 g in kitchen storage`
-            )}
-            description={t(
-              "kitchenStock.lowStockHint",
-              "Submit a kitchen request to replenish from the main warehouse."
-            )}
+            title={t("kitchenStock.lowStockWarning")}
+            description={t("kitchenStock.lowStockHint")}
           />
         ) : null}
 
         <MiniKpiGrid>
           <MiniKpi
             icon={Boxes}
-            label={t("kitchenStock.totalSkus", "SKUs in kitchen")}
+            label={t("kitchenStock.totalSkus")}
             value={String(totalSkus)}
             tone="default"
           />
           <MiniKpi
             icon={Utensils}
-            label={t("kitchenStock.lowStock", "Low stock")}
+            label={t("kitchenStock.lowStock")}
             value={String(lowStockCount)}
             tone={lowStockCount > 0 ? "warning" : "success"}
           />
@@ -176,22 +167,19 @@ export function KitchenStockPage() {
 
         <SectionCard
           icon={Boxes}
-          title={t("kitchenStock.currentStock", "Current Kitchen Stock")}
-          description={t(
-            "kitchenStock.currentStockDesc",
-            "All stock currently held in Main Kitchen and Spices Kitchen locations."
-          )}
+          title={t("kitchenStock.currentStock")}
+          description={t("kitchenStock.currentStockDesc")}
           contentPadding="bare"
         >
           <FilterBar
             primary={
-              <FilterField label={t("kitchenStock.filterLocation", "Kitchen")} size="md">
+              <FilterField label={t("kitchenStock.filterLocation")} size="md">
                 <Select value={locationFilter} onValueChange={setLocationFilter}>
-                  <SelectTrigger aria-label={t("kitchenStock.filterLocation", "Kitchen")}>
+                  <SelectTrigger aria-label={t("kitchenStock.filterLocation")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">{t("kitchenStock.allLocations", "All Kitchens")}</SelectItem>
+                    <SelectItem value="all">{t("kitchenStock.allLocations")}</SelectItem>
                     {locationIds.map((id) => (
                       <SelectItem key={id} value={id}>
                         {locationNames.get(id) ?? id}
@@ -207,11 +195,11 @@ export function KitchenStockPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="ps-4">{t("kitchenStock.skuCode", "Code")}</TableHead>
-                  <TableHead>{t("kitchenStock.skuName", "Name")}</TableHead>
-                  <TableHead>{t("kitchenStock.location", "Kitchen")}</TableHead>
-                  <TableHead>{t("kitchenStock.quantity", "Quantity")}</TableHead>
-                  <TableHead>{t("kitchenStock.level", "Level")}</TableHead>
+                  <TableHead className="ps-4">{t("kitchenStock.skuCode")}</TableHead>
+                  <TableHead>{t("kitchenStock.skuName")}</TableHead>
+                  <TableHead>{t("kitchenStock.location")}</TableHead>
+                  <TableHead>{t("kitchenStock.quantity")}</TableHead>
+                  <TableHead>{t("kitchenStock.level")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -228,9 +216,7 @@ export function KitchenStockPage() {
                           variant="outline"
                           className={toneBadge[isLow ? "warning" : "success"]}
                         >
-                          {isLow
-                            ? t("kitchenStock.low", "Low")
-                            : t("kitchenStock.ok", "OK")}
+                          {isLow ? t("kitchenStock.low") : t("kitchenStock.ok")}
                         </Badge>
                       </TableCell>
                     </TableRow>
@@ -239,7 +225,7 @@ export function KitchenStockPage() {
                 {filtered.length === 0 ? (
                   <TableEmptyRow
                     colSpan={5}
-                    message={t("kitchenStock.empty", "No stock found in kitchen locations.")}
+                    message={t("kitchenStock.empty")}
                   />
                 ) : null}
               </TableBody>

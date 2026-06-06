@@ -278,7 +278,7 @@ function ApprovalsTable({
               );
             })}
             {rows.length === 0 ? (
-              <TableEmptyRow colSpan={9} message={t("generalManager.noApprovals", "No approvals found.")} />
+              <TableEmptyRow colSpan={9} message={t("generalManager.noApprovals")} />
             ) : null}
           </TableBody>
         </Table>
@@ -358,23 +358,20 @@ function DiscrepanciesTable({
   return (
     <SectionCard
       icon={GitMerge}
-      title={t("generalManager.discrepancyReview", "Discrepancy Review")}
-      description={t(
-        "generalManager.discrepancyReviewDesc",
-        "Kitchen and branch deliveries where the received quantity did not match the approved amount. Closing accepts the actual quantity as final."
-      )}
+      title={t("generalManager.discrepancyReview")}
+      description={t("generalManager.discrepancyReviewDesc")}
       contentPadding="bare"
     >
       <DataTableScroll>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="ps-4">{t("generalManager.reference", "Reference")}</TableHead>
-              <TableHead>{t("generalManager.source", "Source")}</TableHead>
-              <TableHead>{t("generalManager.summary", "Summary")}</TableHead>
-              <TableHead>{t("generalManager.requester", "Submitted by")}</TableHead>
-              <TableHead>{t("generalManager.age", "Age")}</TableHead>
-              <StickyActionsHead minWidth="9rem">{t("generalManager.decision", "Decision")}</StickyActionsHead>
+              <TableHead className="ps-4">{t("generalManager.reference")}</TableHead>
+              <TableHead>{t("generalManager.source")}</TableHead>
+              <TableHead>{t("generalManager.summary")}</TableHead>
+              <TableHead>{t("generalManager.requester")}</TableHead>
+              <TableHead>{t("generalManager.age")}</TableHead>
+              <StickyActionsHead minWidth="9rem">{t("generalManager.decision")}</StickyActionsHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -400,11 +397,11 @@ function DiscrepanciesTable({
                         aria-label={t(`Close discrepancy ${row.id}`, `إغلاق تباين ${row.id}`)}
                       >
                         <CheckCircle2 className="size-3.5" />
-                        {t("generalManager.closeDiscrepancy", "Close")}
+                        {t("generalManager.closeDiscrepancy")}
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent>
-                      {t("generalManager.closeDiscrepancyHint", "Accept actual quantity and close the discrepancy")}
+                      {t("generalManager.closeDiscrepancyHint")}
                     </TooltipContent>
                   </Tooltip>
                 </StickyActionsCell>
@@ -413,7 +410,7 @@ function DiscrepanciesTable({
             {rows.length === 0 ? (
               <TableEmptyRow
                 colSpan={6}
-                message={t("generalManager.noDiscrepancies", "No delivery discrepancies pending review.")}
+                message={t("generalManager.noDiscrepancies")}
               />
             ) : null}
           </TableBody>
@@ -474,7 +471,7 @@ export function GmApprovalsPage() {
         {workspace.decideError ? (
           <StatusBanner
             tone="danger"
-            title={t("generalManager.actionFailed", "Action failed")}
+            title={t("generalManager.actionFailed")}
             description={workspace.decideError}
           />
         ) : null}

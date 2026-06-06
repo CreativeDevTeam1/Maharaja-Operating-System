@@ -89,7 +89,7 @@ export function AdminLocationsPage() {
     return (
       <ProtectedRoute check={{ roles: ["general_manager", "factory_admin"] }}>
         <PageError
-          title={t("adminLocations.loadFailed", "Failed to load locations")}
+          title={t("adminLocations.loadFailed")}
           message={state.error}
         />
       </ProtectedRoute>
@@ -113,21 +113,18 @@ export function AdminLocationsPage() {
         <PageHeader
           icon={MapPin}
           iconTone="default"
-          title={t("adminLocations.title", "Locations")}
-          description={t(
-            "adminLocations.description",
-            "All configured inventory locations: factory warehouse, kitchens, branches, and virtual nodes. Read-only view."
-          )}
+          title={t("adminLocations.title")}
+          description={t("adminLocations.description")}
           actions={
             <Button
               size="sm"
               variant="outline"
               disabled={refreshing}
               onClick={() => void load()}
-              aria-label={t("adminLocations.refresh", "Refresh locations")}
+              aria-label={t("adminLocations.refresh")}
             >
               <RefreshCw className="size-3.5" />
-              {t("adminLocations.refresh", "Refresh")}
+              {t("adminLocations.refresh")}
             </Button>
           }
         />
@@ -135,19 +132,19 @@ export function AdminLocationsPage() {
         <MiniKpiGrid>
           <MiniKpi
             icon={MapPin}
-            label={t("adminLocations.total", "Total locations")}
+            label={t("adminLocations.total")}
             value={String(totalLocations)}
             tone="default"
           />
           <MiniKpi
             icon={MapPin}
-            label={t("adminLocations.active", "Active")}
+            label={t("adminLocations.active")}
             value={String(activeCount)}
             tone="success"
           />
           <MiniKpi
             icon={MapPin}
-            label={t("adminLocations.branches", "Branch locations")}
+            label={t("adminLocations.branches")}
             value={String(branchCount)}
             tone="primary"
           />
@@ -155,23 +152,23 @@ export function AdminLocationsPage() {
 
         <SectionCard
           icon={MapPin}
-          title={t("adminLocations.allLocations", "All Locations")}
-          description={t("adminLocations.allLocationsDesc", "Factory, kitchen, branch, and virtual locations registered in the system.")}
+          title={t("adminLocations.allLocations")}
+          description={t("adminLocations.allLocationsDesc")}
           contentPadding="bare"
         >
           <FilterBar
             primary={
               <>
-                <FilterField label={t("adminLocations.filterType", "Type")} size="sm">
+                <FilterField label={t("adminLocations.filterType")} size="sm">
                   <Select
                     value={typeFilter}
                     onValueChange={(v) => setTypeFilter(v as LocationType | "all")}
                   >
-                    <SelectTrigger aria-label={t("adminLocations.filterType", "Type")}>
+                    <SelectTrigger aria-label={t("adminLocations.filterType")}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">{t("adminLocations.allTypes", "All types")}</SelectItem>
+                      <SelectItem value="all">{t("adminLocations.allTypes")}</SelectItem>
                       {LOCATION_TYPES.map((type) => (
                         <SelectItem key={type} value={type}>
                           {type}
@@ -180,18 +177,18 @@ export function AdminLocationsPage() {
                     </SelectContent>
                   </Select>
                 </FilterField>
-                <FilterField label={t("adminLocations.filterActive", "Status")} size="sm">
+                <FilterField label={t("adminLocations.filterActive")} size="sm">
                   <Select
                     value={activeFilter}
                     onValueChange={(v) => setActiveFilter(v as "all" | "active" | "inactive")}
                   >
-                    <SelectTrigger aria-label={t("adminLocations.filterActive", "Status")}>
+                    <SelectTrigger aria-label={t("adminLocations.filterActive")}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">{t("adminLocations.allStatuses", "All statuses")}</SelectItem>
-                      <SelectItem value="active">{t("adminLocations.activeOnly", "Active only")}</SelectItem>
-                      <SelectItem value="inactive">{t("adminLocations.inactiveOnly", "Inactive only")}</SelectItem>
+                      <SelectItem value="all">{t("adminLocations.allStatuses")}</SelectItem>
+                      <SelectItem value="active">{t("adminLocations.activeOnly")}</SelectItem>
+                      <SelectItem value="inactive">{t("adminLocations.inactiveOnly")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </FilterField>
@@ -203,12 +200,12 @@ export function AdminLocationsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="ps-4">{t("adminLocations.code", "Code")}</TableHead>
-                  <TableHead>{t("adminLocations.name", "Name")}</TableHead>
-                  <TableHead>{t("adminLocations.type", "Type")}</TableHead>
-                  <TableHead>{t("adminLocations.address", "Address")}</TableHead>
-                  <TableHead>{t("adminLocations.default", "Default")}</TableHead>
-                  <TableHead>{t("adminLocations.status", "Status")}</TableHead>
+                  <TableHead className="ps-4">{t("adminLocations.code")}</TableHead>
+                  <TableHead>{t("adminLocations.name")}</TableHead>
+                  <TableHead>{t("adminLocations.type")}</TableHead>
+                  <TableHead>{t("adminLocations.address")}</TableHead>
+                  <TableHead>{t("adminLocations.default")}</TableHead>
+                  <TableHead>{t("adminLocations.status")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -234,7 +231,7 @@ export function AdminLocationsPage() {
                     <TableCell>
                       {row.isDefault ? (
                         <Badge variant="outline" className={toneBadge["info"]}>
-                          {t("adminLocations.default", "Default")}
+                          {t("adminLocations.default")}
                         </Badge>
                       ) : (
                         <span className="text-muted-foreground">—</span>
@@ -246,8 +243,8 @@ export function AdminLocationsPage() {
                         className={toneBadge[row.isActive ? "success" : "default"]}
                       >
                         {row.isActive
-                          ? t("adminLocations.active", "Active")
-                          : t("adminLocations.inactive", "Inactive")}
+                          ? t("adminLocations.active")
+                          : t("adminLocations.inactive")}
                       </Badge>
                     </TableCell>
                   </TableRow>
@@ -255,7 +252,7 @@ export function AdminLocationsPage() {
                 {filtered.length === 0 ? (
                   <TableEmptyRow
                     colSpan={6}
-                    message={t("adminLocations.empty", "No locations match the selected filters.")}
+                    message={t("adminLocations.empty")}
                   />
                 ) : null}
               </TableBody>
