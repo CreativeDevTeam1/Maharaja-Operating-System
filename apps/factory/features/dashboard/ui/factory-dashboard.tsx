@@ -22,6 +22,7 @@ import {
   PageLoading,
   SectionCard,
 } from "@/components";
+import { ProtectedRoute } from "@maharaja/auth";
 import { useFactoryTranslation } from "@/lib";
 import { useDashboardOverview } from "../application/use-dashboard-overview";
 import type { WorkQueueItem } from "../domain/types";
@@ -74,14 +75,15 @@ export function FactoryDashboard() {
   const state = useDashboardOverview();
 
   if (state.status === "loading") {
-    return <PageLoading variant="table" />;
+    return <ProtectedRoute check={{ roles: ["general_manager"] }}><PageLoading variant="table" /></ProtectedRoute>;
   }
 
   if (state.status === "error") {
-    return <PageError message={state.error} />;
+    return <ProtectedRoute check={{ roles: ["general_manager"] }}><PageError message={state.error} /></ProtectedRoute>;
   }
 
   return (
+    <ProtectedRoute check={{ roles: ["general_manager"] }}>
     <PageContainer>
       <PageHeader
         title={t("dashboard.title")}
@@ -174,5 +176,6 @@ export function FactoryDashboard() {
         </SectionCard>
       </section>
     </PageContainer>
+    </ProtectedRoute>
   );
 }

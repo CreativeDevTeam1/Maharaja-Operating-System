@@ -91,7 +91,7 @@ export function LoginPage() {
   const { theme, toggleTheme } = useTheme();
   const { language, toggleLanguage } = useLanguagePreference();
   const [showPassword, setShowPassword] = React.useState(false);
-  const nextPath = searchParams.get("next") || "/dashboard";
+  const nextPath = searchParams.get("next");
 
   React.useEffect(() => {
     sessionStorage.removeItem("maharaja_auth_session_payload");
@@ -104,7 +104,19 @@ export function LoginPage() {
   }, []);
 
   const form = useLoginForm({
-    onSuccess: () => router.replace(nextPath.startsWith("/") ? nextPath : "/dashboard"),
+    onSuccess: (role) => {
+      // If redirected here from a protected page, honour the next param.
+      // Otherwise send each role to their natural home page.
+      if (nextPath?.startsWith("/")) {
+        router.replace(nextPath);
+        return;
+      }
+      const home =
+        role === "kitchen_manager" ? "/dashboard/kitchen"
+        : role === "inventory_manager" ? "/dashboard/inventory"
+        : "/dashboard";
+      router.replace(home);
+    },
   });
 
   const isRtl = language === "ar";

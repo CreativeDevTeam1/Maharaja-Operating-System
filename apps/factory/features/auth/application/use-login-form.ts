@@ -9,7 +9,7 @@ const initialValues: LoginFormValues = {
   password: "",
 };
 
-export function useLoginForm({ onSuccess }: { onSuccess: () => void }) {
+export function useLoginForm({ onSuccess }: { onSuccess: (role: string) => void }) {
   const { login } = useSession();
   const [values, setValues] = React.useState<LoginFormValues>(initialValues);
   const [errors, setErrors] = React.useState<LoginFormErrors>({});
@@ -37,8 +37,8 @@ export function useLoginForm({ onSuccess }: { onSuccess: () => void }) {
       setErrors({});
 
       try {
-        await login(values);
-        onSuccess();
+        const session = await login(values);
+        onSuccess(session?.user?.role ?? "");
       } catch (error) {
         if (isAuthError(error) && error.code === "INVALID_CREDENTIALS") {
           setErrors({

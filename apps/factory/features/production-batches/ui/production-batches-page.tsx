@@ -149,7 +149,12 @@ export function ProductionBatchesPage() {
   }
 
   async function handleConsume() {
-    await workspace.runBatchAction("consume");
+    try {
+      await workspace.runBatchAction("consume");
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "";
+      if (!msg.toLowerCase().includes("already been consumed")) throw e;
+    }
     setStep(hasDeviations ? "deviations" : "finalize");
   }
 
@@ -263,7 +268,7 @@ export function ProductionBatchesPage() {
             {workspace.rows.length > 0 ? (
               <div className="mt-6">
                 <p className="mb-2 text-xs font-medium text-muted-foreground">
-                  {t("production.recentBatches", "Recent batches")}
+                  {t("production.recentBatches")}
                 </p>
                 <DataTableScroll maxHeight="12rem">
                   <Table>
@@ -297,7 +302,7 @@ export function ProductionBatchesPage() {
                                 setStep("stages");
                               }}
                             >
-                              {t("production.resume", "Resume")}
+                              {t("production.resume")}
                             </Button>
                           </StickyActionsCell>
                         </TableRow>
@@ -319,11 +324,8 @@ export function ProductionBatchesPage() {
           >
             <StatusBanner
               tone="info"
-              title={t("production.stageBatchRef", `Batch: ${selected.id.slice(0, 12)}`)}
-              description={t(
-                "production.stageHint",
-                "Record each cooking stage as it happens. Add RECEIVING first, then PREPARATION, then COOKING. When all stages are done, press Next."
-              )}
+              title={`${t("production.stageBatchRef")}: ${selected.id.slice(0, 12)}`}
+              description={t("production.stageHint")}
             />
 
             <FormGrid columns={2} className="mt-4">
@@ -380,7 +382,7 @@ export function ProductionBatchesPage() {
                 {t("production.addStage")}
               </Button>
               <Button onClick={advanceFromStages}>
-                {t("production.next", "Next: Consume Ingredients")}
+                {t("production.next")}
               </Button>
             </div>
           </SectionCard>
@@ -391,10 +393,7 @@ export function ProductionBatchesPage() {
           <SectionCard
             icon={Play}
             title={t("production.consume")}
-            description={t(
-              "production.consumeDescription",
-              "Consuming will deduct the required ingredients from kitchen stock using FEFO (oldest batches first). This cannot be undone."
-            )}
+            description={t("production.consumeDescription")}
           >
             <MetricGrid columns={3}>
               <Metric
@@ -421,11 +420,11 @@ export function ProductionBatchesPage() {
 
             <div className="mt-6 flex gap-2">
               <Button variant="outline" onClick={() => setStep("stages")}>
-                {t("production.back", "Back")}
+                {t("production.back")}
               </Button>
               <Button onClick={() => void handleConsume()}>
                 <Play className="size-3.5" />
-                {t("production.consumeNow", "Consume Ingredients")}
+                {t("production.consumeNow")}
               </Button>
             </div>
           </SectionCard>
@@ -440,7 +439,7 @@ export function ProductionBatchesPage() {
           >
             <StatusBanner
               tone="warning"
-              title={t("production.deviationsFound", "Deviations detected")}
+              title={t("production.deviationsFound")}
               description={t(
                 "production.deviationsHint",
                 "The actual quantities used differed from the recipe. Review and acknowledge before finalizing."
@@ -524,11 +523,8 @@ export function ProductionBatchesPage() {
           >
             <StatusBanner
               tone="success"
-              title={t("production.readyToFinalize", "Ready to finalize")}
-              description={t(
-                "production.finalizeHint",
-                "Finalizing will record the finished goods into kitchen stock and calculate the blended WAC. This step is irreversible."
-              )}
+              title={t("production.readyToFinalize")}
+              description={t("production.finalizeHint")}
             />
 
             <MetricGrid columns={3} className="mt-4">
@@ -552,7 +548,7 @@ export function ProductionBatchesPage() {
 
             <div className="mt-6 flex gap-2">
               <Button variant="outline" onClick={() => setStep(hasDeviations ? "deviations" : "consume")}>
-                {t("production.back", "Back")}
+                {t("production.back")}
               </Button>
               <Button onClick={() => setFinalizeOpen(true)}>
                 <CheckCircle2 className="size-3.5" />
