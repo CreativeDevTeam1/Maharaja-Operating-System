@@ -47,7 +47,7 @@ export default async function RootLayout({
             <DirectionProvider dir={dir}>
               <FactoryProviders>
                 {children}
-                <AppToaster />
+                  <AppToaster />
               </FactoryProviders>
             </DirectionProvider>
           </AppPreferencesProvider>

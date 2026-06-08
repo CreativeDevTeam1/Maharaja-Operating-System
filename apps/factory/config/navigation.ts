@@ -53,14 +53,14 @@ export const factoryNavGroups: FactoryNavGroup[] = [
         labelKey: "nav.dashboard",
         href: factoryRoutes.dashboard,
         icon: LayoutDashboard,
-        check: { roles: ["general_manager"] },
+        check: { roles: ["general_manager", "inventory_manager", "kitchen_manager"] },
       },
       {
         label: "Inventory",
         labelKey: "nav.inventory",
         href: factoryRoutes.inventory,
         icon: Boxes,
-        check: { allOf: ["inventory.view"] },
+        check: { roles: ["general_manager", "inventory_manager", "kitchen_manager"] },
       },
       {
         label: "Kitchen",

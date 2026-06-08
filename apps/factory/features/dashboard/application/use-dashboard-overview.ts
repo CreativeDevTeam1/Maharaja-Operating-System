@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { useSession } from "@maharaja/auth";
 import type { FactoryDashboardOverview } from "../domain/types";
-import { dashboardService } from "../infrastructure";
+import { createEmptyDashboardOverview, dashboardService } from "../infrastructure";
 
 type DashboardState =
   | { status: "loading"; data: null; error: null }
@@ -10,6 +11,8 @@ type DashboardState =
   | { status: "success"; data: FactoryDashboardOverview; error: null };
 
 export function useDashboardOverview() {
+  const { status, user } = useSession();
+  const emptyOverview = React.useMemo(() => createEmptyDashboardOverview(), []);
   const [state, setState] = React.useState<DashboardState>({
     status: "loading",
     data: null,
@@ -18,6 +21,18 @@ export function useDashboardOverview() {
 
   React.useEffect(() => {
     let active = true;
+
+    if (status === "loading") {
+      return () => {
+        active = false;
+      };
+    }
+
+    if (status !== "authenticated" || !user || user.role !== "general_manager") {
+      return () => {
+        active = false;
+      };
+    }
 
     dashboardService
       .getOverview()
@@ -37,7 +52,11 @@ export function useDashboardOverview() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [status, user]);
+
+  if (status === "authenticated" && user && user.role !== "general_manager") {
+    return { status: "success", data: emptyOverview, error: null } satisfies DashboardState;
+  }
 
   return state;
 }

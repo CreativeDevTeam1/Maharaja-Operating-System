@@ -22,7 +22,8 @@ import {
   PageLoading,
   SectionCard,
 } from "@/components";
-import { ProtectedRoute } from "@maharaja/auth";
+import { ProtectedRoute, useSession } from "@maharaja/auth";
+import type { PermissionCheck } from "@maharaja/auth";
 import { useFactoryTranslation } from "@/lib";
 import { useDashboardOverview } from "../application/use-dashboard-overview";
 import type { WorkQueueItem } from "../domain/types";
@@ -70,29 +71,33 @@ const statusKey: Record<WorkQueueItem["status"], string> = {
   exception: "dashboard.status.exception",
 };
 
+const dashboardAccess: PermissionCheck = { roles: ["general_manager", "inventory_manager", "kitchen_manager"] };
+
 export function FactoryDashboard() {
   const { t } = useFactoryTranslation();
+  const { can } = useSession();
   const state = useDashboardOverview();
+  const canRecordGoodsReceipt = can({ allOf: ["goods_receipts.record"] });
 
   if (state.status === "loading") {
-    return <ProtectedRoute check={{ roles: ["general_manager"] }}><PageLoading variant="table" /></ProtectedRoute>;
+    return <ProtectedRoute check={dashboardAccess}><PageLoading variant="table" /></ProtectedRoute>;
   }
 
   if (state.status === "error") {
-    return <ProtectedRoute check={{ roles: ["general_manager"] }}><PageError message={state.error} /></ProtectedRoute>;
+    return <ProtectedRoute check={dashboardAccess}><PageError message={state.error} /></ProtectedRoute>;
   }
 
   return (
-    <ProtectedRoute check={{ roles: ["general_manager"] }}>
+    <ProtectedRoute check={dashboardAccess}>
     <PageContainer>
       <PageHeader
         title={t("dashboard.title")}
         description={t("dashboard.description")}
-        actions={
+        actions={canRecordGoodsReceipt ? (
           <Button asChild>
             <Link href="/dashboard/inventory/new-goods-receipt">{t("dashboard.newGoodsReceipt")}</Link>
           </Button>
-        }
+        ) : undefined}
       />
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -109,8 +114,9 @@ export function FactoryDashboard() {
         ))}
       </section>
 
-      <section className="grid gap-4 xl:grid-cols-[1fr_360px]">
+      <section className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
         <SectionCard
+          className="md:col-span-2 2xl:col-span-3"
           title={t("dashboard.priorityWorkQueue")}
           description={t("dashboard.priorityWorkQueueDesc")}
           contentPadding="bare"
@@ -160,6 +166,7 @@ export function FactoryDashboard() {
 
         <SectionCard
           icon={ShieldCheck}
+          className="md:col-span-2 2xl:col-span-1"
           title={t("dashboard.systemReadiness")}
           description={t("dashboard.systemReadinessDesc")}
           contentClassName="space-y-4"

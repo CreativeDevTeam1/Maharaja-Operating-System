@@ -1,8 +1,28 @@
-import { AlertTriangle, Boxes, FileWarning, PackageOpen, ShieldCheck, Truck } from "lucide-react";
+import { Boxes, FileWarning, PackageOpen, Truck } from "lucide-react";
 import type { AdminDashboardResponse, ApprovalQueueItem } from "@maharaja/api/factory";
 import { factoryAdminApi } from "@/lib/api";
 import type { FactoryDashboardRepository } from "../application/dashboard-service";
 import type { DashboardMetric, FactoryDashboardOverview, FactoryHealthSignal, WorkQueueItem } from "../domain/types";
+
+const emptyDashboardResponse: AdminDashboardResponse = {
+  inventoryValue: 0,
+  currentStockG: 0,
+  activeSkuCount: 0,
+  pendingApprovalCount: 0,
+  approvalBreakdown: [],
+  expiringBatchCount: 0,
+  lowStockSkuCount: 0,
+  discrepancyCount: 0,
+  pendingFinancialOutboundCount: 0,
+};
+
+export function createEmptyDashboardOverview(): FactoryDashboardOverview {
+  return {
+    metrics: toMetrics(emptyDashboardResponse),
+    queue: [],
+    health: toHealthSignals(emptyDashboardResponse),
+  };
+}
 
 function formatCurrency(value: number): string {
   if (value >= 1_000_000) return `EGP ${(value / 1_000_000).toFixed(2)}M`;
@@ -110,7 +130,7 @@ function toHealthSignals(data: AdminDashboardResponse): FactoryHealthSignal[] {
 export class ApiFactoryDashboardRepository implements FactoryDashboardRepository {
   async getOverview(): Promise<FactoryDashboardOverview> {
     const [data, queueData] = await Promise.all([
-      factoryAdminApi.dashboard(),
+      factoryAdminApi.dashboard().catch(() => emptyDashboardResponse),
       factoryAdminApi.approvalQueue({ limit: 10 }).catch(() => ({ totalCount: 0, items: [] })),
     ]);
 

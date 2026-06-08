@@ -1,5 +1,5 @@
-import { InventoryWorkspace } from "../../../features/inventory/ui/inventory-workspace";
+import { InventoryDataPage } from "../../../features/inventory/ui/inventory-data-page";
 
 export default function Page() {
-  return <InventoryWorkspace />;
+  return <InventoryDataPage />;
 }

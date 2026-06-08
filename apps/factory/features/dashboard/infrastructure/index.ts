@@ -8,4 +8,6 @@
 import { FactoryDashboardService } from "../application/dashboard-service";
 import { ApiFactoryDashboardRepository } from "./api-dashboard-repository";
 
+export { createEmptyDashboardOverview } from "./api-dashboard-repository";
+
 export const dashboardService = new FactoryDashboardService(new ApiFactoryDashboardRepository());

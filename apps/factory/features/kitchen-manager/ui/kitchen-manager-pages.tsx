@@ -234,6 +234,7 @@ export function KitchenManagerDashboardPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
+                {data.requestQueue.length === 0 ? <TableEmptyRow colSpan={8} message={t("kitchenManager.noRequestsMatchTheCurrentFilters")} /> : null}
                 {data.requestQueue.map((row) => (
                   <TableRow key={row.id} className={toneRowBg[requestTone[row.status]]}>
                     <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
@@ -262,6 +263,75 @@ export function KitchenManagerDashboardPage() {
             </Table>
           </DataTableScroll>
         </SectionCard>
+
+        <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+          <SectionCard
+            icon={Truck}
+            title={t("kitchenManager.deliveryReadiness")}
+            description={t("kitchenManager.deliveryReadinessDescription")}
+            contentPadding="bare"
+          >
+            <DataTableScroll>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="ps-4">{t("kitchenManager.ledger")}</TableHead>
+                    <TableHead>{t("kitchenManager.request")}</TableHead>
+                    <TableHead>{t("kitchenManager.dispatched")}</TableHead>
+                    <TableHead>{t("kitchenManager.variance")}</TableHead>
+                    <TableHead>{t("kitchenManager.status")}</TableHead>
+                    <StickyActionsHead minWidth="7rem">{t("kitchenManager.actions")}</StickyActionsHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data.deliveries.length === 0 ? <TableEmptyRow colSpan={6} message={t("kitchenManager.noDeliveriesNeedConfirmation")} /> : null}
+                  {data.deliveries.slice(0, 4).map((row) => (
+                    <TableRow key={row.id} className={toneRowBg[deliveryTone[row.status]]}>
+                      <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
+                      <TableCell className="font-mono text-xs">{row.requestId}</TableCell>
+                      <TableCell className="font-mono text-xs">{formatGrams(row.dispatchedGrams)}</TableCell>
+                      <TableCell className="font-mono text-xs">{formatGrams(row.varianceGrams)}</TableCell>
+                      <TableCell><StatusBadge label={t(deliveryStatusKey[row.status])} tone={deliveryTone[row.status]} /></TableCell>
+                      <StickyActionsCell>
+                        <Button size="xs" variant="outline" asChild>
+                          <Link href="/dashboard/kitchen/deliveries">{row.status === "Confirmed" ? t("kitchenManager.view") : t("kitchenManager.confirm")}</Link>
+                        </Button>
+                      </StickyActionsCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </DataTableScroll>
+          </SectionCard>
+
+          <SectionCard
+            icon={AlertTriangle}
+            title={t("kitchenManager.serviceWindowRisks")}
+            description={t("kitchenManager.serviceWindowRisksDescription")}
+            contentClassName="space-y-3"
+          >
+            {data.alerts.slice(0, 4).map((row) => (
+              <div key={row.id} className="rounded-md border border-border/60 p-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">{row.title}</p>
+                    <p className="text-xs text-muted-foreground">{row.linkedRecord} / {row.age}</p>
+                  </div>
+                  <StatusBadge label={t(priorityKey[row.priority])} tone={priorityTone[row.priority]} />
+                </div>
+              </div>
+            ))}
+            {data.alerts.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t("kitchenManager.noKitchenAlertsNeedReview")}</p>
+            ) : null}
+            <Button variant="outline" size="sm" className="w-full" asChild>
+              <Link href="/dashboard/kitchen/alerts">
+                <BellRing className="size-3.5" />
+                {t("kitchenManager.reviewAlerts")}
+              </Link>
+            </Button>
+          </SectionCard>
+        </section>
 
         <ValidationPanel
           icon={ShieldCheck}

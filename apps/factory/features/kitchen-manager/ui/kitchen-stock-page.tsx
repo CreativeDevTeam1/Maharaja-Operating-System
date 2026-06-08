@@ -173,7 +173,7 @@ export function KitchenStockPage() {
         >
           <FilterBar
             primary={
-              <FilterField label={t("kitchenStock.filterLocation")} size="md">
+              <FilterField label={t("kitchenStock.filterLocation")}>
                 <Select value={locationFilter} onValueChange={setLocationFilter}>
                   <SelectTrigger aria-label={t("kitchenStock.filterLocation")}>
                     <SelectValue />

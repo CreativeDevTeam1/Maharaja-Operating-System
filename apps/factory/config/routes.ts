@@ -40,8 +40,8 @@ export type FactoryRoutePolicy = {
 };
 
 export const protectedRoutes: FactoryRoutePolicy[] = [
-  { href: factoryRoutes.dashboard, label: "Dashboard" },
-  { href: factoryRoutes.inventory, label: "Inventory", permission: "inventory.view" },
+  { href: factoryRoutes.dashboard, label: "Dashboard", check: { roles: ["general_manager", "inventory_manager", "kitchen_manager"] } },
+  { href: factoryRoutes.inventory, label: "Inventory", check: { roles: ["general_manager", "inventory_manager", "kitchen_manager"] } },
   { href: factoryRoutes.kitchen, label: "Kitchen", check: { roles: ["general_manager", "kitchen_manager"] } },
   { href: factoryRoutes.kitchenRequests, label: "Kitchen Requests", check: { roles: ["general_manager", "kitchen_manager"] } },
   { href: factoryRoutes.kitchenNewRequest, label: "New Kitchen Request", check: { roles: ["general_manager", "kitchen_manager"] } },
