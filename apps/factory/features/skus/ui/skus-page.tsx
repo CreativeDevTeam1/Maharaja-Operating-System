@@ -24,12 +24,18 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from "@maharaja/ui";
 import {
+  DataTableScroll,
   FieldError,
   PageContainer,
   PageHeader,
   SearchInput,
+  StickyActionsCell,
+  StickyActionsHead,
   TogglePill,
 } from "@/components";
 import { useFactoryTranslation } from "../../../lib";
@@ -167,78 +173,90 @@ export function SkusPage() {
               </EmptyHeader>
             </Empty>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow className="border-0 hover:bg-transparent">
-                  <TableHead className="ps-4 w-32">{t("skus.code")}</TableHead>
-                  <TableHead>{t("skus.englishName")}</TableHead>
-                  <TableHead className="hidden sm:table-cell">{t("skus.arabicName")}</TableHead>
-                  <TableHead className="hidden md:table-cell w-36">{t("skus.classification")}</TableHead>
-                  <TableHead className="hidden md:table-cell w-24">{t("skus.unit")}</TableHead>
-                  <TableHead className="hidden lg:table-cell">{t("skus.supplier")}</TableHead>
-                  <TableHead className="w-28 text-center">{t("skus.status")}</TableHead>
-                  <TableHead className="w-20 pe-4 text-end">{t("skus.actions")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.map((sku) => (
-                  <TableRow key={sku.id} className={!sku.isActive ? "opacity-60" : undefined}>
-                    <TableCell className="ps-2 sm:ps-2.5 lg:ps-4">
-                      <span className="font-mono text-xs tabular-nums bg-muted text-muted-foreground px-1.5 py-0.5 rounded">{sku.code}</span>
-                    </TableCell>
-                    <TableCell className="font-medium">{sku.nameEn}</TableCell>
-                    <TableCell className="hidden sm:table-cell text-muted-foreground" dir="rtl">
-                      {sku.nameAr}
-                    </TableCell>
-                    <TableCell className="hidden md:table-cell">
-                      <Badge variant="outline" className={classificationColor(sku.classification)}>
-                        {classificationLabel(sku.classification, language)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="hidden md:table-cell font-mono text-sm tabular-nums text-muted-foreground">{sku.unitOfMeasure}</TableCell>
-                    <TableCell className="hidden lg:table-cell text-sm text-muted-foreground">{sku.supplierName || "—"}</TableCell>
-                    <TableCell className="text-center">
-                      <Badge
-                        variant="outline"
-                        className={
-                          sku.isActive
-                            ? "border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400"
-                            : "border-border text-muted-foreground"
-                        }
-                      >
-                        {sku.isActive ? t("skus.active") : t("skus.inactive")}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="pe-2 sm:pe-2.5 lg:pe-4">
-                      <div className="flex items-center justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-7 text-muted-foreground hover:text-foreground"
-                          onClick={() => openEdit(sku)}
-                          aria-label={t("skus.editSku")}
-                        >
-                          <Pencil className="size-3.5" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
+            <DataTableScroll>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="ps-4 w-32">{t("skus.code")}</TableHead>
+                    <TableHead>{t("skus.englishName")}</TableHead>
+                    <TableHead className="hidden sm:table-cell">{t("skus.arabicName")}</TableHead>
+                    <TableHead className="hidden md:table-cell w-36">{t("skus.classification")}</TableHead>
+                    <TableHead className="hidden md:table-cell w-24">{t("skus.unit")}</TableHead>
+                    <TableHead className="hidden lg:table-cell">{t("skus.supplier")}</TableHead>
+                    <TableHead className="w-28 text-center">{t("skus.status")}</TableHead>
+                    <StickyActionsHead>{t("skus.actions")}</StickyActionsHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filtered.map((sku) => (
+                    <TableRow key={sku.id} className={!sku.isActive ? "opacity-60" : undefined}>
+                      <TableCell className="ps-4">
+                        <span className="font-mono text-xs tabular-nums bg-muted text-muted-foreground px-1.5 py-0.5 rounded">{sku.code}</span>
+                      </TableCell>
+                      <TableCell className="font-medium">{sku.nameEn}</TableCell>
+                      <TableCell className="hidden sm:table-cell text-muted-foreground" dir="rtl">
+                        {sku.nameAr}
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell">
+                        <Badge variant="outline" className={classificationColor(sku.classification)}>
+                          {classificationLabel(sku.classification, language)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell font-mono text-sm tabular-nums text-muted-foreground">{sku.unitOfMeasure}</TableCell>
+                      <TableCell className="hidden lg:table-cell text-sm text-muted-foreground">{sku.supplierName || "—"}</TableCell>
+                      <TableCell className="text-center">
+                        <Badge
+                          variant="outline"
                           className={
                             sku.isActive
-                              ? "size-7 text-muted-foreground hover:text-destructive"
-                              : "size-7 text-muted-foreground hover:text-foreground"
+                              ? "border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400"
+                              : "border-border text-muted-foreground"
                           }
-                          onClick={() => setDeactivateTarget(sku)}
-                          aria-label={sku.isActive ? t("skus.deactivateSku_2") : t("skus.activateSku")}
                         >
-                          {sku.isActive ? <PowerOff className="size-3.5" /> : <Power className="size-3.5" />}
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                          {sku.isActive ? t("skus.active") : t("skus.inactive")}
+                        </Badge>
+                      </TableCell>
+                      <StickyActionsCell contentAlign="end">
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon-xs"
+                              className="text-muted-foreground hover:text-foreground"
+                              onClick={() => openEdit(sku)}
+                              aria-label={t("skus.editSku")}
+                            >
+                              <Pencil className="size-3.5" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>{t("skus.editSku")}</TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon-xs"
+                              className={
+                                sku.isActive
+                                  ? "text-muted-foreground hover:text-destructive"
+                                  : "text-muted-foreground hover:text-foreground"
+                              }
+                              onClick={() => setDeactivateTarget(sku)}
+                              aria-label={sku.isActive ? t("skus.deactivateSku_2") : t("skus.activateSku")}
+                            >
+                              {sku.isActive ? <PowerOff className="size-3.5" /> : <Power className="size-3.5" />}
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            {sku.isActive ? t("skus.deactivateSku_2") : t("skus.activateSku")}
+                          </TooltipContent>
+                        </Tooltip>
+                      </StickyActionsCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </DataTableScroll>
           )}
         </CardContent>
       </Card>

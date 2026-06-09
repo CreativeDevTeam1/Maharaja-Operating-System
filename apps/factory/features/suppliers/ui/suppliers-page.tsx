@@ -19,12 +19,18 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from "@maharaja/ui";
 import {
+  DataTableScroll,
   FieldError,
   PageContainer,
   PageHeader,
   SearchInput,
+  StickyActionsCell,
+  StickyActionsHead,
   TogglePill,
 } from "@/components";
 import { useFactoryTranslation } from "../../../lib";
@@ -136,76 +142,88 @@ export function SuppliersPage() {
               </EmptyHeader>
             </Empty>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow className="border-0 hover:bg-transparent">
-                  <TableHead className="ps-4 w-32">{t("suppliers.code")}</TableHead>
-                  <TableHead>{t("suppliers.name")}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t("suppliers.contactPerson")}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t("suppliers.phone")}</TableHead>
-                  <TableHead className="hidden lg:table-cell">{t("suppliers.email_2")}</TableHead>
-                  <TableHead className="w-28 text-center">{t("suppliers.status")}</TableHead>
-                  <TableHead className="w-20 pe-4 text-end">{t("suppliers.actions")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.map((supplier) => (
-                  <TableRow key={supplier.id} className={!supplier.isActive ? "opacity-60" : undefined}>
-                    <TableCell className="ps-2 sm:ps-2.5 lg:ps-4">
-                      <span className="font-mono text-xs tabular-nums bg-muted text-muted-foreground px-1.5 py-0.5 rounded">{supplier.code}</span>
-                    </TableCell>
-                    <TableCell className="font-medium">{supplier.name}</TableCell>
-                    <TableCell className="hidden md:table-cell text-sm text-muted-foreground">{supplier.contactPerson || "—"}</TableCell>
-                    <TableCell className="hidden md:table-cell font-mono text-sm tabular-nums text-muted-foreground" dir="ltr">
-                      {supplier.phone || "—"}
-                    </TableCell>
-                    <TableCell className="hidden lg:table-cell text-sm text-muted-foreground">{supplier.email || "—"}</TableCell>
-                    <TableCell className="text-center">
-                      <Badge
-                        variant="outline"
-                        className={
-                          supplier.isActive
-                            ? "border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400"
-                            : "border-border text-muted-foreground"
-                        }
-                      >
-                        {supplier.isActive ? t("suppliers.active") : t("suppliers.inactive")}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="pe-2 sm:pe-2.5 lg:pe-4">
-                      <div className="flex items-center justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-7 text-muted-foreground hover:text-foreground"
-                          onClick={() => openEdit(supplier)}
-                          aria-label={t("suppliers.editSupplier_2")}
-                        >
-                          <Pencil className="size-3.5" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
+            <DataTableScroll>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="ps-4 w-32">{t("suppliers.code")}</TableHead>
+                    <TableHead>{t("suppliers.name")}</TableHead>
+                    <TableHead className="hidden md:table-cell">{t("suppliers.contactPerson")}</TableHead>
+                    <TableHead className="hidden md:table-cell">{t("suppliers.phone")}</TableHead>
+                    <TableHead className="hidden lg:table-cell">{t("suppliers.email_2")}</TableHead>
+                    <TableHead className="w-28 text-center">{t("suppliers.status")}</TableHead>
+                    <StickyActionsHead>{t("suppliers.actions")}</StickyActionsHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filtered.map((supplier) => (
+                    <TableRow key={supplier.id} className={!supplier.isActive ? "opacity-60" : undefined}>
+                      <TableCell className="ps-4">
+                        <span className="font-mono text-xs tabular-nums bg-muted text-muted-foreground px-1.5 py-0.5 rounded">{supplier.code}</span>
+                      </TableCell>
+                      <TableCell className="font-medium">{supplier.name}</TableCell>
+                      <TableCell className="hidden md:table-cell text-sm text-muted-foreground">{supplier.contactPerson || "—"}</TableCell>
+                      <TableCell className="hidden md:table-cell font-mono text-sm tabular-nums text-muted-foreground" dir="ltr">
+                        {supplier.phone || "—"}
+                      </TableCell>
+                      <TableCell className="hidden lg:table-cell text-sm text-muted-foreground">{supplier.email || "—"}</TableCell>
+                      <TableCell className="text-center">
+                        <Badge
+                          variant="outline"
                           className={
                             supplier.isActive
-                              ? "size-7 text-muted-foreground hover:text-destructive"
-                              : "size-7 text-muted-foreground hover:text-foreground"
-                          }
-                          onClick={() => setDeactivateTarget(supplier)}
-                          aria-label={
-                            supplier.isActive
-                              ? t("suppliers.deactivateSupplier_2")
-                              : t("suppliers.activateSupplier")
+                              ? "border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400"
+                              : "border-border text-muted-foreground"
                           }
                         >
-                          {supplier.isActive ? <PowerOff className="size-3.5" /> : <Power className="size-3.5" />}
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                          {supplier.isActive ? t("suppliers.active") : t("suppliers.inactive")}
+                        </Badge>
+                      </TableCell>
+                      <StickyActionsCell contentAlign="end">
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon-xs"
+                              className="text-muted-foreground hover:text-foreground"
+                              onClick={() => openEdit(supplier)}
+                              aria-label={t("suppliers.editSupplier_2")}
+                            >
+                              <Pencil className="size-3.5" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>{t("suppliers.editSupplier_2")}</TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon-xs"
+                              className={
+                                supplier.isActive
+                                  ? "text-muted-foreground hover:text-destructive"
+                                  : "text-muted-foreground hover:text-foreground"
+                              }
+                              onClick={() => setDeactivateTarget(supplier)}
+                              aria-label={
+                                supplier.isActive
+                                  ? t("suppliers.deactivateSupplier_2")
+                                  : t("suppliers.activateSupplier")
+                              }
+                            >
+                              {supplier.isActive ? <PowerOff className="size-3.5" /> : <Power className="size-3.5" />}
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            {supplier.isActive ? t("suppliers.deactivateSupplier_2") : t("suppliers.activateSupplier")}
+                          </TooltipContent>
+                        </Tooltip>
+                      </StickyActionsCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </DataTableScroll>
           )}
         </CardContent>
       </Card>
