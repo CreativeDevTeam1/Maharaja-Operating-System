@@ -839,6 +839,14 @@ export type ProductionBatchCreateRequest = {
   plannedOutputQtyG: number;
 };
 
+export type ProductionBatchConsumeRequest = {
+  consumeLocationId: string;
+};
+
+export type ProductionBatchFinalizeRequest = {
+  actualOutputQtyG: number;
+};
+
 export type ProductionBatchResponse = {
   id: string;
   recipeVersionId: string;

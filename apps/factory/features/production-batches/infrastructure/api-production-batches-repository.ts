@@ -1,6 +1,8 @@
 import type {
   AcknowledgeDeviationsRequest,
+  ProductionBatchConsumeRequest,
   ProductionBatchCreateRequest,
+  ProductionBatchFinalizeRequest,
   ProductionBatchStageRequest,
   ProductionBatchSummaryParams,
 } from "@maharaja/api/factory";
@@ -23,8 +25,8 @@ export class ApiProductionBatchesRepository {
     return productionBatchesApi.addStage(id, body);
   }
 
-  consume(id: string) {
-    return productionBatchesApi.consume(id);
+  consume(id: string, body: ProductionBatchConsumeRequest) {
+    return productionBatchesApi.consume(id, body);
   }
 
   acknowledgeDeviations(id: string, body: AcknowledgeDeviationsRequest = {}) {
@@ -39,7 +41,7 @@ export class ApiProductionBatchesRepository {
     return productionBatchesApi.deviations(id);
   }
 
-  finalize(id: string) {
-    return productionBatchesApi.finalize(id);
+  finalize(id: string, body: ProductionBatchFinalizeRequest) {
+    return productionBatchesApi.finalize(id, body);
   }
 }

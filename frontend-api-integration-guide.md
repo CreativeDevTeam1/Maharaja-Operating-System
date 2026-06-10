@@ -481,6 +481,14 @@ Request DTO: `RecordProductionStageRequest`
 
 `POST /api/factory/production-batches/{id}/consume`
 
+Request DTO:
+
+```json
+{
+  "consumeLocationId": "factory-source-location-guid"
+}
+```
+
 `GET /api/factory/production-batches/{id}/deviations`
 
 `POST /api/factory/production-batches/{id}/acknowledge-deviations`
@@ -489,9 +497,18 @@ Request DTO: `RecordProductionStageRequest`
 
 `POST /api/factory/production-batches/{id}/finalize`
 
+Request DTO:
+
+```json
+{
+  "actualOutputQtyG": 9800
+}
+```
+
 UI rules:
 - Record required stages before finalize.
-- Consume ingredients before finalize.
+- Consume ingredients before finalize and send the source `consumeLocationId`; the batch `outputLocationId` is not the ingredient deduction location.
+- Send `actualOutputQtyG` on finalize. Default the UI from the recorded actual/cooking output when present, otherwise from planned output, and let the user correct it before finalization.
 - If `hasDeviation` is true, fetch deviations and require acknowledgement before finalization where the backend demands it.
 - Use `effectiveCostPerG` and cost endpoint for final cost display.
 
@@ -567,8 +584,8 @@ Frontend use:
 Response: `GoodsReceiptDetailResponseDto`
 
 Caveat:
-- Void currently changes invoice status to `Cancelled`.
-- Full stock reversal, WAC recalculation, and financial correction are future domain work.
+- Void changes invoice status to `Cancelled`/voided and performs a full reversal of the receipt stock and WAC when every receipt batch is still unused.
+- If any received stock has already been consumed, transferred, or otherwise used, the backend returns `409 Conflict`; show a blocking message and leave the receipt unvoided.
 
 ## Inventory Stock
 
@@ -1259,10 +1276,19 @@ Request DTO: `StubPayload`
 
 - Branch/POS user role is missing. Current branch request endpoints are GM-only for submit/confirm.
 - Recipe list endpoint is missing. Add it before building a full recipe browser.
-- Goods receipt void is not a full reversal yet.
 - Legacy `/adjustments` and `/consumption` endpoints should not be the primary UX unless the team decides to keep them.
 - Location management endpoints are not present in the controller inventory. Existing flows use known/seeded location IDs.
 - SLA screens should not be designed unless client scope changes.
+
+## Stock Location Semantics (changed 2026-06-10)
+
+Frontend impact points:
+
+1. Goods receipts credit received batches into the receipt `locationId`; voiding a receipt fully reverses those batches and WAC only while the received stock is still unused.
+2. Production batch `outputLocationId` is the destination for finished output, not the source for ingredient consumption.
+3. Production consume must send `consumeLocationId`; FEFO ingredient deduction and input stock movements are scoped to that selected source location.
+4. Production finalize must send `actualOutputQtyG`; use the recorded actual/cooking output as the default when available, and fall back to planned output only as an editable starting value.
+5. Treat `409 Conflict` from goods receipt void as “stock already used”; keep the receipt detail open and show the blocking error instead of navigating away.
 
 ## Backend Verification Status
 
@@ -1273,4 +1299,3 @@ dotnet test Mahraja.Tests/Mahraja.Tests.csproj --no-restore
 ```
 
 Result at the time of this handoff: `241 passed, 0 failed`.
-

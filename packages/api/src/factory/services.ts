@@ -61,9 +61,11 @@ import type {
   PostStockMovementsRequest,
   PostStockMovementsResponse,
   ProcessAttendanceRequest,
+  ProductionBatchConsumeRequest,
   ProductionBatchCostResponse,
   ProductionBatchCreateRequest,
   ProductionBatchDeviationResponse,
+  ProductionBatchFinalizeRequest,
   ProductionBatchResponse,
   ProductionBatchStageRequest,
   ProductionBatchSummaryParams,
@@ -521,15 +523,15 @@ export function productionBatchesApi(client: ApiClient) {
     get: (id: string) => client.get<ProductionBatchResponse>(`/api/factory/production-batches/${id}`),
     addStage: (id: string, body: ProductionBatchStageRequest, opts?: RequestOptions) =>
       client.post<ProductionBatchResponse>(`/api/factory/production-batches/${id}/stages`, body, opts),
-    consume: (id: string, opts?: RequestOptions) =>
-      client.post<ProductionBatchResponse>(`/api/factory/production-batches/${id}/consume`, {}, opts),
+    consume: (id: string, body: ProductionBatchConsumeRequest, opts?: RequestOptions) =>
+      client.post<ProductionBatchResponse>(`/api/factory/production-batches/${id}/consume`, body, opts),
     acknowledgeDeviations: (id: string, body: AcknowledgeDeviationsRequest = {}, opts?: RequestOptions) =>
       client.post<ProductionBatchResponse>(`/api/factory/production-batches/${id}/acknowledge-deviations`, body, opts),
     cost: (id: string) => client.get<ProductionBatchCostResponse>(`/api/factory/production-batches/${id}/cost`),
     deviations: (id: string) =>
       client.get<ProductionBatchDeviationResponse[]>(`/api/factory/production-batches/${id}/deviations`),
-    finalize: (id: string, opts?: RequestOptions) =>
-      client.post<ProductionBatchResponse>(`/api/factory/production-batches/${id}/finalize`, {}, opts),
+    finalize: (id: string, body: ProductionBatchFinalizeRequest, opts?: RequestOptions) =>
+      client.post<ProductionBatchResponse>(`/api/factory/production-batches/${id}/finalize`, body, opts),
   };
 }
 
