@@ -50,11 +50,13 @@ import type {
   ListInventoryAdjustmentsParams,
   ListKitchenRequestsParams,
   ListLocationsParams,
+  LocationCreate,
   ListRecipesParams,
   ListShiftAssignmentsParams,
   ListSkusParams,
   ListSuppliersParams,
   LocationResponse,
+  LocationUpdate,
   OutboundIntegrationQueueRow,
   PartialApprovalRequest,
   PermissionResponse,
@@ -198,6 +200,10 @@ export function locationsApi(client: ApiClient) {
   return {
     list: (params: ListLocationsParams = {}) =>
       client.get<LocationResponse[]>(`/api/factory/locations${qs({ type: params.type, isActive: params.isActive })}`),
+    create: (body: LocationCreate, opts?: RequestOptions) =>
+      client.post<LocationResponse>("/api/factory/locations", body, opts),
+    update: (id: string, body: LocationUpdate, opts?: RequestOptions) =>
+      client.put<LocationResponse>(`/api/factory/locations/${id}`, body, opts),
   };
 }
 

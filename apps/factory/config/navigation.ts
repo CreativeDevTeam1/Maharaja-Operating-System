@@ -180,7 +180,7 @@ export const factoryNavGroups: FactoryNavGroup[] = [
         labelKey: "nav.adminLocations",
         href: factoryRoutes.adminLocations,
         icon: MapPin,
-        check: { roles: ["general_manager", "factory_admin"] },
+        check: { allOf: ["locations.manage"] },
       },
       {
         label: "Notifications",

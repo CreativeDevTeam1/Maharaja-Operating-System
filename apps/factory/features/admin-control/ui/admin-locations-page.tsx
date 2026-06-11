@@ -1,23 +1,33 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { MapPin, RefreshCw } from "lucide-react";
-import type { LocationResponse } from "@maharaja/api/factory";
-import { ProtectedRoute } from "@maharaja/auth";
+import * as React from "react";
+import { Edit, MapPin, Plus, RefreshCw, Save } from "lucide-react";
+import type { LocationCreate, LocationResponse, LocationUpdate } from "@maharaja/api/factory";
+import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
   Badge,
   Button,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Label,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Switch,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
+  Textarea,
 } from "@maharaja/ui";
 import {
   DataTableScroll,
@@ -30,13 +40,51 @@ import {
   PageHeader,
   PageLoading,
   SectionCard,
+  StatusBanner,
+  StickyActionsCell,
+  StickyActionsHead,
+  TableActionButton,
   TableEmptyRow,
 } from "@/components";
 import { toneBadge, useFactoryTranslation } from "@/lib";
 import { locationsApi } from "@/lib/api";
 
 const LOCATION_TYPES = ["Factory", "Kitchen", "Branch", "Virtual"] as const;
+const ACTIVE_FILTERS = ["all", "active", "inactive"] as const;
+const FLOW_CRITICAL_CODES = new Set(["FACTORY-MAIN", "KITCHEN-MAIN", "KITCHEN-SPICES"]);
+
 type LocationType = (typeof LOCATION_TYPES)[number];
+type ActiveFilter = (typeof ACTIVE_FILTERS)[number];
+type DialogMode = "create" | "edit";
+
+type PageState =
+  | { status: "loading"; rows: LocationResponse[]; error: null }
+  | { status: "ready"; rows: LocationResponse[]; error: null }
+  | { status: "error"; rows: LocationResponse[]; error: string };
+
+type LocationForm = {
+  code: string;
+  nameEn: string;
+  nameAr: string;
+  type: LocationType;
+  address: string;
+  isActive: boolean;
+};
+
+function emptyCreateForm(): LocationForm {
+  return { code: "", nameEn: "", nameAr: "", type: "Branch", address: "", isActive: true };
+}
+
+function formFromLocation(location: LocationResponse): LocationForm {
+  return {
+    code: location.code,
+    nameEn: location.nameEn,
+    nameAr: location.nameAr,
+    type: LOCATION_TYPES.includes(location.type as LocationType) ? location.type as LocationType : "Virtual",
+    address: location.address ?? "",
+    isActive: location.isActive,
+  };
+}
 
 function typeTone(type: string) {
   if (type === "Kitchen") return "info";
@@ -45,23 +93,54 @@ function typeTone(type: string) {
   return "default";
 }
 
-type PageState =
-  | { status: "loading"; rows: LocationResponse[] }
-  | { status: "ready"; rows: LocationResponse[] }
-  | { status: "error"; rows: LocationResponse[]; error: string };
+function statusTone(isActive: boolean) {
+  return isActive ? "success" : "default";
+}
+
+function normalizeCode(value: string) {
+  return value.trim().toUpperCase().replace(/\s+/g, "-");
+}
+
+function mutationErrorMessage(cause: unknown) {
+  const message = cause instanceof Error ? cause.message : "Request failed.";
+  if (message.toLowerCase().includes("duplicate") || message.toLowerCase().includes("exists")) return "Code already exists.";
+  if (message.includes("403") || message.toLowerCase().includes("forbidden") || message.toLowerCase().includes("not permitted")) return "You are not permitted to manage locations.";
+  return message;
+}
+
+function changedFields(target: LocationResponse, form: LocationForm): LocationUpdate {
+  const next: LocationUpdate = {};
+  if (form.nameEn.trim() !== target.nameEn) next.nameEn = form.nameEn.trim();
+  if (form.nameAr.trim() !== target.nameAr) next.nameAr = form.nameAr.trim();
+  const address = form.address.trim() || null;
+  if (address !== target.address) next.address = address;
+  if (form.isActive !== target.isActive) next.isActive = form.isActive;
+  return next;
+}
 
 export function AdminLocationsPage() {
   const { t } = useFactoryTranslation();
-  const [state, setState] = useState<PageState>({ status: "loading", rows: [] });
-  const [typeFilter, setTypeFilter] = useState<LocationType | "all">("all");
-  const [activeFilter, setActiveFilter] = useState<"all" | "active" | "inactive">("all");
-  const [refreshing, setRefreshing] = useState(false);
+  const { can } = useSession();
+  const canManage = can({ allOf: ["locations.manage"] });
+  const [state, setState] = React.useState<PageState>({ status: "loading", rows: [], error: null });
+  const [typeFilter, setTypeFilter] = React.useState<LocationType | "all">("all");
+  const [activeFilter, setActiveFilter] = React.useState<ActiveFilter>("all");
+  const [refreshing, setRefreshing] = React.useState(false);
+  const [dialogOpen, setDialogOpen] = React.useState(false);
+  const [dialogMode, setDialogMode] = React.useState<DialogMode>("create");
+  const [target, setTarget] = React.useState<LocationResponse | null>(null);
+  const [form, setForm] = React.useState<LocationForm>(emptyCreateForm);
+  const [submitting, setSubmitting] = React.useState(false);
+  const [formError, setFormError] = React.useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = React.useCallback(async () => {
     setRefreshing(true);
     try {
-      const rows = await locationsApi.list({ limit: 200 });
-      setState({ status: "ready", rows });
+      const rows = await locationsApi.list({
+        type: typeFilter === "all" ? undefined : typeFilter,
+        isActive: activeFilter === "all" ? undefined : activeFilter === "active",
+      });
+      setState({ status: "ready", rows, error: null });
     } catch (cause) {
       setState({
         status: "error",
@@ -71,15 +150,80 @@ export function AdminLocationsPage() {
     } finally {
       setRefreshing(false);
     }
-  }, []);
+  }, [activeFilter, typeFilter]);
 
-  useEffect(() => {
+  React.useEffect(() => {
     void load();
   }, [load]);
 
+  function openCreate() {
+    setDialogMode("create");
+    setTarget(null);
+    setForm(emptyCreateForm());
+    setFormError(null);
+    setDialogOpen(true);
+  }
+
+  function openEdit(location: LocationResponse) {
+    setDialogMode("edit");
+    setTarget(location);
+    setForm(formFromLocation(location));
+    setFormError(null);
+    setDialogOpen(true);
+  }
+
+  function setField<K extends keyof LocationForm>(key: K, value: LocationForm[K]) {
+    setForm((current) => ({
+      ...current,
+      [key]: key === "code" && typeof value === "string" ? normalizeCode(value) : value,
+    }));
+    setFormError(null);
+  }
+
+  function validateForm() {
+    if (dialogMode === "create" && !form.code.trim()) return "Code is required.";
+    if (!form.nameEn.trim()) return "English name is required.";
+    if (!form.nameAr.trim()) return "Arabic name is required.";
+    if (!LOCATION_TYPES.includes(form.type)) return "Choose a valid location type.";
+    return null;
+  }
+
+  async function submitForm() {
+    if (!canManage) return;
+    const validationError = validateForm();
+    if (validationError) {
+      setFormError(validationError);
+      return;
+    }
+
+    setSubmitting(true);
+    setFormError(null);
+    try {
+      if (dialogMode === "create") {
+        const body: LocationCreate = {
+          code: normalizeCode(form.code),
+          nameEn: form.nameEn.trim(),
+          nameAr: form.nameAr.trim(),
+          type: form.type,
+          address: form.address.trim() || null,
+        };
+        await locationsApi.create(body);
+      } else if (target) {
+        const body = changedFields(target, form);
+        if (Object.keys(body).length) await locationsApi.update(target.id, body);
+      }
+      setDialogOpen(false);
+      await load();
+    } catch (cause) {
+      setFormError(mutationErrorMessage(cause));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   if (state.status === "loading") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager", "factory_admin"] }}>
+      <ProtectedRoute>
         <PageLoading variant="table" />
       </ProtectedRoute>
     );
@@ -87,28 +231,20 @@ export function AdminLocationsPage() {
 
   if (state.status === "error") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager", "factory_admin"] }}>
-        <PageError
-          title={t("adminLocations.loadFailed")}
-          message={state.error}
-        />
+      <ProtectedRoute>
+        <PageError title={t("adminLocations.loadFailed")} message={state.error} />
       </ProtectedRoute>
     );
   }
 
-  const filtered = state.rows.filter((row) => {
-    if (typeFilter !== "all" && row.type !== typeFilter) return false;
-    if (activeFilter === "active" && !row.isActive) return false;
-    if (activeFilter === "inactive" && row.isActive) return false;
-    return true;
-  });
-
-  const totalLocations = state.rows.length;
-  const activeCount = state.rows.filter((r) => r.isActive).length;
-  const branchCount = state.rows.filter((r) => r.type === "Branch").length;
+  const rows = state.rows;
+  const totalLocations = rows.length;
+  const activeCount = rows.filter((r) => r.isActive).length;
+  const branchCount = rows.filter((r) => r.type === "Branch").length;
+  const selectedIsFlowCritical = target ? FLOW_CRITICAL_CODES.has(target.code) : false;
 
   return (
-    <ProtectedRoute check={{ roles: ["general_manager", "factory_admin"] }}>
+    <ProtectedRoute>
       <PageContainer>
         <PageHeader
           icon={MapPin}
@@ -116,38 +252,39 @@ export function AdminLocationsPage() {
           title={t("adminLocations.title")}
           description={t("adminLocations.description")}
           actions={
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={refreshing}
-              onClick={() => void load()}
-              aria-label={t("adminLocations.refresh")}
-            >
-              <RefreshCw className="size-3.5" />
-              {t("adminLocations.refresh")}
-            </Button>
+            <>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={refreshing}
+                onClick={() => void load()}
+                aria-label={t("adminLocations.refresh")}
+              >
+                <RefreshCw className="size-3.5" />
+                {t("adminLocations.refresh")}
+              </Button>
+              {canManage ? (
+                <Button size="sm" onClick={openCreate}>
+                  <Plus className="size-3.5" />
+                  {t("adminLocations.newLocation")}
+                </Button>
+              ) : null}
+            </>
           }
         />
 
+        {!canManage ? (
+          <StatusBanner
+            tone="info"
+            title={t("adminLocations.readOnlyTitle")}
+            description={t("adminLocations.readOnlyDescription")}
+          />
+        ) : null}
+
         <MiniKpiGrid>
-          <MiniKpi
-            icon={MapPin}
-            label={t("adminLocations.total")}
-            value={String(totalLocations)}
-            tone="default"
-          />
-          <MiniKpi
-            icon={MapPin}
-            label={t("adminLocations.active")}
-            value={String(activeCount)}
-            tone="success"
-          />
-          <MiniKpi
-            icon={MapPin}
-            label={t("adminLocations.branches")}
-            value={String(branchCount)}
-            tone="primary"
-          />
+          <MiniKpi icon={MapPin} label={t("adminLocations.total")} value={String(totalLocations)} tone="default" />
+          <MiniKpi icon={MapPin} label={t("adminLocations.active")} value={String(activeCount)} tone="success" />
+          <MiniKpi icon={MapPin} label={t("adminLocations.branches")} value={String(branchCount)} tone="primary" />
         </MiniKpiGrid>
 
         <SectionCard
@@ -159,30 +296,22 @@ export function AdminLocationsPage() {
           <FilterBar
             primary={
               <>
-                <FilterField label={t("adminLocations.filterType")} size="sm">
-                  <Select
-                    value={typeFilter}
-                    onValueChange={(v) => setTypeFilter(v as LocationType | "all")}
-                  >
-                    <SelectTrigger aria-label={t("adminLocations.filterType")}>
+                <FilterField label={t("adminLocations.filterType")} width="auto">
+                  <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as LocationType | "all")}>
+                    <SelectTrigger className="w-full sm:w-44" aria-label={t("adminLocations.filterType")}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">{t("adminLocations.allTypes")}</SelectItem>
                       {LOCATION_TYPES.map((type) => (
-                        <SelectItem key={type} value={type}>
-                          {type}
-                        </SelectItem>
+                        <SelectItem key={type} value={type}>{type}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </FilterField>
-                <FilterField label={t("adminLocations.filterActive")} size="sm">
-                  <Select
-                    value={activeFilter}
-                    onValueChange={(v) => setActiveFilter(v as "all" | "active" | "inactive")}
-                  >
-                    <SelectTrigger aria-label={t("adminLocations.filterActive")}>
+                <FilterField label={t("adminLocations.filterActive")} width="auto">
+                  <Select value={activeFilter} onValueChange={(v) => setActiveFilter(v as ActiveFilter)}>
+                    <SelectTrigger className="w-full sm:w-44" aria-label={t("adminLocations.filterActive")}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -206,59 +335,140 @@ export function AdminLocationsPage() {
                   <TableHead>{t("adminLocations.address")}</TableHead>
                   <TableHead>{t("adminLocations.default")}</TableHead>
                   <TableHead>{t("adminLocations.status")}</TableHead>
+                  {canManage ? <StickyActionsHead minWidth="6rem">{t("adminLocations.actions")}</StickyActionsHead> : null}
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filtered.map((row) => (
+                {rows.map((row) => (
                   <TableRow key={row.id}>
                     <TableCell className="ps-4 font-mono text-xs font-semibold">{row.code}</TableCell>
                     <TableCell>
                       <div className="font-medium">{row.nameEn}</div>
-                      {row.nameAr ? (
-                        <div className="text-xs text-muted-foreground" dir="rtl">
-                          {row.nameAr}
-                        </div>
-                      ) : null}
+                      <div className="text-xs text-muted-foreground" dir="rtl">{row.nameAr}</div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline" className={toneBadge[typeTone(row.type)]}>
-                        {row.type}
-                      </Badge>
+                      <Badge variant="outline" className={toneBadge[typeTone(row.type)]}>{row.type}</Badge>
                     </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
-                      {row.address ?? "—"}
-                    </TableCell>
+                    <TableCell className="max-w-72 truncate text-xs text-muted-foreground">{row.address ?? "—"}</TableCell>
                     <TableCell>
                       {row.isDefault ? (
-                        <Badge variant="outline" className={toneBadge["info"]}>
-                          {t("adminLocations.default")}
-                        </Badge>
+                        <Badge variant="outline" className={toneBadge.info}>{t("adminLocations.default")}</Badge>
                       ) : (
                         <span className="text-muted-foreground">—</span>
                       )}
                     </TableCell>
                     <TableCell>
-                      <Badge
-                        variant="outline"
-                        className={toneBadge[row.isActive ? "success" : "default"]}
-                      >
-                        {row.isActive
-                          ? t("adminLocations.active")
-                          : t("adminLocations.inactive")}
+                      <Badge variant="outline" className={toneBadge[statusTone(row.isActive)]}>
+                        {row.isActive ? t("adminLocations.active") : t("adminLocations.inactive")}
                       </Badge>
                     </TableCell>
+                    {canManage ? (
+                      <StickyActionsCell>
+                        <TableActionButton label={t("adminLocations.edit")} asChild>
+                          <button type="button" onClick={() => openEdit(row)}>
+                            <Edit className="size-3" />
+                          </button>
+                        </TableActionButton>
+                      </StickyActionsCell>
+                    ) : null}
                   </TableRow>
                 ))}
-                {filtered.length === 0 ? (
-                  <TableEmptyRow
-                    colSpan={6}
-                    message={t("adminLocations.empty")}
-                  />
+                {rows.length === 0 ? (
+                  <TableEmptyRow colSpan={canManage ? 7 : 6} message={t("adminLocations.empty")} />
                 ) : null}
               </TableBody>
             </Table>
           </DataTableScroll>
         </SectionCard>
+
+        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+          <DialogContent className="sm:max-w-xl">
+            <DialogHeader>
+              <DialogTitle>{dialogMode === "create" ? t("adminLocations.newLocation") : t("adminLocations.editLocation")}</DialogTitle>
+            </DialogHeader>
+
+            {formError ? (
+              <StatusBanner tone="danger" title={t("adminLocations.saveFailed")} description={formError} />
+            ) : null}
+
+            <div className="grid gap-4">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="location-code">{t("adminLocations.code")}</Label>
+                  <Input
+                    id="location-code"
+                    value={form.code}
+                    onChange={(event) => setField("code", event.target.value)}
+                    disabled={dialogMode === "edit"}
+                    className="font-mono uppercase"
+                    dir="ltr"
+                    placeholder="BRANCH-ZAMALEK"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="location-type">{t("adminLocations.type")}</Label>
+                  <Select value={form.type} onValueChange={(value) => setField("type", value as LocationType)} disabled={dialogMode === "edit"}>
+                    <SelectTrigger id="location-type" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {LOCATION_TYPES.map((type) => (
+                        <SelectItem key={type} value={type}>{type}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="location-name-en">{t("adminLocations.nameEn")}</Label>
+                  <Input id="location-name-en" value={form.nameEn} onChange={(event) => setField("nameEn", event.target.value)} dir="ltr" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="location-name-ar">{t("adminLocations.nameAr")}</Label>
+                  <Input id="location-name-ar" value={form.nameAr} onChange={(event) => setField("nameAr", event.target.value)} dir="rtl" />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="location-address">{t("adminLocations.address")}</Label>
+                <Textarea id="location-address" value={form.address} onChange={(event) => setField("address", event.target.value)} className="min-h-20 resize-none" />
+              </div>
+
+              {dialogMode === "edit" ? (
+                <div className="rounded-md border border-border/60 p-3">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium">{form.isActive ? t("adminLocations.active") : t("adminLocations.inactive")}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {selectedIsFlowCritical
+                          ? t("adminLocations.flowCriticalCannotDeactivate")
+                          : t("adminLocations.deactivateWording")}
+                      </p>
+                    </div>
+                    <Switch
+                      checked={form.isActive}
+                      disabled={selectedIsFlowCritical && form.isActive}
+                      aria-label={t("adminLocations.active")}
+                      onCheckedChange={(checked) => setField("isActive", checked)}
+                    />
+                  </div>
+                </div>
+              ) : null}
+            </div>
+
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button type="button" variant="outline">{t("adminLocations.cancel")}</Button>
+              </DialogClose>
+              <Button type="button" disabled={submitting || !canManage} onClick={() => void submitForm()}>
+                <Save className="size-3.5" />
+                {t("adminLocations.save")}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </PageContainer>
     </ProtectedRoute>
   );

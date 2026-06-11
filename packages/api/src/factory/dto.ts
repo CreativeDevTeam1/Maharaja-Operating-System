@@ -161,6 +161,21 @@ export type ListLocationsParams = {
   isActive?: boolean;
 };
 
+export type LocationCreate = {
+  code: string;
+  nameEn: string;
+  nameAr: string;
+  type: "Factory" | "Kitchen" | "Branch" | "Virtual" | string;
+  address?: string | null;
+};
+
+export type LocationUpdate = {
+  nameEn?: string;
+  nameAr?: string;
+  address?: string | null;
+  isActive?: boolean;
+};
+
 // ─── Kitchen dispatch / FEFO ───────────────────────────────────────────────
 
 export type FefoPickListResponse = {
