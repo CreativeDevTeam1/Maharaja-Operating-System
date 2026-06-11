@@ -1,10 +1,14 @@
 import type { DispatchQueueFilters, DispatchQueueRow } from "./types";
 
-export function filterDispatchQueue(rows: DispatchQueueRow[], filters: DispatchQueueFilters): DispatchQueueRow[] {
+export function filterDispatchQueue(
+  rows: DispatchQueueRow[],
+  filters: DispatchQueueFilters,
+  options: { includeCompleted?: boolean } = {},
+): DispatchQueueRow[] {
   const skuFilter = filters.sku.trim().toLowerCase();
   return rows.filter((row) => {
     const remaining = row.approvedQuantityGrams - row.dispatchedQuantityGrams;
-    if (remaining <= 0) return false;
+    if (!options.includeCompleted && remaining <= 0) return false;
     if (filters.kitchen !== "all" && row.kitchen !== filters.kitchen) return false;
     if (filters.status !== "all" && row.status !== filters.status) return false;
     if (filters.priority !== "all" && row.priority !== filters.priority) return false;

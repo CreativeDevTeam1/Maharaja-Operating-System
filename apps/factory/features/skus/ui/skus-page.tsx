@@ -24,9 +24,6 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
 } from "@maharaja/ui";
 import {
   DataTableScroll,
@@ -36,9 +33,11 @@ import {
   SearchInput,
   StickyActionsCell,
   StickyActionsHead,
+  TableActionButton,
+  TablePagination,
   TogglePill,
 } from "@/components";
-import { useFactoryTranslation } from "../../../lib";
+import { useFactoryTranslation, usePagination } from "../../../lib";
 import { useSkusList } from "../application/use-skus-list";
 import { useSkuLookups } from "../application/use-sku-lookups";
 import { classificationColor, classificationLabel } from "../domain/classifications";
@@ -75,6 +74,7 @@ export function SkusPage() {
         (s.supplierName ?? "").toLowerCase().includes(q),
     );
   }, [list.items, search]);
+  const pagination = usePagination(filtered);
 
   function openCreate() {
     setEditTarget(null);
@@ -173,6 +173,7 @@ export function SkusPage() {
               </EmptyHeader>
             </Empty>
           ) : (
+            <>
             <DataTableScroll>
               <Table>
                 <TableHeader>
@@ -188,14 +189,14 @@ export function SkusPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filtered.map((sku) => (
+                  {pagination.pageItems.map((sku) => (
                     <TableRow key={sku.id} className={!sku.isActive ? "opacity-60" : undefined}>
                       <TableCell className="ps-4">
                         <span className="font-mono text-xs tabular-nums bg-muted text-muted-foreground px-1.5 py-0.5 rounded">{sku.code}</span>
                       </TableCell>
                       <TableCell className="font-medium">{sku.nameEn}</TableCell>
-                      <TableCell className="hidden sm:table-cell text-muted-foreground" dir="rtl">
-                        {sku.nameAr}
+                      <TableCell className="hidden sm:table-cell text-muted-foreground">
+                        <span dir="rtl">{sku.nameAr}</span>
                       </TableCell>
                       <TableCell className="hidden md:table-cell">
                         <Badge variant="outline" className={classificationColor(sku.classification)}>
@@ -216,59 +217,28 @@ export function SkusPage() {
                           {sku.isActive ? t("skus.active") : t("skus.inactive")}
                         </Badge>
                       </TableCell>
-                      <StickyActionsCell contentAlign="end">
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon-xs"
-                              className="text-muted-foreground hover:text-foreground"
-                              onClick={() => openEdit(sku)}
-                              aria-label={t("skus.editSku")}
-                            >
-                              <Pencil className="size-3.5" />
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>{t("skus.editSku")}</TooltipContent>
-                        </Tooltip>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon-xs"
-                              className={
-                                sku.isActive
-                                  ? "text-muted-foreground hover:text-destructive"
-                                  : "text-muted-foreground hover:text-foreground"
-                              }
-                              onClick={() => setDeactivateTarget(sku)}
-                              aria-label={sku.isActive ? t("skus.deactivateSku_2") : t("skus.activateSku")}
-                            >
-                              {sku.isActive ? <PowerOff className="size-3.5" /> : <Power className="size-3.5" />}
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            {sku.isActive ? t("skus.deactivateSku_2") : t("skus.activateSku")}
-                          </TooltipContent>
-                        </Tooltip>
+                      <StickyActionsCell>
+                        <TableActionButton label={t("skus.editSku")} onClick={() => openEdit(sku)}>
+                          <Pencil className="size-3" />
+                        </TableActionButton>
+                        <TableActionButton
+                          label={sku.isActive ? t("skus.deactivateSku_2") : t("skus.activateSku")}
+                          variant={sku.isActive ? "destructive" : "outline"}
+                          onClick={() => setDeactivateTarget(sku)}
+                        >
+                          {sku.isActive ? <PowerOff className="size-3" /> : <Power className="size-3" />}
+                        </TableActionButton>
                       </StickyActionsCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
             </DataTableScroll>
+            <TablePagination page={pagination.page} totalPages={pagination.totalPages} totalItems={pagination.totalItems} pageSize={pagination.pageSize} onPageChange={pagination.setPage} />
+            </>
           )}
         </CardContent>
       </Card>
-
-      {list.status === "ready" && list.items.length > 0 ? (
-        <p className="text-xs text-muted-foreground ps-1">
-          {t(
-            `Showing ${filtered.length} of ${list.items.length} SKU${list.items.length !== 1 ? "s" : ""}`,
-            `عرض ${filtered.length} من ${list.items.length} وحدة`,
-          )}
-        </p>
-      ) : null}
 
       <SkuFormDialog
         open={dialogOpen}

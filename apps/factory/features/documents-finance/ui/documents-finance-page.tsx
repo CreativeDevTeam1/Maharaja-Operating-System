@@ -57,6 +57,7 @@ import {
   PageContainer,
   PageHeader,
   StatusBanner,
+  StickyActionsCell,
   StickyActionsHead,
 } from "@/components";
 import { useFactoryTranslation } from "../../../lib";
@@ -315,8 +316,7 @@ export function DocumentsFinancePage() {
                               </Badge>
                             </TableCell>
                             <TableCell className="font-mono text-[11px] text-muted-foreground">{row.documentDate}</TableCell>
-                            <TableCell className="sticky end-0 z-10 bg-card pe-4 shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]">
-                              <div className="flex min-w-max items-center gap-1.5">
+                            <StickyActionsCell>
                                 <Tooltip>
                                   <TooltipTrigger asChild>
                                     <Button size="icon-xs" aria-label={t("documentsFinance.openDocument")} asChild>
@@ -355,8 +355,7 @@ export function DocumentsFinancePage() {
                                     <TooltipContent>{t("documentsFinance.retrySend")}</TooltipContent>
                                   </Tooltip>
                                 )}
-                              </div>
-                            </TableCell>
+                            </StickyActionsCell>
                           </TableRow>
                         );
                       })}
@@ -483,8 +482,7 @@ export function DocumentsFinancePage() {
                               </Badge>
                             </TableCell>
                             <TableCell className="font-mono text-[11px] text-muted-foreground">{row.documentDate}</TableCell>
-                            <TableCell className="sticky end-0 z-10 bg-card pe-4 shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]">
-                              <div className="flex min-w-max items-center gap-1.5">
+                            <StickyActionsCell>
                                 <Tooltip>
                                   <TooltipTrigger asChild>
                                     <Button size="icon-xs" aria-label={t("documentsFinance.openDocument")} asChild>
@@ -511,8 +509,7 @@ export function DocumentsFinancePage() {
                                   </TooltipTrigger>
                                   <TooltipContent>{t("documentsFinance.exportPdf")}</TooltipContent>
                                 </Tooltip>
-                              </div>
-                            </TableCell>
+                            </StickyActionsCell>
                           </TableRow>
                         );
                       })}
@@ -628,7 +625,7 @@ export function DocumentsFinancePage() {
                           </TableCell>
                           <TableCell className="font-mono text-[11px] font-semibold">{row.linkedDocument}</TableCell>
                           <TableCell className="font-mono text-[11px] text-muted-foreground">{row.createdAt}</TableCell>
-                          <TableCell className="sticky end-0 z-10 bg-card pe-4 shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]">
+                          <StickyActionsCell>
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <Button size="icon-xs" aria-label={t("documentsFinance.openLinkedRecord")} asChild>
@@ -639,7 +636,7 @@ export function DocumentsFinancePage() {
                               </TooltipTrigger>
                               <TooltipContent>{t("documentsFinance.openLinkedRecord")}</TooltipContent>
                             </Tooltip>
-                          </TableCell>
+                          </StickyActionsCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -753,7 +750,7 @@ export function DocumentsFinancePage() {
                             </Badge>
                           </TableCell>
                           <TableCell className="font-mono text-[11px] text-muted-foreground">{row.lastUpdate}</TableCell>
-                          <TableCell className="sticky end-0 z-10 bg-card pe-4 shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]">
+                          <StickyActionsCell>
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <Button size="icon-xs" aria-label={t("documentsFinance.open_2")} asChild>
@@ -764,7 +761,7 @@ export function DocumentsFinancePage() {
                               </TooltipTrigger>
                               <TooltipContent>{t("documentsFinance.open_2")}</TooltipContent>
                             </Tooltip>
-                          </TableCell>
+                          </StickyActionsCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -892,8 +889,7 @@ export function DocumentsFinancePage() {
                             <TableCell className="font-mono text-xs tabular-nums">{row.retryCount}</TableCell>
                             <TableCell className="text-xs text-muted-foreground">{row.errorMessage ?? "—"}</TableCell>
                             <TableCell className="font-mono text-[11px] text-muted-foreground">{row.pushedAt}</TableCell>
-                            <TableCell className="sticky end-0 z-10 bg-card pe-4 shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]">
-                              <div className="flex min-w-max items-center gap-1.5">
+                            <StickyActionsCell>
                                 <Tooltip>
                                   <TooltipTrigger asChild>
                                     <Button size="icon-xs" aria-label={t("documentsFinance.openLinkedRecord")} asChild>
@@ -914,8 +910,7 @@ export function DocumentsFinancePage() {
                                     <TooltipContent>{t("documentsFinance.retrySend_2")}</TooltipContent>
                                   </Tooltip>
                                 )}
-                              </div>
-                            </TableCell>
+                            </StickyActionsCell>
                           </TableRow>
                         );
                       })}

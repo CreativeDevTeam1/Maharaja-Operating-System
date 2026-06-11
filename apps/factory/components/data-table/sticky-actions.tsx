@@ -11,10 +11,10 @@ export type StickyActionsHeadProps = React.ComponentPropsWithoutRef<typeof Table
 };
 
 /**
- * Header cell for the sticky right-edge action column.
+ * Header cell for the sticky action column.
  *
- * Renders with the same `bg-card` and shadow used in every Factory data table,
- * along with RTL-aware shadow flipping. Pass children for the column label.
+ * Renders with the same `bg-card` treatment used in every Factory data table,
+ * and keeps the column pinned to the inline-end edge (right in LTR, left in RTL).
  */
 export function StickyActionsHead({ className, children, minWidth, style, ...props }: StickyActionsHeadProps) {
   return (
@@ -33,21 +33,26 @@ export type StickyActionsCellProps = Omit<React.ComponentPropsWithoutRef<typeof 
   contentAlign?: "start" | "end" | "center";
 };
 
+// The action cluster is rendered inside a `dir="ltr"` container so button
+// order stays stable, so logical justify-* would not flip with the locale —
+// flip explicitly via the rtl: variant instead.
 const alignClass = {
-  start: "justify-start",
-  end: "justify-end",
+  start: "justify-start rtl:justify-end",
+  end: "justify-end rtl:justify-start",
   center: "justify-center",
 };
 
 /**
- * Body cell for the sticky right-edge action column. Wraps children in a
+ * Body cell for the sticky action column. Wraps children in a
  * `flex` container so individual buttons stay aligned regardless of how many
  * actions are conditionally rendered.
  */
 export function StickyActionsCell({ className, children, contentAlign = "start", ...props }: StickyActionsCellProps) {
   return (
     <TableCell {...props} className={cn(baseSticky, "z-10", stickyShadow, className)}>
-      <div className={cn("flex min-w-max items-center gap-1.5", alignClass[contentAlign])}>{children}</div>
+      <div dir="ltr" className={cn("flex w-full items-center gap-1.5", alignClass[contentAlign])}>
+        {children}
+      </div>
     </TableCell>
   );
 }

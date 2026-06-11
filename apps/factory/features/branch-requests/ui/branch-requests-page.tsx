@@ -3,8 +3,8 @@
 import { Building2, CheckCircle2, Eye, Plus, XCircle } from "lucide-react";
 import { ProtectedRoute } from "@maharaja/auth";
 import { Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@maharaja/ui";
-import { DataTableScroll, FieldBlock, FormGrid, Metric, MetricGrid, PageContainer, PageError, PageHeader, PageLoading, SectionCard, StatusBanner, StickyActionsCell, StickyActionsHead, TableEmptyRow } from "@/components";
-import { formatGrams, formatMoney, useFactoryTranslation } from "@/lib";
+import { DataTableScroll, FieldBlock, FormGrid, Metric, MetricGrid, PageContainer, PageError, PageHeader, PageLoading, SectionCard, StatusBanner, StickyActionsCell, StickyActionsHead, TableActionButton, TableEmptyRow, TablePagination } from "@/components";
+import { formatGrams, formatMoney, useFactoryTranslation, usePagination } from "@/lib";
 import { useBranchRequestsWorkspace } from "../application/use-branch-requests-workspace";
 
 const dispatchable = new Set(["APPROVED_FULL", "APPROVED_PARTIAL"]);
@@ -12,6 +12,7 @@ const dispatchable = new Set(["APPROVED_FULL", "APPROVED_PARTIAL"]);
 export function BranchRequestsPage() {
   const { t } = useFactoryTranslation();
   const workspace = useBranchRequestsWorkspace();
+  const pagination = usePagination(workspace.rows ?? []);
 
   if (workspace.status === "loading") {
     return <ProtectedRoute check={{ roles: ["general_manager"] }}><PageLoading variant="table" /></ProtectedRoute>;
@@ -54,6 +55,7 @@ export function BranchRequestsPage() {
         </SectionCard>
 
         <SectionCard icon={Building2} title={t("branchRequests.listTitle")} description={t("branchRequests.listDescription")} contentPadding="bare">
+          <>
           <DataTableScroll>
             <Table>
               <TableHeader>
@@ -66,7 +68,7 @@ export function BranchRequestsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {workspace.rows.map((row) => (
+                {pagination.pageItems.map((row) => (
                   <TableRow key={row.id}>
                     <TableCell className="ps-4 font-mono text-xs">{row.id}</TableCell>
                     <TableCell>{row.externalRequestNumber ?? workspace.branchName(row.branchLocationId)}</TableCell>
@@ -83,10 +85,10 @@ export function BranchRequestsPage() {
                       </div>
                     </TableCell>
                     <StickyActionsCell>
-                      <Button size="xs" variant="outline" onClick={() => void workspace.loadAvailability(row.id)}><Eye className="size-3" />{t("branchRequests.availability")}</Button>
-                      <Button size="xs" disabled={dispatchable.has(row.status) || !workspace.canApprove(row)} title={!workspace.canApprove(row) ? t("branchRequests.cannotSelfApprove") : undefined} onClick={() => void workspace.approveFull(row.id)}><CheckCircle2 className="size-3" />{t("branchRequests.full")}</Button>
-                      <Button size="xs" variant="outline" disabled={dispatchable.has(row.status) || !workspace.canApprove(row)} title={!workspace.canApprove(row) ? t("branchRequests.cannotSelfApprove") : undefined} onClick={() => void workspace.approvePartial(row)}>{t("branchRequests.partial")}</Button>
-                      <Button size="xs" variant="destructive" disabled={row.status === "REJECTED"} onClick={() => void workspace.reject(row.id, "Rejected from frontend") }><XCircle className="size-3" />{t("branchRequests.reject")}</Button>
+                      <TableActionButton label={t("branchRequests.availability")} onClick={() => void workspace.loadAvailability(row.id)}><Eye className="size-3" /></TableActionButton>
+                      <TableActionButton label={t("branchRequests.full")} variant="default" disabled={dispatchable.has(row.status) || !workspace.canApprove(row)} tooltip={!workspace.canApprove(row) ? t("branchRequests.cannotSelfApprove") : t("branchRequests.full")} onClick={() => void workspace.approveFull(row.id)}><CheckCircle2 className="size-3" /></TableActionButton>
+                      <TableActionButton label={t("branchRequests.partial")} disabled={dispatchable.has(row.status) || !workspace.canApprove(row)} tooltip={!workspace.canApprove(row) ? t("branchRequests.cannotSelfApprove") : t("branchRequests.partial")} onClick={() => void workspace.approvePartial(row)}><Plus className="size-3" /></TableActionButton>
+                      <TableActionButton label={t("branchRequests.reject")} variant="destructive" disabled={row.status === "REJECTED"} onClick={() => void workspace.reject(row.id, "Rejected from frontend") }><XCircle className="size-3" /></TableActionButton>
                     </StickyActionsCell>
                   </TableRow>
                 ))}
@@ -94,6 +96,8 @@ export function BranchRequestsPage() {
               </TableBody>
             </Table>
           </DataTableScroll>
+          <TablePagination page={pagination.page} totalPages={pagination.totalPages} totalItems={pagination.totalItems} pageSize={pagination.pageSize} onPageChange={pagination.setPage} />
+          </>
         </SectionCard>
 
         {(workspace.availability.length || workspace.cost) ? (

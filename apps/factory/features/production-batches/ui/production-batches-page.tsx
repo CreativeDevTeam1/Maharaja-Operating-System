@@ -47,9 +47,11 @@ import {
   StatusBanner,
   StickyActionsCell,
   StickyActionsHead,
+  TableActionButton,
   TableEmptyRow,
+  TablePagination,
 } from "@/components";
-import { formatGrams, formatMoney, formatNumber, formatPercent, toneBadge, useFactoryTranslation } from "@/lib";
+import { formatGrams, formatMoney, formatNumber, formatPercent, toneBadge, useFactoryTranslation, usePagination } from "@/lib";
 import { useProductionBatchesWorkspace } from "../application/use-production-batches-workspace";
 
 const stageOptions = ["RECEIVING", "PREPARATION", "COOKING"];
@@ -111,6 +113,7 @@ function StepIndicator({ current }: { current: WizardStep }) {
 export function ProductionBatchesPage() {
   const { t } = useFactoryTranslation();
   const workspace = useProductionBatchesWorkspace();
+  const pagination = usePagination(workspace.rows ?? []);
   const [step, setStep] = useState<WizardStep>("create");
   const [finalizeOpen, setFinalizeOpen] = useState(false);
 
@@ -278,6 +281,7 @@ export function ProductionBatchesPage() {
                 <p className="mb-2 text-xs font-medium text-muted-foreground">
                   {t("production.recentBatches")}
                 </p>
+                <>
                 <DataTableScroll className="max-h-48">
                   <Table>
                     <TableHeader>
@@ -289,7 +293,7 @@ export function ProductionBatchesPage() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {workspace.rows.slice(0, 10).map((row) => (
+                      {pagination.pageItems.map((row) => (
                         <TableRow key={row.id}>
                           <TableCell className="ps-4 font-mono text-xs">{row.id.slice(0, 12)}</TableCell>
                           <TableCell>
@@ -302,22 +306,23 @@ export function ProductionBatchesPage() {
                           </TableCell>
                           <TableCell className="font-mono text-xs">{formatGrams(row.plannedOutputQtyG)}</TableCell>
                           <StickyActionsCell>
-                            <Button
-                              size="xs"
-                              variant="outline"
+                            <TableActionButton
+                              label={t("production.resume")}
                               onClick={async () => {
                                 await workspace.selectBatch(row.id);
                                 setStep("stages");
                               }}
                             >
-                              {t("production.resume")}
-                            </Button>
+                              <Play className="size-3" />
+                            </TableActionButton>
                           </StickyActionsCell>
                         </TableRow>
                       ))}
                     </TableBody>
                   </Table>
                 </DataTableScroll>
+                <TablePagination page={pagination.page} totalPages={pagination.totalPages} totalItems={pagination.totalItems} pageSize={pagination.pageSize} onPageChange={pagination.setPage} />
+                </>
               </div>
             ) : null}
           </SectionCard>

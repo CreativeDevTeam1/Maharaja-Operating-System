@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { AlertTriangle, Boxes, CalendarClock, MapPin, PackageSearch, ShieldCheck, TrendingUp } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -23,6 +24,7 @@ import { pickLanguage, type CurrentStockItem, type LanguageCode } from "../domai
 import { CurrentStockSection } from "./sections/current-stock";
 
 const inventoryDataAccess: PermissionCheck = { roles: ["general_manager", "inventory_manager", "kitchen_manager"] };
+const ALL_LOCATIONS = "__all_locations__";
 
 function totalQuantity(rows: CurrentStockItem[]) {
   return rows.reduce((total, row) => total + row.quantityG, 0);
@@ -108,6 +110,7 @@ function InventoryHealthGroup({
 export function InventoryDataPage() {
   const { t, language } = useFactoryTranslation();
   const state = useInventoryWorkspace();
+  const [selectedLocationId, setSelectedLocationId] = React.useState(ALL_LOCATIONS);
   const lang: LanguageCode = language === "ar" ? "ar" : "en";
 
   if (state.status === "loading") {
@@ -127,9 +130,12 @@ export function InventoryDataPage() {
   }
 
   const { currentStock, alerts } = state.data;
-  const stockValue = currentStock.reduce((total, row) => total + row.stockValue, 0);
-  const skuCount = new Set(currentStock.map((row) => row.skuId)).size;
-  const locationCount = new Set(currentStock.map((row) => row.locationId)).size;
+  const filteredStock = selectedLocationId === ALL_LOCATIONS
+    ? currentStock
+    : currentStock.filter((row) => row.locationId === selectedLocationId);
+  const stockValue = filteredStock.reduce((total, row) => total + row.stockValue, 0);
+  const skuCount = new Set(filteredStock.map((row) => row.skuId)).size;
+  const locationCount = new Set(filteredStock.map((row) => row.locationId)).size;
   const hasRisk = alerts.lowStock.length > 0 || alerts.expiry.length > 0 || alerts.wacSpikes.length > 0;
 
   return (
@@ -159,7 +165,7 @@ export function InventoryDataPage() {
           <MiniKpi
             icon={Boxes}
             label={t("inventoryData.totalQuantity")}
-            value={formatQuantityG(totalQuantity(currentStock))}
+            value={formatQuantityG(totalQuantity(filteredStock))}
             sub={t("inventoryData.totalQuantitySub")}
             tone="default"
           />
@@ -179,7 +185,12 @@ export function InventoryDataPage() {
           />
         </MiniKpiGrid>
 
-        <CurrentStockSection rows={currentStock} language={lang} />
+        <CurrentStockSection
+          rows={currentStock}
+          language={lang}
+          selectedLocationId={selectedLocationId}
+          onLocationChange={setSelectedLocationId}
+        />
       </PageContainer>
     </ProtectedRoute>
   );

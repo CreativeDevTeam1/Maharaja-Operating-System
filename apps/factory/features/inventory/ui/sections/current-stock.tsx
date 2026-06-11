@@ -2,23 +2,54 @@
 
 import * as React from "react";
 import { PackageSearch } from "lucide-react";
-import { DataTableScroll, SearchInput, SectionCard, TableEmptyRow } from "@/components";
-import { formatGrams, formatMoney, translateKey } from "@/lib";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@maharaja/ui";
+import { DataTableScroll, SearchInput, SectionCard, TableEmptyRow, TablePagination } from "@/components";
+import { formatGrams, formatMoney, translateKey, usePagination } from "@/lib";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@maharaja/ui";
 import { pickLanguage, type CurrentStockItem, type LanguageCode } from "../../domain/types";
 
-export function CurrentStockSection({ rows, language }: { rows: CurrentStockItem[]; language: LanguageCode }) {
+const ALL_LOCATIONS = "__all_locations__";
+
+export function CurrentStockSection({
+  rows,
+  language,
+  selectedLocationId,
+  onLocationChange,
+}: {
+  rows: CurrentStockItem[];
+  language: LanguageCode;
+  selectedLocationId?: string;
+  onLocationChange?: (locationId: string) => void;
+}) {
   const isRtl = language === "ar";
   const t = (key: string, params?: Record<string, string | number>) => translateKey(isRtl ? "ar" : "en", key, params);
   const [search, setSearch] = React.useState("");
-  const visibleRows = React.useMemo(() => {
+  const [internalLocationId, setInternalLocationId] = React.useState(ALL_LOCATIONS);
+  const activeLocationId = selectedLocationId ?? internalLocationId;
+  const locationOptions = React.useMemo(
+    () =>
+      [...new Map(rows.map((row) => [row.locationId, { id: row.locationId, code: row.locationCode }])).values()].sort((a, b) =>
+        a.code.localeCompare(b.code),
+      ),
+    [rows],
+  );
+  const visibleRows = React.useMemo<CurrentStockItem[]>(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter((row) => {
+    const locationRows = activeLocationId === ALL_LOCATIONS ? rows : rows.filter((row) => row.locationId === activeLocationId);
+    if (!q) return locationRows;
+    return locationRows.filter((row) => {
       const name = pickLanguage(row.skuName, language).toLowerCase();
       return row.skuCode.toLowerCase().includes(q) || name.includes(q) || row.locationCode.toLowerCase().includes(q);
     });
-  }, [language, rows, search]);
+  }, [activeLocationId, language, rows, search]);
+  const pagination = usePagination(visibleRows);
+
+  function handleLocationChange(value: string) {
+    if (onLocationChange) {
+      onLocationChange(value);
+      return;
+    }
+    setInternalLocationId(value);
+  }
 
   return (
     <SectionCard
@@ -26,13 +57,26 @@ export function CurrentStockSection({ rows, language }: { rows: CurrentStockItem
       title={t("inventory.currentStock")}
       description={t("inventory.currentStockDescription")}
       headerActions={
-        <div className="w-full sm:w-80">
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+          <Select value={activeLocationId} onValueChange={handleLocationChange}>
+            <SelectTrigger className="h-9 w-full bg-background sm:w-48" aria-label={t("inventory.currentStockLocationFilter")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_LOCATIONS}>{t("inventory.allLocations")}</SelectItem>
+              {locationOptions.map((location) => (
+                <SelectItem key={location.id} value={location.id}>
+                  {location.code}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <SearchInput
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder={t("inventory.searchCurrentStock")}
             ariaLabel={t("inventory.searchCurrentStock")}
-            className="h-9"
+            className="h-9 sm:w-80"
           />
         </div>
       }
@@ -46,33 +90,36 @@ export function CurrentStockSection({ rows, language }: { rows: CurrentStockItem
               <TableHead>{t("inventory.item")}</TableHead>
               <TableHead className="min-w-28">{t("inventory.location")}</TableHead>
               <TableHead className="min-w-28 text-end">{t("inventory.quantity")}</TableHead>
-              <TableHead className="hidden md:table-cell min-w-28 text-end">{t("inventory.wacPerGram")}</TableHead>
-              <TableHead className="hidden md:table-cell min-w-32 text-end pe-4">{t("inventory.stockValue")}</TableHead>
+              <TableHead className="hidden min-w-28 text-end md:table-cell">{t("inventory.wacPerGram")}</TableHead>
+              <TableHead className="hidden min-w-32 pe-4 text-end md:table-cell">{t("inventory.stockValue")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {visibleRows.length === 0 ? (
-              <TableEmptyRow colSpan={6} message={search ? t("inventory.noCurrentStockMatches") : t("inventory.noCurrentStock")} />
+              <TableEmptyRow colSpan={6} message={search || activeLocationId !== ALL_LOCATIONS ? t("inventory.noCurrentStockMatches") : t("inventory.noCurrentStock")} />
             ) : null}
-            {visibleRows.map((row) => (
+            {pagination.pageItems.map((row) => (
               <TableRow key={`${row.skuId}-${row.locationId}`}>
                 <TableCell className="ps-2 sm:ps-2.5 lg:ps-4">
                   <span className="font-mono text-xs tabular-nums bg-muted text-muted-foreground px-1.5 py-0.5 rounded">{row.skuCode}</span>
                 </TableCell>
                 <TableCell className="font-medium">{pickLanguage(row.skuName, language)}</TableCell>
                 <TableCell className="font-mono text-xs text-muted-foreground">{row.locationCode}</TableCell>
-                <TableCell className="text-end font-mono text-xs tabular-nums font-semibold">{formatGrams(row.quantityG)}</TableCell>
-                <TableCell className="hidden md:table-cell text-end font-mono text-xs tabular-nums text-muted-foreground">
-                  {formatMoney(row.currentWacPerG)}
+                <TableCell className="text-end font-mono text-xs font-semibold tabular-nums">
+                  <span dir="ltr">{formatGrams(row.quantityG)}</span>
                 </TableCell>
-                <TableCell className="hidden md:table-cell text-end pe-4 font-mono text-xs tabular-nums text-muted-foreground">
-                  {formatMoney(row.stockValue)}
+                <TableCell className="hidden text-end font-mono text-xs tabular-nums text-muted-foreground md:table-cell">
+                  <span dir="ltr">{formatMoney(row.currentWacPerG)}</span>
+                </TableCell>
+                <TableCell className="hidden pe-4 text-end font-mono text-xs tabular-nums text-muted-foreground md:table-cell">
+                  <span dir="ltr">{formatMoney(row.stockValue)}</span>
                 </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
       </DataTableScroll>
+      <TablePagination page={pagination.page} totalPages={pagination.totalPages} totalItems={pagination.totalItems} pageSize={pagination.pageSize} onPageChange={pagination.setPage} />
     </SectionCard>
   );
 }

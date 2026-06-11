@@ -19,9 +19,6 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
 } from "@maharaja/ui";
 import {
   DataTableScroll,
@@ -31,9 +28,11 @@ import {
   SearchInput,
   StickyActionsCell,
   StickyActionsHead,
+  TableActionButton,
+  TablePagination,
   TogglePill,
 } from "@/components";
-import { useFactoryTranslation } from "../../../lib";
+import { useFactoryTranslation, usePagination } from "../../../lib";
 import type { Supplier } from "../domain/types";
 import { useSuppliersList } from "../application/use-suppliers-list";
 import { SupplierFormDialog } from "./supplier-form-dialog";
@@ -62,6 +61,7 @@ export function SuppliersPage() {
         s.email.toLowerCase().includes(q),
     );
   }, [list.items, search]);
+  const pagination = usePagination(filtered);
 
   function openCreate() {
     setEditTarget(null);
@@ -142,6 +142,7 @@ export function SuppliersPage() {
               </EmptyHeader>
             </Empty>
           ) : (
+            <>
             <DataTableScroll>
               <Table>
                 <TableHeader>
@@ -156,7 +157,7 @@ export function SuppliersPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filtered.map((supplier) => (
+                  {pagination.pageItems.map((supplier) => (
                     <TableRow key={supplier.id} className={!supplier.isActive ? "opacity-60" : undefined}>
                       <TableCell className="ps-4">
                         <span className="font-mono text-xs tabular-nums bg-muted text-muted-foreground px-1.5 py-0.5 rounded">{supplier.code}</span>
@@ -179,63 +180,31 @@ export function SuppliersPage() {
                           {supplier.isActive ? t("suppliers.active") : t("suppliers.inactive")}
                         </Badge>
                       </TableCell>
-                      <StickyActionsCell contentAlign="end">
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon-xs"
-                              className="text-muted-foreground hover:text-foreground"
-                              onClick={() => openEdit(supplier)}
-                              aria-label={t("suppliers.editSupplier_2")}
-                            >
-                              <Pencil className="size-3.5" />
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>{t("suppliers.editSupplier_2")}</TooltipContent>
-                        </Tooltip>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon-xs"
-                              className={
-                                supplier.isActive
-                                  ? "text-muted-foreground hover:text-destructive"
-                                  : "text-muted-foreground hover:text-foreground"
-                              }
-                              onClick={() => setDeactivateTarget(supplier)}
-                              aria-label={
-                                supplier.isActive
-                                  ? t("suppliers.deactivateSupplier_2")
-                                  : t("suppliers.activateSupplier")
-                              }
-                            >
-                              {supplier.isActive ? <PowerOff className="size-3.5" /> : <Power className="size-3.5" />}
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            {supplier.isActive ? t("suppliers.deactivateSupplier_2") : t("suppliers.activateSupplier")}
-                          </TooltipContent>
-                        </Tooltip>
+                      <StickyActionsCell>
+                        <TableActionButton
+                          label={t("suppliers.editSupplier_2")}
+                          onClick={() => openEdit(supplier)}
+                        >
+                          <Pencil className="size-3" />
+                        </TableActionButton>
+                        <TableActionButton
+                          label={supplier.isActive ? t("suppliers.deactivateSupplier_2") : t("suppliers.activateSupplier")}
+                          variant={supplier.isActive ? "destructive" : "outline"}
+                          onClick={() => setDeactivateTarget(supplier)}
+                        >
+                          {supplier.isActive ? <PowerOff className="size-3" /> : <Power className="size-3" />}
+                        </TableActionButton>
                       </StickyActionsCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
             </DataTableScroll>
+            <TablePagination page={pagination.page} totalPages={pagination.totalPages} totalItems={pagination.totalItems} pageSize={pagination.pageSize} onPageChange={pagination.setPage} />
+            </>
           )}
         </CardContent>
       </Card>
-
-      {list.status === "ready" && list.items.length > 0 ? (
-        <p className="text-xs text-muted-foreground ps-1">
-          {t(
-            `Showing ${filtered.length} of ${list.items.length} supplier${list.items.length !== 1 ? "s" : ""}`,
-            `عرض ${filtered.length} من ${list.items.length} مورد`,
-          )}
-        </p>
-      ) : null}
 
       <SupplierFormDialog
         open={dialogOpen}

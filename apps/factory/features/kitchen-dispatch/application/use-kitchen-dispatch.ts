@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import type { FefoPickListResponse, KitchenRequestResponse } from "@maharaja/api/factory";
+import { isConflict } from "@maharaja/api/errors";
 import { kitchenRequestDispatchService } from "../infrastructure";
 
 export type KitchenDispatchState = {
@@ -78,6 +79,17 @@ export function useKitchenDispatch(initialRequestId = ""): KitchenDispatchState 
       kitchenRequestDispatchService.saveDispatchSnapshot({ requestId: id, pickList, result: nextResult });
       return nextResult;
     } catch (cause) {
+      if (isConflict(cause)) {
+        try {
+          const refreshedPickList = await kitchenRequestDispatchService.loadPickList(id);
+          setPickList(refreshedPickList);
+          kitchenRequestDispatchService.saveDispatchSnapshot({ requestId: id, pickList: refreshedPickList, result: null });
+          setError(`${cause.message} Pick list refreshed. Review the updated batches and retry dispatch.`);
+        } catch {
+          setError(`${cause.message} Refresh the pick list and retry dispatch.`);
+        }
+        return null;
+      }
       setError(cause instanceof Error ? cause.message : "Failed to dispatch request.");
       return null;
     } finally {

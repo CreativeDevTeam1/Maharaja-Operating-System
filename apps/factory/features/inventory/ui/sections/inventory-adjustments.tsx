@@ -24,6 +24,8 @@ import {
   toneIcon,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
+import { StickyActionsCell, StickyActionsHead, TableActionButton, TablePagination } from "@/components";
+import { usePagination } from "@/lib";
 import { pickLanguage, type InventoryAdjustmentsSlice, type LanguageCode } from "../../domain/types";
 
 export function InventoryAdjustmentsSection({ slice, language }: { slice: InventoryAdjustmentsSlice; language: LanguageCode }) {
@@ -31,6 +33,9 @@ export function InventoryAdjustmentsSection({ slice, language }: { slice: Invent
   const isRtl = language === "ar";
   const t = (key: string, params?: Record<string, string | number>) => translateKey(isRtl ? "ar" : "en", key, params);
   const text = (value: { en: string; ar: string }) => pickLanguage(value, language);
+  const pendingPagination = usePagination(slice.pending);
+  const approvedPagination = usePagination(slice.approvedWeek);
+  const rejectedPagination = usePagination(slice.rejectedWeek);
 
   return (
     <Card>
@@ -82,13 +87,13 @@ export function InventoryAdjustmentsSection({ slice, language }: { slice: Invent
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {slice.pending.map((r) => (
+                {pendingPagination.pageItems.map((r) => (
                   <TableRow key={r.ref}>
-                    <TableCell className="font-mono text-xs text-muted-foreground rtl:text-right">{r.ref}</TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground">{r.ref}</TableCell>
                     <TableCell className="text-xs text-muted-foreground">{text(r.type)}</TableCell>
                     <TableCell className="text-sm">{text(r.description)}</TableCell>
                     <TableCell className="text-end font-mono text-xs font-semibold">
-                      <span className={cn(r.qty.startsWith("-") ? "text-red-700 dark:text-red-400" : "text-green-700 dark:text-green-400")}>
+                      <span dir="ltr" className={cn(r.qty.startsWith("-") ? "text-red-700 dark:text-red-400" : "text-green-700 dark:text-green-400")}>
                         {r.qty}
                       </span>
                     </TableCell>
@@ -101,6 +106,7 @@ export function InventoryAdjustmentsSection({ slice, language }: { slice: Invent
                 ))}
               </TableBody>
             </Table>
+            <TablePagination page={pendingPagination.page} totalPages={pendingPagination.totalPages} totalItems={pendingPagination.totalItems} pageSize={pendingPagination.pageSize} onPageChange={pendingPagination.setPage} />
           </TabsContent>
 
           <TabsContent value="approved-week" className="mt-0">
@@ -115,13 +121,13 @@ export function InventoryAdjustmentsSection({ slice, language }: { slice: Invent
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {slice.approvedWeek.map((r) => (
+                {approvedPagination.pageItems.map((r) => (
                   <TableRow key={r.ref}>
-                    <TableCell className="font-mono text-xs text-muted-foreground rtl:text-right">{r.ref}</TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground">{r.ref}</TableCell>
                     <TableCell className="text-xs text-muted-foreground">{text(r.type)}</TableCell>
                     <TableCell className="text-sm">{text(r.description)}</TableCell>
                     <TableCell className="text-end font-mono text-xs font-semibold">
-                      <span className={cn(r.qty.startsWith("-") ? "text-red-700 dark:text-red-400" : "text-green-700 dark:text-green-400")}>
+                      <span dir="ltr" className={cn(r.qty.startsWith("-") ? "text-red-700 dark:text-red-400" : "text-green-700 dark:text-green-400")}>
                         {r.qty}
                       </span>
                     </TableCell>
@@ -130,6 +136,7 @@ export function InventoryAdjustmentsSection({ slice, language }: { slice: Invent
                 ))}
               </TableBody>
             </Table>
+            <TablePagination page={approvedPagination.page} totalPages={approvedPagination.totalPages} totalItems={approvedPagination.totalItems} pageSize={approvedPagination.pageSize} onPageChange={approvedPagination.setPage} />
           </TabsContent>
 
           <TabsContent value="rejected-week" className="mt-0">
@@ -141,26 +148,27 @@ export function InventoryAdjustmentsSection({ slice, language }: { slice: Invent
                   <TableHead>{t("inventory.description")}</TableHead>
                   <TableHead className="text-end">{t("inventory.qty")}</TableHead>
                   <TableHead>{t("inventory.reason")}</TableHead>
-                  <TableHead className="text-end">{t("inventory.action")}</TableHead>
+                  <StickyActionsHead minWidth="4rem">{t("inventory.action")}</StickyActionsHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {slice.rejectedWeek.map((r) => (
+                {rejectedPagination.pageItems.map((r) => (
                   <TableRow key={r.ref}>
-                    <TableCell className="font-mono text-xs text-muted-foreground rtl:text-right">{r.ref}</TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground">{r.ref}</TableCell>
                     <TableCell className="text-xs text-muted-foreground">{text(r.type)}</TableCell>
                     <TableCell className="text-sm">{text(r.description)}</TableCell>
-                    <TableCell className="text-end font-mono text-xs font-semibold text-red-700 dark:text-red-400">{r.qty}</TableCell>
+                    <TableCell className="text-end font-mono text-xs font-semibold text-red-700 dark:text-red-400"><span dir="ltr">{r.qty}</span></TableCell>
                     <TableCell className="text-xs text-muted-foreground">{text(r.reason)}</TableCell>
-                    <TableCell className="text-end">
-                      <Button size="sm" variant="outline" className="h-7 text-xs">
-                        {t("inventory.resubmit")}
-                      </Button>
-                    </TableCell>
+                    <StickyActionsCell>
+                      <TableActionButton label={t("inventory.resubmit")}>
+                        <Plus className="size-3" />
+                      </TableActionButton>
+                    </StickyActionsCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
+            <TablePagination page={rejectedPagination.page} totalPages={rejectedPagination.totalPages} totalItems={rejectedPagination.totalItems} pageSize={rejectedPagination.pageSize} onPageChange={rejectedPagination.setPage} />
           </TabsContent>
         </Tabs>
       </CardContent>

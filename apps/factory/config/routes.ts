@@ -41,7 +41,10 @@ export type FactoryRoutePolicy = {
 
 export const protectedRoutes: FactoryRoutePolicy[] = [
   { href: factoryRoutes.dashboard, label: "Dashboard", check: { roles: ["general_manager", "inventory_manager", "kitchen_manager"] } },
-  { href: factoryRoutes.inventory, label: "Inventory", check: { roles: ["general_manager", "inventory_manager", "kitchen_manager"] } },
+  { href: factoryRoutes.inventory, label: "Inventory", check: { roles: ["general_manager", "inventory_manager"] } },
+  { href: "/dashboard/inventory/kitchen-dispatch-queue", label: "Kitchen Dispatch Queue", check: { roles: ["general_manager", "inventory_manager"] } },
+  { href: "/dashboard/inventory/kitchen-dispatch-queue/record-dispatch", label: "Record Kitchen Dispatch", check: { roles: ["general_manager", "inventory_manager"] } },
+  { href: "/dashboard/inventory/kitchen-dispatch-queue/dispatch-result", label: "Kitchen Dispatch Result", check: { roles: ["general_manager", "inventory_manager"] } },
   { href: factoryRoutes.kitchen, label: "Kitchen", check: { roles: ["general_manager", "kitchen_manager"] } },
   { href: factoryRoutes.kitchenRequests, label: "Kitchen Requests", check: { roles: ["general_manager", "kitchen_manager"] } },
   { href: factoryRoutes.kitchenNewRequest, label: "New Kitchen Request", check: { roles: ["general_manager", "kitchen_manager"] } },
@@ -49,7 +52,7 @@ export const protectedRoutes: FactoryRoutePolicy[] = [
   { href: factoryRoutes.kitchenConsumption, label: "Kitchen Consumption", check: { roles: ["general_manager", "kitchen_manager"] } },
   { href: factoryRoutes.kitchenAlerts, label: "Kitchen Alerts", check: { roles: ["general_manager", "kitchen_manager"] } },
   { href: factoryRoutes.generalManager, label: "General Manager", check: { roles: ["general_manager"] } },
-  { href: factoryRoutes.gmApprovals, label: "GM Approvals", check: { anyOf: ["adjustments.approve", "employee_consumption.approve"] } },
+  { href: factoryRoutes.gmApprovals, label: "GM Approvals", check: { roles: ["general_manager"] } },
   { href: factoryRoutes.gmOperations, label: "GM Operations", check: { roles: ["general_manager"] } },
   { href: factoryRoutes.gmAnalytics, label: "GM Analytics", check: { roles: ["general_manager"] } },
   { href: factoryRoutes.gmGovernance, label: "GM Governance", permission: "roles.manage" },

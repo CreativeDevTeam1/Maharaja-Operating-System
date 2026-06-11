@@ -3,14 +3,15 @@
 import * as React from "react";
 import { AlertTriangle, Eye, RotateCcw } from "lucide-react";
 import { ProtectedRoute } from "@maharaja/auth";
-import { Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea } from "@maharaja/ui";
-import { ConfirmDialog, DataTableScroll, FieldBlock, PageContainer, PageError, PageHeader, PageLoading, SectionCard, StatusBanner, StickyActionsCell, StickyActionsHead, TableEmptyRow } from "@/components";
-import { useFactoryTranslation } from "@/lib";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea } from "@maharaja/ui";
+import { ConfirmDialog, DataTableScroll, FieldBlock, PageContainer, PageError, PageHeader, PageLoading, SectionCard, StatusBanner, StickyActionsCell, StickyActionsHead, TableActionButton, TableEmptyRow, TablePagination } from "@/components";
+import { useFactoryTranslation, usePagination } from "@/lib";
 import { useDeadLettersAdmin } from "../application/use-admin-control";
 
 export function DeadLettersPage() {
   const { t } = useFactoryTranslation();
   const deadLetters = useDeadLettersAdmin();
+  const pagination = usePagination(deadLetters.rows ?? []);
   const [retryId, setRetryId] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
 
@@ -39,6 +40,7 @@ export function DeadLettersPage() {
         {actionError ? <StatusBanner tone="danger" title={t("admin.retryFailed")} description={actionError} /> : null}
 
         <SectionCard icon={AlertTriangle} title={t("admin.deadLetters")} description={t("admin.deadLettersListDescription")} contentPadding="bare">
+          <>
           <DataTableScroll>
             <Table>
               <TableHeader>
@@ -52,7 +54,7 @@ export function DeadLettersPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {deadLetters.rows.map((row) => (
+                {pagination.pageItems.map((row) => (
                   <TableRow key={row.id}>
                     <TableCell className="ps-4">{row.destination}</TableCell>
                     <TableCell className="font-mono text-xs">{row.recordType} / {row.recordId}</TableCell>
@@ -60,8 +62,8 @@ export function DeadLettersPage() {
                     <TableCell className="max-w-96 truncate text-xs text-muted-foreground">{row.finalError}</TableCell>
                     <TableCell className="font-mono text-xs">{row.deadLetteredAt}</TableCell>
                     <StickyActionsCell>
-                      <Button size="xs" variant="outline" onClick={() => void deadLetters.select(row.id)}><Eye className="size-3" />{t("admin.view")}</Button>
-                      <Button size="xs" variant="destructive" onClick={() => setRetryId(row.id)}><RotateCcw className="size-3" />{t("admin.retry")}</Button>
+                      <TableActionButton label={t("admin.view")} onClick={() => void deadLetters.select(row.id)}><Eye className="size-3" /></TableActionButton>
+                      <TableActionButton label={t("admin.retry")} variant="destructive" onClick={() => setRetryId(row.id)}><RotateCcw className="size-3" /></TableActionButton>
                     </StickyActionsCell>
                   </TableRow>
                 ))}
@@ -69,6 +71,8 @@ export function DeadLettersPage() {
               </TableBody>
             </Table>
           </DataTableScroll>
+          <TablePagination page={pagination.page} totalPages={pagination.totalPages} totalItems={pagination.totalItems} pageSize={pagination.pageSize} onPageChange={pagination.setPage} />
+          </>
         </SectionCard>
 
         {deadLetters.selected ? (

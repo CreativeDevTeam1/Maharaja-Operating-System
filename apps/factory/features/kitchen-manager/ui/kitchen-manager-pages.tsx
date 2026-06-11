@@ -35,9 +35,6 @@ import {
   TableHeader,
   TableRow,
   Textarea,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
 } from "@maharaja/ui";
 import {
   DataTableScroll,
@@ -55,6 +52,7 @@ import {
   StatusBanner,
   StickyActionsCell,
   StickyActionsHead,
+  TableActionButton,
   TableEmptyRow,
   ValidationItem,
   ValidationPanel,
@@ -100,6 +98,7 @@ const requestStatusKey: Record<KitchenRequestStatus, string> = {
 };
 
 const deliveryStatusKey: Record<KitchenDeliveryStatus, string> = {
+  "In transit": "kitchenManager.deliveryStatus.inTransit",
   "Ready for confirmation": "kitchenManager.deliveryStatus.ready",
   Partial: "kitchenManager.deliveryStatus.partial",
   Confirmed: "kitchenManager.deliveryStatus.confirmed",
@@ -128,6 +127,7 @@ const requestTone: Record<KitchenRequestStatus, Tone> = {
 };
 
 const deliveryTone: Record<KitchenDeliveryStatus, Tone> = {
+  "In transit": "info",
   "Ready for confirmation": "info",
   Partial: "warning",
   Confirmed: "success",
@@ -248,14 +248,9 @@ export function KitchenManagerDashboardPage() {
                     <TableCell className="text-xs">{row.neededBy}</TableCell>
                     <TableCell><StatusBadge label={t(requestStatusKey[row.status])} tone={requestTone[row.status]} /></TableCell>
                     <StickyActionsCell>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button size="icon-xs" variant="outline" asChild aria-label={t(`Open ${row.id}`, `فتح ${row.id}`)}>
-                            <Link href="/dashboard/kitchen/requests"><ExternalLink className="size-3" /></Link>
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>{t("kitchenManager.openRequest")}</TooltipContent>
-                      </Tooltip>
+                      <TableActionButton label={t(`Open ${row.id}`, `فتح ${row.id}`)} tooltip={t("kitchenManager.openRequest")} asChild>
+                        <Link href="/dashboard/kitchen/requests"><ExternalLink className="size-3" /></Link>
+                      </TableActionButton>
                     </StickyActionsCell>
                   </TableRow>
                 ))}
@@ -293,9 +288,9 @@ export function KitchenManagerDashboardPage() {
                       <TableCell className="font-mono text-xs">{formatGrams(row.varianceGrams)}</TableCell>
                       <TableCell><StatusBadge label={t(deliveryStatusKey[row.status])} tone={deliveryTone[row.status]} /></TableCell>
                       <StickyActionsCell>
-                        <Button size="xs" variant="outline" asChild>
-                          <Link href="/dashboard/kitchen/deliveries">{row.status === "Confirmed" ? t("kitchenManager.view") : t("kitchenManager.confirm")}</Link>
-                        </Button>
+                        <TableActionButton label={row.status === "Confirmed" ? t("kitchenManager.view") : t("kitchenManager.confirm")} asChild>
+                          <Link href="/dashboard/kitchen/deliveries"><ExternalLink className="size-3" /></Link>
+                        </TableActionButton>
                       </StickyActionsCell>
                     </TableRow>
                   ))}
@@ -451,7 +446,7 @@ export function KitchenRequestsPage() {
                     <TableCell><StatusBadge label={t(priorityKey[row.priority])} tone={priorityTone[row.priority]} /></TableCell>
                     <TableCell><StatusBadge label={t(requestStatusKey[row.status])} tone={requestTone[row.status]} /></TableCell>
                     <StickyActionsCell>
-                      <Button size="xs" variant="outline" asChild><Link href="/dashboard/kitchen/new-request">{t("kitchenManager.duplicate")}</Link></Button>
+                      <TableActionButton label={t("kitchenManager.duplicate")} asChild><Link href="/dashboard/kitchen/new-request"><Plus className="size-3" /></Link></TableActionButton>
                     </StickyActionsCell>
                   </TableRow>
                 ))}
@@ -497,6 +492,19 @@ export function NewKitchenRequestPage() {
               </Select>
             </FieldBlock>
             <FieldBlock label={t("kitchenManager.station")} required><Input placeholder={t("kitchenManager.bakeryLine")} /></FieldBlock>
+            <FieldBlock label={t("kitchenManager.destinationKitchen")}>
+              <Select value={request.destinationLocationId || "__default__"} onValueChange={(value) => request.setDestinationLocationId(value === "__default__" ? "" : value)}>
+                <SelectTrigger aria-label={t("kitchenManager.destinationKitchen")}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__default__">{t("kitchenManager.defaultKitchenDestination")}</SelectItem>
+                  {request.kitchenLocations.map((location) => (
+                    <SelectItem key={location.id} value={location.id}>
+                      {location.code} - {location.nameEn}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FieldBlock>
             <FieldBlock label={t("kitchenManager.neededBy")} required>
               <Input type="datetime-local" dir="ltr" value={request.needByDate} onChange={(event) => request.setNeedByDate(event.target.value)} />
             </FieldBlock>
@@ -583,6 +591,11 @@ export function KitchenDeliveriesPage() {
           title={t("kitchenManager.deliveryConfirmation")}
           description={t("kitchenManager.confirmDispatchedQuantitiesRecordVariancesAnd")}
         />
+        <StatusBanner
+          tone="info"
+          title={t("kitchenManager.deliveryAcceptanceStep")}
+          description={t("kitchenManager.acceptedQuantitiesEnterKitchenStorage")}
+        />
         {workspace.actionError ? (
           <StatusBanner
             tone="danger"
@@ -624,14 +637,14 @@ export function KitchenDeliveriesPage() {
                       <TableCell><StatusBadge label={t(deliveryStatusKey[row.status])} tone={deliveryTone[row.status]} /></TableCell>
                       <TableCell className="text-xs text-muted-foreground">{row.driverNote}</TableCell>
                       <StickyActionsCell>
-                        <Button
-                          size="xs"
+                        <TableActionButton
+                          label={row.status === "Confirmed" ? t("kitchenManager.view") : t("kitchenManager.confirm")}
                           variant={row.status === "Confirmed" ? "outline" : "default"}
                           disabled={row.status === "Confirmed" || workspace.confirming === row.requestId}
                           onClick={() => void workspace.confirmDelivery(row.requestId)}
                         >
-                          {row.status === "Confirmed" ? t("kitchenManager.view") : t("kitchenManager.confirm")}
-                        </Button>
+                          <PackageCheck className="size-3" />
+                        </TableActionButton>
                       </StickyActionsCell>
                     </TableRow>
                     {row.lines?.length ? (
@@ -824,9 +837,9 @@ export function KitchenAlertsPage() {
                     <TableCell className="font-mono text-xs">{row.age}</TableCell>
                     <TableCell className="font-mono text-xs">{row.linkedRecord}</TableCell>
                     <StickyActionsCell>
-                      <Button size="xs" variant="outline" asChild>
-                        <Link href="/dashboard/kitchen/requests"><FileWarning className="size-3" />{t("kitchenManager.review")}</Link>
-                      </Button>
+                      <TableActionButton label={t("kitchenManager.review")} asChild>
+                        <Link href="/dashboard/kitchen/requests"><FileWarning className="size-3" /></Link>
+                      </TableActionButton>
                     </StickyActionsCell>
                   </TableRow>
                 ))}

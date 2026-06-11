@@ -60,7 +60,7 @@ export const factoryNavGroups: FactoryNavGroup[] = [
         labelKey: "nav.inventory",
         href: factoryRoutes.inventory,
         icon: Boxes,
-        check: { roles: ["general_manager", "inventory_manager", "kitchen_manager"] },
+        check: { roles: ["general_manager", "inventory_manager"] },
       },
       {
         label: "Kitchen",
@@ -126,12 +126,19 @@ export const factoryNavGroups: FactoryNavGroup[] = [
         check: { roles: ["general_manager", "inventory_manager", "kitchen_manager"] },
       },
       {
+        label: "Dispatch Queue",
+        labelKey: "nav.dispatchQueue",
+        href: "/dashboard/inventory/kitchen-dispatch-queue",
+        icon: Send,
+        check: { roles: ["general_manager", "inventory_manager"] },
+      },
+      {
         label: "GM Approvals",
         labelKey: "nav.gmApprovals",
         href: factoryRoutes.gmApprovals,
         icon: ClipboardCheck,
         badge: 9,
-        check: { anyOf: ["adjustments.approve", "employee_consumption.approve"] },
+        check: { roles: ["general_manager"] },
       },
       {
         label: "Users Management",
@@ -200,7 +207,7 @@ export const factoryQuickActions: FactoryNavItem[] = [
     labelKey: "nav.dispatchQueue",
     href: "/dashboard/inventory/kitchen-dispatch-queue",
     icon: Send,
-    check: { allOf: ["inventory.post"] },
+    check: { roles: ["general_manager", "inventory_manager"] },
   },
   {
     label: "Branch Distribution",
@@ -235,7 +242,7 @@ export const factoryQuickActions: FactoryNavItem[] = [
     labelKey: "nav.gmApprovalQueue",
     href: factoryRoutes.gmApprovals,
     icon: Gauge,
-    check: { anyOf: ["adjustments.approve", "employee_consumption.approve"] },
+    check: { roles: ["general_manager"] },
   },
 ];
 

@@ -190,6 +190,7 @@ export type KitchenRequestResponse = {
   id: string;
   status: string;
   requestedByUserId: string;
+  destinationLocationId?: string | null;
   submittedAt: string;
   approvedByUserId: string | null;
   approvedAt: string | null;
@@ -209,6 +210,7 @@ export type KitchenRequestLineResponse = {
 };
 
 export type KitchenRequestCreate = {
+  destinationLocationId?: string | null;
   lines: KitchenRequestCreateLine[];
 };
 

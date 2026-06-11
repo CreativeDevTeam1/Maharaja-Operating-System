@@ -1,17 +1,18 @@
 "use client";
 
 import * as React from "react";
-import { ShieldCheck, UserPlus, Users } from "lucide-react";
+import { Save, ShieldCheck, UserPlus, Users } from "lucide-react";
 import { ProtectedRoute, useSession } from "@maharaja/auth";
 import { Badge, Button, Checkbox, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@maharaja/ui";
-import { DataTableScroll, FieldBlock, FormGrid, PageContainer, PageError, PageHeader, PageLoading, SectionCard, StatusBanner, StickyActionsCell, StickyActionsHead, TableEmptyRow } from "@/components";
-import { toneBadge, useFactoryTranslation } from "@/lib";
+import { DataTableScroll, FieldBlock, FormGrid, PageContainer, PageError, PageHeader, PageLoading, SectionCard, StatusBanner, StickyActionsCell, StickyActionsHead, TableActionButton, TableEmptyRow, TablePagination } from "@/components";
+import { toneBadge, useFactoryTranslation, usePagination } from "@/lib";
 import { useUsersAdmin } from "../application/use-admin-control";
 
 export function UsersAdminPage() {
   const { t } = useFactoryTranslation();
   const { can } = useSession();
   const users = useUsersAdmin();
+  const pagination = usePagination(users.rows ?? []);
   const [draft, setDraft] = React.useState({ username: "", email: "", fullName: "", password: "", roleId: "", permissions: [] as string[] });
   const [selectedPermissions, setSelectedPermissions] = React.useState<Record<string, string[]>>({});
   const [selectedRolePermissions, setSelectedRolePermissions] = React.useState<Record<string, string[]>>({});
@@ -89,7 +90,7 @@ export function UsersAdminPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {users.rows.map((row) => (
+                {pagination.pageItems.map((row) => (
                   <TableRow key={row.id}>
                     <TableCell className="ps-4"><div className="font-medium">{row.fullName}</div><div className="font-mono text-xs text-muted-foreground">{row.username} / {row.email}</div></TableCell>
                     <TableCell>
@@ -125,7 +126,7 @@ export function UsersAdminPage() {
                       </div>
                     </TableCell>
                     <StickyActionsCell>
-                      {canManageUsers ? <Button size="xs" onClick={() => void run(() => users.updatePermissions(row.id, selectedPermissions[row.id] ?? []))}>{t("admin.save")}</Button> : null}
+                      {canManageUsers ? <TableActionButton label={t("admin.save")} variant="default" onClick={() => void run(() => users.updatePermissions(row.id, selectedPermissions[row.id] ?? []))}><Save className="size-3" /></TableActionButton> : null}
                     </StickyActionsCell>
                   </TableRow>
                 ))}
@@ -133,6 +134,7 @@ export function UsersAdminPage() {
               </TableBody>
             </Table>
           </DataTableScroll>
+          <TablePagination page={pagination.page} totalPages={pagination.totalPages} totalItems={pagination.totalItems} pageSize={pagination.pageSize} onPageChange={pagination.setPage} />
         </SectionCard>
 
         {canManageRoles ? (
@@ -170,7 +172,7 @@ export function UsersAdminPage() {
                         </div>
                       </TableCell>
                       <StickyActionsCell>
-                        <Button size="xs" onClick={() => void run(() => users.updateRolePermissions(role.id, selectedRolePermissions[role.id] ?? []))}>{t("admin.save")}</Button>
+                        <TableActionButton label={t("admin.save")} variant="default" onClick={() => void run(() => users.updateRolePermissions(role.id, selectedRolePermissions[role.id] ?? []))}><Save className="size-3" /></TableActionButton>
                       </StickyActionsCell>
                     </TableRow>
                   ))}

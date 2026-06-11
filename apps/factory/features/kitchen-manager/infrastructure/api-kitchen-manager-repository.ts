@@ -11,6 +11,8 @@ function sumApproved(request: KitchenRequestResponse) {
 const apiStatusMap: Record<string, KitchenRequestStatus> = {
   SUBMITTED: "Pending GM Approval",
   APPROVED: "Approved",
+  APPROVED_FULL: "Approved",
+  APPROVED_PARTIAL: "Partially Fulfilled",
   DISPATCHED: "Partially Fulfilled",
   RECEIVED: "Fulfilled",
   REJECTED: "Rejected",
@@ -43,8 +45,8 @@ function toDelivery(request: KitchenRequestResponse): KitchenDelivery {
     dispatchedGrams,
     receivedGrams: 0,
     varianceGrams: -dispatchedGrams,
-    status: "Ready for confirmation",
-    driverNote: "Edit received quantities before confirming.",
+    status: "In transit",
+    driverNote: "Accept received quantities to move stock into kitchen storage.",
     updatedAt: request.dispatchedAt ?? request.approvedAt ?? request.submittedAt,
     lines: request.lines.map((line) => ({
       id: line.id,
@@ -64,7 +66,7 @@ export class ApiKitchenManagerRepository implements KitchenManagerRepository {
     const requestQueue = allRequests.map(toRequest);
     const deliveries = dispatched.map(toDelivery);
     const pending = allRequests.filter((r) => r.status === "SUBMITTED").length;
-    const approved = allRequests.filter((r) => r.status === "APPROVED").length;
+    const approved = allRequests.filter((r) => r.status === "APPROVED" || r.status === "APPROVED_FULL" || r.status === "APPROVED_PARTIAL").length;
     return {
       ...kitchenManagerWorkspace,
       generatedAt: new Date().toLocaleString("en-GB"),

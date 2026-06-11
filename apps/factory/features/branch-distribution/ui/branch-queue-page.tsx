@@ -43,6 +43,7 @@ import {
   StatusBanner,
   StickyActionsCell,
   StickyActionsHead,
+  TableActionButton,
   TogglePill,
 } from "@/components";
 import { useFactoryTranslation } from "../../../lib";
@@ -258,34 +259,31 @@ export function BranchQueuePage() {
                         </Badge>
                       </TableCell>
                       <StickyActionsCell>
-                        <Button variant="outline" size="xs" className="gap-1">
+                        <TableActionButton label={t("branchDistribution.viewLineDetails")}>
                           <Eye className="size-3" />
-                          {t("branchDistribution.viewLineDetails")}
-                        </Button>
+                        </TableActionButton>
                         {hasDiscrepancy ? (
-                          <Button
-                            size="xs"
-                            className="gap-1"
+                          <TableActionButton
+                            label={t("Close discrepancy", "إغلاق الاختلاف")}
+                            variant="default"
                             disabled={queue.closingDiscrepancy === line.branchRequestId}
                             onClick={() => void queue.closeDiscrepancy(line.branchRequestId)}
                           >
                             <CheckCircle2 className="size-3" />
-                            {t("Close discrepancy", "إغلاق الاختلاف")}
-                          </Button>
+                          </TableActionButton>
                         ) : (
-                          <Button size="xs" className="gap-1" asChild>
+                          <TableActionButton label={t("branchDistribution.recordBranchDispatch")} variant="default" asChild>
                             <a href={`/dashboard/inventory/branch-direct-distribution-queue/record-dispatch?requestId=${encodeURIComponent(line.branchRequestId)}`}>
                               <Truck className="size-3" />
-                              {t("branchDistribution.recordBranchDispatch")}
                             </a>
-                          </Button>
+                          </TableActionButton>
                         )}
-                        <Button variant="outline" size="icon-xs" aria-label={t("branchDistribution.viewTransfervoucher")}>
+                        <TableActionButton label={t("branchDistribution.viewTransfervoucher")}>
                           <ReceiptText className="size-3" />
-                        </Button>
-                        <Button variant="outline" size="icon-xs" aria-label={t("branchDistribution.viewDeliveryRecord_2")}>
+                        </TableActionButton>
+                        <TableActionButton label={t("branchDistribution.viewDeliveryRecord_2")}>
                           <FileWarning className="size-3" />
-                        </Button>
+                        </TableActionButton>
                       </StickyActionsCell>
                     </TableRow>
                   );

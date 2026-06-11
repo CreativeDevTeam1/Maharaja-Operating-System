@@ -64,22 +64,32 @@ function saveResult(result: AdjustmentResult) {
 export class ApiInventoryAdjustmentRepository implements InventoryAdjustmentRepository {
   async listSkus(): Promise<AdjustmentSkuOption[]> {
     const stock = await inventoryApi.currentStock();
-    return stock
-      .filter((item) => item.quantityG > 0)
-      .map((item) => ({
-        id: item.skuId,
-        name: item.skuNameEn || item.skuCode,
-        currentWac: item.currentWacPerG,
-        batches: [
-          {
-            id: `${item.locationCode || "LOCATION"}:${item.locationId}`,
-            sourceLocationId: item.locationId,
-            remainingGrams: item.quantityG,
-            location: "Main Inventory",
-            batchCost: item.currentWacPerG,
-          },
-        ],
-      }));
+    const bySku = new Map<string, AdjustmentSkuOption>();
+
+    for (const item of stock) {
+      if (item.quantityG <= 0) continue;
+      const current = bySku.get(item.skuId);
+      const batch = {
+        id: `${item.locationCode || "LOCATION"}:${item.locationId}`,
+        sourceLocationId: item.locationId,
+        remainingGrams: item.quantityG,
+        location: "Main Inventory" as const,
+        batchCost: item.currentWacPerG,
+      };
+
+      if (current) {
+        current.batches.push(batch);
+      } else {
+        bySku.set(item.skuId, {
+          id: item.skuId,
+          name: item.skuNameEn || item.skuCode,
+          currentWac: item.currentWacPerG,
+          batches: [batch],
+        });
+      }
+    }
+
+    return Array.from(bySku.values());
   }
 
   async submit(input: SubmitAdjustmentInput): Promise<AdjustmentResult> {

@@ -18,8 +18,6 @@ import {
 import {
   Badge,
   Button,
-  Input,
-  Label,
   Select,
   SelectContent,
   SelectItem,
@@ -33,7 +31,12 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
 } from "@maharaja/ui";
+import { ProtectedRoute } from "@maharaja/auth";
 import { cn } from "@maharaja/ui/lib/utils";
 import {
   DataTableScroll,
@@ -48,9 +51,10 @@ import {
   StatusBanner,
   StickyActionsCell,
   StickyActionsHead,
+  TableActionButton,
   TogglePill,
 } from "@/components";
-import { useFactoryTranslation } from "../../../lib";
+import { useFactoryTranslation, useLocationNames } from "../../../lib";
 import { useDispatchQueue } from "../application/use-dispatch-queue";
 import { filterDispatchQueue, summarizeDispatchQueue } from "../domain/filters";
 import { formatGrams } from "../domain/formatting";
@@ -65,7 +69,9 @@ import { kitchenLabel, priorityClass, priorityLabel, statusClass, statusLabel } 
 
 export function DispatchQueuePage() {
   const { t } = useFactoryTranslation();
+  const locations = useLocationNames();
   const queue = useDispatchQueue();
+  const [tab, setTab] = React.useState("approved");
 
   const [filters, setFilters] = React.useState<DispatchQueueFilters>({
     kitchen: "all",
@@ -77,13 +83,26 @@ export function DispatchQueuePage() {
   });
 
   const filteredRows = React.useMemo(() => filterDispatchQueue(queue.rows, filters), [queue.rows, filters]);
+  const filteredDispatchedRows = React.useMemo(
+    () => filterDispatchQueue(queue.dispatchedRows, filters, { includeCompleted: true }),
+    [queue.dispatchedRows, filters],
+  );
   const summary = React.useMemo(() => summarizeDispatchQueue(filteredRows), [filteredRows]);
+  const kitchenOptions = React.useMemo(() => {
+    const rows = [...queue.rows, ...queue.dispatchedRows];
+    const byKey = new Map<string, string>();
+    for (const row of rows) {
+      byKey.set(row.kitchen, row.destinationLocationId ? locations.resolve(row.destinationLocationId) : t("kitchenDispatch.mainKitchen"));
+    }
+    return Array.from(byKey, ([value, label]) => ({ value, label }));
+  }, [locations, queue.dispatchedRows, queue.rows, t]);
 
   function patchFilter<K extends keyof DispatchQueueFilters>(key: K, value: DispatchQueueFilters[K]) {
     setFilters((current) => ({ ...current, [key]: value }));
   }
 
   return (
+    <ProtectedRoute check={{ roles: ["general_manager", "inventory_manager"] }}>
     <PageContainer>
       <PageHeader
         icon={Send}
@@ -128,8 +147,9 @@ export function DispatchQueuePage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{t("kitchenDispatch.allKitchens")}</SelectItem>
-                <SelectItem value="Main Kitchen">{t("kitchenDispatch.mainKitchen")}</SelectItem>
-                <SelectItem value="Spices Kitchen">{t("kitchenDispatch.spicesKitchen")}</SelectItem>
+                {kitchenOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </FilterField>
@@ -188,6 +208,13 @@ export function DispatchQueuePage() {
         </div>
       </SectionCard>
 
+      <Tabs value={tab} onValueChange={setTab} className="min-w-0">
+        <TabsList>
+          <TabsTrigger value="approved">{t("kitchenDispatch.readyToDispatch")} ({filteredRows.length})</TabsTrigger>
+          <TabsTrigger value="dispatched">{t("kitchenDispatch.awaitingKitchenConfirmation")} ({filteredDispatchedRows.length})</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="approved" className="mt-4">
       <SectionCard
         icon={Truck}
         title={t("kitchenDispatch.approvedDispatchRequests")}
@@ -208,6 +235,8 @@ export function DispatchQueuePage() {
                   <TableHead className="min-w-28 ps-4">{t("kitchenDispatch.requestId")}</TableHead>
                   <TableHead className="min-w-36">{t("kitchenDispatch.kitchen")}</TableHead>
                   <TableHead className="min-w-36">{t("kitchenDispatch.requester")}</TableHead>
+                  <TableHead className="min-w-36">{t("kitchenDispatch.approvedBy")}</TableHead>
+                  <TableHead className="min-w-40">{t("kitchenDispatch.approvedAt")}</TableHead>
                   <TableHead className="min-w-44">{t("kitchenDispatch.requestStatus")}</TableHead>
                   <TableHead className="min-w-40">{t("kitchenDispatch.approvedQuantityInGrams")}</TableHead>
                   <TableHead className="min-w-40">{t("kitchenDispatch.alreadyDispatchedQuantity")}</TableHead>
@@ -236,8 +265,10 @@ export function DispatchQueuePage() {
                       )}
                     >
                       <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{row.requestId}</TableCell>
-                      <TableCell>{kitchenLabel(row.kitchen, t)}</TableCell>
+                      <TableCell>{row.destinationLocationId ? locations.resolve(row.destinationLocationId) : kitchenLabel(row.kitchen, t)}</TableCell>
                       <TableCell>{row.requester}</TableCell>
+                      <TableCell>{row.approvedBy ?? "—"}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground">{row.approvedAt ?? "—"}</TableCell>
                       <TableCell>
                         <Badge variant="outline" className={cn("h-5 text-[10px]", statusClass(row.status))}>
                           {statusLabel(row.status, t)}
@@ -280,39 +311,33 @@ export function DispatchQueuePage() {
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">{row.lastUpdateTime}</TableCell>
                       <StickyActionsCell>
-                        <Button variant="outline" size="xs" className="gap-1" asChild>
+                        <TableActionButton label={t("kitchenDispatch.viewRequest")} asChild>
                           <Link href={`/dashboard/inventory/kitchen-dispatch-queue/record-dispatch?requestId=${encodeURIComponent(row.requestId)}`}>
                             <Eye className="size-3" />
-                            {t("kitchenDispatch.viewRequest")}
                           </Link>
-                        </Button>
-                        <Button size="xs" className="gap-1" disabled={!canDispatch} asChild={canDispatch}>
+                        </TableActionButton>
+                        <TableActionButton label={t("kitchenDispatch.recordDispatch")} variant="default" disabled={!canDispatch} asChild={canDispatch}>
                           {canDispatch ? (
                             <Link href={`/dashboard/inventory/kitchen-dispatch-queue/record-dispatch?requestId=${encodeURIComponent(row.requestId)}`}>
                               <Truck className="size-3" />
-                              {t("kitchenDispatch.recordDispatch")}
                             </Link>
                           ) : (
-                            <>
-                              <Truck className="size-3" />
-                              {t("kitchenDispatch.recordDispatch")}
-                            </>
+                            <Truck className="size-3" />
                           )}
-                        </Button>
-                        <Button variant="outline" size="icon-xs" aria-label={t("kitchenDispatch.viewDeliveryledger")}>
+                        </TableActionButton>
+                        <TableActionButton label={t("kitchenDispatch.viewDeliveryledger")}>
                           <BookOpen className="size-3" />
-                        </Button>
-                        <Button variant="outline" size="icon-xs" aria-label={t("kitchenDispatch.viewTransfervoucher")}>
+                        </TableActionButton>
+                        <TableActionButton label={t("kitchenDispatch.viewTransfervoucher")}>
                           <ReceiptText className="size-3" />
-                        </Button>
-                        <Button
+                        </TableActionButton>
+                        <TableActionButton
                           variant="destructive"
-                          size="icon-xs"
                           disabled={!isOverdue}
-                          aria-label={t("kitchenDispatch.openExceptionIfOverdue")}
+                          label={t("kitchenDispatch.openExceptionIfOverdue")}
                         >
                           <FileWarning className="size-3" />
-                        </Button>
+                        </TableActionButton>
                       </StickyActionsCell>
                     </TableRow>
                   );
@@ -322,6 +347,69 @@ export function DispatchQueuePage() {
           </DataTableScroll>
         )}
       </SectionCard>
+        </TabsContent>
+
+        <TabsContent value="dispatched" className="mt-4">
+          <SectionCard
+            icon={ReceiptText}
+            title={t("kitchenDispatch.dispatchedAwaitingKitchenConfirmation")}
+            description={t("kitchenDispatch.dispatchedRequestsAreReadOnlyForInventory")}
+            contentPadding="bare"
+          >
+            {queue.status === "loading" ? (
+              <div className="space-y-3 p-4">
+                {Array.from({ length: 3 }).map((_, index) => (
+                  <Skeleton key={index} className="h-10 rounded-md" />
+                ))}
+              </div>
+            ) : (
+              <DataTableScroll>
+                <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="min-w-28 ps-4">{t("kitchenDispatch.requestId")}</TableHead>
+                      <TableHead className="min-w-36">{t("kitchenDispatch.kitchen")}</TableHead>
+                      <TableHead className="min-w-36">{t("kitchenDispatch.requester")}</TableHead>
+                      <TableHead className="min-w-36">{t("kitchenDispatch.approvedBy")}</TableHead>
+                      <TableHead className="min-w-40">{t("kitchenDispatch.dispatchedAt")}</TableHead>
+                      <TableHead className="min-w-40">{t("kitchenDispatch.dispatchedQuantityInGrams")}</TableHead>
+                      <TableHead className="min-w-36">{t("kitchenDispatch.dispatchVoucherId")}</TableHead>
+                      <TableHead className="min-w-44">{t("kitchenDispatch.requestStatus")}</TableHead>
+                      <StickyActionsHead minWidth="8rem">{t("kitchenDispatch.actions")}</StickyActionsHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredDispatchedRows.map((row) => (
+                      <TableRow key={row.requestId}>
+                        <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{row.requestId}</TableCell>
+                        <TableCell>{row.destinationLocationId ? locations.resolve(row.destinationLocationId) : kitchenLabel(row.kitchen, t)}</TableCell>
+                        <TableCell>{row.requester}</TableCell>
+                        <TableCell>{row.approvedBy ?? "—"}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground">{row.dispatchedAt ?? "—"}</TableCell>
+                        <TableCell className="font-mono text-xs tabular-nums">{formatGrams(row.dispatchedQuantityGrams)}</TableCell>
+                        <TableCell className="font-mono text-xs">{row.transferVoucherId}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className={cn("h-5 text-[10px]", statusClass(row.status))}>
+                            {statusLabel(row.status, t)}
+                          </Badge>
+                        </TableCell>
+                        <StickyActionsCell>
+                          <TableActionButton label={t("kitchenDispatch.viewRequest")} asChild>
+                            <Link href={`/dashboard/inventory/kitchen-dispatch-queue/record-dispatch?requestId=${encodeURIComponent(row.requestId)}`}>
+                              <Eye className="size-3" />
+                            </Link>
+                          </TableActionButton>
+                        </StickyActionsCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </DataTableScroll>
+            )}
+          </SectionCard>
+        </TabsContent>
+      </Tabs>
     </PageContainer>
+    </ProtectedRoute>
   );
 }

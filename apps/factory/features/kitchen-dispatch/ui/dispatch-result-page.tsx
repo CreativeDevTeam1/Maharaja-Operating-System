@@ -11,6 +11,7 @@ import {
   Truck,
 } from "lucide-react";
 import { Button, Separator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@maharaja/ui";
+import { ProtectedRoute } from "@maharaja/auth";
 import {
   DataTableScroll,
   Metric,
@@ -39,6 +40,7 @@ export function DispatchResultPage({ requestId }: { requestId?: string }) {
   const result = snapshot?.result;
 
   return (
+    <ProtectedRoute check={{ roles: ["general_manager", "inventory_manager"] }}>
     <PageContainer>
       <PageHeader
         icon={CheckCircle2}
@@ -183,5 +185,6 @@ export function DispatchResultPage({ requestId }: { requestId?: string }) {
         </>
       ) : null}
     </PageContainer>
+    </ProtectedRoute>
   );
 }

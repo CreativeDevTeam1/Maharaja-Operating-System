@@ -32,6 +32,7 @@ export type StoredKitchenDispatch = {
 
 export interface KitchenRequestDispatchRepository {
   listQueue(): Promise<DispatchQueueRow[]>;
+  listDispatchedAwaitingConfirmation(): Promise<DispatchQueueRow[]>;
   loadPickList(requestId: string): Promise<FefoPickListResponse>;
   dispatch(requestId: string): Promise<KitchenRequestResponse>;
   saveDispatchSnapshot(snapshot: StoredKitchenDispatch): void;
@@ -63,6 +64,10 @@ export class KitchenRequestDispatchService {
 
   listQueue() {
     return this.repository.listQueue();
+  }
+
+  listDispatchedAwaitingConfirmation() {
+    return this.repository.listDispatchedAwaitingConfirmation();
   }
 
   loadPickList(requestId: string) {
