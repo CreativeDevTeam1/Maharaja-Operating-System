@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CalendarClock, Fingerprint, MapPinned, UserPlus, Users } from "lucide-react";
+import { CalendarClock, Fingerprint, MapPinned, UserMinus, UserPlus, Users } from "lucide-react";
 import { ProtectedRoute } from "@maharaja/auth";
 import {
   Button,
@@ -18,13 +18,14 @@ import {
   TableHeader,
   TableRow,
 } from "@maharaja/ui";
-import { DataTableScroll, FieldBlock, FormGrid, PageContainer, PageError, PageHeader, PageLoading, SectionCard, StatusBanner, TableEmptyRow } from "@/components";
-import { useFactoryTranslation } from "@/lib";
+import { DataTableScroll, FieldBlock, FormGrid, PageContainer, PageError, PageHeader, PageLoading, SectionCard, StatusBanner, StickyActionsCell, StickyActionsHead, TableActionButton, TableEmptyRow, TablePagination } from "@/components";
+import { useFactoryTranslation, usePagination } from "@/lib";
 import { useHrAdmin } from "../application/use-admin-control";
 
 export function HrAdminPage() {
   const { t } = useFactoryTranslation();
   const hr = useHrAdmin();
+  const pagination = usePagination(hr.employees ?? []);
   const [employee, setEmployee] = React.useState({ code: "", nameEn: "", nameAr: "", phone: "", jobTitle: "", hireDate: "" });
   const [shift, setShift] = React.useState({ code: "", nameEn: "", nameAr: "", startsAt: "09:00:00", endsAt: "17:00:00", graceMinutes: "10", lateAfterMinutes: "15" });
   const [processDate, setProcessDate] = React.useState(new Date().toISOString().slice(0, 10));
@@ -113,13 +114,14 @@ export function HrAdminPage() {
         <SectionCard icon={Users} title={t("admin.employees")} description={t("admin.employeesDescription")} contentPadding="bare">
           <DataTableScroll>
             <Table>
-              <TableHeader><TableRow><TableHead className="ps-4">{t("admin.employee")}</TableHead><TableHead>{t("admin.jobTitle")}</TableHead><TableHead>{t("admin.status")}</TableHead><TableHead>{t("admin.actions")}</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead className="ps-4">{t("admin.employee")}</TableHead><TableHead>{t("admin.jobTitle")}</TableHead><TableHead>{t("admin.status")}</TableHead><StickyActionsHead minWidth="4rem">{t("admin.actions")}</StickyActionsHead></TableRow></TableHeader>
               <TableBody>
-                {hr.employees.map((row) => <TableRow key={row.id}><TableCell className="ps-4">{row.code} - {row.nameEn}</TableCell><TableCell>{row.jobTitle ?? "-"}</TableCell><TableCell>{row.status}</TableCell><TableCell><Button size="xs" variant="outline" onClick={() => void run(() => hr.deactivateEmployee(row.id))}>{t("admin.deactivate")}</Button></TableCell></TableRow>)}
+                {pagination.pageItems.map((row) => <TableRow key={row.id}><TableCell className="ps-4">{row.code} - {row.nameEn}</TableCell><TableCell>{row.jobTitle ?? "-"}</TableCell><TableCell>{row.status}</TableCell><StickyActionsCell><TableActionButton label={t("admin.deactivate")} variant="destructive" onClick={() => void run(() => hr.deactivateEmployee(row.id))}><UserMinus className="size-3" /></TableActionButton></StickyActionsCell></TableRow>)}
                 {hr.employees.length === 0 ? <TableEmptyRow colSpan={4} message={t("admin.noEmployees")} /> : null}
               </TableBody>
             </Table>
           </DataTableScroll>
+          <TablePagination page={pagination.page} totalPages={pagination.totalPages} totalItems={pagination.totalItems} pageSize={pagination.pageSize} onPageChange={pagination.setPage} />
         </SectionCard>
 
         <SectionCard icon={Fingerprint} title={t("admin.hrReferences")} description={t("admin.hrReferencesDescription")}>

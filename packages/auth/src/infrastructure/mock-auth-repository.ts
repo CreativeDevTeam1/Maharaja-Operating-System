@@ -23,6 +23,7 @@ const gmPermissions = [
   "suppliers.manage",
   "notifications.view",
   "stock.recompute",
+  "locations.manage",
 ];
 
 const mockUsers: MockUserRecord[] = [

@@ -5,24 +5,31 @@ import type { DispatchQueueRow } from "../domain/types";
 import { kitchenRequestDispatchService } from "../infrastructure";
 
 type QueueState =
-  | { status: "loading"; rows: DispatchQueueRow[]; error: null }
-  | { status: "ready"; rows: DispatchQueueRow[]; error: null }
-  | { status: "error"; rows: DispatchQueueRow[]; error: string };
+  | { status: "loading"; rows: DispatchQueueRow[]; dispatchedRows: DispatchQueueRow[]; error: null }
+  | { status: "ready"; rows: DispatchQueueRow[]; dispatchedRows: DispatchQueueRow[]; error: null }
+  | { status: "error"; rows: DispatchQueueRow[]; dispatchedRows: DispatchQueueRow[]; error: string };
 
 export function useDispatchQueue() {
-  const [state, setState] = React.useState<QueueState>({ status: "loading", rows: [], error: null });
+  const [state, setState] = React.useState<QueueState>({ status: "loading", rows: [], dispatchedRows: [], error: null });
 
   React.useEffect(() => {
     let cancelled = false;
-    kitchenRequestDispatchService
-      .listQueue()
-      .then((rows) => {
+    Promise.all([
+      kitchenRequestDispatchService.listQueue(),
+      kitchenRequestDispatchService.listDispatchedAwaitingConfirmation(),
+    ])
+      .then(([rows, dispatchedRows]) => {
         if (cancelled) return;
-        setState({ status: "ready", rows, error: null });
+        setState({ status: "ready", rows, dispatchedRows, error: null });
       })
       .catch((cause) => {
         if (cancelled) return;
-        setState({ status: "error", rows: [], error: cause instanceof Error ? cause.message : "Failed to load queue" });
+        setState({
+          status: "error",
+          rows: [],
+          dispatchedRows: [],
+          error: cause instanceof Error ? cause.message : "Failed to load queue",
+        });
       });
     return () => {
       cancelled = true;

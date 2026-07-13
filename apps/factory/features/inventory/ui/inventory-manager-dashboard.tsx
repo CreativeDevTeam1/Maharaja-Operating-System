@@ -25,9 +25,6 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
 } from "@maharaja/ui";
 import {
   DataTableScroll,
@@ -41,6 +38,7 @@ import {
   StatusBanner,
   StickyActionsCell,
   StickyActionsHead,
+  TableActionButton,
   TableEmptyRow,
   ValidationItem,
   ValidationPanel,
@@ -297,16 +295,11 @@ export function InventoryManagerDashboardPage() {
                         <InventoryStatusBadge label={t(row.statusKey)} tone={row.tone} />
                       </TableCell>
                       <StickyActionsCell>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button size="icon-xs" variant="outline" asChild aria-label={t("inventoryDashboard.openRecord", { reference: row.id })}>
-                              <Link href={row.href}>
-                                <ExternalLink className="size-3" />
-                              </Link>
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>{t("inventory.review")}</TooltipContent>
-                        </Tooltip>
+                        <TableActionButton label={t("inventoryDashboard.openRecord", { reference: row.id })} tooltip={t("inventory.review")} asChild>
+                          <Link href={row.href}>
+                            <ExternalLink className="size-3" />
+                          </Link>
+                        </TableActionButton>
                       </StickyActionsCell>
                     </TableRow>
                   ))}
@@ -377,9 +370,11 @@ export function InventoryManagerDashboardPage() {
                           <InventoryStatusBadge label={t(`inventory.${row.status}`)} tone={tone} />
                         </TableCell>
                         <StickyActionsCell>
-                          <Button size="xs" variant="outline" asChild>
-                            <Link href={dashboardHref.finance}>{row.status === "failed" ? t("inventory.retry") : t("inventory.review")}</Link>
-                          </Button>
+                          <TableActionButton label={row.status === "failed" ? t("inventory.retry") : t("inventory.review")} asChild>
+                            <Link href={dashboardHref.finance}>
+                              <ExternalLink className="size-3" />
+                            </Link>
+                          </TableActionButton>
                         </StickyActionsCell>
                       </TableRow>
                     );

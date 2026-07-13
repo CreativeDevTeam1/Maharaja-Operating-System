@@ -8,12 +8,18 @@ export type RequestStatus =
 
 export type Priority = "Critical" | "High" | "Normal" | "Low";
 
-export type Kitchen = "Main Kitchen" | "Spices Kitchen";
+export type Kitchen = string;
 
 export type DispatchQueueRow = {
   requestId: string;
   kitchen: Kitchen;
+  destinationLocationId: string | null;
   requester: string;
+  approvedBy: string | null;
+  approvedAt: string | null;
+  submittedAt: string;
+  dispatchedAt: string | null;
+  receivedAt: string | null;
   status: RequestStatus;
   approvedQuantityGrams: number;
   dispatchedQuantityGrams: number;

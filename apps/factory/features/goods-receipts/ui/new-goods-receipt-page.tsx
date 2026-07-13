@@ -48,6 +48,7 @@ import {
   StatusBanner,
   StickyActionsCell,
   StickyActionsHead,
+  TableActionButton,
 } from "@/components";
 import { useFactoryTranslation } from "../../../lib";
 import { useReceiptDraft, type InvoiceTypeOption } from "../application/use-receipt-draft";
@@ -357,17 +358,15 @@ export function NewGoodsReceiptPage() {
                       {errors.length ? lineErrorLabel(errors[0]) : sku?.isActive ? t("goodsReceipts.valid") : t("goodsReceipts.pending")}
                     </Badge>
                   </TableCell>
-                  <StickyActionsCell contentAlign="end">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      className="text-muted-foreground hover:text-destructive"
+                  <StickyActionsCell>
+                    <TableActionButton
+                      variant="destructive"
                       onClick={() => controller.removeLine(line.id)}
                       disabled={controller.draft.lines.length === 1}
-                      aria-label={t("goodsReceipts.removeLine")}
+                      label={t("goodsReceipts.removeLine")}
                     >
-                      <Trash2 className="size-3.5" />
-                    </Button>
+                      <Trash2 className="size-3" />
+                    </TableActionButton>
                   </StickyActionsCell>
                 </TableRow>
               ))}

@@ -161,6 +161,21 @@ export type ListLocationsParams = {
   isActive?: boolean;
 };
 
+export type LocationCreate = {
+  code: string;
+  nameEn: string;
+  nameAr: string;
+  type: "Factory" | "Kitchen" | "Branch" | "Virtual" | string;
+  address?: string | null;
+};
+
+export type LocationUpdate = {
+  nameEn?: string;
+  nameAr?: string;
+  address?: string | null;
+  isActive?: boolean;
+};
+
 // ─── Kitchen dispatch / FEFO ───────────────────────────────────────────────
 
 export type FefoPickListResponse = {
@@ -190,6 +205,7 @@ export type KitchenRequestResponse = {
   id: string;
   status: string;
   requestedByUserId: string;
+  destinationLocationId?: string | null;
   submittedAt: string;
   approvedByUserId: string | null;
   approvedAt: string | null;
@@ -209,6 +225,7 @@ export type KitchenRequestLineResponse = {
 };
 
 export type KitchenRequestCreate = {
+  destinationLocationId?: string | null;
   lines: KitchenRequestCreateLine[];
 };
 
@@ -837,6 +854,14 @@ export type ProductionBatchCreateRequest = {
   outputSkuId: string;
   outputLocationId: string;
   plannedOutputQtyG: number;
+};
+
+export type ProductionBatchConsumeRequest = {
+  consumeLocationId: string;
+};
+
+export type ProductionBatchFinalizeRequest = {
+  actualOutputQtyG: number;
 };
 
 export type ProductionBatchResponse = {

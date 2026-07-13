@@ -8,6 +8,7 @@ import type { DispatchQueueRow, Kitchen, RequestStatus } from "../domain/types";
 
 const STORAGE_KEY = "maharaja_last_kitchen_dispatch";
 const DISPATCHABLE_STATUSES = new Set(["APPROVED_FULL", "APPROVED_PARTIAL"]);
+export const MAIN_KITCHEN_KEY = "__MAIN_KITCHEN__";
 
 function statusToUiStatus(status: string): RequestStatus {
   if (status === "APPROVED_FULL") return "APPROVED";
@@ -34,8 +35,14 @@ function toQueueRow(request: KitchenRequestResponse): DispatchQueueRow {
 
   return {
     requestId: request.id,
-    kitchen: "Main Kitchen" as Kitchen,
+    kitchen: request.destinationLocationId ?? MAIN_KITCHEN_KEY,
+    destinationLocationId: request.destinationLocationId ?? null,
     requester: request.requestedByUserId,
+    approvedBy: request.approvedByUserId,
+    approvedAt: request.approvedAt,
+    submittedAt: request.submittedAt,
+    dispatchedAt: request.dispatchedAt,
+    receivedAt: request.receivedAt,
     status: statusToUiStatus(request.status),
     approvedQuantityGrams,
     dispatchedQuantityGrams: request.dispatchVoucherId ? approvedQuantityGrams : 0,
@@ -58,7 +65,20 @@ export class ApiKitchenDispatchRepository implements KitchenRequestDispatchRepos
       kitchenRequestsApi.list({ status: "APPROVED_PARTIAL", limit: 100, offset: 0 }).catch(() => [] as KitchenRequestResponse[]),
     ]);
 
-    return [...full, ...partial].map(toQueueRow);
+    return [...full, ...partial]
+      .map(toQueueRow)
+      .sort((a, b) => new Date(a.approvedAt ?? a.submittedAt).getTime() - new Date(b.approvedAt ?? b.submittedAt).getTime());
+  }
+
+  async listDispatchedAwaitingConfirmation(): Promise<DispatchQueueRow[]> {
+    const dispatched = await kitchenRequestsApi
+      .list({ status: "DISPATCHED", limit: 100, offset: 0 })
+      .catch(() => [] as KitchenRequestResponse[]);
+
+    return dispatched
+      .filter((request) => !request.receivedAt)
+      .map(toQueueRow)
+      .sort((a, b) => new Date(a.dispatchedAt ?? a.approvedAt ?? a.submittedAt).getTime() - new Date(b.dispatchedAt ?? b.approvedAt ?? b.submittedAt).getTime());
   }
 
   loadPickList(requestId: string) {

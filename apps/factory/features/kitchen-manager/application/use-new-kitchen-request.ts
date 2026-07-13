@@ -1,12 +1,14 @@
 "use client";
 
 import * as React from "react";
-import type { Sku } from "@maharaja/api/factory";
-import { kitchenRequestsApi, skusApi } from "@/lib/api";
+import type { LocationResponse, Sku } from "@maharaja/api/factory";
+import { kitchenRequestsApi, locationsApi, skusApi } from "@/lib/api";
 
 export function useNewKitchenRequest() {
   const [skus, setSkus] = React.useState<Sku[]>([]);
+  const [kitchenLocations, setKitchenLocations] = React.useState<LocationResponse[]>([]);
   const [itemId, setItemId] = React.useState("");
+  const [destinationLocationId, setDestinationLocationId] = React.useState("");
   const [requestedQtyG, setRequestedQtyG] = React.useState("24000");
   const [needByDate, setNeedByDate] = React.useState("");
   const [status, setStatus] = React.useState<"loading" | "ready" | "saving" | "saved" | "error">("loading");
@@ -14,10 +16,14 @@ export function useNewKitchenRequest() {
   const [createdId, setCreatedId] = React.useState<string | null>(null);
 
   React.useEffect(() => {
-    skusApi.list({ includeInactive: false })
-      .then((rows) => {
-        setSkus(rows);
-        setItemId((current) => current || rows[0]?.id || "");
+    Promise.all([
+      skusApi.list({ includeInactive: false }),
+      locationsApi.list({ type: "Kitchen", isActive: true }).catch(() => [] as LocationResponse[]),
+    ])
+      .then(([skuRows, locationRows]) => {
+        setSkus(skuRows);
+        setKitchenLocations(locationRows);
+        setItemId((current) => current || skuRows[0]?.id || "");
         setStatus("ready");
       })
       .catch((cause) => {
@@ -31,6 +37,7 @@ export function useNewKitchenRequest() {
     setError(null);
     try {
       const response = await kitchenRequestsApi.create({
+        destinationLocationId: destinationLocationId || null,
         lines: [{ itemId, requestedQtyG: Number(requestedQtyG), needByDate: new Date(needByDate).toISOString() }],
       });
       setCreatedId(response.id);
@@ -39,11 +46,13 @@ export function useNewKitchenRequest() {
       setError(cause instanceof Error ? cause.message : "Failed to submit kitchen request.");
       setStatus("ready");
     }
-  }, [itemId, needByDate, requestedQtyG]);
+  }, [destinationLocationId, itemId, needByDate, requestedQtyG]);
 
   return {
     skus,
+    kitchenLocations,
     itemId,
+    destinationLocationId,
     requestedQtyG,
     needByDate,
     status,
@@ -51,6 +60,7 @@ export function useNewKitchenRequest() {
     createdId,
     canSubmit: Boolean(itemId && needByDate && Number(requestedQtyG) > 0),
     setItemId,
+    setDestinationLocationId,
     setRequestedQtyG,
     setNeedByDate,
     submit,

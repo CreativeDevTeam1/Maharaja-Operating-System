@@ -31,9 +31,6 @@ import {
   TableHeader,
   TableRow,
   Textarea,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
 } from "@maharaja/ui";
 import {
   DataTableScroll,
@@ -54,6 +51,7 @@ import {
   StickyActionsHead,
   SummaryGrid,
   SummaryItem,
+  TableActionButton,
   TableEmptyRow,
   ValidationItem,
   ValidationPanel,
@@ -236,41 +234,15 @@ function ApprovalsTable({
                 <TableCell><ToneBadge label={t(riskKey[row.risk])} tone={riskTone[row.risk]} /></TableCell>
                 <TableCell><ToneBadge label={t(approvalStatusKey[row.status])} tone={approvalTone[row.status]} /></TableCell>
                 <StickyActionsCell>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button size="icon-xs" variant="outline" aria-label={t(`Open ${row.id}`, `فتح ${row.id}`)}><Eye className="size-3" /></Button>
-                    </TooltipTrigger>
-                    <TooltipContent>{t("generalManager.openRecord")}</TooltipContent>
-                  </Tooltip>
+                  <TableActionButton label={t(`Open ${row.id}`, `فتح ${row.id}`)} tooltip={t("generalManager.openRecord")}><Eye className="size-3" /></TableActionButton>
                   {canDecide ? (
                     <>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            size="icon-xs"
-                            aria-label={t(`Approve ${row.id}`, `اعتماد ${row.id}`)}
-                            disabled={!row.approvePath || deciding === row.id}
-                            onClick={() => onApprove?.(row)}
-                          >
-                            <CheckCircle2 className="size-3" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>{t("generalManager.approve")}</TooltipContent>
-                      </Tooltip>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            size="icon-xs"
-                            variant="destructive"
-                            aria-label={t(`Reject ${row.id}`, `رفض ${row.id}`)}
-                            disabled={!row.rejectPath || deciding === row.id}
-                            onClick={() => onReject?.(row)}
-                          >
-                            <XCircle className="size-3" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>{t("generalManager.reject")}</TooltipContent>
-                      </Tooltip>
+                      <TableActionButton label={t(`Approve ${row.id}`, `اعتماد ${row.id}`)} tooltip={t("generalManager.approve")} variant="default" disabled={!row.approvePath || deciding === row.id} onClick={() => onApprove?.(row)}>
+                        <CheckCircle2 className="size-3" />
+                      </TableActionButton>
+                      <TableActionButton label={t(`Reject ${row.id}`, `رفض ${row.id}`)} tooltip={t("generalManager.reject")} variant="destructive" disabled={!row.rejectPath || deciding === row.id} onClick={() => onReject?.(row)}>
+                        <XCircle className="size-3" />
+                      </TableActionButton>
                     </>
                   ) : null}
                 </StickyActionsCell>
@@ -388,22 +360,9 @@ function DiscrepanciesTable({
                 <TableCell className="text-xs">{row.submittedBy}</TableCell>
                 <TableCell className="text-xs text-muted-foreground">{row.age}</TableCell>
                 <StickyActionsCell>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        size="sm"
-                        disabled={deciding === row.id}
-                        onClick={() => onClose?.(row)}
-                        aria-label={t(`Close discrepancy ${row.id}`, `إغلاق تباين ${row.id}`)}
-                      >
-                        <CheckCircle2 className="size-3.5" />
-                        {t("generalManager.closeDiscrepancy")}
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      {t("generalManager.closeDiscrepancyHint")}
-                    </TooltipContent>
-                  </Tooltip>
+                  <TableActionButton label={t(`Close discrepancy ${row.id}`, `إغلاق تباين ${row.id}`)} tooltip={t("generalManager.closeDiscrepancyHint")} variant="default" disabled={deciding === row.id} onClick={() => onClose?.(row)}>
+                    <CheckCircle2 className="size-3" />
+                  </TableActionButton>
                 </StickyActionsCell>
               </TableRow>
             ))}
@@ -427,14 +386,14 @@ export function GmApprovalsPage() {
 
   if (workspace.status === "loading") {
     return (
-      <ProtectedRoute check={{ anyOf: ["adjustments.approve", "employee_consumption.approve"] }}>
+      <ProtectedRoute check={{ roles: ["general_manager"] }}>
         <PageLoading variant="table" />
       </ProtectedRoute>
     );
   }
   if (workspace.status === "error") {
     return (
-      <ProtectedRoute check={{ anyOf: ["adjustments.approve", "employee_consumption.approve"] }}>
+      <ProtectedRoute check={{ roles: ["general_manager"] }}>
         <PageError title={t("generalManager.couldnTLoadApprovalQueue")} message={workspace.error} />
       </ProtectedRoute>
     );
@@ -457,7 +416,7 @@ export function GmApprovalsPage() {
   }
 
   return (
-    <ProtectedRoute check={{ anyOf: ["adjustments.approve", "employee_consumption.approve"] }}>
+    <ProtectedRoute check={{ roles: ["general_manager"] }}>
       <PageContainer>
         <GmHeader
           title={t("generalManager.gmApprovalQueue")}
@@ -554,12 +513,9 @@ export function GmOperationsPage() {
                     <TableCell>{row.owner}</TableCell>
                     <TableCell><ToneBadge label={row.status} tone={row.tone} /></TableCell>
                     <StickyActionsCell>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button size="icon-xs" variant="outline" asChild aria-label={t(`Open ${row.id}`, `فتح ${row.id}`)}><Link href={row.linkedRoute}><ExternalLink className="size-3" /></Link></Button>
-                        </TooltipTrigger>
-                        <TooltipContent>{t("generalManager.openSignal")}</TooltipContent>
-                      </Tooltip>
+                      <TableActionButton label={t(`Open ${row.id}`, `فتح ${row.id}`)} tooltip={t("generalManager.openSignal")} asChild>
+                        <Link href={row.linkedRoute}><ExternalLink className="size-3" /></Link>
+                      </TableActionButton>
                     </StickyActionsCell>
                   </TableRow>
                 ))}

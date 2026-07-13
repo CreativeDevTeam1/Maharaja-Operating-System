@@ -24,6 +24,7 @@ import {
   TableHeader,
   TableRow,
 } from "@maharaja/ui";
+import { ProtectedRoute } from "@maharaja/auth";
 import {
   DataTableScroll,
   PageContainer,
@@ -82,6 +83,7 @@ export function RecordDispatchPage({ initialRequestId = "" }: { initialRequestId
   ) ?? 0;
 
   return (
+    <ProtectedRoute check={{ roles: ["general_manager", "inventory_manager"] }}>
     <PageContainer>
       <PageHeader
         icon={Truck}
@@ -261,5 +263,6 @@ export function RecordDispatchPage({ initialRequestId = "" }: { initialRequestId
         </SectionCard>
       ) : null}
     </PageContainer>
+    </ProtectedRoute>
   );
 }

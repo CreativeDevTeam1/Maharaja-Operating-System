@@ -39,10 +39,9 @@ type CurrentStockRow = {
   skuId: string;
   skuCode: string;
   skuNameEn: string;
-  skuNameAr: string;
   locationId: string;
   locationNameEn: string;
-  quantityOnHandG: number;
+  quantityG: number;
 };
 
 type PageState =
@@ -61,7 +60,7 @@ export function KitchenStockPage() {
   const load = useCallback(async () => {
     setRefreshing(true);
     try {
-      const locations = await locationsApi.list({ type: "KITCHEN", isActive: true }).catch(() => []);
+      const locations = await locationsApi.list({ type: "Kitchen", isActive: true }).catch(() => []);
       const stockResults = await Promise.all(
         locations.map((loc) =>
           factoryApiClient
@@ -118,7 +117,7 @@ export function KitchenStockPage() {
       : state.rows.filter((r) => r.locationId === locationFilter);
 
   const totalSkus = state.rows.length;
-  const lowStockCount = state.rows.filter((r) => r.quantityOnHandG < LOW_STOCK_THRESHOLD_G).length;
+  const lowStockCount = state.rows.filter((r) => r.quantityG < LOW_STOCK_THRESHOLD_G).length;
 
   return (
     <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
@@ -204,13 +203,13 @@ export function KitchenStockPage() {
               </TableHeader>
               <TableBody>
                 {filtered.map((row) => {
-                  const isLow = row.quantityOnHandG < LOW_STOCK_THRESHOLD_G;
+                  const isLow = row.quantityG < LOW_STOCK_THRESHOLD_G;
                   return (
                     <TableRow key={`${row.skuId}-${row.locationId}`}>
                       <TableCell className="ps-4 font-mono text-xs font-semibold">{row.skuCode}</TableCell>
                       <TableCell>{row.skuNameEn}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">{row.locationNameEn}</TableCell>
-                      <TableCell className="font-mono text-sm">{formatGrams(row.quantityOnHandG)}</TableCell>
+                      <TableCell className="font-mono text-sm">{formatGrams(row.quantityG)}</TableCell>
                       <TableCell>
                         <Badge
                           variant="outline"

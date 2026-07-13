@@ -50,14 +50,14 @@ export function InventoryAdjustmentPage() {
     }
   }
 
-  if (controller.loading || !controller.selectedSku) {
-    return <ProtectedRoute check={{ allOf: ["adjustments.read"] }}><PageLoading variant="form" /></ProtectedRoute>;
+  if (controller.loading) {
+    return <ProtectedRoute check={{ allOf: ["adjustments.submit"] }}><PageLoading variant="form" /></ProtectedRoute>;
   }
 
   const { draft, validation, selectedSku, selectedBatch } = controller;
 
   return (
-    <ProtectedRoute check={{ allOf: ["adjustments.read"] }}>
+    <ProtectedRoute check={{ allOf: ["adjustments.submit"] }}>
     <PageContainer>
       <PageHeader
         icon={SlidersHorizontal}
@@ -103,6 +103,19 @@ export function InventoryAdjustmentPage() {
           description={t("inventoryAdjustment.inventoryManagerCannotSubmitTheftAdjustments")}
         />
       ) : null}
+
+      {!selectedSku ? (
+        <SectionCard
+          icon={ClipboardList}
+          title={t("inventoryAdjustment.noAdjustableStock")}
+          description={t("inventoryAdjustment.noAdjustableStockDescription")}
+        >
+          <Button variant="outline" asChild>
+            <a href="/dashboard/inventory">{t("inventoryAdjustment.backToInventory")}</a>
+          </Button>
+        </SectionCard>
+      ) : (
+        <>
 
       <SectionCard icon={ClipboardList} title={t("inventoryAdjustment.topSummary")}>
         <SummaryGrid columns={4}>
@@ -201,6 +214,8 @@ export function InventoryAdjustmentPage() {
           <SummaryItem label={t("inventoryAdjustment.transfervoucherPreview")} value={`ADJ-TV-${selectedSku.id.toUpperCase()}-DRAFT`} />
         </SummaryGrid>
       </SectionCard>
+        </>
+      )}
     </PageContainer>
     </ProtectedRoute>
   );

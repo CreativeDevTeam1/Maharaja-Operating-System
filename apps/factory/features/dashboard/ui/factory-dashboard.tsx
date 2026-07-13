@@ -21,12 +21,17 @@ import {
   PageHeader,
   PageLoading,
   SectionCard,
+  StickyActionsCell,
+  StickyActionsHead,
+  TableActionButton,
 } from "@/components";
 import { ProtectedRoute, useSession } from "@maharaja/auth";
 import type { PermissionCheck } from "@maharaja/auth";
 import { useFactoryTranslation } from "@/lib";
 import { useDashboardOverview } from "../application/use-dashboard-overview";
 import type { WorkQueueItem } from "../domain/types";
+import { InventoryManagerDashboardPage } from "../../inventory/ui/inventory-manager-dashboard";
+import { KitchenManagerDashboardPage } from "../../kitchen-manager/ui/kitchen-manager-pages";
 
 const priorityClass = {
   high: "text-red-700 dark:text-red-400",
@@ -74,6 +79,20 @@ const statusKey: Record<WorkQueueItem["status"], string> = {
 const dashboardAccess: PermissionCheck = { roles: ["general_manager", "inventory_manager", "kitchen_manager"] };
 
 export function FactoryDashboard() {
+  const { user, status } = useSession();
+
+  if (status === "authenticated" && user?.role === "inventory_manager") {
+    return <InventoryManagerDashboardPage />;
+  }
+
+  if (status === "authenticated" && user?.role === "kitchen_manager") {
+    return <KitchenManagerDashboardPage />;
+  }
+
+  return <GeneralFactoryDashboard />;
+}
+
+function GeneralFactoryDashboard() {
   const { t } = useFactoryTranslation();
   const { can } = useSession();
   const state = useDashboardOverview();
@@ -130,7 +149,7 @@ export function FactoryDashboard() {
                   <TableHead>{t("dashboard.colAge")}</TableHead>
                   <TableHead>{t("dashboard.colPriority")}</TableHead>
                   <TableHead>{t("dashboard.colStatus")}</TableHead>
-                  <TableHead className="pe-6" />
+                  <StickyActionsHead minWidth="4rem" />
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -150,13 +169,13 @@ export function FactoryDashboard() {
                         {t(statusKey[item.status])}
                       </Badge>
                     </TableCell>
-                    <TableCell className="pe-6 text-end">
-                      <Button variant="ghost" size="icon-sm" asChild aria-label={t("dashboard.open", { reference: item.reference })}>
+                    <StickyActionsCell>
+                      <TableActionButton label={t("dashboard.open", { reference: item.reference })} asChild>
                         <Link href={item.href}>
-                          <ChevronRight className="size-4" />
+                          <ChevronRight className="size-3 rtl:rotate-180" />
                         </Link>
-                      </Button>
-                    </TableCell>
+                      </TableActionButton>
+                    </StickyActionsCell>
                   </TableRow>
                 ))}
               </TableBody>

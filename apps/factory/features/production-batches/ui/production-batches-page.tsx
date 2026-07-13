@@ -8,6 +8,7 @@ import {
   ChefHat,
   Factory,
   Flame,
+  MapPin,
   Play,
   Plus,
   Scale,
@@ -46,9 +47,11 @@ import {
   StatusBanner,
   StickyActionsCell,
   StickyActionsHead,
+  TableActionButton,
   TableEmptyRow,
+  TablePagination,
 } from "@/components";
-import { formatGrams, formatMoney, formatNumber, formatPercent, toneBadge, useFactoryTranslation } from "@/lib";
+import { formatGrams, formatMoney, formatNumber, formatPercent, toneBadge, useFactoryTranslation, usePagination } from "@/lib";
 import { useProductionBatchesWorkspace } from "../application/use-production-batches-workspace";
 
 const stageOptions = ["RECEIVING", "PREPARATION", "COOKING"];
@@ -110,6 +113,7 @@ function StepIndicator({ current }: { current: WizardStep }) {
 export function ProductionBatchesPage() {
   const { t } = useFactoryTranslation();
   const workspace = useProductionBatchesWorkspace();
+  const pagination = usePagination(workspace.rows ?? []);
   const [step, setStep] = useState<WizardStep>("create");
   const [finalizeOpen, setFinalizeOpen] = useState(false);
 
@@ -141,7 +145,13 @@ export function ProductionBatchesPage() {
     Number(workspace.stageDraft.quantityG) > 0;
 
   const selected = workspace.selected;
+  const validConsume = Boolean(selected && workspace.consumeDraft.consumeLocationId);
+  const validFinalize = Boolean(selected && Number(workspace.finalizeDraft.actualOutputQtyG) > 0);
   const hasDeviations = workspace.deviations.length > 0;
+  const selectedOutputLocation = selected
+    ? workspace.locations.find((location) => location.id === selected.outputLocationId)
+    : null;
+  const consumeLocation = workspace.locations.find((location) => location.id === workspace.consumeDraft.consumeLocationId);
 
   async function handleCreate() {
     await workspace.createBatch();
@@ -150,12 +160,13 @@ export function ProductionBatchesPage() {
 
   async function handleConsume() {
     try {
-      await workspace.runBatchAction("consume");
+      const refreshed = await workspace.runBatchAction("consume");
+      setStep(refreshed?.deviations.length ? "deviations" : "finalize");
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
       if (!msg.toLowerCase().includes("already been consumed")) throw e;
+      setStep(hasDeviations ? "deviations" : "finalize");
     }
-    setStep(hasDeviations ? "deviations" : "finalize");
   }
 
   async function handleAcknowledge() {
@@ -270,7 +281,8 @@ export function ProductionBatchesPage() {
                 <p className="mb-2 text-xs font-medium text-muted-foreground">
                   {t("production.recentBatches")}
                 </p>
-                <DataTableScroll maxHeight="12rem">
+                <>
+                <DataTableScroll className="max-h-48">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -281,7 +293,7 @@ export function ProductionBatchesPage() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {workspace.rows.slice(0, 10).map((row) => (
+                      {pagination.pageItems.map((row) => (
                         <TableRow key={row.id}>
                           <TableCell className="ps-4 font-mono text-xs">{row.id.slice(0, 12)}</TableCell>
                           <TableCell>
@@ -294,22 +306,23 @@ export function ProductionBatchesPage() {
                           </TableCell>
                           <TableCell className="font-mono text-xs">{formatGrams(row.plannedOutputQtyG)}</TableCell>
                           <StickyActionsCell>
-                            <Button
-                              size="xs"
-                              variant="outline"
+                            <TableActionButton
+                              label={t("production.resume")}
                               onClick={async () => {
                                 await workspace.selectBatch(row.id);
                                 setStep("stages");
                               }}
                             >
-                              {t("production.resume")}
-                            </Button>
+                              <Play className="size-3" />
+                            </TableActionButton>
                           </StickyActionsCell>
                         </TableRow>
                       ))}
                     </TableBody>
                   </Table>
                 </DataTableScroll>
+                <TablePagination page={pagination.page} totalPages={pagination.totalPages} totalItems={pagination.totalItems} pageSize={pagination.pageSize} onPageChange={pagination.setPage} />
+                </>
               </div>
             ) : null}
           </SectionCard>
@@ -416,13 +429,45 @@ export function ProductionBatchesPage() {
                 value={selected.status}
                 tone={selected.status === "FINALIZED" ? "success" : "info"}
               />
+              <Metric
+                icon={MapPin}
+                label={t("production.consumeLocation")}
+                value={consumeLocation ? `${consumeLocation.code} - ${consumeLocation.nameEn}` : "-"}
+              />
             </MetricGrid>
+
+            <FormGrid columns={2} className="mt-4">
+              <FieldBlock label={t("production.consumeLocation")} required>
+                <Select
+                  value={workspace.consumeDraft.consumeLocationId}
+                  onValueChange={(consumeLocationId) => workspace.updateConsumeDraft({ consumeLocationId })}
+                >
+                  <SelectTrigger aria-label={t("production.consumeLocation")}>
+                    <SelectValue placeholder={t("production.chooseConsumeLocation")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {workspace.locations.map((location) => (
+                      <SelectItem key={location.id} value={location.id}>
+                        {location.code} - {location.nameEn}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </FieldBlock>
+            </FormGrid>
+
+            <StatusBanner
+              tone="info"
+              className="mt-4"
+              title={t("production.consumeLocationRule")}
+              description={t("production.consumeLocationHint")}
+            />
 
             <div className="mt-6 flex gap-2">
               <Button variant="outline" onClick={() => setStep("stages")}>
                 {t("production.back")}
               </Button>
-              <Button onClick={() => void handleConsume()}>
+              <Button disabled={!validConsume} onClick={() => void handleConsume()}>
                 <Play className="size-3.5" />
                 {t("production.consumeNow")}
               </Button>
@@ -530,6 +575,20 @@ export function ProductionBatchesPage() {
             <MetricGrid columns={3} className="mt-4">
               <Metric icon={Scale} label={t("production.plannedOutput")} value={formatGrams(selected.plannedOutputQtyG)} />
               <Metric
+                icon={Scale}
+                label={t("production.actualOutput")}
+                value={
+                  Number(workspace.finalizeDraft.actualOutputQtyG) > 0
+                    ? formatGrams(Number(workspace.finalizeDraft.actualOutputQtyG))
+                    : "-"
+                }
+              />
+              <Metric
+                icon={MapPin}
+                label={t("production.outputLocation")}
+                value={selectedOutputLocation ? `${selectedOutputLocation.code} - ${selectedOutputLocation.nameEn}` : selected.outputLocationId}
+              />
+              <Metric
                 icon={Flame}
                 label={t("production.effectiveCost")}
                 value={
@@ -546,11 +605,23 @@ export function ProductionBatchesPage() {
               />
             </MetricGrid>
 
+            <FormGrid columns={2} className="mt-4">
+              <FieldBlock label={`${t("production.actualOutput")} (g)`} required>
+                <Input
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={workspace.finalizeDraft.actualOutputQtyG}
+                  onChange={(event) => workspace.updateFinalizeDraft({ actualOutputQtyG: event.target.value })}
+                />
+              </FieldBlock>
+            </FormGrid>
+
             <div className="mt-6 flex gap-2">
               <Button variant="outline" onClick={() => setStep(hasDeviations ? "deviations" : "consume")}>
                 {t("production.back")}
               </Button>
-              <Button onClick={() => setFinalizeOpen(true)}>
+              <Button disabled={!validFinalize} onClick={() => setFinalizeOpen(true)}>
                 <CheckCircle2 className="size-3.5" />
                 {t("production.finalize")}
               </Button>
@@ -575,4 +646,3 @@ export function ProductionBatchesPage() {
     </ProtectedRoute>
   );
 }
-

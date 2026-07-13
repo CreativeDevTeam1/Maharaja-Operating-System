@@ -35,9 +35,11 @@ import {
   StatusBanner,
   StickyActionsCell,
   StickyActionsHead,
+  TableActionButton,
   TableEmptyRow,
+  TablePagination,
 } from "@/components";
-import { toneBadge, useFactoryTranslation } from "@/lib";
+import { toneBadge, useFactoryTranslation, usePagination } from "@/lib";
 import { useRecipesWorkspace } from "../application/use-recipes-workspace";
 
 function formatFactor(value: number) {
@@ -48,6 +50,7 @@ export function RecipesPage() {
   const { t, language } = useFactoryTranslation();
   const { user } = useSession();
   const workspace = useRecipesWorkspace();
+  const pagination = usePagination(workspace.rows ?? []);
   const [archiveOpen, setArchiveOpen] = useState(false);
 
   if (workspace.status === "loading") {
@@ -195,7 +198,7 @@ export function RecipesPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {workspace.rows.map((row) => (
+                {pagination.pageItems.map((row) => (
                   <TableRow key={row.id}>
                     <TableCell className="ps-4 font-medium">{row.name}</TableCell>
                     <TableCell>{row.category}</TableCell>
@@ -207,10 +210,9 @@ export function RecipesPage() {
                     </TableCell>
                     <TableCell>{row.primaryRecipeFlag ? <CheckCircle2 className="size-4 text-success" /> : "-"}</TableCell>
                     <StickyActionsCell>
-                      <Button size="xs" variant="outline" onClick={() => void workspace.selectRecipe(row.id)}>
+                      <TableActionButton label={t("recipes.view")} onClick={() => void workspace.selectRecipe(row.id)}>
                         <Eye className="size-3" />
-                        {t("recipes.view")}
-                      </Button>
+                      </TableActionButton>
                     </StickyActionsCell>
                   </TableRow>
                 ))}
@@ -218,6 +220,7 @@ export function RecipesPage() {
               </TableBody>
             </Table>
           </DataTableScroll>
+          <TablePagination page={pagination.page} totalPages={pagination.totalPages} totalItems={pagination.totalItems} pageSize={pagination.pageSize} onPageChange={pagination.setPage} />
         </SectionCard>
 
         {workspace.selected ? (

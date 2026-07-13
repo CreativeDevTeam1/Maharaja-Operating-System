@@ -46,6 +46,7 @@ import {
   StickyActionsHead,
   SummaryGrid,
   SummaryItem,
+  TableActionButton,
   ValidationItem,
   ValidationPanel,
 } from "@/components";
@@ -247,10 +248,10 @@ export function EmployeeConsumptionPage() {
                       {errors.length ? lineErrorLabel(errors[0]) : t("employeeConsumption.valid")}
                     </Badge>
                   </TableCell>
-                  <StickyActionsCell contentAlign="end">
-                    <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-destructive" disabled={controller.lines.length === 1} onClick={() => controller.removeLine(line.id)} aria-label={t("employeeConsumption.removeLine")}>
-                      <Trash2 className="size-3.5" />
-                    </Button>
+                  <StickyActionsCell>
+                    <TableActionButton variant="destructive" disabled={controller.lines.length === 1} onClick={() => controller.removeLine(line.id)} label={t("employeeConsumption.removeLine")}>
+                      <Trash2 className="size-3" />
+                    </TableActionButton>
                   </StickyActionsCell>
                 </TableRow>
               ))}

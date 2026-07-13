@@ -45,9 +45,10 @@ import {
   StickyActionsCell,
   StickyActionsHead,
   TableEmptyRow,
+  TablePagination,
   TogglePill,
 } from "@/components";
-import { useFactoryTranslation } from "../../../lib";
+import { useFactoryTranslation, usePagination } from "../../../lib";
 import { useAlertsQueue } from "../application/use-alerts-queue";
 import { filterAlerts, summarizeAlerts, uniqueLocations } from "../domain/filters";
 import type { AlertPriority, AlertStatus, AlertsQueueFilters } from "../domain/types";
@@ -74,6 +75,7 @@ export function AlertsMonitoringPage() {
   const [explicitSelectedId, setSelectedId] = React.useState<string | null>(null);
 
   const filteredRows = React.useMemo(() => filterAlerts(queue.rows, filters), [queue.rows, filters]);
+  const pagination = usePagination(filteredRows);
   const summary = React.useMemo(() => summarizeAlerts(queue.rows), [queue.rows]);
   const locations = React.useMemo(() => uniqueLocations(queue.rows), [queue.rows]);
 
@@ -202,6 +204,7 @@ export function AlertsMonitoringPage() {
             ))}
           </div>
         ) : (
+          <>
           <DataTableScroll divider>
             <Table>
               <TableHeader>
@@ -221,7 +224,7 @@ export function AlertsMonitoringPage() {
                 {filteredRows.length === 0 ? (
                   <TableEmptyRow colSpan={9} message={t("alertsMonitoring.noAlertsMatchTheCurrentFilters")} />
                 ) : null}
-                {filteredRows.map((row) => {
+                {pagination.pageItems.map((row) => {
                   const meta = categoryMeta[row.category];
                   const Icon = meta.icon;
                   const isSelected = selectedId === row.alertId;
@@ -310,6 +313,8 @@ export function AlertsMonitoringPage() {
               </TableBody>
             </Table>
           </DataTableScroll>
+          <TablePagination page={pagination.page} totalPages={pagination.totalPages} totalItems={pagination.totalItems} pageSize={pagination.pageSize} onPageChange={pagination.setPage} />
+          </>
         )}
       </SectionCard>
     </PageContainer>

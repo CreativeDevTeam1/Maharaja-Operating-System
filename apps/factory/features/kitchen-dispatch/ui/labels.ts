@@ -5,8 +5,9 @@ import type { FactoryTranslator } from "@/lib";
 export type Translate = FactoryTranslator;
 
 export function kitchenLabel(value: Kitchen, t: Translate): string {
-  if (value === "Main Kitchen") return t("kitchenDispatch.mainKitchen");
-  return t("kitchenDispatch.spicesKitchen");
+  if (value === "Main Kitchen" || value === "__MAIN_KITCHEN__") return t("kitchenDispatch.mainKitchen");
+  if (value === "Spices Kitchen") return t("kitchenDispatch.spicesKitchen");
+  return value;
 }
 
 export function statusLabel(value: RequestStatus, t: Translate): string {

@@ -2,7 +2,7 @@ import type { Tone } from "@/lib";
 
 export type KitchenArea = "Main Kitchen" | "Spices";
 export type KitchenRequestStatus = "Draft" | "Pending GM Approval" | "Approved" | "Partially Fulfilled" | "Fulfilled" | "Rejected";
-export type KitchenDeliveryStatus = "Ready for confirmation" | "Partial" | "Confirmed" | "Exception";
+export type KitchenDeliveryStatus = "In transit" | "Ready for confirmation" | "Partial" | "Confirmed" | "Exception";
 export type KitchenAlertPriority = "Critical" | "High" | "Medium";
 export type KitchenKpiIconKey = "requests" | "approved" | "deliveries" | "sla";
 

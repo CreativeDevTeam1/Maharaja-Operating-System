@@ -19,8 +19,12 @@ import {
   PageContainer,
   PageHeader,
   SectionCard,
+  StickyActionsCell,
+  StickyActionsHead,
+  TableActionButton,
+  TablePagination,
 } from "@/components";
-import { useFactoryTranslation } from "../../../lib";
+import { useFactoryTranslation, usePagination } from "../../../lib";
 import { formatMoney, formatNumber } from "../domain/formatting";
 import { useSavedReceipts } from "../application/use-saved-receipts";
 
@@ -32,6 +36,7 @@ function formatDate(value: string) {
 export function SavedReceiptsPage() {
   const { t } = useFactoryTranslation();
   const state = useSavedReceipts();
+  const pagination = usePagination(state.status === "ready" ? state.receipts : []);
 
   return (
     <PageContainer>
@@ -85,6 +90,7 @@ export function SavedReceiptsPage() {
         ) : null}
 
         {state.status === "ready" && state.receipts.length > 0 ? (
+          <>
           <DataTableScroll>
             <Table>
               <TableHeader>
@@ -96,11 +102,11 @@ export function SavedReceiptsPage() {
                   <TableHead className="min-w-28">{t("goodsReceipts.receiptLines")}</TableHead>
                   <TableHead className="min-w-36">{t("goodsReceipts.totalReceivedQuantity")}</TableHead>
                   <TableHead className="min-w-32">{t("goodsReceipts.totalReceiptValue")}</TableHead>
-                  <TableHead className="w-24 pe-4 text-end">{t("inventory.action")}</TableHead>
+                  <StickyActionsHead minWidth="4rem">{t("inventory.action")}</StickyActionsHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {state.receipts.map((receipt) => (
+                {pagination.pageItems.map((receipt) => (
                   <TableRow key={receipt.purchaseInvoiceId}>
                     <TableCell className="ps-4 font-mono text-xs">{receipt.invoiceNumber}</TableCell>
                     <TableCell className="font-medium">{receipt.supplier}</TableCell>
@@ -109,19 +115,20 @@ export function SavedReceiptsPage() {
                     <TableCell className="font-mono text-xs tabular-nums">{receipt.lineCount}</TableCell>
                     <TableCell className="font-mono text-xs tabular-nums">{formatNumber(receipt.totalQuantity)} g</TableCell>
                     <TableCell className="font-mono text-xs font-semibold tabular-nums">{formatMoney(receipt.totalValue)}</TableCell>
-                    <TableCell className="pe-4 text-end">
-                      <Button variant="outline" size="sm" asChild>
+                    <StickyActionsCell>
+                      <TableActionButton label={t("goodsReceipts.view")} asChild>
                         <Link href={`/dashboard/inventory/goods-receipts/saved?id=${receipt.purchaseInvoiceId}`}>
-                          <Eye className="size-3.5" />
-                          {t("goodsReceipts.view")}
+                          <Eye className="size-3" />
                         </Link>
-                      </Button>
-                    </TableCell>
+                      </TableActionButton>
+                    </StickyActionsCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           </DataTableScroll>
+          <TablePagination page={pagination.page} totalPages={pagination.totalPages} totalItems={pagination.totalItems} pageSize={pagination.pageSize} onPageChange={pagination.setPage} />
+          </>
         ) : null}
       </SectionCard>
     </PageContainer>

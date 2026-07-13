@@ -47,7 +47,7 @@ export function AdjustmentApprovalStatusPage() {
   const isRejected = state === "rejected";
 
   return (
-    <ProtectedRoute check={{ allOf: ["adjustments.read"] }}>
+    <ProtectedRoute check={{ allOf: ["adjustments.submit"] }}>
     <PageContainer>
       <PageHeader
         icon={StatusIcon}

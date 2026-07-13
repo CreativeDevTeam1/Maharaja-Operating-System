@@ -33,6 +33,14 @@ export type StageDraft = {
   notes: string;
 };
 
+export type ConsumeDraft = {
+  consumeLocationId: string;
+};
+
+export type FinalizeDraft = {
+  actualOutputQtyG: string;
+};
+
 const emptyDraft: ProductionDraft = {
   recipeVersionId: "",
   outputSkuId: "",
@@ -46,6 +54,19 @@ const emptyStage: StageDraft = {
   inputWeightG: "",
   notes: "",
 };
+
+const emptyConsume: ConsumeDraft = {
+  consumeLocationId: "",
+};
+
+const emptyFinalize: FinalizeDraft = {
+  actualOutputQtyG: "",
+};
+
+function defaultActualOutputQtyG(batch: ProductionBatchResponse) {
+  const cookingStage = [...batch.stages].reverse().find((stage) => stage.stageName === "COOKING");
+  return cookingStage?.quantityG ?? batch.plannedOutputQtyG;
+}
 
 export function useProductionBatchesWorkspace() {
   const [state, setState] = React.useState<ProductionState>({
@@ -61,6 +82,8 @@ export function useProductionBatchesWorkspace() {
   });
   const [draft, setDraft] = React.useState<ProductionDraft>(emptyDraft);
   const [stageDraft, setStageDraft] = React.useState<StageDraft>(emptyStage);
+  const [consumeDraft, setConsumeDraft] = React.useState<ConsumeDraft>(emptyConsume);
+  const [finalizeDraft, setFinalizeDraft] = React.useState<FinalizeDraft>(emptyFinalize);
   const [saving, setSaving] = React.useState(false);
   const [actionError, setActionError] = React.useState<string | null>(null);
 
@@ -91,10 +114,22 @@ export function useProductionBatchesWorkspace() {
         repository.deviations(id).catch(() => [] as ProductionBatchDeviationResponse[]),
       ]);
       setState((current) => ({ ...current, selected, cost, deviations }));
+      setConsumeDraft((current) => ({
+        consumeLocationId: state.selected?.id === selected.id && current.consumeLocationId
+          ? current.consumeLocationId
+          : selected.outputLocationId || "",
+      }));
+      setFinalizeDraft((current) => ({
+        actualOutputQtyG: state.selected?.id === selected.id && current.actualOutputQtyG
+          ? current.actualOutputQtyG
+          : String(defaultActualOutputQtyG(selected)),
+      }));
+      return { selected, cost, deviations };
     } catch (cause) {
       setActionError(cause instanceof Error ? cause.message : "Failed to load production batch.");
+      return null;
     }
-  }, []);
+  }, [state.selected?.id]);
 
   const createBatch = React.useCallback(async () => {
     setSaving(true);
@@ -140,21 +175,34 @@ export function useProductionBatchesWorkspace() {
   const runBatchAction = React.useCallback(async (action: "consume" | "acknowledge" | "finalize") => {
     if (!state.selected) return;
     setActionError(null);
-    if (action === "consume") await repository.consume(state.selected.id);
+    if (action === "consume") {
+      await repository.consume(state.selected.id, {
+        consumeLocationId: consumeDraft.consumeLocationId,
+      });
+    }
     if (action === "acknowledge") await repository.acknowledgeDeviations(state.selected.id);
-    if (action === "finalize") await repository.finalize(state.selected.id);
-    await selectBatch(state.selected.id);
+    if (action === "finalize") {
+      await repository.finalize(state.selected.id, {
+        actualOutputQtyG: Number(finalizeDraft.actualOutputQtyG),
+      });
+    }
+    const refreshed = await selectBatch(state.selected.id);
     await load();
-  }, [load, selectBatch, state.selected]);
+    return refreshed;
+  }, [consumeDraft.consumeLocationId, finalizeDraft.actualOutputQtyG, load, selectBatch, state.selected]);
 
   return {
     ...state,
     draft,
     stageDraft,
+    consumeDraft,
+    finalizeDraft,
     saving,
     actionError,
     updateDraft: (patch: Partial<ProductionDraft>) => setDraft((current) => ({ ...current, ...patch })),
     updateStageDraft: (patch: Partial<StageDraft>) => setStageDraft((current) => ({ ...current, ...patch })),
+    updateConsumeDraft: (patch: Partial<ConsumeDraft>) => setConsumeDraft((current) => ({ ...current, ...patch })),
+    updateFinalizeDraft: (patch: Partial<FinalizeDraft>) => setFinalizeDraft((current) => ({ ...current, ...patch })),
     createBatch,
     addStage,
     selectBatch,

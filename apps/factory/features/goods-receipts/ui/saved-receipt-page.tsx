@@ -70,19 +70,19 @@ export function SavedReceiptPage() {
       setDownloading(false);
     }
   }
-  const isVoided = receipt.receiptStatus.toLowerCase() === "voided";
+  const normalizedReceiptStatus = receipt.receiptStatus.toLowerCase();
+  const isVoided = normalizedReceiptStatus === "voided" || normalizedReceiptStatus === "cancelled" || normalizedReceiptStatus === "canceled";
   const canVoid = Boolean(receiptId) && !isVoided;
 
   async function handleVoidReceipt() {
     await voidReceipt();
-    router.replace("/dashboard/inventory/goods-receipts");
   }
 
   return (
     <PageContainer>
       <PageHeader
-        icon={CheckCircle2}
-        iconTone="success"
+        icon={isVoided ? Trash2 : CheckCircle2}
+        iconTone={isVoided ? "danger" : "success"}
         title={t("goodsReceipts.goodsReceiptResult")}
         description={t("goodsReceipts.createdInventoryBatchesUpdatedStockWac")}
         actions={
@@ -141,7 +141,12 @@ export function SavedReceiptPage() {
         description={t("goodsReceipts.supplierInvoiceAndPaymentMetadataReturned")}
       >
         <MetricGrid columns={3}>
-          <Metric icon={CheckCircle2} label={t("goodsReceipts.receiptStatus")} value={t(receipt.receiptStatus, "محفوظ")} tone="success" />
+          <Metric
+            icon={CheckCircle2}
+            label={t("goodsReceipts.receiptStatus")}
+            value={t(receipt.receiptStatus, "محفوظ")}
+            tone={isVoided ? "danger" : "success"}
+          />
           <Metric icon={Boxes} label={t("goodsReceipts.supplier")} value={receipt.supplier} />
           <Metric icon={ReceiptText} label={t("goodsReceipts.invoiceNumber")} value={receipt.invoiceNumber} />
           <Metric icon={FileText} label={t("goodsReceipts.invoiceType")} value={receipt.invoiceType} />
