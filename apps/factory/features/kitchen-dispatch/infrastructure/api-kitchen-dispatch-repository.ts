@@ -14,6 +14,7 @@ function statusToUiStatus(status: string): RequestStatus {
   if (status === "APPROVED_FULL") return "APPROVED";
   if (status === "APPROVED_PARTIAL") return "PARTIALLY_FULFILLED";
   if (status === "DISPATCHED") return "FULFILLED";
+  if (status === "RECEIVED") return "FULFILLED";
   if (status === "REJECTED") return "REJECTED";
   return DISPATCHABLE_STATUSES.has(status) ? "APPROVED" : "CANCELLED";
 }

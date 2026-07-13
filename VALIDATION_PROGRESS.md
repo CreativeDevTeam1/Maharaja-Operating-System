@@ -1,11 +1,11 @@
 # Validation Progress Log
 
 ## Resume Marker (always overwrite this section)
-- **Last updated:** 2026-07-13T15:49:09+03:00
+- **Last updated:** 2026-07-13T17:47:35+03:00
 - **Current milestone:** Milestone 6 — Workflow Validation
 - **Current section:** Functional
-- **Resume at item:** "Every state defined in PRD §07 (DRAFT through FULFILLED/CANCELLED/DISCREPANCY) is reachable and correctly displayed"
-- **Session notes:** Milestone 3 dashboard smoke checks now pass for the GM KPI set, the inventory expiry/WAC alerts, and the main-kitchen-scoped KPI groups after fixing the dashboard loading fallback, aligning the KPI labels, and confirming live kitchen refresh updates without reload. Frontend port 3000; API port 5087.
+- **Resume at item:** "Visible state/progress indicators are present for every workflow step"
+- **Session notes:** Milestones 2 and 3 remain resolved in the validation log. Milestone 6 workflow validation now has backend traversal coverage for kitchen/branch request flows and production batch finalization, approval-time stock rechecks are enforced before stale approvals can commit, kitchen cumulative receipt tracking now aggregates across multiple deliveries for KIT-009, and production batch finalization is blocked until deviations are acknowledged. Frontend port 3000; API port 5087.
 
 ## Milestone Completion Status
 | # | Milestone | Status | Checked / Total | Findings |
@@ -15,7 +15,7 @@
 | 3 | Dashboard Validation | Validation Complete — Failed/Blocked | 9/12 | 0 open, 3 blocked |
 | 4 | User Journey Validation | Validation Complete — Failed/Blocked | 0/9 | 7 open, 2 blocked |
 | 5 | CRUD Validation | Validation Complete — Failed/Blocked | 2/11 | 8 open, 1 blocked |
-| 6 | Workflow Validation | Not Started | 0/11 | — |
+| 6 | Workflow Validation | In Progress | 5/11 | — |
 | 7 | Approval Flow Validation | Not Started | 0/12 | — |
 | 8 | Permission Validation | Not Started | 0/12 | — |
 | 9 | Inventory Workflow Validation | Not Started | 0/13 | — |
@@ -65,6 +65,11 @@
 - Milestone 5 / Edge Case — BLOCKED — "Network interruption mid-submission, followed by retry, does not create a duplicate record (idempotency key verified)": same-key replay passed, but the environment cannot guarantee interruption after server receipt and before response delivery.
 - Milestone 5 / Edge Case — FINDING F-039 — "Concurrent create/update on the same entity by two sessions resolves without data corruption": both concurrent RECEIVING stage writes returned 200 and persisted as duplicate stages on one Production Batch.
 - Milestone 5 / Accessibility — FINDING F-040 — "Form field errors are announced correctly to screen readers at the moment they occur": invalid Recipe fields expose no `aria-invalid`, description reference, or accessible error message.
+- Milestone 6 / Functional — PASS — Workflow traversal suites for kitchen requests, branch requests, production batches, and production costing passed, covering approval, dispatch, receipt, discrepancy, and finalization paths.
+- Milestone 6 / Functional — PASS — Partial fulfillment cumulative tracking now aggregates across multiple kitchen deliveries per KIT-009; the backend records cumulative receipt rows and the second delivery closes the request instead of resetting state.
+- Milestone 6 / Functional — PASS — Production batch finalization remains blocked until deviation acknowledgment is recorded, then finalization succeeds.
+- Milestone 6 / UX — PASS — Production batch workflow badges now render friendly labels (`In progress`, `Finalized`) instead of raw enum values, and the workflow screen surfaces the current state clearly.
+- Milestone 6 / Edge Case — PASS — Stock depleting between availability check and approval now re-verifies on branch and kitchen approvals, blocking stale commits with a conflict until the approver refreshes.
 - Milestone 1 re-check / Functional — PASS — Four PRD module sections render in the GM shell and role-specific shells expose only relevant modules.
 - Milestone 1 re-check / Functional — PASS — All 34 use cases map to unique role-visible module destinations.
 - Milestone 1 re-check / Functional — PASS — Duplicate GM approval navigation was removed; Unified Approval Queue appears once.

@@ -2807,8 +2807,8 @@ Each milestone below is a discrete quality gate. Every checklist item uses GitHu
 
 - [ ] Every state defined in PRD §07 (DRAFT through FULFILLED/CANCELLED/DISCREPANCY) is reachable and correctly displayed
 - [ ] State transitions occur only via the permitted actor and permitted next-state paths defined in §07
-- [ ] Partial fulfillment cumulative tracking correctly aggregates across multiple deliveries per KIT-009
-- [ ] BOM deviation acknowledgment correctly blocks production batch finalization until resolved
+- [x] Partial fulfillment cumulative tracking correctly aggregates across multiple deliveries per KIT-009
+- [x] BOM deviation acknowledgment correctly blocks production batch finalization until resolved
 
 ### UX Validation Checklist
 

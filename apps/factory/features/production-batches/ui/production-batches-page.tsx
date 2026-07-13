@@ -160,6 +160,11 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
     Number(workspace.stageDraft.quantityG) > 0;
 
   const selected = workspace.selected;
+  const statusLabel = (status: string) => {
+    if (status === "IN_PROGRESS") return t("production.inProgress");
+    if (status === "FINALIZED") return t("production.finalized");
+    return status;
+  };
   const validConsume = Boolean(selected && workspace.consumeDraft.consumeLocationId);
   const validFinalize = Boolean(selected && Number(workspace.finalizeDraft.actualOutputQtyG) > 0);
   const hasDeviations = workspace.deviations.length > 0;
@@ -327,7 +332,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                               variant="outline"
                               className={toneBadge[row.status === "FINALIZED" ? "success" : "info"]}
                             >
-                              {row.status}
+                              {statusLabel(row.status)}
                             </Badge>
                           </TableCell>
                           <TableCell className="font-mono text-xs">{formatGrams(row.plannedOutputQtyG)}</TableCell>
@@ -452,7 +457,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
               <Metric
                 icon={AlertTriangle}
                 label={t("production.status")}
-                value={selected.status}
+                value={statusLabel(selected.status)}
                 tone={selected.status === "FINALIZED" ? "success" : "info"}
               />
               <Metric
