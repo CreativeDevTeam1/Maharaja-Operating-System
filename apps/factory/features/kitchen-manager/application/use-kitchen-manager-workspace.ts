@@ -76,6 +76,14 @@ export function useKitchenManagerWorkspace(): KitchenManagerWorkspaceController 
     };
   }, [syncReceivedDefaults]);
 
+  React.useEffect(() => {
+    // ponytail: poll every 2s until a real push channel exists; swap to SignalR when backend supports it.
+    const interval = window.setInterval(() => {
+      void load();
+    }, 2000);
+    return () => window.clearInterval(interval);
+  }, [load]);
+
   const updateReceivedQty = React.useCallback((lineId: string, value: string) => {
     setReceivedQtyByLineId((current) => ({ ...current, [lineId]: value }));
   }, []);

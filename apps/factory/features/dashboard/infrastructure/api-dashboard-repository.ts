@@ -1,6 +1,16 @@
-import { Boxes, FileWarning, PackageOpen, Truck } from "lucide-react";
-import type { AdminDashboardResponse, ApprovalQueueItem } from "@maharaja/api/factory";
-import { factoryAdminApi } from "@/lib/api";
+import { Boxes, CalendarClock, FileWarning, PackageOpen, Timer, Truck } from "lucide-react";
+import type {
+  AdminDashboardResponse,
+  ApprovalQueueItem,
+  AttendanceRecordResponse,
+  ProductionBatchResponse,
+} from "@maharaja/api/factory";
+import {
+  attendanceApi,
+  deadLettersApi,
+  factoryAdminApi,
+  productionBatchesApi,
+} from "@/lib/api";
 import type { FactoryDashboardRepository } from "../application/dashboard-service";
 import type { DashboardMetric, FactoryDashboardOverview, FactoryHealthSignal, WorkQueueItem } from "../domain/types";
 
@@ -15,14 +25,6 @@ const emptyDashboardResponse: AdminDashboardResponse = {
   discrepancyCount: 0,
   pendingFinancialOutboundCount: 0,
 };
-
-export function createEmptyDashboardOverview(): FactoryDashboardOverview {
-  return {
-    metrics: toMetrics(emptyDashboardResponse),
-    queue: [],
-    health: toHealthSignals(emptyDashboardResponse),
-  };
-}
 
 function formatCurrency(value: number): string {
   if (value >= 1_000_000) return `EGP ${(value / 1_000_000).toFixed(2)}M`;
@@ -77,11 +79,29 @@ function toWorkQueueItem(item: ApprovalQueueItem): WorkQueueItem {
   };
 }
 
-function toMetrics(data: AdminDashboardResponse): DashboardMetric[] {
+function countPartialFulfillments(queueItems: ApprovalQueueItem[]) {
+  return queueItems.filter((item) => /partial/i.test(item.summary)).length;
+}
+
+function countSlaBreaches(queueItems: ApprovalQueueItem[]) {
+  return queueItems.filter((item) => hoursSince(item.submittedAt) >= 4).length;
+}
+
+function toMetrics(
+  data: AdminDashboardResponse,
+  queueItems: ApprovalQueueItem[],
+  activeBatches: ProductionBatchResponse[],
+  attendanceRows: AttendanceRecordResponse[],
+  financialDeadLetters: Array<{ id: string; recordId: string; destination: string; finalError: string }>,
+): DashboardMetric[] {
+  const uniqueShifts = new Set(attendanceRows.map((row) => row.shiftId));
+  const partialFulfillments = countPartialFulfillments(queueItems);
+  const slaBreaches = countSlaBreaches(queueItems);
+
   return [
     {
-      id: "stock-value",
-      label: "Stock Value",
+      id: "inventory-value",
+      label: "Inventory value",
       value: formatCurrency(data.inventoryValue),
       description: `${data.activeSkuCount} active SKUs`,
       tone: "default",
@@ -89,29 +109,76 @@ function toMetrics(data: AdminDashboardResponse): DashboardMetric[] {
     },
     {
       id: "pending-approvals",
-      label: "Pending Approvals",
+      label: "Pending approvals",
       value: String(data.pendingApprovalCount),
-      description: data.approvalBreakdown.map((b) => `${b.count} ${humanizeCode(b.requestType)}`).join(", ") || "No pending approvals",
+      description: `${queueItems.length} queue items`,
       tone: data.pendingApprovalCount > 0 ? "warning" : "default",
       icon: Truck,
       delta: data.pendingApprovalCount > 0 ? { value: String(data.pendingApprovalCount), up: true } : undefined,
     },
     {
-      id: "expiring-batches",
-      label: "Expiring Batches",
+      id: "active-batches",
+      label: "Active batches",
+      value: String(activeBatches.length),
+      description: `${activeBatches.length} production batches in progress`,
+      tone: activeBatches.length > 0 ? "warning" : "default",
+      icon: PackageOpen,
+    },
+    {
+      id: "attendance-per-shift",
+      label: "Attendance per shift",
+      value: String(attendanceRows.length),
+      description: `${attendanceRows.length} records across ${uniqueShifts.size} shifts today`,
+      tone: attendanceRows.length > 0 ? "default" : "warning",
+      icon: CalendarClock,
+    },
+    {
+      id: "discrepancies",
+      label: "Discrepancies",
+      value: String(data.discrepancyCount),
+      description: `${data.discrepancyCount} open exceptions`,
+      tone: data.discrepancyCount > 0 ? "danger" : "default",
+      icon: FileWarning,
+    },
+    {
+      id: "sla-breaches",
+      label: "SLA breaches",
+      value: String(slaBreaches),
+      description: `${slaBreaches} items over 4h`,
+      tone: slaBreaches > 0 ? "danger" : "default",
+      icon: Timer,
+    },
+    {
+      id: "partial-fulfillments",
+      label: "Partial fulfillments",
+      value: String(partialFulfillments),
+      description: `${partialFulfillments} partially fulfilled requests`,
+      tone: partialFulfillments > 0 ? "warning" : "default",
+      icon: Truck,
+    },
+    {
+      id: "expiry-alerts",
+      label: "Expiry alerts",
       value: String(data.expiringBatchCount),
-      description: data.lowStockSkuCount > 0 ? `${data.lowStockSkuCount} low-stock SKUs` : "No low-stock alerts",
+      description: `${data.expiringBatchCount} near-expiry batches`,
       tone: data.expiringBatchCount > 0 ? "warning" : "default",
       icon: PackageOpen,
     },
     {
-      id: "exceptions",
-      label: "Open Exceptions",
-      value: String(data.discrepancyCount + data.pendingFinancialOutboundCount),
-      description: `${data.discrepancyCount} discrepancies · ${data.pendingFinancialOutboundCount} finance pending`,
-      tone: data.discrepancyCount > 0 ? "danger" : "default",
+      id: "ap-balances",
+      label: "AP balances",
+      value: String(data.pendingFinancialOutboundCount),
+      description: `${data.pendingFinancialOutboundCount} pending outbounds`,
+      tone: data.pendingFinancialOutboundCount > 0 ? "warning" : "default",
+      icon: Boxes,
+    },
+    {
+      id: "financial-push-log",
+      label: "Financial push log",
+      value: String(financialDeadLetters.length),
+      description: `${financialDeadLetters.length} dead letters`,
+      tone: financialDeadLetters.length > 0 ? "danger" : "default",
       icon: FileWarning,
-      delta: data.discrepancyCount > 0 ? { value: String(data.discrepancyCount), up: true } : undefined,
     },
   ];
 }
@@ -139,15 +206,26 @@ function toHealthSignals(data: AdminDashboardResponse): FactoryHealthSignal[] {
   ];
 }
 
+export function createEmptyDashboardOverview(): FactoryDashboardOverview {
+  return {
+    metrics: toMetrics(emptyDashboardResponse, [], [], [], []),
+    queue: [],
+    health: toHealthSignals(emptyDashboardResponse),
+  };
+}
+
 export class ApiFactoryDashboardRepository implements FactoryDashboardRepository {
   async getOverview(): Promise<FactoryDashboardOverview> {
-    const [data, queueData] = await Promise.all([
+    const [data, queueData, activeBatches, attendanceRows, financialDeadLetters] = await Promise.all([
       factoryAdminApi.dashboard().catch(() => emptyDashboardResponse),
-      factoryAdminApi.approvalQueue({ limit: 10 }).catch(() => ({ totalCount: 0, items: [] })),
+      factoryAdminApi.approvalQueue({ limit: 100 }).catch(() => ({ totalCount: 0, items: [] as ApprovalQueueItem[] })),
+      productionBatchesApi.list({ status: "IN_PROGRESS", limit: 100 }).catch(() => [] as ProductionBatchResponse[]),
+      attendanceApi.list({ workDate: new Date().toISOString().slice(0, 10) }).catch(() => [] as AttendanceRecordResponse[]),
+      deadLettersApi.list({ destination: "Financial", limit: 100 }).catch(() => [] as Array<{ id: string; recordId: string; destination: string; finalError: string }>),
     ]);
 
     return {
-      metrics: toMetrics(data),
+      metrics: toMetrics(data, queueData.items, activeBatches, attendanceRows, financialDeadLetters),
       queue: queueData.items.map(toWorkQueueItem),
       health: toHealthSignals(data),
     };

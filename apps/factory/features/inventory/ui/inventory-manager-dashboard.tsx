@@ -328,6 +328,52 @@ export function InventoryManagerDashboardPage() {
             {data.alerts.lowStock.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t("inventoryDashboard.noStockRisk")}</p>
             ) : null}
+            <div className="grid gap-3 md:grid-cols-2">
+              <div className="rounded-md border border-border/60 p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                    {t("Expiry alerts", "Expiry alerts")}
+                  </p>
+                  <InventoryStatusBadge
+                    label={String(data.alerts.expiry.length)}
+                    tone={data.alerts.expiry.length > 0 ? "warning" : "success"}
+                  />
+                </div>
+                <div className="mt-3 space-y-2">
+                  {data.alerts.expiry.slice(0, 3).map((item) => (
+                    <div key={`${pickLanguage(item.name, language)}-${pickLanguage(item.remaining, language)}`} className="flex items-center justify-between gap-3 text-sm">
+                      <div className="min-w-0">
+                        <p className="truncate font-medium">{pickLanguage(item.name, language)}</p>
+                        <p className="truncate text-xs text-muted-foreground">{t("inventoryDashboard.reorderPoint", { reorder: item.units })}</p>
+                      </div>
+                      <InventoryStatusBadge label={pickLanguage(item.remaining, language)} tone={item.tone} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="rounded-md border border-border/60 p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                    {t("WAC spikes", "WAC spikes")}
+                  </p>
+                  <InventoryStatusBadge
+                    label={String(data.alerts.wacSpikes.length)}
+                    tone={data.alerts.wacSpikes.length > 0 ? "warning" : "success"}
+                  />
+                </div>
+                <div className="mt-3 space-y-2">
+                  {data.alerts.wacSpikes.slice(0, 3).map((item) => (
+                    <div key={`${pickLanguage(item.name, language)}-${item.delta}`} className="flex items-center justify-between gap-3 text-sm">
+                      <div className="min-w-0">
+                        <p className="truncate font-medium">{pickLanguage(item.name, language)}</p>
+                        <p className="truncate text-xs text-muted-foreground">{item.previousWac}</p>
+                      </div>
+                      <InventoryStatusBadge label={item.delta} tone="warning" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
             <Button variant="outline" size="sm" className="w-full" asChild>
               <Link href={dashboardHref.alerts}>
                 <AlertTriangle className="size-3.5" />

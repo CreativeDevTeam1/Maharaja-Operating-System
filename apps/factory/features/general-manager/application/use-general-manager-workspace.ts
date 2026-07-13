@@ -62,6 +62,14 @@ export function useGeneralManagerWorkspace(): GeneralManagerWorkspaceController 
     };
   }, []);
 
+  React.useEffect(() => {
+    // ponytail: poll every 2s until a real push channel exists; swap to SignalR when backend supports it.
+    const interval = window.setInterval(() => {
+      void load();
+    }, 2000);
+    return () => window.clearInterval(interval);
+  }, [load]);
+
   const approve = React.useCallback(async (path: string, requestId: string) => {
     setDeciding(requestId);
     setDecideError(null);

@@ -1,5 +1,25 @@
-import type { ApprovalQueueItem, BranchRequestResponse, CurrentStockResponse, EmployeeConsumptionResponse, InventoryAdjustmentResponse, KitchenRequestResponse } from "@maharaja/api/factory";
-import { branchRequestsApi, employeeConsumptionsApi, factoryAdminApi, factoryApiClient, inventoryAdjustmentsApi, inventoryApi, kitchenRequestsApi } from "../../../lib/api";
+import type {
+  ApprovalQueueItem,
+  BranchRequestResponse,
+  CurrentStockResponse,
+  EmployeeConsumptionResponse,
+  InventoryAdjustmentResponse,
+  KitchenRequestResponse,
+  ProductionBatchResponse,
+  AttendanceRecordResponse,
+} from "@maharaja/api/factory";
+import {
+  attendanceApi,
+  branchRequestsApi,
+  deadLettersApi,
+  employeeConsumptionsApi,
+  factoryAdminApi,
+  factoryApiClient,
+  inventoryAdjustmentsApi,
+  inventoryApi,
+  kitchenRequestsApi,
+  productionBatchesApi,
+} from "@/lib/api";
 import type { GeneralManagerRepository } from "../application/general-manager-service";
 import type { GeneralManagerWorkspace, GmApproval, GmApprovalType, GmDiscrepancy, GmRisk } from "../domain/types";
 import { generalManagerWorkspace } from "./mock-general-manager-repository";
@@ -38,6 +58,14 @@ function ageSince(value: string) {
 
 function sumQuantity(lines: Array<{ quantityG: number }>) {
   return lines.reduce((total, line) => total + line.quantityG, 0);
+}
+
+function sumStockValue(rows: CurrentStockResponse[]) {
+  return rows.reduce((total, row) => total + row.stockValue, 0);
+}
+
+function todayIsoDate() {
+  return new Date().toISOString().slice(0, 10);
 }
 
 function toApproval(
@@ -166,9 +194,45 @@ function toBranchDiscrepancy(item: BranchRequestResponse): GmDiscrepancy {
   };
 }
 
+function isPartial(row: ApprovalQueueItem) {
+  return /partial/i.test(row.summary);
+}
+
+function isSlaBreach(row: GmApproval) {
+  return row.risk === "Critical" || row.risk === "High";
+}
+
+function toKpis(
+  approvals: GmApproval[],
+  inventoryValue: number,
+  activeBatches: ProductionBatchResponse[],
+  attendanceRows: AttendanceRecordResponse[],
+  discrepancies: GmDiscrepancy[],
+  pendingFinancialOutboundCount: number,
+  expiringBatchCount: number,
+  queueItems: ApprovalQueueItem[],
+  financialDeadLetters: Array<{ id: string; recordId: string; destination: string; finalError: string }>,
+) {
+  const uniqueShifts = new Set(attendanceRows.map((row) => row.shiftId));
+  const partialFulfillments = queueItems.filter(isPartial).length;
+  const slaBreaches = approvals.filter(isSlaBreach).length;
+  return [
+    { id: "inventory-value", iconKey: "exposure" as const, label: "Inventory value", value: `EGP ${inventoryValue.toLocaleString("en-US", { maximumFractionDigits: 0 })}`, sub: `${inventoryValue > 0 ? "Live stock valuation" : "No stock value loaded"}`, tone: "info" as const },
+    { id: "pending-approvals", iconKey: "approvals" as const, label: "Pending approvals", value: String(approvals.length), sub: `${approvals.filter((item) => item.risk === "Critical").length} critical`, tone: approvals.length > 0 ? "danger" as const : "default" as const },
+    { id: "active-batches", iconKey: "activeBatches" as const, label: "Active batches", value: String(activeBatches.length), sub: "Production batches in progress", tone: activeBatches.length > 0 ? "warning" as const : "default" as const },
+    { id: "attendance-per-shift", iconKey: "attendance" as const, label: "Attendance per shift", value: String(attendanceRows.length), sub: `${uniqueShifts.size} shifts today`, tone: attendanceRows.length > 0 ? "default" as const : "warning" as const },
+    { id: "discrepancies", iconKey: "discrepancies" as const, label: "Discrepancies", value: String(discrepancies.length), sub: `${discrepancies.length} open exceptions`, tone: discrepancies.length > 0 ? "warning" as const : "default" as const },
+    { id: "sla-breaches", iconKey: "slaBreaches" as const, label: "SLA breaches", value: String(slaBreaches), sub: "Critical/high queue items", tone: slaBreaches > 0 ? "danger" as const : "default" as const },
+    { id: "partial-fulfillments", iconKey: "partialFulfillments" as const, label: "Partial fulfillments", value: String(partialFulfillments), sub: "Requests awaiting completion", tone: partialFulfillments > 0 ? "warning" as const : "default" as const },
+    { id: "expiry-alerts", iconKey: "expiryAlerts" as const, label: "Expiry alerts", value: String(expiringBatchCount), sub: `${expiringBatchCount} near-expiry batches`, tone: expiringBatchCount > 0 ? "warning" as const : "default" as const },
+    { id: "ap-balances", iconKey: "apBalances" as const, label: "AP balances", value: String(pendingFinancialOutboundCount), sub: `${pendingFinancialOutboundCount} pending outbounds`, tone: pendingFinancialOutboundCount > 0 ? "warning" as const : "default" as const },
+    { id: "financial-push-log", iconKey: "financialPushLog" as const, label: "Financial push log", value: String(financialDeadLetters.length), sub: `${financialDeadLetters.length} dead letters`, tone: financialDeadLetters.length > 0 ? "danger" as const : "default" as const },
+  ];
+}
+
 export class ApiGeneralManagerRepository implements GeneralManagerRepository {
   async getWorkspace(): Promise<GeneralManagerWorkspace> {
-    const [queue, employeeConsumptions, inventoryAdjustments, kitchenDiscrepancyItems, branchDiscrepancyItems, currentStock] =
+    const [queue, employeeConsumptions, inventoryAdjustments, kitchenDiscrepancyItems, branchDiscrepancyItems, currentStock, productionBatches, attendanceRows, financialDeadLetters, dashboard] =
       await Promise.all([
         factoryAdminApi.approvalQueue({ limit: 100 }),
         safeList(() => employeeConsumptionsApi.list({ status: "Submitted", limit: 100 })),
@@ -176,6 +240,20 @@ export class ApiGeneralManagerRepository implements GeneralManagerRepository {
         safeList(() => kitchenRequestsApi.list({ status: "DiscrepancyReview", limit: 100 })),
         safeList(() => branchRequestsApi.list({ status: "DiscrepancyReview", limit: 100 })),
         safeList(() => inventoryApi.currentStock()),
+        safeList(() => productionBatchesApi.list({ status: "IN_PROGRESS", limit: 100 })),
+        safeList(() => attendanceApi.list({ workDate: todayIsoDate() })),
+        safeList(() => deadLettersApi.list({ destination: "Financial", limit: 100 })) as Promise<Array<{ id: string; recordId: string; destination: string; finalError: string }>>,
+        factoryAdminApi.dashboard().catch(() => ({
+          inventoryValue: 0,
+          currentStockG: 0,
+          activeSkuCount: 0,
+          pendingApprovalCount: 0,
+          approvalBreakdown: [],
+          expiringBatchCount: 0,
+          lowStockSkuCount: 0,
+          discrepancyCount: 0,
+          pendingFinancialOutboundCount: 0,
+        })),
       ]);
 
     const employeeById = new Map(employeeConsumptions.map((item) => [item.id, item]));
@@ -195,16 +273,26 @@ export class ApiGeneralManagerRepository implements GeneralManagerRepository {
       ...branchDiscrepancyItems.map(toBranchDiscrepancy),
     ];
 
+    const inventoryValue = sumStockValue(currentStock);
+
     return {
       ...generalManagerWorkspace,
       generatedAt: new Date().toLocaleString("en-GB"),
       discrepancies,
-      kpis: generalManagerWorkspace.kpis.map((kpi) =>
-        kpi.id === "pending-approvals"
-          ? { ...kpi, value: String(approvals.length), sub: `${approvals.filter((item) => item.risk === "Critical").length} critical` }
-          : kpi,
+      kpis: toKpis(
+        approvals,
+        inventoryValue,
+        productionBatches,
+        attendanceRows,
+        discrepancies,
+        dashboard.pendingFinancialOutboundCount,
+        dashboard.expiringBatchCount,
+        queueItems,
+        financialDeadLetters,
       ),
       approvals,
+      analytics: generalManagerWorkspace.analytics,
+      signals: generalManagerWorkspace.signals,
     };
   }
 

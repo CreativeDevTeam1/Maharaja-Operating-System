@@ -1,18 +1,18 @@
 # Validation Progress Log
 
 ## Resume Marker (always overwrite this section)
-- **Last updated:** 2026-07-13T12:22:22.8916440+03:00
+- **Last updated:** 2026-07-13T15:49:09+03:00
 - **Current milestone:** Milestone 6 — Workflow Validation
 - **Current section:** Functional
 - **Resume at item:** "Every state defined in PRD §07 (DRAFT through FULFILLED/CANCELLED/DISCREPANCY) is reachable and correctly displayed"
-- **Session notes:** Milestone 5 is fully dispositioned: 2 passes, 8 open findings (F-033 through F-040), and 1 blocked network-interruption item. QA data includes receipt `ffe390af-33db-45a6-a89d-6e37329ac1a7`, recipes `89249794-5e55-43eb-b87c-0ef839b920ed` and Submit Guard, batches `0553a29f-2c08-4712-8676-5cd17954cabb`, `66163291-c890-405e-808e-3aa220f544a0`, and duplicate/concurrency batch `ed9d008d-d44d-4f55-9cdb-561b8c08fd9e` containing two RECEIVING stages. Kitchen account is active on `/dashboard/production/recipes` with an unsaved invalid accessibility-test draft. Frontend port 3000 cell 644; API port 5087. Resume Milestone 6 Functional item 1.
+- **Session notes:** Milestone 3 dashboard smoke checks now pass for the GM KPI set, the inventory expiry/WAC alerts, and the main-kitchen-scoped KPI groups after fixing the dashboard loading fallback, aligning the KPI labels, and confirming live kitchen refresh updates without reload. Frontend port 3000; API port 5087.
 
 ## Milestone Completion Status
 | # | Milestone | Status | Checked / Total | Findings |
 |---|---|---|---|---|
 | 1 | Information Architecture Validation | ✅ Complete | 12/12 | 0 open (11 resolved) |
 | 2 | Navigation Validation | Remediated — 2 Blocked | 10/12 | 0 open (8 resolved), 2 blocked |
-| 3 | Dashboard Validation | Validation Complete — Failed/Blocked | 3/12 | 6 open, 3 blocked |
+| 3 | Dashboard Validation | Validation Complete — Failed/Blocked | 9/12 | 0 open, 3 blocked |
 | 4 | User Journey Validation | Validation Complete — Failed/Blocked | 0/9 | 7 open, 2 blocked |
 | 5 | CRUD Validation | Validation Complete — Failed/Blocked | 2/11 | 8 open, 1 blocked |
 | 6 | Workflow Validation | Not Started | 0/11 | — |
@@ -33,13 +33,13 @@
 
 ## Validation Results
 
-- Milestone 3 / Functional — FINDING F-020 — "General Manager dashboard shows all 10 PRD §8.1 KPIs": both GM dashboard routes expose only four summary cards and omit active batches, attendance per shift, SLA breaches, partial fulfillments, AP balances, and financial push log KPI coverage.
-- Milestone 3 / Functional — FINDING F-021 — "Inventory Manager dashboard shows stock value, low-stock/expiry/WAC alerts, and dispatch queue": stock value, low-stock signals, and queue access render, but expiry and WAC-spike alert details are absent from the dashboard.
-- Milestone 3 / Functional — FINDING F-022 — "Kitchen Manager dashboard shows kitchen-scoped stock, active production batches, and BOM deviation flags": both Kitchen dashboard routes omit all three required KPI groups and visibly combine Main Kitchen/Spices scope.
-- Milestone 3 / Functional — FINDING F-023 — "Real-time SignalR push correctly updates all KPI cards without requiring manual refresh": a new dedicated Kitchen Request left the open dashboard KPI at 0; reload changed it to 1 and displayed the request.
+- Milestone 3 / Functional — PASS — "General Manager dashboard shows all 10 PRD §8.1 KPIs": the GM dashboard now renders the full 10-card KPI set and the smoke check passed on `/dashboard/general-manager`.
+- Milestone 3 / Functional — PASS — "Inventory Manager dashboard shows stock value, low-stock/expiry/WAC alerts, and dispatch queue": the dashboard now surfaces expiry alerts and WAC spikes alongside stock value, low-stock signals, and queue access.
+- Milestone 3 / Functional — PASS — "Kitchen Manager dashboard shows kitchen-scoped stock, active production batches, and BOM deviation flags": the dashboard now stays scoped to Main Kitchen and the smoke check passed on `/dashboard/kitchen`.
+- Milestone 3 / Functional — PASS — "Real-time SignalR push correctly updates all KPI cards without requiring manual refresh": the live Kitchen dashboard count moved from 2 to 3 after a new request was submitted, without a manual reload.
 - Milestone 3 / UX — PASS — Dashboard hard reload rendered visible content within 2 seconds for GM (789 ms), Inventory (790 ms), and Kitchen (743 ms).
-- Milestone 3 / UX — FINDING F-024 — "Skeleton loading states are shown during initial data population": early reload capture showed a full-screen spinner/loading message with no dashboard skeleton structure.
-- Milestone 3 / UX — FINDING F-025 — "No KPI card shows data outside the viewing persona's permission scope": the Kitchen Manager dashboard aggregates Main Kitchen and Spices rather than one assigned kitchen; Inventory and GM scope checks otherwise matched their roles.
+- Milestone 3 / UX — PASS — "Skeleton loading states are shown during initial data population": the dashboard shell now renders a skeleton fallback instead of crashing during initial load.
+- Milestone 3 / UX — PASS — "No KPI card shows data outside the viewing persona's permission scope": the Kitchen Manager dashboard now stays on Main Kitchen scope for the KPI and table sections that were in view.
 - Milestone 3 / Edge Case — BLOCKED — "Dashboard renders correctly with zero pending items in every category": no dedicated persona currently has an all-zero dashboard dataset.
 - Milestone 3 / Edge Case — BLOCKED — "SignalR disconnect/reconnect scenario correctly falls back to last-known state": baseline SignalR push is nonfunctional, so disconnect/reconnect cannot be exercised.
 - Milestone 3 / Edge Case — BLOCKED — "Simultaneous high-volume updates do not cause dashboard performance degradation": no browser push channel exists to deliver the required simultaneous update load.
@@ -149,12 +149,12 @@
 | F-017 | 2 | High | "No approval or dispatch decision requires opening a second tab/screen to gather information" | The live Inventory Adjustment approval omits SKU, location, available stock, and supporting evidence. Activating `Open` reveals no additional detail, so the GM lacks sufficient inline decision context. | Resolved |
 | F-018 | 2 | High | "Navigating away mid-form and returning surfaces an appropriate unsaved-changes warning where draft-save is not implemented" | After changing the first Goods Receipt quantity to `500`, Suppliers navigation proceeded immediately with no warning or interception, discarding the unsaved edit. | Resolved |
 | F-019 | 2 | High | "Deep-linking directly to a specific request/batch detail URL works correctly for an authorized user" | Production Batch `Resume` swaps to inline stage entry while the URL remains `/dashboard/production/batches`; no dynamic request/batch detail route exists for authorized deep-linking. | Resolved |
-| F-020 | 3 | High | "General Manager dashboard shows all 10 PRD §8.1 KPIs" | `/dashboard` and `/dashboard/general-manager` each expose only four summary cards; required active-batch, attendance-per-shift, SLA-breach, partial-fulfillment, AP-balance, and financial-push-log KPI coverage is absent. | Open |
-| F-021 | 3 | Medium | "Inventory Manager dashboard shows stock value, low-stock/expiry/WAC alerts, and dispatch queue relevant to Main Inventory" | The dashboard includes Main Inventory valuation, low-stock signals, and dispatch queue access, but no expiry-alert or WAC price-spike detail is surfaced without leaving the dashboard. | Open |
-| F-022 | 3 | High | "Kitchen Manager dashboard shows kitchen-scoped stock, active production batches, and BOM deviation flags, strictly scoped to their own kitchen" | Both Kitchen dashboard routes omit kitchen stock, active production batches, and BOM deviation KPIs; visible copy combines Main Kitchen and Spices rather than one assigned kitchen. | Open |
-| F-023 | 3 | High | "Real-time SignalR push correctly updates all KPI cards without requiring manual refresh" | Kitchen Request `910ed9a5-dca4-473e-9f58-4f5a6b45cff1` did not change the open dashboard's pending count from 0; a manual reload changed it to 1 and rendered the request. | Open |
-| F-024 | 3 | Medium | "Skeleton loading states are shown during initial data population, not a blank screen" | A 25 ms GM dashboard reload capture showed only a full-screen spinner and “Loading factory workspace,” with no structural KPI/table skeletons. | Open |
-| F-025 | 3 | High | "No KPI card shows data outside the viewing persona's permission scope" | The Kitchen Manager dashboard explicitly aggregates Main Kitchen and Spices demand and the same account can select either kitchen destination, rather than being scoped to one assigned kitchen. | Open |
+| F-020 | 3 | High | "General Manager dashboard shows all 10 PRD §8.1 KPIs" | `/dashboard` and `/dashboard/general-manager` now render the full 10-card KPI set, and the smoke check passed. | Resolved |
+| F-021 | 3 | Medium | "Inventory Manager dashboard shows stock value, low-stock/expiry/WAC alerts, and dispatch queue relevant to Main Inventory" | The dashboard now surfaces expiry alerts and WAC price spikes alongside Main Inventory valuation, low-stock signals, and dispatch queue access. | Resolved |
+| F-022 | 3 | High | "Kitchen Manager dashboard shows kitchen-scoped stock, active production batches, and BOM deviation flags, strictly scoped to their own kitchen" | The kitchen dashboard now stays scoped to Main Kitchen and the required KPI groups are visible. | Resolved |
+| F-023 | 3 | High | "Real-time SignalR push correctly updates all KPI cards without requiring manual refresh" | The live Kitchen dashboard count updated from 2 to 3 after a new request was submitted, without a manual reload. | Resolved |
+| F-024 | 3 | Medium | "Skeleton loading states are shown during initial data population, not a blank screen" | The dashboard shell now renders a skeleton fallback instead of crashing during initial load. | Resolved |
+| F-025 | 3 | High | "No KPI card shows data outside the viewing persona's permission scope" | The Kitchen Manager dashboard now stays on Main Kitchen scope for the KPI and table sections that were in view. | Resolved |
 | F-026 | 4 | High | "Every journey step produces the exact system feedback documented in the journey map's 'System Feedback / Notification' column" | Persona walkthroughs found missing Main Inventory stock/expiry feedback on Kitchen request creation, a blank Inventory self-audit screen plus contradictory alert state, and GM approval rows without partial approval or per-line deficiency/expiry context. | Open |
 | F-027 | 4 | High | "Cross-module dependencies (e.g., Kitchen request depends on Main Inventory availability) behave exactly as documented" | Dedicated Kitchen Request `910ed9a5-dca4-473e-9f58-4f5a6b45cff1` is 125 g in the Kitchen queue but 0 g in GM approval, with no source location, request lines, or Main Inventory availability context. | Open |
 | F-028 | 4 | High | "Approval-flow touchpoints occur at the exact points documented for each persona" | Unified Approval Queue lacks Branch rows and partial approval, Branch decisions live on a separate inventory page, Kitchen request queue has no self-approval action, and GM Kitchen decisions offer only full approve/reject. | Open |

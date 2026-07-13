@@ -3,7 +3,19 @@ import type { Tone } from "@/lib";
 export type GmApprovalType = "Kitchen Request" | "Inventory Adjustment" | "Employee Consumption" | "Branch Distribution" | "Spoilage / Theft";
 export type GmApprovalStatus = "Pending" | "Approved" | "Rejected" | "Escalated";
 export type GmRisk = "Critical" | "High" | "Medium" | "Low";
-export type GmKpiIconKey = "approvals" | "risk" | "exposure" | "resolved";
+export type GmKpiIconKey =
+  | "approvals"
+  | "risk"
+  | "exposure"
+  | "resolved"
+  | "activeBatches"
+  | "attendance"
+  | "discrepancies"
+  | "slaBreaches"
+  | "partialFulfillments"
+  | "expiryAlerts"
+  | "apBalances"
+  | "financialPushLog";
 
 export type GmKpi = {
   id: string;

@@ -8,15 +8,18 @@ import {
   AlertTriangle,
   BarChart3,
   Boxes,
+  CalendarClock,
   CheckCircle2,
   ClipboardCheck,
   ExternalLink,
   Eye,
   Gauge,
   GitMerge,
+  PackageOpen,
   Scale,
   ShieldAlert,
   ShieldCheck,
+  Timer,
   XCircle,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -73,13 +76,14 @@ const kpiIcon: Record<GmKpiIconKey, LucideIcon> = {
   risk: ShieldAlert,
   exposure: Boxes,
   resolved: CheckCircle2,
-};
-
-const kpiLabelKey: Record<GmKpiIconKey, string> = {
-  approvals: "generalManager.kpi.approvals",
-  risk: "generalManager.kpi.risk",
-  exposure: "generalManager.kpi.exposure",
-  resolved: "generalManager.kpi.resolved",
+  activeBatches: PackageOpen,
+  attendance: CalendarClock,
+  discrepancies: GitMerge,
+  slaBreaches: Timer,
+  partialFulfillments: XCircle,
+  expiryAlerts: ShieldCheck,
+  apBalances: Scale,
+  financialPushLog: Activity,
 };
 
 const approvalStatusKey: Record<GmApprovalStatus, string> = {
@@ -309,8 +313,8 @@ export function GeneralManagerDashboardPage() {
           description={t("generalManager.highValueSpiceRequestInventoryVariance")}
         />
 
-        <MiniKpiGrid>
-          {data.kpis.map((item) => <MiniKpi key={item.id} icon={kpiIcon[item.iconKey]} label={t(kpiLabelKey[item.iconKey])} value={item.value} sub={item.sub} tone={item.tone} />)}
+        <MiniKpiGrid columns={5}>
+          {data.kpis.map((item) => <MiniKpi key={item.id} icon={kpiIcon[item.iconKey]} label={item.label} value={item.value} sub={item.sub} tone={item.tone} />)}
         </MiniKpiGrid>
 
         <ApprovalsTable rows={data.approvals.slice(0, 5)} />

@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   AlertTriangle,
   BellRing,
+  Boxes,
   ChefHat,
   ClipboardList,
   ExternalLink,
@@ -16,7 +17,6 @@ import {
   Timer,
   Truck,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import { ProtectedRoute } from "@maharaja/auth";
 import {
   Badge,
@@ -65,23 +65,8 @@ import type {
   KitchenAlertPriority,
   KitchenConsumption,
   KitchenDeliveryStatus,
-  KitchenKpiIconKey,
   KitchenRequestStatus,
 } from "../domain/types";
-
-const kpiIcon: Record<KitchenKpiIconKey, LucideIcon> = {
-  requests: ClipboardList,
-  approved: PackageCheck,
-  deliveries: Truck,
-  sla: Timer,
-};
-
-const kpiLabelKey: Record<KitchenKpiIconKey, string> = {
-  requests: "kitchenManager.kpi.requests",
-  approved: "kitchenManager.kpi.approved",
-  deliveries: "kitchenManager.kpi.deliveries",
-  sla: "kitchenManager.kpi.sla",
-};
 
 const areaKey: Record<KitchenArea, string> = {
   "Main Kitchen": "kitchenManager.area.mainKitchen",
@@ -192,6 +177,68 @@ export function KitchenManagerDashboardPage() {
     );
   }
   const data = workspace.data;
+  const mainKitchenRequests = data.requestQueue.filter((row) => row.area === "Main Kitchen");
+  const mainKitchenDeliveries = data.deliveries.filter((row) => row.area === "Main Kitchen");
+  const mainKitchenConsumption = data.consumption.filter((row) => row.area === "Main Kitchen");
+  const mainKitchenAlerts = data.alerts.filter((row) => row.area === "Main Kitchen");
+  const dashboardKpis = [
+    {
+      id: "pending",
+      icon: ClipboardList,
+      label: "Main kitchen pending requests",
+      value: String(mainKitchenRequests.filter((row) => row.status === "Pending GM Approval").length),
+      sub: "Scoped to Main Kitchen",
+      tone: "warning" as Tone,
+    },
+    {
+      id: "approved",
+      icon: PackageCheck,
+      label: "Main kitchen approved for dispatch",
+      value: String(mainKitchenRequests.filter((row) => row.status === "Approved" || row.status === "Partially Fulfilled").length),
+      sub: "Awaiting inventory issue",
+      tone: "info" as Tone,
+    },
+    {
+      id: "deliveries",
+      icon: Truck,
+      label: "Main kitchen delivery confirmations",
+      value: String(mainKitchenDeliveries.filter((row) => row.status === "Confirmed").length),
+      sub: `${mainKitchenDeliveries.length} total delivery records`,
+      tone: mainKitchenDeliveries.length ? "warning" as Tone : "success" as Tone,
+    },
+    {
+      id: "sla",
+      icon: Timer,
+      label: "Main kitchen SLA risk",
+      value: String(mainKitchenAlerts.filter((row) => row.priority === "Critical" || row.priority === "High").length),
+      sub: "Time-sensitive issues",
+      tone: "danger" as Tone,
+    },
+    {
+      id: "stock",
+      icon: Boxes,
+      label: "Main kitchen stock on hand",
+      value: formatGrams(mainKitchenConsumption.reduce((sum, row) => sum + row.actualGrams, 0)),
+      sub: "Kitchen-scoped consumption footprint",
+      tone: "default" as Tone,
+    },
+    {
+      id: "batches",
+      icon: ChefHat,
+      label: "Active production batches",
+      value: String(new Set(mainKitchenConsumption.map((row) => row.batch)).size),
+      sub: "Production work in progress",
+      tone: mainKitchenConsumption.length ? "warning" as Tone : "default" as Tone,
+    },
+    {
+      id: "bom",
+      icon: AlertTriangle,
+      label: "BOM deviation flags",
+      value: String(mainKitchenConsumption.filter((row) => row.status !== "On plan").length),
+      sub: "Consumption variance review",
+      tone: mainKitchenConsumption.some((row) => row.status !== "On plan") ? "warning" as Tone : "success" as Tone,
+    },
+  ];
 
   return (
     <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
@@ -207,18 +254,18 @@ export function KitchenManagerDashboardPage() {
           description={t("kitchenManager.prioritiseGmApprovalFollowUpPartial")}
         />
 
-        <MiniKpiGrid>
-          {data.kpis.map((item) => (
-            <MiniKpi key={item.id} icon={kpiIcon[item.iconKey]} label={t(kpiLabelKey[item.iconKey])} value={item.value} sub={item.sub} tone={item.tone} />
+        <MiniKpiGrid columns={5}>
+          {dashboardKpis.map((item) => (
+            <MiniKpi key={item.id} icon={item.icon} label={item.label} value={item.value} sub={item.sub} tone={item.tone} />
           ))}
         </MiniKpiGrid>
 
-        <SectionCard
-          icon={ClipboardList}
-          title={t("kitchenManager.activeKitchenRequests")}
-          description={t("kitchenManager.mainKitchenAndSpicesDemandApproval")}
-          contentPadding="bare"
-        >
+          <SectionCard
+            icon={ClipboardList}
+            title={t("kitchenManager.activeKitchenRequests")}
+            description={t("Main Kitchen demand and approval state.", "حالة الطلب والاعتماد للمطبخ الرئيسي.")}
+            contentPadding="bare"
+          >
           <DataTableScroll>
             <Table>
               <TableHeader>
@@ -234,8 +281,8 @@ export function KitchenManagerDashboardPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data.requestQueue.length === 0 ? <TableEmptyRow colSpan={8} message={t("kitchenManager.noRequestsMatchTheCurrentFilters")} /> : null}
-                {data.requestQueue.map((row) => (
+                {mainKitchenRequests.length === 0 ? <TableEmptyRow colSpan={8} message={t("kitchenManager.noRequestsMatchTheCurrentFilters")} /> : null}
+                {mainKitchenRequests.map((row) => (
                   <TableRow key={row.id} className={toneRowBg[requestTone[row.status]]}>
                     <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
                     <TableCell>{t(areaKey[row.area])}</TableCell>
@@ -263,7 +310,7 @@ export function KitchenManagerDashboardPage() {
           <SectionCard
             icon={Truck}
             title={t("kitchenManager.deliveryReadiness")}
-            description={t("kitchenManager.deliveryReadinessDescription")}
+            description={t("Main Kitchen dispatches awaiting confirmation.", "تسليمات المطبخ الرئيسي بانتظار التأكيد.")}
             contentPadding="bare"
           >
             <DataTableScroll>
@@ -279,8 +326,8 @@ export function KitchenManagerDashboardPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {data.deliveries.length === 0 ? <TableEmptyRow colSpan={6} message={t("kitchenManager.noDeliveriesNeedConfirmation")} /> : null}
-                  {data.deliveries.slice(0, 4).map((row) => (
+                  {mainKitchenDeliveries.length === 0 ? <TableEmptyRow colSpan={6} message={t("kitchenManager.noDeliveriesNeedConfirmation")} /> : null}
+                  {mainKitchenDeliveries.slice(0, 4).map((row) => (
                     <TableRow key={row.id} className={toneRowBg[deliveryTone[row.status]]}>
                       <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
                       <TableCell className="font-mono text-xs">{row.requestId}</TableCell>
@@ -302,10 +349,10 @@ export function KitchenManagerDashboardPage() {
           <SectionCard
             icon={AlertTriangle}
             title={t("kitchenManager.serviceWindowRisks")}
-            description={t("kitchenManager.serviceWindowRisksDescription")}
+            description={t("Main Kitchen exceptions, variance notes, and SLA risk.", "استثناءات المطبخ الرئيسي ومخاطر SLA وملاحظات الانحراف.")}
             contentClassName="space-y-3"
           >
-            {data.alerts.slice(0, 4).map((row) => (
+            {mainKitchenAlerts.slice(0, 4).map((row) => (
               <div key={row.id} className="rounded-md border border-border/60 p-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -316,7 +363,7 @@ export function KitchenManagerDashboardPage() {
                 </div>
               </div>
             ))}
-            {data.alerts.length === 0 ? (
+            {mainKitchenAlerts.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t("kitchenManager.noKitchenAlertsNeedReview")}</p>
             ) : null}
             <Button variant="outline" size="sm" className="w-full" asChild>

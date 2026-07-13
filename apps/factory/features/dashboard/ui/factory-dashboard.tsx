@@ -51,19 +51,6 @@ const healthClass = {
   critical: "bg-red-500",
 };
 
-const metricLabelKey: Record<string, string> = {
-  "stock-value": "dashboard.metric.stockValue",
-  "pending-dispatches": "dashboard.metric.pendingDispatches",
-  "pending-receipts": "dashboard.metric.pendingReceipts",
-  exceptions: "dashboard.metric.exceptions",
-};
-
-const healthLabelKey: Record<string, string> = {
-  "inventory-api": "dashboard.health.inventoryApi",
-  "finance-sync": "dashboard.health.financeSync",
-  "expiry-monitor": "dashboard.health.expiryMonitor",
-};
-
 const priorityKey: Record<WorkQueueItem["priority"], string> = {
   high: "dashboard.priority.high",
   medium: "dashboard.priority.medium",
@@ -119,12 +106,12 @@ function GeneralFactoryDashboard() {
         ) : undefined}
       />
 
-      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
         {state.data.metrics.map((metric) => (
           <KpiCard
             key={metric.id}
             icon={metric.icon}
-            label={metricLabelKey[metric.id] ? t(metricLabelKey[metric.id]) : metric.label}
+            label={metric.label}
             value={metric.value}
             sub={metric.description}
             tone={metric.tone}
@@ -193,7 +180,7 @@ function GeneralFactoryDashboard() {
           {state.data.health.map((signal) => (
             <div key={signal.id} className="flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium">{healthLabelKey[signal.id] ? t(healthLabelKey[signal.id]) : signal.label}</p>
+                <p className="truncate text-sm font-medium">{signal.label}</p>
                 <p className="truncate text-xs text-muted-foreground">{signal.value}</p>
               </div>
               <span className={cn("size-2.5 shrink-0 rounded-full", healthClass[signal.state])} />

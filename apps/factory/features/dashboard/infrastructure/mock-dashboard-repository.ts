@@ -1,12 +1,12 @@
-import { AlertTriangle, Boxes, FileWarning, PackageOpen, Truck } from "lucide-react";
+import { AlertTriangle, Boxes, CalendarClock, FileWarning, PackageOpen, Timer, Truck } from "lucide-react";
 import type { FactoryDashboardRepository } from "../application/dashboard-service";
 import type { FactoryDashboardOverview } from "../domain/types";
 
 const overview: FactoryDashboardOverview = {
   metrics: [
     {
-      id: "stock-value",
-      label: "Stock Value",
+      id: "inventory-value",
+      label: "Inventory value",
       value: "EGP 1.84M",
       description: "2,418 SKUs in stock",
       tone: "default",
@@ -14,30 +14,78 @@ const overview: FactoryDashboardOverview = {
       delta: { value: "2.3%", up: false },
     },
     {
-      id: "pending-dispatches",
-      label: "Pending Dispatches",
+      id: "pending-approvals",
+      label: "Pending approvals",
       value: "23",
-      description: "6 waiting more than 24 h",
+      description: "23 queue items",
       tone: "warning",
       icon: Truck,
       delta: { value: "6", up: true },
     },
     {
-      id: "pending-receipts",
-      label: "Pending Receipts",
+      id: "active-batches",
+      label: "Active batches",
       value: "11",
-      description: "3 partially received",
+      description: "11 production batches in progress",
       tone: "default",
       icon: PackageOpen,
     },
     {
-      id: "exceptions",
-      label: "Open Exceptions",
+      id: "attendance-per-shift",
+      label: "Attendance per shift",
+      value: "41",
+      description: "41 records across 4 shifts today",
+      tone: "default",
+      icon: CalendarClock,
+    },
+    {
+      id: "discrepancies",
+      label: "Discrepancies",
       value: "12",
-      description: "Delivery, expiry, and finance export issues",
+      description: "12 open exceptions",
       tone: "danger",
       icon: FileWarning,
       delta: { value: "4", up: true },
+    },
+    {
+      id: "sla-breaches",
+      label: "SLA breaches",
+      value: "5",
+      description: "5 items over 4 h",
+      tone: "danger",
+      icon: Timer,
+    },
+    {
+      id: "partial-fulfillments",
+      label: "Partial fulfillments",
+      value: "7",
+      description: "7 partially fulfilled requests",
+      tone: "warning",
+      icon: Truck,
+    },
+    {
+      id: "expiry-alerts",
+      label: "Expiry alerts",
+      value: "9",
+      description: "9 near-expiry batches",
+      tone: "warning",
+      icon: PackageOpen,
+    },
+    {
+      id: "ap-balances",
+      label: "AP balances",
+      value: "3",
+      description: "3 pending outbounds",
+      tone: "warning",
+      icon: Boxes,
+    },
+    {
+      id: "financial-push-log",
+      label: "Financial push log",
+      value: "1",
+      description: "1 dead letter",
+      tone: "danger",
+      icon: FileWarning,
     },
   ],
   queue: [
