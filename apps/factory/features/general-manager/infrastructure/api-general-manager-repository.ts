@@ -1,5 +1,5 @@
-import type { ApprovalQueueItem, BranchRequestResponse, EmployeeConsumptionResponse, InventoryAdjustmentResponse, KitchenRequestResponse } from "@maharaja/api/factory";
-import { branchRequestsApi, employeeConsumptionsApi, factoryAdminApi, factoryApiClient, inventoryAdjustmentsApi, kitchenRequestsApi } from "../../../lib/api";
+import type { ApprovalQueueItem, BranchRequestResponse, CurrentStockResponse, EmployeeConsumptionResponse, InventoryAdjustmentResponse, KitchenRequestResponse } from "@maharaja/api/factory";
+import { branchRequestsApi, employeeConsumptionsApi, factoryAdminApi, factoryApiClient, inventoryAdjustmentsApi, inventoryApi, kitchenRequestsApi } from "../../../lib/api";
 import type { GeneralManagerRepository } from "../application/general-manager-service";
 import type { GeneralManagerWorkspace, GmApproval, GmApprovalType, GmDiscrepancy, GmRisk } from "../domain/types";
 import { generalManagerWorkspace } from "./mock-general-manager-repository";
@@ -43,6 +43,7 @@ function sumQuantity(lines: Array<{ quantityG: number }>) {
 function toApproval(
   item: ApprovalQueueItem,
   detail?: EmployeeConsumptionResponse | InventoryAdjustmentResponse,
+  currentStock: CurrentStockResponse[] = [],
 ): GmApproval {
   const quantityGrams = detail ? sumQuantity(detail.lines) : 0;
   const reference =
@@ -51,6 +52,20 @@ function toApproval(
       : detail && "adjustmentNumber" in detail
         ? detail.adjustmentNumber
         : undefined;
+  const sourceLocationId = detail?.sourceLocationId ?? null;
+  const lines = detail?.lines.map((line) => {
+    const stock = currentStock.find((row) => row.skuId === line.skuId && row.locationId === sourceLocationId);
+    return {
+      skuId: line.skuId,
+      skuCode: stock?.skuCode ?? line.skuId,
+      quantityGrams: line.quantityG,
+      availableStockGrams: stock?.quantityG ?? 0,
+    };
+  }) ?? [];
+  const amountImpact = lines.reduce((total, line) => {
+    const stock = currentStock.find((row) => row.skuId === line.skuId && row.locationId === sourceLocationId);
+    return total + line.quantityGrams * (stock?.currentWacPerG ?? 0);
+  }, 0);
 
   return {
     id: item.requestId,
@@ -58,11 +73,15 @@ function toApproval(
     requester: item.submittedByUserId,
     department: departmentFor(item),
     summary: reference && !item.summary.includes(reference) ? `${item.summary} (${reference})` : item.summary,
-    amountImpact: 0,
+    amountImpact,
     quantityGrams,
     risk: riskFor(item),
     status: item.status === "Submitted" ? "Pending" : "Escalated",
     age: ageSince(item.submittedAt),
+    sourceLocationId,
+    notes: detail?.notes ?? null,
+    evidenceStatus: item.requestType === "InventoryAdjustment" || item.requestType === "inventory_adjustment" ? "Not provided" : "Not applicable",
+    lines,
     approvePath: item.approvePath,
     rejectPath: item.rejectPath,
   };
@@ -149,13 +168,14 @@ function toBranchDiscrepancy(item: BranchRequestResponse): GmDiscrepancy {
 
 export class ApiGeneralManagerRepository implements GeneralManagerRepository {
   async getWorkspace(): Promise<GeneralManagerWorkspace> {
-    const [queue, employeeConsumptions, inventoryAdjustments, kitchenDiscrepancyItems, branchDiscrepancyItems] =
+    const [queue, employeeConsumptions, inventoryAdjustments, kitchenDiscrepancyItems, branchDiscrepancyItems, currentStock] =
       await Promise.all([
         factoryAdminApi.approvalQueue({ limit: 100 }),
         safeList(() => employeeConsumptionsApi.list({ status: "Submitted", limit: 100 })),
         safeList(() => inventoryAdjustmentsApi.list({ status: "Submitted", limit: 100 })),
         safeList(() => kitchenRequestsApi.list({ status: "DiscrepancyReview", limit: 100 })),
         safeList(() => branchRequestsApi.list({ status: "DiscrepancyReview", limit: 100 })),
+        safeList(() => inventoryApi.currentStock()),
       ]);
 
     const employeeById = new Map(employeeConsumptions.map((item) => [item.id, item]));
@@ -166,7 +186,7 @@ export class ApiGeneralManagerRepository implements GeneralManagerRepository {
       ...employeeConsumptions.filter((item) => !queuedIds.has(item.id)).map(consumptionQueueItem),
     ];
     const queueItems = [...queue.items, ...fallbackItems];
-    const approvals = queueItems.map((item) => toApproval(item, employeeById.get(item.requestId) ?? adjustmentById.get(item.requestId)));
+    const approvals = queueItems.map((item) => toApproval(item, employeeById.get(item.requestId) ?? adjustmentById.get(item.requestId), currentStock));
 
     const discrepancies: GmDiscrepancy[] = [
       ...kitchenDiscrepancyItems.map((item) =>

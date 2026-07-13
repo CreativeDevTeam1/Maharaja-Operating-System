@@ -14,17 +14,24 @@ export function CurrentStockSection({
   language,
   selectedLocationId,
   onLocationChange,
+  search: controlledSearch,
+  onSearchChange,
+  onRowOpen,
 }: {
   rows: CurrentStockItem[];
   language: LanguageCode;
   selectedLocationId?: string;
   onLocationChange?: (locationId: string) => void;
+  search?: string;
+  onSearchChange?: (value: string) => void;
+  onRowOpen?: (row: CurrentStockItem) => void;
 }) {
   const isRtl = language === "ar";
   const t = (key: string, params?: Record<string, string | number>) => translateKey(isRtl ? "ar" : "en", key, params);
-  const [search, setSearch] = React.useState("");
+  const [internalSearch, setInternalSearch] = React.useState("");
   const [internalLocationId, setInternalLocationId] = React.useState(ALL_LOCATIONS);
   const activeLocationId = selectedLocationId ?? internalLocationId;
+  const search = controlledSearch ?? internalSearch;
   const locationOptions = React.useMemo(
     () =>
       [...new Map(rows.map((row) => [row.locationId, { id: row.locationId, code: row.locationCode }])).values()].sort((a, b) =>
@@ -51,6 +58,14 @@ export function CurrentStockSection({
     setInternalLocationId(value);
   }
 
+  function handleSearchChange(value: string) {
+    if (onSearchChange) {
+      onSearchChange(value);
+      return;
+    }
+    setInternalSearch(value);
+  }
+
   return (
     <SectionCard
       icon={PackageSearch}
@@ -73,7 +88,7 @@ export function CurrentStockSection({
           </Select>
           <SearchInput
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => handleSearchChange(event.target.value)}
             placeholder={t("inventory.searchCurrentStock")}
             ariaLabel={t("inventory.searchCurrentStock")}
             className="h-9 sm:w-80"
@@ -99,7 +114,18 @@ export function CurrentStockSection({
               <TableEmptyRow colSpan={6} message={search || activeLocationId !== ALL_LOCATIONS ? t("inventory.noCurrentStockMatches") : t("inventory.noCurrentStock")} />
             ) : null}
             {pagination.pageItems.map((row) => (
-              <TableRow key={`${row.skuId}-${row.locationId}`}>
+              <TableRow
+                key={`${row.skuId}-${row.locationId}`}
+                tabIndex={onRowOpen ? 0 : undefined}
+                className={onRowOpen ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset" : undefined}
+                onClick={onRowOpen ? () => onRowOpen(row) : undefined}
+                onKeyDown={onRowOpen ? (event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    onRowOpen(row);
+                  }
+                } : undefined}
+              >
                 <TableCell className="ps-2 sm:ps-2.5 lg:ps-4">
                   <span className="font-mono text-xs tabular-nums bg-muted text-muted-foreground px-1.5 py-0.5 rounded">{row.skuCode}</span>
                 </TableCell>

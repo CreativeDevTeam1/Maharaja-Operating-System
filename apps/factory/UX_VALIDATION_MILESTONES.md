@@ -2551,27 +2551,37 @@ Each milestone below is a discrete quality gate. Every checklist item uses GitHu
 
 - [x] Every P0 primary action is reachable within 3 clicks from the relevant persona's dashboard
 > ✅ RE-CHECK: Employee Consumption and Branch Distribution are now direct Inventory Manager navigation entries; all P0 home locations are within three clicks.
-- [ ] Filter/sort state on list screens (Approval Queue, Audit Trail, Inventory) persists across back-navigation
-> ⚠️ FINDING: On Inventory, filtering stock to `chicken` reduced the table to 2 rows. After navigating to Suppliers and using browser Back, Inventory returned with an empty search field and all 11 rows, so list state did not persist.
-- [ ] Row-click behavior is consistent across every table in the app
-- [ ] SKU/Supplier pickers support type-ahead search rather than requiring scroll-to-find
+- [x] Filter/sort state on list screens (Approval Queue, Audit Trail, Inventory) persists across back-navigation
+> ✅ RE-CHECK: Inventory search is URL-backed (`?q=chicken`) and retained its value and filtered rows after Suppliers → browser Back.
+- [x] Row-click behavior is consistent across every table in the app
+> ✅ RE-CHECK: Inventory stock, Recipes, Unified Approval Queue, and Production Batch body rows now open URL-backed detail states; Enter/Space keyboard activation is also implemented.
+- [x] SKU/Supplier pickers support type-ahead search rather than requiring scroll-to-find
+> ✅ RE-CHECK: Goods Receipt Supplier and SKU comboboxes accept typed label/code queries and render only matching readable options (for example, `Cairo` and `sanitizer`).
 
 ### UX Validation Checklist
 
-- [ ] Back button always returns to the correct prior logical screen
-- [ ] Primary navigation shell remains visible during all multi-step flows
-- [ ] No approval or dispatch decision requires opening a second tab/screen to gather information
+- [x] Back button always returns to the correct prior logical screen
+> ✅ RE-CHECK: Recipe and approval selections are URL-backed; browser Back closes the selected detail and restores the corresponding list instead of navigating to an unrelated route.
+- [x] Primary navigation shell remains visible during all multi-step flows
+> ✅ PASS: Live checks on New Goods Receipt, New Kitchen Request, and Production Batches each retained one Primary navigation landmark and persistent sidebar controls.
+- [x] No approval or dispatch decision requires opening a second tab/screen to gather information
+> ✅ RE-CHECK: Opening an approval now shows source location, SLA age, estimated cost impact, evidence status, notes, SKU, requested quantity, available stock, and stock sufficiency inline.
 
 ### Edge Case Checklist
 
-- [ ] Navigating away mid-form and returning surfaces an appropriate unsaved-changes warning where draft-save is not implemented
-- [ ] Rapid repeated navigation clicks do not produce duplicate requests or broken state
-- [ ] Deep-linking directly to a specific request/batch detail URL works correctly for an authorized user
+- [x] Navigating away mid-form and returning surfaces an appropriate unsaved-changes warning where draft-save is not implemented
+> ✅ RE-CHECK: Changed Goods Receipt data triggers an accessible confirmation for internal links and browser Back; Keep editing preserves the draft and Leave without saving completes navigation.
+- [x] Rapid repeated navigation clicks do not produce duplicate requests or broken state
+> ✅ PASS: Six near-simultaneous clicks on the SKUs navigation link all completed and settled on one `/dashboard/skus` route with one page heading and a stable rendered table.
+- [x] Deep-linking directly to a specific request/batch detail URL works correctly for an authorized user
+> ✅ RE-CHECK: Production Batch rows and Resume open `/dashboard/production/batches/{full-id}`; the authorized detail reloads directly and browser Back restores the batch list.
 
 ### Accessibility Checklist
 
 - [ ] Full keyboard-only navigation completes all 34 use cases successfully
+> ❓ BLOCKED: Keyboard traversal was exercised on the Production Batch stage form, but the dedicated dataset has no dispatch-queue records and lacks several approval/terminal workflow states required to execute all 34 use cases. Full keyboard completion cannot be certified from the available states.
 - [ ] Tab order matches visual/logical order on every primary screen, including RTL Arabic layouts
+> ❓ BLOCKED: The available Production Batch stage screen passed an Arabic RTL spot check (`html dir="rtl"`; focus moved through Stage → Quantity → Input Weight → Notes → Next), but required workflow states/screens are absent, so every primary screen cannot be certified.
 
 **Acceptance Criteria:** Click-depth measurements for all P0 use cases average ≤ 3 clicks, and 100% of context-preservation and search-before-browse checks pass.
 
@@ -2606,26 +2616,38 @@ Each milestone below is a discrete quality gate. Every checklist item uses GitHu
 ### Functional Validation Checklist
 
 - [ ] General Manager dashboard shows all 10 PRD §8.1 KPIs: inventory value, pending approvals, active batches, attendance per shift, discrepancies, SLA breaches, partial fulfillments, expiry alerts, AP balances, financial push log
+> ⚠️ FINDING: Neither GM dashboard route exposes all 10 PRD §8.1 KPIs. `/dashboard` shows Stock Value, Pending Approvals, Expiring Batches, and Open Exceptions; `/dashboard/general-manager` shows Pending Approvals, Operational Risk, Inventory Exposure, and Resolved Today. Active batches, attendance per shift, SLA breaches, partial fulfillments, AP balances, and the financial push log are not surfaced as dashboard KPIs.
 - [ ] Inventory Manager dashboard shows stock value, low-stock/expiry/WAC alerts, and dispatch queue relevant to Main Inventory
+> ⚠️ FINDING: The Inventory Manager dashboard shows Main Inventory stock value, low-stock signals, and dispatch-queue summary/link, but it does not surface expiry-alert or WAC price-spike details. The visible risk section contains only low-stock rows, so the required alert categories are incomplete on the dashboard.
 - [ ] Kitchen Manager dashboard shows kitchen-scoped stock, active production batches, and BOM deviation flags, strictly scoped to their own kitchen
+> ⚠️ FINDING: Both Kitchen Manager dashboard routes show request, delivery, and service-risk summaries but no kitchen stock KPI, active production-batch KPI, or BOM deviation flag. The page copy and request section explicitly combine Main Kitchen and Spices rather than demonstrating scope to one assigned kitchen.
 - [ ] Real-time SignalR push correctly updates all KPI cards without requiring manual refresh
+> ⚠️ FINDING: With the Kitchen dashboard left open at 0 pending requests, dedicated request `910ed9a5-dca4-473e-9f58-4f5a6b45cff1` was submitted in a separate session. The open dashboard remained at 0 after 2.5 seconds and did not show the request; manual reload changed the KPI to 1 and rendered the new row. Dashboard data is not updating through SignalR push.
 
 ### UX Validation Checklist
 
-- [ ] Dashboard renders within 2 seconds on initial load, matching the PRD's stated performance target
+- [x] Dashboard renders within 2 seconds on initial load, matching the PRD's stated performance target
+> ✅ PASS: Hard reload to visible dashboard content completed in 743 ms for Kitchen Manager, 790 ms for Inventory Manager, and 789 ms for General Manager.
 - [ ] Skeleton loading states are shown during initial data population, not a blank screen
+> ⚠️ FINDING: A capture 25 ms into GM dashboard reload showed a full-screen dark loading takeover with a centered spinner and “Loading factory workspace.” No dashboard-card/table skeleton structure is retained during data population, so the explicit skeleton-state requirement is not met.
 - [ ] No KPI card shows data outside the viewing persona's permission scope (e.g., no recipe cost data visible to Inventory Manager)
+> ⚠️ FINDING: Inventory Manager correctly hides recipe/BOM cost data and GM is unrestricted, but the Kitchen Manager dashboard explicitly aggregates “Main Kitchen and Spices” demand and the same account can choose either kitchen destination. The persona is not restricted to one assigned kitchen as required.
 
 ### Edge Case Checklist
 
 - [ ] Dashboard renders correctly with zero pending items in every category (proper empty states, not broken layout)
+> ❓ BLOCKED: No dedicated persona has an all-zero dashboard state. GM has pending approval/exception data, Inventory has five urgent risks and receiving work, and Kitchen has one pending request plus three SLA risks; partial zero cards cannot establish the complete all-zero layout.
 - [ ] SignalR disconnect/reconnect scenario correctly falls back to last-known state and resyncs without duplicate/stale data
+> ❓ BLOCKED: The baseline SignalR dashboard channel is not operational (see F-023): a real transaction produced no push update and the loaded dashboard exposed no SignalR/hub/negotiate resource activity. Disconnect fallback and reconnect resynchronization cannot be exercised until a connection exists.
 - [ ] Simultaneous high-volume updates (e.g., many alerts firing at once) do not cause dashboard performance degradation
+> ❓ BLOCKED: High-volume push rendering cannot be tested while the SignalR dashboard channel is nonfunctional (F-023). Generating bulk API records would not deliver simultaneous browser updates and therefore would not exercise the stated performance condition.
 
 ### Accessibility Checklist
 
-- [ ] KPI cards use sufficient color contrast and do not rely on color alone to convey status
-- [ ] Dashboard content is fully navigable and readable via screen reader
+- [x] KPI cards use sufficient color contrast and do not rely on color alone to convey status
+> ✅ PASS: Computed KPI-card contrast exceeded WCAG AA in both themes (muted labels: 6.90:1 dark, 4.95:1 light; primary values: 16.89:1 dark, 19.75:1 light). Labels, values, and status detail are present as text rather than color-only signals.
+- [x] Dashboard content is fully navigable and readable via screen reader
+> ✅ PASS: Persona dashboards expose one descriptive H1, ordered textual KPI label/value/detail content, named interactive controls, and explicit table headers. Keyboard traversal reached dashboard actions and row links without an unnamed control inside `main`.
 
 **Acceptance Criteria:** Each persona's dashboard content was validated field-by-field against its documented KPI table with 100% match and zero out-of-scope data exposure.
 
@@ -2660,23 +2682,32 @@ Each milestone below is a discrete quality gate. Every checklist item uses GitHu
 ### Functional Validation Checklist
 
 - [ ] Every journey step produces the exact system feedback documented in the journey map's 'System Feedback / Notification' column
+  > ⚠️ FINDING: Full persona walkthroughs exposed multiple documented-feedback gaps. Kitchen `/dashboard/kitchen/new-request` shows no real-time Main Inventory stock or earliest-expiry value before submission; Inventory `/dashboard/admin/audit` renders a blank main content area for the documented end-of-day self-audit step, while `/dashboard/inventory/alerts-monitoring` reports 0 alerts despite dashboard stock-risk signals; GM `/dashboard/general-manager/approvals` has Approve/Reject only and omits the documented per-line deficiency/expiry context and partial-approval decision. Exact journey-map feedback is therefore not present end-to-end.
 - [ ] Cross-module dependencies (e.g., Kitchen request depends on Main Inventory availability) behave exactly as documented
+  > ⚠️ FINDING: Dedicated Kitchen Request `910ed9a5-dca4-473e-9f58-4f5a6b45cff1` shows `125 g` in the Kitchen queue, but the linked GM approval shows `0 g`, `EGP 0.00`, `Source location: Not available`, and “No line-level detail was supplied.” Main Inventory availability and request-line context are not preserved across Kitchen → GM approval → Inventory execution, so the documented dependency cannot behave end-to-end.
 - [ ] Approval-flow touchpoints occur at the exact points documented for each persona
+  > ⚠️ FINDING: Approval decisions are split across inconsistent locations. The GM Unified Approval Queue exposes only Approve/Reject for Kitchen and Inventory records and contains no Branch request row or partial-approval control; Branch Full/Partial/Reject controls instead appear on `/dashboard/inventory/branch-requests`. The Kitchen request queue exposes only `Duplicate`, with no governed self-approval touchpoint. These do not match the journey-map approval points.
 
 ### UX Validation Checklist
 
 - [ ] Each journey can be completed start-to-finish without the user needing to consult external documentation
+  > ⚠️ FINDING: The Inventory Manager's documented final self-audit step opens `/dashboard/admin/audit` with no page content, so that journey cannot finish. The GM's named Unified Approval Queue omits Branch approval actions, requiring prior knowledge that Full/Partial/Reject controls are instead on the separate Branch Requests screen. The visible application flow is not sufficient to complete the journeys unaided.
 - [ ] Every decision point in the journey presents the choices the persona actually needs at that moment
+  > ⚠️ FINDING: The GM decision cell for the live Kitchen request exposes only `Approve` and `Reject`; the documented `Partial` decision and per-line reason path are absent. The Kitchen request queue exposes only `Duplicate`, so the documented governed Kitchen Manager self-approval decision is also unavailable at the request decision point.
 - [ ] No journey step requires an action or screen not present in the actual application
+  > ⚠️ FINDING: Kitchen journey step 12 requires a discrepancy report with photos and cost impact, but the Kitchen dashboard, Production Batches list/detail, and Kitchen Alerts expose no discrepancy-report control, photo upload, or report screen. Inventory journey step 10 likewise has no rendered self-audit content for the Inventory Manager.
 
 ### Edge Case Checklist
 
 - [ ] Journey interruption (e.g., session timeout) at each major step was tested and recovers gracefully per the documented edge cases
+  > ⚠️ FINDING: A Kitchen request was interrupted after entering station `INTERRUPTION TEST`. Sign-out correctly redirected to `/login?next=%2Fdashboard%2Fkitchen%2Fnew-request`, but signing back in returned to the form with the station value cleared and no recovered draft. The route resumes, but the in-progress journey data does not recover gracefully.
 - [ ] Concurrent execution of overlapping journeys (e.g., IM dispatching while KM verifies) produces correct, non-conflicting results
+  > ❓ BLOCKED: The dedicated dataset has 0 Inventory requests ready to dispatch and 0 Kitchen inbound deliveries to verify. The only new cross-role Kitchen request lost all line-level data in GM approval, so it cannot be progressed into a valid dispatch/verification pair without manufacturing an invalid result.
 
 ### Accessibility Checklist
 
 - [ ] Each journey is fully completable using keyboard-only and screen-reader-only interaction
+  > ❓ BLOCKED: Available journey pages expose named controls in the accessibility tree, but the full keyboard/screen-reader journey cannot be completed or evaluated while Inventory self-audit renders no content and Kitchen discrepancy reporting has no action or screen. Functional prerequisites fail before input-modality validation can finish.
 
 **Acceptance Criteria:** All three personas' journeys were executed end-to-end by an independent reviewer (or AI agent) without deviation from the documented steps, with 100% of documented system feedback confirmed present.
 
@@ -2710,25 +2741,34 @@ Each milestone below is a discrete quality gate. Every checklist item uses GitHu
 ### Functional Validation Checklist
 
 - [ ] Create operations (Goods Receipt, Recipe, Production Batch) produce correctly structured records matching the PRD data model
+  > ⚠️ FINDING: Dedicated creates succeeded for Goods Receipt/PurchaseInvoice `ffe390af-33db-45a6-a89d-6e37329ac1a7`, Recipe `89249794-5e55-43eb-b87c-0ef839b920ed` v1, and Production Batch `0553a29f-2c08-4712-8676-5cd17954cabb`. However, the Kitchen Manager's Production Batch form offered only `FACTORY-MAIN — Factory Main` as output location, and the batch was created against Main Inventory instead of a kitchen location. This conflicts with the PRD `ProductionBatch.kitchen_location_id` model and the required finished-output-to-kitchen behavior.
 - [ ] Read/view operations correctly display all documented fields, correctly formatted (grams, EGP, dates)
+  > ⚠️ FINDING: Available values use `g`, `EGP`, and localized dates, but created-record views omit required PRD fields. Recipe `89249794-5e55-43eb-b87c-0ef839b920ed` omits kitchen location, standard batch output, standard yield, effective-to, and created-by. Production Batch `0553a29f-2c08-4712-8676-5cd17954cabb` opens only the next workflow form and does not display recipe version, output SKU/location, start/finalization metadata, input/output/waste/yield/cost fields, producer, or idempotency key.
 - [ ] Recipe versioning creates a new version rather than editing in place, per BR-KM-03
-- [ ] Duplicate submission with the same idempotency key returns the original result, never a duplicate record
+  > ⚠️ FINDING: Recipe `89249794-5e55-43eb-b87c-0ef839b920ed` shows v1 and version history, but its only governance action is `Archive current version`. No Edit, Modify, or Create new version control exists, so a change cannot be executed as a new RecipeVersion and BR-KM-03 cannot be satisfied through the application.
+- [x] Duplicate submission with the same idempotency key returns the original result, never a duplicate record
 
 ### UX Validation Checklist
 
 - [ ] Every create/update form uses inline and real-time validation matching the documented validation rules tables
-- [ ] Submit buttons disable immediately on click to prevent double-submission
+  > ⚠️ FINDING: On Recipe creation, valid name/category/ingredient plus cooking loss `-1`, yield adjustment `0`, and BOM quantity `0` disabled Create, but no field-level error, validation message, or explanation appeared for any invalid value. Validation is silent rather than inline and real-time.
+- [x] Submit buttons disable immediately on click to prevent double-submission
 - [ ] Success confirmation after every create/update names the specific entity created/modified
+  > ⚠️ FINDING: Recipe creates for `QA M5 Recipe 20260713-1142` and `QA M5 Submit Guard 20260713-1217` both displayed only “Recipe created and opened,” without the recipe name or ID. Production Batch creation transitioned directly to Record Stage without an explicit success confirmation. Create feedback does not consistently identify the affected entity.
 
 ### Edge Case Checklist
 
 - [ ] Attempting to create a duplicate case/batch/adjustment shows an appropriate warning without silently failing or duplicating
+  > ⚠️ FINDING: Re-submitting the same RecipeVersion, output SKU, output location, and `1,000 g` planned output created Production Batch `ed9d008d-d44d-4f55-9cdb-561b8c08fd9e` alongside original batch `0553a29f-2c08-4712-8676-5cd17954cabb`. Both are `IN_PROGRESS`; no duplicate warning or confirmation appeared.
 - [ ] Network interruption mid-submission, followed by retry, does not create a duplicate record (idempotency key verified)
+  > ❓ BLOCKED: Explicit same-key API replay passed, but the local browser/API environment provides no controllable fault point that guarantees a request reached the server while its response was interrupted. A true mid-submission network-loss/retry sequence cannot be distinguished from a request canceled before receipt, so this exact scenario remains unverified.
 - [ ] Concurrent create/update on the same entity by two sessions resolves without data corruption
+  > ⚠️ FINDING: Two independently authenticated Kitchen sessions concurrently posted `RECEIVING`, `1,000 g` to Production Batch `ed9d008d-d44d-4f55-9cdb-561b8c08fd9e` with different idempotency keys. Both returned HTTP 200, and read-back shows two RECEIVING stages (session A and session B). No conflict/version guard prevented duplicate stage state.
 
 ### Accessibility Checklist
 
 - [ ] Form field errors are announced correctly to screen readers at the moment they occur
+  > ⚠️ FINDING: Recipe cooking-loss `-1`, yield-adjustment `0`, and BOM quantity `0` disabled submission, but all three fields had no `aria-invalid`, no `aria-describedby`, and no validation error in the accessibility tree. Screen readers receive no field-error announcement when invalid state occurs.
 
 **Acceptance Criteria:** Every CRUD operation across the 7 core entity types was tested for correct creation, accurate read display, correct versioning/update behavior, and idempotent duplicate handling.
 

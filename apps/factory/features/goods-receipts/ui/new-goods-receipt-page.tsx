@@ -21,6 +21,11 @@ import {
 import {
   Badge,
   Button,
+  Combobox,
+  ComboboxContent,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
   Input,
   Select,
   SelectContent,
@@ -49,11 +54,77 @@ import {
   StickyActionsCell,
   StickyActionsHead,
   TableActionButton,
+  UnsavedChangesGuard,
 } from "@/components";
 import { useFactoryTranslation } from "../../../lib";
 import { useReceiptDraft, type InvoiceTypeOption } from "../application/use-receipt-draft";
 import { formatGrams, formatMoney } from "../domain/formatting";
 import type { BlockingErrorKey, LineErrorKey } from "../domain/types";
+
+type SearchableOption = {
+  value: string;
+  label: string;
+};
+
+function SearchableIdCombobox({
+  value,
+  options,
+  onValueChange,
+  placeholder,
+  ariaLabel,
+  emptyLabel,
+  className,
+}: {
+  value: string;
+  options: SearchableOption[];
+  onValueChange: (value: string) => void;
+  placeholder: string;
+  ariaLabel: string;
+  emptyLabel: string;
+  className?: string;
+}) {
+  const [query, setQuery] = React.useState("");
+  const selectedLabel = options.find((option) => option.value === value)?.label ?? "";
+  const normalizedQuery = query.trim().toLocaleLowerCase();
+  const filteredOptions = normalizedQuery
+    ? options.filter((option) => option.label.toLocaleLowerCase().includes(normalizedQuery))
+    : options;
+
+  return (
+    <Combobox
+      value={value}
+      filter={null}
+      itemToStringLabel={(optionValue) =>
+        options.find((option) => option.value === optionValue)?.label ?? ""
+      }
+      onInputValueChange={(inputValue) => setQuery(inputValue === selectedLabel ? "" : inputValue)}
+      onOpenChange={(open) => {
+        if (open) setQuery("");
+      }}
+      onValueChange={(nextValue) => {
+        if (typeof nextValue === "string" && nextValue) onValueChange(nextValue);
+        setQuery("");
+      }}
+    >
+      <ComboboxInput className={className} placeholder={placeholder} aria-label={ariaLabel} />
+      <ComboboxContent>
+        <ComboboxList>
+          {filteredOptions.length === 0 ? (
+            <div role="status" className="w-full py-2 text-center text-sm text-muted-foreground">
+              {emptyLabel}
+            </div>
+          ) : (
+            filteredOptions.map((option) => (
+              <ComboboxItem key={option.value} value={option.value}>
+                {option.label}
+              </ComboboxItem>
+            ))
+          )}
+        </ComboboxList>
+      </ComboboxContent>
+    </Combobox>
+  );
+}
 
 export function NewGoodsReceiptPage() {
   const { t, dir, isRtl } = useFactoryTranslation();
@@ -160,18 +231,15 @@ export function NewGoodsReceiptPage() {
       >
         <FormGrid columns={3}>
           <FieldBlock label={t("goodsReceipts.supplierDropdown")} required>
-            <Select value={controller.draft.supplierId} onValueChange={controller.setSupplierId}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder={t("goodsReceipts.selectSupplier")} />
-              </SelectTrigger>
-              <SelectContent>
-                {controller.lookups.suppliers.map((supplier) => (
-                  <SelectItem key={supplier.id} value={supplier.id}>
-                    {supplier.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <SearchableIdCombobox
+              value={controller.draft.supplierId}
+              options={controller.lookups.suppliers.map((supplier) => ({ value: supplier.id, label: supplier.name }))}
+              onValueChange={controller.setSupplierId}
+              className="w-full"
+              placeholder={t("goodsReceipts.selectSupplier")}
+              ariaLabel={t("goodsReceipts.supplierDropdown")}
+              emptyLabel={t("goodsReceipts.noSuppliersFound")}
+            />
           </FieldBlock>
 
           <FieldBlock label={t("goodsReceipts.receivingLocation")} required>
@@ -289,18 +357,18 @@ export function NewGoodsReceiptPage() {
               {controller.details.map(({ line, sku, lineTotal, errors }) => (
                 <TableRow key={line.id}>
                   <TableCell className="ps-4">
-                    <Select value={line.skuId} onValueChange={(value) => controller.updateLine(line.id, { skuId: value })}>
-                      <SelectTrigger className="h-8 w-full">
-                        <SelectValue placeholder={t("goodsReceipts.chooseSku")} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {controller.lookups.skus.map((item) => (
-                          <SelectItem key={item.id} value={item.id}>
-                            {item.code} - {item.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <SearchableIdCombobox
+                      value={line.skuId}
+                      options={controller.lookups.skus.map((item) => ({
+                        value: item.id,
+                        label: `${item.code} - ${item.name}`,
+                      }))}
+                      onValueChange={(skuId) => controller.updateLine(line.id, { skuId })}
+                      className="h-8 w-full"
+                      placeholder={t("goodsReceipts.chooseSku")}
+                      ariaLabel={t("goodsReceipts.skuDropdown")}
+                      emptyLabel={t("goodsReceipts.noSkusFound")}
+                    />
                   </TableCell>
                   <TableCell>
                     <Input
@@ -464,6 +532,14 @@ export function NewGoodsReceiptPage() {
           </div>
         )}
       </SectionCard>
+      <UnsavedChangesGuard
+        dirty={controller.isDirty && !controller.saving}
+        title={t("goodsReceipts.unsavedChanges")}
+        description={t("goodsReceipts.unsavedChangesDescription")}
+        leaveLabel={t("goodsReceipts.leaveWithoutSaving")}
+        stayLabel={t("goodsReceipts.keepEditing")}
+        backHref="/dashboard/inventory"
+      />
     </PageContainer>
   );
 }

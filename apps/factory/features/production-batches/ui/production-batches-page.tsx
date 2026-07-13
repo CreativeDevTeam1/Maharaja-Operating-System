@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   Boxes,
@@ -110,12 +111,26 @@ function StepIndicator({ current }: { current: WizardStep }) {
   );
 }
 
-export function ProductionBatchesPage() {
+export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: string }) {
   const { t } = useFactoryTranslation();
   const workspace = useProductionBatchesWorkspace();
+  const router = useRouter();
   const pagination = usePagination(workspace.rows ?? []);
   const [step, setStep] = useState<WizardStep>("create");
   const [finalizeOpen, setFinalizeOpen] = useState(false);
+  const initialBatchLoaded = useRef(false);
+
+  useEffect(() => {
+    if (!initialBatchId || workspace.status !== "ready" || initialBatchLoaded.current) return;
+    initialBatchLoaded.current = true;
+    void workspace.selectBatch(initialBatchId).then((result) => {
+      if (result) setStep("stages");
+    });
+  }, [initialBatchId, workspace]);
+
+  function openBatch(id: string) {
+    router.push(`/dashboard/production/batches/${encodeURIComponent(id)}`);
+  }
 
   if (workspace.status === "loading") {
     return (
@@ -294,7 +309,18 @@ export function ProductionBatchesPage() {
                     </TableHeader>
                     <TableBody>
                       {pagination.pageItems.map((row) => (
-                        <TableRow key={row.id}>
+                        <TableRow
+                          key={row.id}
+                          tabIndex={0}
+                          className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                          onClick={() => openBatch(row.id)}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                              event.preventDefault();
+                              openBatch(row.id);
+                            }
+                          }}
+                        >
                           <TableCell className="ps-4 font-mono text-xs">{row.id.slice(0, 12)}</TableCell>
                           <TableCell>
                             <Badge
@@ -308,9 +334,9 @@ export function ProductionBatchesPage() {
                           <StickyActionsCell>
                             <TableActionButton
                               label={t("production.resume")}
-                              onClick={async () => {
-                                await workspace.selectBatch(row.id);
-                                setStep("stages");
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                openBatch(row.id);
                               }}
                             >
                               <Play className="size-3" />

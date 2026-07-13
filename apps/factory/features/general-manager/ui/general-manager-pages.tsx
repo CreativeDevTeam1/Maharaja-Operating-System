@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import * as React from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Activity,
   AlertTriangle,
@@ -190,11 +191,13 @@ function ApprovalsTable({
   deciding,
   onApprove,
   onReject,
+  onOpen,
 }: {
   rows: GmApproval[];
   deciding?: string | null;
   onApprove?: (row: GmApproval) => void;
   onReject?: (row: GmApproval) => void;
+  onOpen?: (row: GmApproval) => void;
 }) {
   const { t } = useFactoryTranslation();
   const { can, user } = useSession();
@@ -224,7 +227,18 @@ function ApprovalsTable({
             {rows.map((row) => {
               const canDecide = canDecideApproval(row, can, user?.role);
               return (
-              <TableRow key={row.id} className={toneRowBg[riskTone[row.risk]]}>
+              <TableRow
+                key={row.id}
+                tabIndex={onOpen ? 0 : undefined}
+                className={`${toneRowBg[riskTone[row.risk]]} ${onOpen ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset" : ""}`}
+                onClick={onOpen ? () => onOpen(row) : undefined}
+                onKeyDown={onOpen ? (event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    onOpen(row);
+                  }
+                } : undefined}
+              >
                 <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
                 <TableCell>{t(typeKey[row.type])}</TableCell>
                 <TableCell>{t(departmentKey[row.department])}</TableCell>
@@ -234,13 +248,16 @@ function ApprovalsTable({
                 <TableCell><ToneBadge label={t(riskKey[row.risk])} tone={riskTone[row.risk]} /></TableCell>
                 <TableCell><ToneBadge label={t(approvalStatusKey[row.status])} tone={approvalTone[row.status]} /></TableCell>
                 <StickyActionsCell>
-                  <TableActionButton label={t(`Open ${row.id}`, `فتح ${row.id}`)} tooltip={t("generalManager.openRecord")}><Eye className="size-3" /></TableActionButton>
+                  <TableActionButton label={t(`Open ${row.id}`, `فتح ${row.id}`)} tooltip={t("generalManager.openRecord")} onClick={(event) => {
+                    event.stopPropagation();
+                    onOpen?.(row);
+                  }}><Eye className="size-3" /></TableActionButton>
                   {canDecide ? (
                     <>
-                      <TableActionButton label={t(`Approve ${row.id}`, `اعتماد ${row.id}`)} tooltip={t("generalManager.approve")} variant="default" disabled={!row.approvePath || deciding === row.id} onClick={() => onApprove?.(row)}>
+                      <TableActionButton label={t(`Approve ${row.id}`, `اعتماد ${row.id}`)} tooltip={t("generalManager.approve")} variant="default" disabled={!row.approvePath || deciding === row.id} onClick={(event) => { event.stopPropagation(); onApprove?.(row); }}>
                         <CheckCircle2 className="size-3" />
                       </TableActionButton>
-                      <TableActionButton label={t(`Reject ${row.id}`, `رفض ${row.id}`)} tooltip={t("generalManager.reject")} variant="destructive" disabled={!row.rejectPath || deciding === row.id} onClick={() => onReject?.(row)}>
+                      <TableActionButton label={t(`Reject ${row.id}`, `رفض ${row.id}`)} tooltip={t("generalManager.reject")} variant="destructive" disabled={!row.rejectPath || deciding === row.id} onClick={(event) => { event.stopPropagation(); onReject?.(row); }}>
                         <XCircle className="size-3" />
                       </TableActionButton>
                     </>
@@ -382,6 +399,9 @@ function DiscrepanciesTable({
 export function GmApprovalsPage() {
   const { t } = useFactoryTranslation();
   const workspace = useGeneralManagerWorkspace();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [decisionNote, setDecisionNote] = React.useState("");
 
   if (workspace.status === "loading") {
@@ -399,6 +419,13 @@ export function GmApprovalsPage() {
     );
   }
   const data = workspace.data;
+  const selectedApproval = data.approvals.find((row) => row.id === searchParams.get("approval")) ?? null;
+
+  function openApproval(row: GmApproval) {
+    const next = new URLSearchParams(searchParams.toString());
+    next.set("approval", row.id);
+    router.push(`${pathname}?${next.toString()}`, { scroll: false });
+  }
 
   function handleApprove(row: GmApproval) {
     if (!row.approvePath) return;
@@ -439,7 +466,64 @@ export function GmApprovalsPage() {
           deciding={workspace.deciding}
           onApprove={handleApprove}
           onReject={handleReject}
+          onOpen={openApproval}
         />
+        {selectedApproval ? (
+          <SectionCard
+            icon={Eye}
+            title={selectedApproval.summary}
+            description={t("generalManager.inlineDecisionContext")}
+            headerActions={
+              <Button variant="outline" size="sm" onClick={() => router.back()}>
+                {t("generalManager.backToApprovalQueue")}
+              </Button>
+            }
+          >
+            <SummaryGrid columns={4}>
+              <SummaryItem label={t("generalManager.reference")} value={selectedApproval.id} />
+              <SummaryItem label={t("generalManager.type")} value={t(typeKey[selectedApproval.type])} />
+              <SummaryItem label={t("generalManager.requester")} value={selectedApproval.requester} />
+              <SummaryItem label={t("generalManager.department")} value={t(departmentKey[selectedApproval.department])} />
+              <SummaryItem label={t("generalManager.sourceLocation")} value={selectedApproval.sourceLocationId ?? t("generalManager.notAvailable")} />
+              <SummaryItem label={t("generalManager.slaAge")} value={selectedApproval.age} tone={selectedApproval.risk === "Critical" || selectedApproval.risk === "High" ? "warning" : "info"} />
+              <SummaryItem label={t("generalManager.costImpact")} value={formatMoney(selectedApproval.amountImpact)} />
+              <SummaryItem label={t("generalManager.evidence")} value={selectedApproval.evidenceStatus ?? t("generalManager.notAvailable")} tone={selectedApproval.evidenceStatus === "Not provided" ? "warning" : "info"} />
+              <SummaryItem label={t("generalManager.notes")} value={selectedApproval.notes ?? t("generalManager.noNotes")} />
+              <SummaryItem label={t("generalManager.risk")} value={t(riskKey[selectedApproval.risk])} tone={selectedApproval.risk === "Critical" || selectedApproval.risk === "High" ? "warning" : "info"} />
+              <SummaryItem label={t("generalManager.status")} value={t(approvalStatusKey[selectedApproval.status])} tone={selectedApproval.status === "Approved" ? "success" : selectedApproval.status === "Pending" ? "warning" : "info"} />
+            </SummaryGrid>
+            <div className="mt-4">
+              <DataTableScroll>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="ps-4">{t("generalManager.sku")}</TableHead>
+                      <TableHead className="text-end">{t("generalManager.requestedQuantity")}</TableHead>
+                      <TableHead className="text-end">{t("generalManager.availableStock")}</TableHead>
+                      <TableHead>{t("generalManager.stockCheck")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {(selectedApproval.lines ?? []).map((line) => {
+                      const sufficient = line.availableStockGrams >= line.quantityGrams;
+                      return (
+                        <TableRow key={line.skuId}>
+                          <TableCell className="ps-4 font-mono text-xs">{line.skuCode}</TableCell>
+                          <TableCell className="text-end font-mono text-xs">{formatGrams(line.quantityGrams)}</TableCell>
+                          <TableCell className="text-end font-mono text-xs">{formatGrams(line.availableStockGrams)}</TableCell>
+                          <TableCell><ToneBadge label={sufficient ? t("generalManager.available") : t("generalManager.deficient")} tone={sufficient ? "success" : "danger"} /></TableCell>
+                        </TableRow>
+                      );
+                    })}
+                    {(selectedApproval.lines?.length ?? 0) === 0 ? (
+                      <TableEmptyRow colSpan={4} message={t("generalManager.noLineDetail")} />
+                    ) : null}
+                  </TableBody>
+                </Table>
+              </DataTableScroll>
+            </div>
+          </SectionCard>
+        ) : null}
         <DiscrepanciesTable
           rows={data.discrepancies}
           deciding={workspace.deciding}

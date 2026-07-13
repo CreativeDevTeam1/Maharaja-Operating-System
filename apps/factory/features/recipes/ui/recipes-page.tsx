@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Archive, BookOpen, CheckCircle2, Eye, Plus, Star, Trash2 } from "lucide-react";
 import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
@@ -50,8 +51,27 @@ export function RecipesPage() {
   const { t, language } = useFactoryTranslation();
   const { user } = useSession();
   const workspace = useRecipesWorkspace();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const pagination = usePagination(workspace.rows ?? []);
   const [archiveOpen, setArchiveOpen] = useState(false);
+  const selectedRecipeId = searchParams.get("recipe");
+
+  useEffect(() => {
+    if (workspace.status !== "ready") return;
+    if (selectedRecipeId && workspace.selected?.id !== selectedRecipeId) {
+      void workspace.selectRecipe(selectedRecipeId);
+    } else if (!selectedRecipeId && workspace.selected) {
+      workspace.clearSelection();
+    }
+  }, [selectedRecipeId, workspace]);
+
+  function openRecipe(id: string) {
+    const next = new URLSearchParams(searchParams.toString());
+    next.set("recipe", id);
+    router.push(`${pathname}?${next.toString()}`, { scroll: false });
+  }
 
   if (workspace.status === "loading") {
     return (
@@ -199,7 +219,18 @@ export function RecipesPage() {
               </TableHeader>
               <TableBody>
                 {pagination.pageItems.map((row) => (
-                  <TableRow key={row.id}>
+                  <TableRow
+                    key={row.id}
+                    tabIndex={0}
+                    className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                    onClick={() => openRecipe(row.id)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        openRecipe(row.id);
+                      }
+                    }}
+                  >
                     <TableCell className="ps-4 font-medium">{row.name}</TableCell>
                     <TableCell>{row.category}</TableCell>
                     <TableCell className="font-mono text-xs">{row.versionCount}</TableCell>
@@ -210,7 +241,10 @@ export function RecipesPage() {
                     </TableCell>
                     <TableCell>{row.primaryRecipeFlag ? <CheckCircle2 className="size-4 text-success" /> : "-"}</TableCell>
                     <StickyActionsCell>
-                      <TableActionButton label={t("recipes.view")} onClick={() => void workspace.selectRecipe(row.id)}>
+                      <TableActionButton label={t("recipes.view")} onClick={(event) => {
+                        event.stopPropagation();
+                        openRecipe(row.id);
+                      }}>
                         <Eye className="size-3" />
                       </TableActionButton>
                     </StickyActionsCell>

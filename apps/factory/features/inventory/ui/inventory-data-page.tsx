@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, Boxes, CalendarClock, MapPin, PackageSearch, ShieldCheck, TrendingUp } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -9,6 +10,8 @@ import type { PermissionCheck } from "@maharaja/auth";
 import {
   MiniKpi,
   MiniKpiGrid,
+  Metric,
+  MetricGrid,
   PageContainer,
   PageError,
   PageHeader,
@@ -17,7 +20,7 @@ import {
   StatusBanner,
 } from "@/components";
 import { formatMoney, formatNumber, toneBadge, useFactoryTranslation, type Tone } from "@/lib";
-import { Badge } from "@maharaja/ui";
+import { Badge, Button } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import { useInventoryWorkspace } from "../application/use-inventory-workspace";
 import { pickLanguage, type CurrentStockItem, type LanguageCode } from "../domain/types";
@@ -110,8 +113,26 @@ function InventoryHealthGroup({
 export function InventoryDataPage() {
   const { t, language } = useFactoryTranslation();
   const state = useInventoryWorkspace();
-  const [selectedLocationId, setSelectedLocationId] = React.useState(ALL_LOCATIONS);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const selectedLocationId = searchParams.get("location") ?? ALL_LOCATIONS;
+  const stockSearch = searchParams.get("q") ?? "";
   const lang: LanguageCode = language === "ar" ? "ar" : "en";
+
+  const updateQuery = React.useCallback((patch: Record<string, string | null>, mode: "push" | "replace" = "replace") => {
+    const next = new URLSearchParams(searchParams.toString());
+    for (const [key, value] of Object.entries(patch)) {
+      if (!value || value === ALL_LOCATIONS) next.delete(key);
+      else next.set(key, value);
+    }
+    const href = next.size ? `${pathname}?${next.toString()}` : pathname;
+    if (mode === "replace") {
+      window.history.replaceState(window.history.state, "", href);
+    } else {
+      router.push(href, { scroll: false });
+    }
+  }, [pathname, router, searchParams]);
 
   if (state.status === "loading") {
     return (
@@ -130,6 +151,9 @@ export function InventoryDataPage() {
   }
 
   const { currentStock, alerts } = state.data;
+  const selectedStock = currentStock.find((row) =>
+    row.skuId === searchParams.get("stockSku") && row.locationId === searchParams.get("stockLocation"),
+  );
   const filteredStock = selectedLocationId === ALL_LOCATIONS
     ? currentStock
     : currentStock.filter((row) => row.locationId === selectedLocationId);
@@ -189,8 +213,31 @@ export function InventoryDataPage() {
           rows={currentStock}
           language={lang}
           selectedLocationId={selectedLocationId}
-          onLocationChange={setSelectedLocationId}
+          onLocationChange={(locationId) => updateQuery({ location: locationId, stockSku: null, stockLocation: null })}
+          search={stockSearch}
+          onSearchChange={(value) => updateQuery({ q: value, stockSku: null, stockLocation: null })}
+          onRowOpen={(row) => updateQuery({ stockSku: row.skuId, stockLocation: row.locationId }, "push")}
         />
+
+        {selectedStock ? (
+          <SectionCard
+            icon={PackageSearch}
+            title={`${selectedStock.skuCode} - ${pickLanguage(selectedStock.skuName, lang)}`}
+            description={t("inventoryData.stockDetailDescription")}
+            headerActions={
+              <Button variant="outline" size="sm" onClick={() => router.back()}>
+                {t("inventoryData.backToStock")}
+              </Button>
+            }
+          >
+            <MetricGrid columns={4}>
+              <Metric icon={MapPin} label={t("inventory.location")} value={selectedStock.locationCode} />
+              <Metric icon={Boxes} label={t("inventory.quantity")} value={formatQuantityG(selectedStock.quantityG)} />
+              <Metric icon={TrendingUp} label={t("inventory.wacPerGram")} value={formatMoney(selectedStock.currentWacPerG)} />
+              <Metric icon={ShieldCheck} label={t("inventory.stockValue")} value={formatMoney(selectedStock.stockValue)} />
+            </MetricGrid>
+          </SectionCard>
+        ) : null}
       </PageContainer>
     </ProtectedRoute>
   );

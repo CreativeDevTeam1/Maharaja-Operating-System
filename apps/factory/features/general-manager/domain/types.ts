@@ -25,6 +25,15 @@ export type GmApproval = {
   risk: GmRisk;
   status: GmApprovalStatus;
   age: string;
+  sourceLocationId?: string | null;
+  notes?: string | null;
+  evidenceStatus?: "Provided" | "Not provided" | "Not applicable";
+  lines?: Array<{
+    skuId: string;
+    skuCode: string;
+    quantityGrams: number;
+    availableStockGrams: number;
+  }>;
   approvePath?: string;
   rejectPath?: string;
 };

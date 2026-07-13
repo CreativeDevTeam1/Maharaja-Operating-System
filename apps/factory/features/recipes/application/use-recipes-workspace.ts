@@ -81,6 +81,10 @@ export function useRecipesWorkspace() {
     }
   }, []);
 
+  const clearSelection = React.useCallback(() => {
+    setState((current) => ({ ...current, selected: null }));
+  }, []);
+
   const updateDraft = React.useCallback((patch: Partial<RecipeDraft>) => {
     setDraft((current) => ({ ...current, ...patch }));
   }, []);
@@ -165,6 +169,7 @@ export function useRecipesWorkspace() {
     removeLine,
     createRecipe,
     selectRecipe,
+    clearSelection,
     archiveCurrentVersion,
     setPrimary,
     reload: load,

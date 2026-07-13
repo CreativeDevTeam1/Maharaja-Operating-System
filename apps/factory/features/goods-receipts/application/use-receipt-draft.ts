@@ -53,6 +53,7 @@ export type InvoiceTypeOption = {
 
 export type ReceiptDraftController = {
   loading: boolean;
+  isDirty: boolean;
   lookups: ReceiptLookups;
   draft: ReceiptDraft;
   details: LineDetail[];
@@ -78,6 +79,13 @@ export type ReceiptDraftController = {
   save(invoiceTypeOptions: InvoiceTypeOption[]): Promise<SavedReceiptDetail | null>;
 };
 
+function draftSignature(draft: ReceiptDraft) {
+  return JSON.stringify({
+    ...draft,
+    attachment: draft.attachment ? { name: draft.attachment.name, size: draft.attachment.size } : null,
+  });
+}
+
 export function useReceiptDraft(): ReceiptDraftController {
   const [loading, setLoading] = React.useState(true);
   const [lookups, setLookups] = React.useState<ReceiptLookups>(INITIAL_LOOKUPS);
@@ -96,6 +104,7 @@ export function useReceiptDraft(): ReceiptDraftController {
   const [saving, setSaving] = React.useState(false);
   const [saveError, setSaveError] = React.useState<string | null>(null);
   const [saveResult, setSaveResult] = React.useState<SavedReceiptDetail | null>(null);
+  const [baseline, setBaseline] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -104,12 +113,16 @@ export function useReceiptDraft(): ReceiptDraftController {
       .then((next) => {
         if (cancelled) return;
         setLookups(next);
-        setDraft((current) => ({
-          ...current,
-          supplierId: next.suppliers[0]?.id ?? "",
-          locationId: next.receivingLocations.find((location) => location.isDefault)?.id ?? next.receivingLocations[0]?.id ?? "",
-          lines: seedLines(next.skus),
-        }));
+        setDraft((current) => {
+          const initialized = {
+            ...current,
+            supplierId: next.suppliers[0]?.id ?? "",
+            locationId: next.receivingLocations.find((location) => location.isDefault)?.id ?? next.receivingLocations[0]?.id ?? "",
+            lines: seedLines(next.skus),
+          };
+          setBaseline(draftSignature(initialized));
+          return initialized;
+        });
         setLoading(false);
       })
       .catch(() => {
@@ -124,6 +137,7 @@ export function useReceiptDraft(): ReceiptDraftController {
   const details = React.useMemo(() => detailLines(draft.lines, lookups.skus), [draft.lines, lookups.skus]);
   const totals = React.useMemo(() => calculateTotals(details), [details]);
   const supplier = lookups.suppliers.find((s) => s.id === draft.supplierId);
+  const isDirty = !loading && baseline !== null && draftSignature(draft) !== baseline;
   const financeWarning = isFinanceWarning(totals.totalValue);
   const blockingErrors = React.useMemo(
     () => calculateBlockingErrors({ draft, details, supplier }),
@@ -245,6 +259,7 @@ export function useReceiptDraft(): ReceiptDraftController {
 
   return {
     loading,
+    isDirty,
     lookups,
     draft,
     details,
