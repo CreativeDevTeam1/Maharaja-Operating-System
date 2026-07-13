@@ -54,8 +54,8 @@ import {
 } from "@maharaja/ui";
 import { useSession } from "@maharaja/auth";
 import { useFactoryTranslation } from "@/lib";
-import { factoryBreadcrumbItems, factoryNavGroups, factoryQuickActions } from "../../config/navigation";
-import { factoryNotificationItems } from "../../features/notifications/infrastructure/mock-notifications";
+import { factoryNavGroups } from "../../config/navigation";
+import { useShellNotifications } from "../../features/notifications/application/use-shell-notifications";
 
 type FactoryLanguage = "en" | "ar";
 
@@ -101,7 +101,9 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
   const { t, language, isRtl } = useFactoryTranslation();
   const { user, logout, can } = useSession();
   const { isMobile, setOpenMobile } = useSidebar();
+  const { items: notificationItems, markAllRead } = useShellNotifications();
   const currentLanguage = LANGUAGE_OPTIONS[language as FactoryLanguage] ?? LANGUAGE_OPTIONS.en;
+  const primaryNavigationLabel = language === "ar" ? "التنقل الرئيسي" : "Primary navigation";
 
   const visibleGroups = React.useMemo(
     () =>
@@ -114,23 +116,62 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
     [can],
   );
 
-  const visibleQuickActions = React.useMemo(
-    () => factoryQuickActions.filter((item) => can(item.check)),
-    [can],
+  const unreadNotificationCount = notificationItems.filter((item) => item.unread).length;
+  const unreadAlertCount = notificationItems.filter(
+    (item) => item.unread && (item.kind === "urgent" || item.kind === "warning"),
+  ).length;
+
+  const badgeCount = React.useCallback(
+    (kind: "alerts" | "notifications" | undefined) => {
+      if (kind === "alerts") return unreadAlertCount;
+      if (kind === "notifications") return unreadNotificationCount;
+      return 0;
+    },
+    [unreadAlertCount, unreadNotificationCount],
   );
 
   const breadcrumbs = React.useMemo(() => {
-    const segments = pathname.split("/").filter(Boolean);
-    return segments.map((segment, index) => {
-      const href = `/${segments.slice(0, index + 1).join("/")}`;
-      const found = factoryBreadcrumbItems.find((item) => item.href === href);
-      return {
-        href,
-        label: found?.labelKey ? t(found.labelKey) : segment.replaceAll("-", " "),
-        isLast: index === segments.length - 1,
-      };
-    });
-  }, [pathname, t]);
+    if (pathname === "/dashboard") {
+      return [{ href: "/dashboard", label: t("nav.dashboard"), isLast: true }];
+    }
+
+    const group = visibleGroups.find((candidate) =>
+      candidate.items.some((item) => isActivePath(pathname, item.href)),
+    );
+    const item = group?.items
+      .filter((candidate) => isActivePath(pathname, candidate.href))
+      .sort((left, right) => right.href.length - left.href.length)[0];
+    const result = [{ href: "/dashboard", label: t("nav.dashboard"), isLast: false }];
+
+    if (group) {
+      result.push({ href: group.href, label: t(group.labelKey), isLast: false });
+    }
+    if (item && item.href !== group?.href) {
+      result.push({ href: item.href, label: t(item.labelKey), isLast: false });
+    }
+    if (item && pathname !== item.href) {
+      const segment = decodeURIComponent(pathname.split("/").filter(Boolean).at(-1) ?? "");
+      result.push({ href: pathname, label: segment.replaceAll("-", " "), isLast: false });
+    }
+    if (result.length === 1) {
+      const segment = decodeURIComponent(pathname.split("/").filter(Boolean).at(-1) ?? "dashboard");
+      result.push({ href: pathname, label: segment.replaceAll("-", " "), isLast: false });
+    }
+
+    return result.map((crumb, index) => ({ ...crumb, isLast: index === result.length - 1 }));
+  }, [pathname, t, visibleGroups]);
+
+  React.useEffect(() => {
+    const currentItem = visibleGroups
+      .flatMap((group) => group.items)
+      .filter((item) => isActivePath(pathname, item.href))
+      .sort((left, right) => right.href.length - left.href.length)[0];
+    const suffix = currentItem && pathname !== currentItem.href
+      ? ` — ${decodeURIComponent(pathname.split("/").filter(Boolean).at(-1) ?? "")}`
+      : "";
+    const pageTitle = currentItem ? `${t(currentItem.labelKey)}${suffix}` : breadcrumbs.at(-1)?.label ?? t("nav.dashboard");
+    document.title = `${pageTitle} — Maharaja Factory OS`;
+  }, [breadcrumbs, pathname, t, visibleGroups]);
 
   const closeMobileSidebar = React.useCallback(() => {
     if (isMobile) {
@@ -152,7 +193,13 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <Sidebar collapsible="icon" side={isRtl ? "right" : "left"} dir={isRtl ? "rtl" : "ltr"}>
+      <Sidebar
+        collapsible="icon"
+        side={isRtl ? "right" : "left"}
+        dir={isRtl ? "rtl" : "ltr"}
+        role="navigation"
+        aria-label={primaryNavigationLabel}
+      >
         <SidebarHeader>
           <SidebarMenu>
             <SidebarMenuItem>
@@ -161,14 +208,14 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 ring-1 ring-primary/20">
                     <Image
                       src="/Responsive-logo-light-mode.svg"
-                      alt="Maharaja"
+                      alt=""
                       width={20}
                       height={20}
                       className="dark:hidden"
                     />
                     <Image
                       src="/Responsive-logo-dark-mode.svg"
-                      alt="Maharaja"
+                      alt=""
                       width={20}
                       height={20}
                       className="hidden dark:block"
@@ -202,7 +249,9 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
                           <span>{t(item.labelKey)}</span>
                         </Link>
                       </SidebarMenuButton>
-                      {item.badge ? <SidebarMenuBadge>{item.badge}</SidebarMenuBadge> : null}
+                      {badgeCount(item.badgeKind) > 0 ? (
+                        <SidebarMenuBadge>{badgeCount(item.badgeKind)}</SidebarMenuBadge>
+                      ) : null}
                     </SidebarMenuItem>
                   ))}
                 </SidebarMenu>
@@ -210,25 +259,6 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
             </SidebarGroup>
           ))}
 
-          {visibleQuickActions.length ? (
-            <SidebarGroup>
-              <SidebarGroupLabel>{t("nav.group.quickActions")}</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  {visibleQuickActions.map((item) => (
-                    <SidebarMenuItem key={item.href}>
-                      <SidebarMenuButton asChild tooltip={t(item.labelKey)}>
-                        <Link href={item.href} onClick={closeMobileSidebar}>
-                          <item.icon className="text-primary" />
-                          <span>{t(item.labelKey)}</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  ))}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-          ) : null}
         </SidebarContent>
 
         <SidebarFooter>
@@ -322,7 +352,8 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
               <TooltipContent>{t("Toggle theme", "تبديل المظهر")}</TooltipContent>
             </Tooltip>
             <NotificationBell
-              items={factoryNotificationItems}
+              items={notificationItems}
+              onMarkAllRead={markAllRead}
               heading={t("Notifications", "الإشعارات")}
               emptyLabel={t("No unread notifications.", "لا توجد إشعارات غير مقروءة.")}
               viewAllHref="/dashboard/notifications"
@@ -389,7 +420,9 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link href="/dashboard/notifications">
-                  <Badge className="size-5 p-0 text-[10px]">3</Badge>
+                  {unreadNotificationCount > 0 ? (
+                    <Badge className="size-5 p-0 text-[10px]">{unreadNotificationCount}</Badge>
+                  ) : null}
                   {t("Notifications", "الإشعارات")}
                 </Link>
               </DropdownMenuItem>
@@ -402,7 +435,7 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
           </DropdownMenu>
         </header>
 
-        <main className="min-w-0 flex-1 overflow-x-hidden">{children}</main>
+        <div className="min-w-0 flex-1 overflow-x-hidden">{children}</div>
       </SidebarInset>
     </>
   );

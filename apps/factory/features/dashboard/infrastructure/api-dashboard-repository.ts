@@ -43,6 +43,18 @@ function formatAge(isoDate: string): string {
   return `${Math.floor(h / 24)}d`;
 }
 
+function humanizeCode(value: string): string {
+  return value
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replaceAll("_", " ")
+    .toLowerCase()
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function humanizeSummary(value: string): string {
+  return value.replace(/\b[A-Z]+(?:_[A-Z]+)+\b/g, (code) => humanizeCode(code));
+}
+
 function requestTypeToRoute(type: string): string {
   if (type === "KitchenRequest") return "/dashboard/inventory/kitchen-dispatch-queue";
   if (type === "BranchRequest") return "/dashboard/inventory/branch-direct-distribution-queue";
@@ -56,8 +68,8 @@ function toWorkQueueItem(item: ApprovalQueueItem): WorkQueueItem {
   return {
     id: item.requestId,
     reference: item.requestId.slice(0, 12),
-    title: item.summary,
-    source: item.requestType,
+    title: humanizeSummary(item.summary),
+    source: humanizeCode(item.requestType),
     age: formatAge(item.submittedAt),
     priority: h > 48 ? "high" : h > 24 ? "medium" : "low",
     status: "pending",
@@ -79,7 +91,7 @@ function toMetrics(data: AdminDashboardResponse): DashboardMetric[] {
       id: "pending-approvals",
       label: "Pending Approvals",
       value: String(data.pendingApprovalCount),
-      description: data.approvalBreakdown.map((b) => `${b.count} ${b.requestType}`).join(", ") || "No pending approvals",
+      description: data.approvalBreakdown.map((b) => `${b.count} ${humanizeCode(b.requestType)}`).join(", ") || "No pending approvals",
       tone: data.pendingApprovalCount > 0 ? "warning" : "default",
       icon: Truck,
       delta: data.pendingApprovalCount > 0 ? { value: String(data.pendingApprovalCount), up: true } : undefined,

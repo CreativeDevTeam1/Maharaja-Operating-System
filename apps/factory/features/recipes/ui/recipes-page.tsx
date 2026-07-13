@@ -45,7 +45,7 @@ function formatFactor(value: number) {
 }
 
 export function RecipesPage() {
-  const { t } = useFactoryTranslation();
+  const { t, language } = useFactoryTranslation();
   const { user } = useSession();
   const workspace = useRecipesWorkspace();
   const [archiveOpen, setArchiveOpen] = useState(false);
@@ -78,6 +78,15 @@ export function RecipesPage() {
   const activeVersions = selectedVersions.filter((version) => !version.isArchived);
   const archivedVersions = selectedVersions.filter((version) => version.isArchived);
   const canSetPrimary = user?.role === "general_manager";
+  const scopeCopy = language === "ar"
+    ? {
+        title: "نطاق عمليات المطبخ",
+        description: "تتم مشاركة الوصفات وإصدارات قوائم المكونات بين المطبخ الرئيسي ومطبخ التوابل، وتتوفر فقط لمديري المطبخ والمديرين العامين المصرح لهم.",
+      }
+    : {
+        title: "Kitchen Operations scope",
+        description: "Recipe masters and BOM versions are shared across Main Kitchen and Spices Kitchen and are available only to authorized Kitchen Managers and General Managers.",
+      };
 
   return (
     <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
@@ -93,6 +102,12 @@ export function RecipesPage() {
               {t("recipes.create")}
             </Button>
           }
+        />
+
+        <StatusBanner
+          tone="info"
+          title={scopeCopy.title}
+          description={scopeCopy.description}
         />
 
         {workspace.actionError ? (
