@@ -23,6 +23,7 @@ import {
   SelectValue,
   Separator,
   Skeleton,
+  Progress,
   Table,
   TableBody,
   TableCell,
@@ -52,6 +53,11 @@ import { filterBranchQueue, summarizeBranchQueue } from "../domain/filters";
 import { formatGrams } from "../domain/formatting";
 import type { BranchQueueFilters, DirectLineStatus } from "../domain/types";
 import { confirmationClass, confirmationLabel, priorityClass, priorityLabel, statusClass, statusLabel } from "./labels";
+
+function fulfillmentPercent(approved: number, dispatched: number) {
+  if (approved <= 0) return 0;
+  return Math.min(100, Math.round((dispatched / approved) * 100));
+}
 
 export function BranchQueuePage() {
   const { t } = useFactoryTranslation();
@@ -234,9 +240,19 @@ export function BranchQueuePage() {
                       <TableCell className="font-mono text-xs tabular-nums">{formatGrams(line.approvedQuantityGrams)}</TableCell>
                       <TableCell className="font-mono text-xs tabular-nums text-muted-foreground">{formatGrams(line.dispatchedQuantityGrams)}</TableCell>
                       <TableCell>
-                        <span className="rounded-md bg-blue-500/10 px-2 py-1 font-mono text-xs font-semibold tabular-nums text-blue-700 dark:text-blue-400">
-                          {formatGrams(remaining)}
-                        </span>
+                        <div className="min-w-36 space-y-1">
+                          <span className="rounded-md bg-blue-500/10 px-2 py-1 font-mono text-xs font-semibold tabular-nums text-blue-700 dark:text-blue-400">
+                            {formatGrams(remaining)}
+                          </span>
+                          <Progress
+                            aria-label={`${fulfillmentPercent(line.approvedQuantityGrams, line.dispatchedQuantityGrams)}% complete toward full delivery`}
+                            value={fulfillmentPercent(line.approvedQuantityGrams, line.dispatchedQuantityGrams)}
+                            className="h-1.5"
+                          />
+                          <p className="text-[11px] text-muted-foreground">
+                            {fulfillmentPercent(line.approvedQuantityGrams, line.dispatchedQuantityGrams)}% complete
+                          </p>
+                        </div>
                       </TableCell>
                       <TableCell>
                         <Badge variant="outline" className={cn("h-5 text-[10px]", statusClass(line.status))}>

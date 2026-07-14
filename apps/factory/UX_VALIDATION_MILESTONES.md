@@ -1188,9 +1188,9 @@ This section is the **standard** against which the Maharaja Factory OS applicati
 
 **Validation Checklist:**
 
-- [ ] Multi-stage production recording shows a visible stepper indicating current stage and remaining stages
-- [ ] Matter/wizard-style flows (if any) show step X of Y
-- [ ] Partial fulfillment status visually indicates cumulative progress toward full delivery
+- [x] Multi-stage production recording shows a visible stepper indicating current stage and remaining stages
+- [x] Matter/wizard-style flows (if any) show step X of Y
+- [x] Partial fulfillment status visually indicates cumulative progress toward full delivery
 
 **Acceptance Criteria:** Every multi-step flow identified in the persona document displays an explicit, accurate progress indicator.
 
