@@ -27,6 +27,6 @@ test.describe("branch direct dispatch", () => {
     expect(response.ok()).toBeTruthy();
 
     await expect(page).toHaveURL(new RegExp(`/dashboard/inventory/branch-direct-distribution-queue/dispatch-result\\?requestId=${e2e.branchRequestId}`));
-    await expect(page.getByText(/DISPATCHED/i)).toBeVisible();
+    await expect(page.getByText("DISPATCHED", { exact: true })).toBeVisible();
   });
 });

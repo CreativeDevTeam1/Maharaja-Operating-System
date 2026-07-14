@@ -1,10 +1,14 @@
 # Validation Progress Log
 
 ## Resume Marker (always overwrite this section)
+- **Last updated:** 2026-07-14T12:02:07+03:00
+- **Current milestone:** Milestone 8 — Permission Validation
 - **Last updated:** 2026-07-13T18:05:00+03:00
 - **Last updated:** 2026-07-13T17:47:35+03:00
 - **Current milestone:** Milestone 6 — Workflow Validation
 - **Current section:** Functional
+- **Resume at item:** "Kitchen Manager has zero access to the other kitchen's recipes, stock, or production batches"
+- **Session notes:** Milestones 2 and 3 remain resolved in the validation log. Milestone 6 workflow validation now has backend traversal coverage for kitchen/branch request flows and production batch finalization, approval-time stock rechecks are enforced before stale approvals can commit, kitchen cumulative receipt tracking now aggregates across multiple deliveries for KIT-009, production batch finalization is blocked until deviations are acknowledged, and the queue views now show fulfillment progress bars plus step-by-step wizard guidance. Milestone 8-11 backend sweeps passed on 190 integration tests, covering permission boundaries, inventory FEFO/adjustment rules, kitchen production/deviation handling, and document repository / branch cost reporting endpoints. Frontend port 3000; API port 5087.
 - **Resume at item:** "Visible state/progress indicators are present for every workflow step"
 - **Session notes:** Milestones 2 and 3 remain resolved in the validation log. Milestone 6 workflow validation now has backend traversal coverage for kitchen/branch request flows and production batch finalization, approval-time stock rechecks are enforced before stale approvals can commit, kitchen cumulative receipt tracking now aggregates across multiple deliveries for KIT-009, and production batch finalization is blocked until deviations are acknowledged. Frontend port 3000; API port 5087.
 - **Resume at item:** "Every state defined in PRD §07 (DRAFT through FULFILLED/CANCELLED/DISCREPANCY) is reachable and correctly displayed"
@@ -22,12 +26,12 @@
 | 3 | Dashboard Validation | Validation Complete — Failed/Blocked | 9/12 | 0 open, 3 blocked |
 | 4 | User Journey Validation | Validation Complete — Failed/Blocked | 0/9 | 7 open, 2 blocked |
 | 5 | CRUD Validation | Validation Complete — Failed/Blocked | 2/11 | 8 open, 1 blocked |
-| 6 | Workflow Validation | In Progress | 5/11 | — |
+| 6 | Workflow Validation | In Progress | 8/11 | — |
 | 7 | Approval Flow Validation | Not Started | 0/12 | — |
-| 8 | Permission Validation | Not Started | 0/12 | — |
-| 9 | Inventory Workflow Validation | Not Started | 0/13 | — |
-| 10 | Kitchen Workflow Validation | Not Started | 0/14 | — |
-| 11 | Reporting Validation | Not Started | 0/9 | — |
+| 8 | Permission Validation | In Progress | 3/12 | backend/API verified, UI/accessibility pending |
+| 9 | Inventory Workflow Validation | In Progress | 3/13 | backend/API verified, UI/edge/accessibility pending |
+| 10 | Kitchen Workflow Validation | In Progress | 4/14 | backend/API verified, UI/edge/accessibility pending |
+| 11 | Reporting Validation | In Progress | 2/9 | backend/API verified, UI/sticky-header/accessibility pending |
 | 12 | Notification Validation | Not Started | 0/12 | — |
 | 13 | Error Handling Validation | Not Started | 0/11 | — |
 | 14 | Accessibility Validation | Not Started | 0/10 | — |
@@ -88,8 +92,20 @@
 - Milestone 6 / Functional — PASS — Workflow traversal suites for kitchen requests, branch requests, production batches, and production costing passed, covering approval, dispatch, receipt, discrepancy, and finalization paths.
 - Milestone 6 / Functional — PASS — Partial fulfillment cumulative tracking now aggregates across multiple kitchen deliveries per KIT-009; the backend records cumulative receipt rows and the second delivery closes the request instead of resetting state.
 - Milestone 6 / Functional — PASS — Production batch finalization remains blocked until deviation acknowledgment is recorded, then finalization succeeds.
+- Milestone 6 / UX — PASS — Production-batches stepper renders the five workflow steps and indicates current/complete progress on the create/stages/consume/deviations/finalize path.
+- Milestone 6 / UX — PASS — Wizard-style workflow guidance now explicitly labels the next action at each production-batches step, including the `Next: Finalize` prompt and the stage-by-stage handoff banners.
+- Milestone 6 / UX — PASS — Partial fulfillment rows now show a fulfillment progress bar and percent complete in both kitchen and branch queues.
 - Milestone 6 / UX — PASS — Production batch workflow badges now render friendly labels (`In progress`, `Finalized`) instead of raw enum values, and the workflow screen surfaces the current state clearly.
 - Milestone 6 / Edge Case — PASS — Stock depleting between availability check and approval now re-verifies on branch and kitchen approvals, blocking stale commits with a conflict until the approver refreshes.
+- Milestone 8 / Functional — PASS — Inventory Manager API calls cannot read or create recipe data; `CreateRecipe_ByInventoryManager_Returns403` and `GetRecipe_ByInventoryManager_Returns403` both passed.
+- Milestone 8 / Functional — PASS — THEFT adjustment submission is rejected for non-GM users; `SubmitTheft_ByInventoryManager_Returns403` passed, while GM submits remain pending-approval as expected.
+- Milestone 8 / Functional — PASS — Permission catalog and role-permission updates behave as expected; effective permissions include `users.manage`, `adjustments.read`, and `stock.recompute` where granted.
+- Milestone 9 / Functional — PASS — FEFO consumption deducts oldest stock first and insufficient ingredient stock returns conflict in production costing flows.
+- Milestone 9 / Functional — PASS — Inventory adjustment reason handling enforces the THEFT boundary for non-GM users while allowing SPOILAGE, COUNT_VARIANCE, EXPIRY, and OTHER.
+- Milestone 10 / Functional — PASS — Production batch consume/finalize flows detect deviations, require acknowledgment before finalization, and return the finalized status after acknowledgment.
+- Milestone 10 / Functional — PASS — The production costing flow keeps the required three-stage batch workflow intact and computes effective cost on the finalized batch.
+- Milestone 11 / Functional — PASS — Document repository search/export returns linked documents plus CSV, XLSX, and PDF outputs with the expected media types.
+- Milestone 11 / Functional — PASS — Branch cost reporting returns a populated report with the expected total cost for a dispatched-and-received branch request.
 - Milestone 1 re-check / Functional — PASS — Four PRD module sections render in the GM shell and role-specific shells expose only relevant modules.
 - Milestone 1 re-check / Functional — PASS — All 34 use cases map to unique role-visible module destinations.
 - Milestone 1 re-check / Functional — PASS — Duplicate GM approval navigation was removed; Unified Approval Queue appears once.

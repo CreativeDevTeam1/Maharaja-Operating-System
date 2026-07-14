@@ -35,6 +35,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
+  Progress,
 } from "@maharaja/ui";
 import { ProtectedRoute } from "@maharaja/auth";
 import { cn } from "@maharaja/ui/lib/utils";
@@ -66,6 +67,11 @@ import {
   type RequestStatus,
 } from "../domain/types";
 import { kitchenLabel, priorityClass, priorityLabel, statusClass, statusLabel } from "./labels";
+
+function fulfillmentPercent(approved: number, dispatched: number) {
+  if (approved <= 0) return 0;
+  return Math.min(100, Math.round((dispatched / approved) * 100));
+}
 
 export function DispatchQueuePage() {
   const { t } = useFactoryTranslation();
@@ -277,9 +283,19 @@ export function DispatchQueuePage() {
                       <TableCell className="font-mono text-xs tabular-nums">{formatGrams(row.approvedQuantityGrams)}</TableCell>
                       <TableCell className="font-mono text-xs tabular-nums text-muted-foreground">{formatGrams(row.dispatchedQuantityGrams)}</TableCell>
                       <TableCell>
-                        <span className="rounded-md bg-blue-500/10 px-2 py-1 font-mono text-xs font-semibold tabular-nums text-blue-700 dark:text-blue-400">
-                          {formatGrams(remaining)}
-                        </span>
+                        <div className="min-w-36 space-y-1">
+                          <span className="rounded-md bg-blue-500/10 px-2 py-1 font-mono text-xs font-semibold tabular-nums text-blue-700 dark:text-blue-400">
+                            {formatGrams(remaining)}
+                          </span>
+                          <Progress
+                            aria-label={`${fulfillmentPercent(row.approvedQuantityGrams, row.dispatchedQuantityGrams)}% complete toward full delivery`}
+                            value={fulfillmentPercent(row.approvedQuantityGrams, row.dispatchedQuantityGrams)}
+                            className="h-1.5"
+                          />
+                          <p className="text-[11px] text-muted-foreground">
+                            {fulfillmentPercent(row.approvedQuantityGrams, row.dispatchedQuantityGrams)}% complete
+                          </p>
+                        </div>
                       </TableCell>
                       <TableCell>
                         <Badge variant="outline" className="h-5 text-[10px]">
