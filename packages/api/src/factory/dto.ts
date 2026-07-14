@@ -94,6 +94,7 @@ export type CurrentStockResponse = {
   quantityG: number;
   currentWacPerG: number;
   stockValue: number;
+  earliestExpiry?: string | null;
 };
 
 export type CurrentStockParams = {
@@ -244,6 +245,12 @@ export type KitchenAvailabilityResponse = {
   onHandG: number;
   requestedG: number;
   sufficient: boolean;
+};
+
+export type KitchenDiscrepancyReportRequest = {
+  notes: string;
+  costImpact?: number | null;
+  attachmentIds?: string[];
 };
 
 export type KitchenTransferRequest = {

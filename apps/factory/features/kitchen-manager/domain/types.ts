@@ -69,11 +69,19 @@ export type KitchenAlert = {
   linkedRecord: string;
 };
 
+export type KitchenDiscrepancyCase = {
+  requestId: string;
+  area: KitchenArea;
+  dispatchedGrams: number;
+  updatedAt: string;
+};
+
 export type KitchenManagerWorkspace = {
   generatedAt: string;
   kpis: KitchenKpi[];
   requestQueue: KitchenRequest[];
   deliveries: KitchenDelivery[];
+  discrepancies: KitchenDiscrepancyCase[];
   consumption: KitchenConsumption[];
   alerts: KitchenAlert[];
 };

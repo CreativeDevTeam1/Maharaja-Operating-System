@@ -158,7 +158,7 @@ export const factoryNavGroups: FactoryNavGroup[] = [
       { label: "General Manager", labelKey: "nav.generalManager", href: factoryRoutes.generalManager, icon: ShieldCheck, check: { roles: ["general_manager"] } },
       { label: "Unified Approval Queue", labelKey: "nav.unifiedApprovalQueue", href: factoryRoutes.gmApprovals, icon: ClipboardCheck, check: { anyOf: ["adjustments.approve", "employee_consumption.approve"] } },
       { label: "Users Management", labelKey: "nav.adminUsers", href: factoryRoutes.adminUsers, icon: ShieldCheck, check: { allOf: ["users.read"] } },
-      { label: "Admin Audit", labelKey: "nav.adminAudit", href: factoryRoutes.adminAudit, icon: ClipboardList, check: { roles: ["general_manager", "factory_admin"] } },
+      { label: "Admin Audit", labelKey: "nav.adminAudit", href: factoryRoutes.adminAudit, icon: ClipboardList, check: { roles: ["general_manager", "factory_admin", "inventory_manager"] } },
       { label: "HR Administration", labelKey: "nav.adminHr", href: factoryRoutes.adminHr, icon: Users, check: { roles: ["general_manager", "factory_admin"] } },
       { label: "Dead-Letter Queue", labelKey: "nav.adminDeadLetters", href: factoryRoutes.adminDeadLetters, icon: ShieldAlert, check: { roles: ["general_manager", "factory_admin"] } },
       { label: "Locations", labelKey: "nav.adminLocations", href: factoryRoutes.adminLocations, icon: MapPin, check: { roles: ["general_manager", "factory_admin"] } },

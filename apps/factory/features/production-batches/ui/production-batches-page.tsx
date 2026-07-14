@@ -48,6 +48,8 @@ import {
   StatusBanner,
   StickyActionsCell,
   StickyActionsHead,
+  SummaryGrid,
+  SummaryItem,
   TableActionButton,
   TableEmptyRow,
   TablePagination,
@@ -118,6 +120,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
   const pagination = usePagination(workspace.rows ?? []);
   const [step, setStep] = useState<WizardStep>("create");
   const [finalizeOpen, setFinalizeOpen] = useState(false);
+  const [duplicateConfirmOpen, setDuplicateConfirmOpen] = useState(false);
   const initialBatchLoaded = useRef(false);
 
   useEffect(() => {
@@ -173,9 +176,24 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
     : null;
   const consumeLocation = workspace.locations.find((location) => location.id === workspace.consumeDraft.consumeLocationId);
 
+  const kitchenLocations = workspace.locations.filter((location) => location.type === "Kitchen");
+  const outputLocationOptions = kitchenLocations.length > 0 ? kitchenLocations : workspace.locations;
+  const recipeByVersionId = new Map(
+    workspace.recipes.filter((recipe) => recipe.currentVersionId).map((recipe) => [recipe.currentVersionId as string, recipe]),
+  );
+  const skuById = new Map(workspace.skus.map((sku) => [sku.id, sku]));
+
   async function handleCreate() {
-    await workspace.createBatch();
-    setStep("stages");
+    if (workspace.duplicateOfDraft) {
+      setDuplicateConfirmOpen(true);
+      return;
+    }
+    await doCreate();
+  }
+
+  async function doCreate() {
+    const created = await workspace.createBatch();
+    if (created) setStep("stages");
   }
 
   async function handleConsume() {
@@ -212,6 +230,19 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
 
         {workspace.actionError ? (
           <StatusBanner tone="danger" title={t("production.actionFailed")} description={workspace.actionError} />
+        ) : null}
+        {workspace.actionMessage ? (
+          <StatusBanner tone="success" title={t("Production batch created", "تم إنشاء دفعة الإنتاج")} description={workspace.actionMessage} />
+        ) : null}
+        {step === "create" && workspace.duplicateOfDraft ? (
+          <StatusBanner
+            tone="warning"
+            title={t("Possible duplicate batch", "احتمال تكرار الدفعة")}
+            description={t(
+              `An in-progress batch with identical inputs already exists (${workspace.duplicateOfDraft.id}). Creating will be asked to confirm.`,
+              `توجد بالفعل دفعة قيد التنفيذ بنفس المدخلات (${workspace.duplicateOfDraft.id}). سيُطلب تأكيد الإنشاء.`,
+            )}
+          />
         ) : null}
 
         {/* ── Step 1: Create ── */}
@@ -267,7 +298,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                     <SelectValue placeholder={t("production.chooseLocation")} />
                   </SelectTrigger>
                   <SelectContent>
-                    {workspace.locations.map((location) => (
+                    {outputLocationOptions.map((location) => (
                       <SelectItem key={location.id} value={location.id}>
                         {location.code} — {location.nameEn}
                       </SelectItem>
@@ -371,6 +402,71 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
               title={`${t("production.stageBatchRef")}: ${selected.id.slice(0, 12)}`}
               description={t("production.stageHint")}
             />
+
+            <div className="mt-4">
+              <SummaryGrid columns={4}>
+                <SummaryItem label={t("Batch ID", "معرف الدفعة")} value={selected.id} />
+                <SummaryItem
+                  label={t("Recipe", "الوصفة")}
+                  value={recipeByVersionId.get(selected.recipeVersionId)?.name ?? selected.recipeVersionId}
+                />
+                <SummaryItem
+                  label={t("production.outputSku")}
+                  value={skuById.get(selected.outputSkuId) ? `${skuById.get(selected.outputSkuId)?.code} — ${skuById.get(selected.outputSkuId)?.nameEn}` : selected.outputSkuId}
+                />
+                <SummaryItem
+                  label={t("production.outputLocation")}
+                  value={
+                    workspace.locations.find((location) => location.id === selected.outputLocationId)
+                      ? `${workspace.locations.find((location) => location.id === selected.outputLocationId)?.code}`
+                      : selected.outputLocationId
+                  }
+                />
+                <SummaryItem label={t("production.plannedOutput")} value={formatGrams(selected.plannedOutputQtyG)} />
+                <SummaryItem label={t("production.status")} value={selected.status} tone={selected.status === "FINALIZED" ? "success" : "info"} />
+                <SummaryItem label={t("Started at", "بدأت في")} value={new Date(selected.startedAt).toLocaleString("en-GB")} />
+                <SummaryItem label={t("Started by", "بدأها")} value={selected.startedByUserId} />
+                <SummaryItem
+                  label={t("production.effectiveCost")}
+                  value={selected.effectiveCostPerG == null ? t("Not yet computed", "لم تُحسب بعد") : `${formatNumber(selected.effectiveCostPerG, 4)} EGP/g`}
+                />
+                <SummaryItem
+                  label={t("production.deviations")}
+                  value={selected.hasDeviation ? t("Deviation flagged", "يوجد انحراف") : t("No deviation", "لا يوجد انحراف")}
+                  tone={selected.hasDeviation ? "warning" : "success"}
+                />
+              </SummaryGrid>
+            </div>
+
+            {selected.stages.length > 0 ? (
+              <div className="mt-4">
+                <p className="mb-2 text-xs font-medium text-muted-foreground">{t("Recorded stages", "المراحل المسجلة")}</p>
+                <DataTableScroll>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="ps-4">{t("production.stage")}</TableHead>
+                        <TableHead>{t("production.quantity")}</TableHead>
+                        <TableHead>{t("Recorded at", "سُجلت في")}</TableHead>
+                        <TableHead>{t("Recorded by", "سجلها")}</TableHead>
+                        <TableHead>{t("production.notes")}</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {selected.stages.map((stage) => (
+                        <TableRow key={stage.id}>
+                          <TableCell className="ps-4 font-mono text-xs">{stage.stageName}</TableCell>
+                          <TableCell className="font-mono text-xs">{formatGrams(stage.quantityG)}</TableCell>
+                          <TableCell className="font-mono text-xs">{new Date(stage.recordedAt).toLocaleString("en-GB")}</TableCell>
+                          <TableCell className="font-mono text-xs">{stage.recordedByUserId}</TableCell>
+                          <TableCell className="text-xs text-muted-foreground">{stage.notes ?? "-"}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </DataTableScroll>
+              </div>
+            ) : null}
 
             <FormGrid columns={2} className="mt-4">
               <FieldBlock label={t("production.stage")} required>
@@ -516,10 +612,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
             <StatusBanner
               tone="warning"
               title={t("production.deviationsFound")}
-              description={t(
-                "production.deviationsHint",
-                "The actual quantities used differed from the recipe. Review and acknowledge before finalizing."
-              )}
+              description={t("production.deviationsHint")}
             />
 
             <MetricGrid columns={3} className="mt-4">
@@ -584,7 +677,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                 {t("production.acknowledge")}
               </Button>
               <Button onClick={() => setStep("finalize")}>
-                {t("production.next", "Next: Finalize")}
+                {t("production.nextFinalize")}
               </Button>
             </div>
           </SectionCard>
@@ -659,6 +752,22 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
             </div>
           </SectionCard>
         ) : null}
+
+        <ConfirmDialog
+          open={duplicateConfirmOpen}
+          onOpenChange={setDuplicateConfirmOpen}
+          title={t("Possible duplicate batch", "احتمال تكرار الدفعة")}
+          description={t(
+            `An in-progress production batch with the same recipe, output SKU, location, and planned quantity already exists (${workspace.duplicateOfDraft?.id ?? ""}). Create another batch anyway?`,
+            `توجد دفعة إنتاج قيد التنفيذ بنفس الوصفة والصنف والموقع والكمية (${workspace.duplicateOfDraft?.id ?? ""}). هل تريد إنشاء دفعة أخرى؟`,
+          )}
+          confirmLabel={t("Create anyway", "إنشاء على أي حال")}
+          cancelLabel={t("goodsReceipts.cancel")}
+          variant="destructive"
+          onConfirm={() => {
+            void doCreate();
+          }}
+        />
 
         <ConfirmDialog
           open={finalizeOpen}

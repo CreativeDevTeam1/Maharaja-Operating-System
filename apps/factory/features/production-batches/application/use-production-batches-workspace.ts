@@ -86,15 +86,20 @@ export function useProductionBatchesWorkspace() {
   const [finalizeDraft, setFinalizeDraft] = React.useState<FinalizeDraft>(emptyFinalize);
   const [saving, setSaving] = React.useState(false);
   const [actionError, setActionError] = React.useState<string | null>(null);
+  const [actionMessage, setActionMessage] = React.useState<string | null>(null);
 
   const load = React.useCallback(async () => {
     try {
-      const [rows, recipes, skus, locations] = await Promise.all([
+      // Batch output goes to a kitchen location (PRD data model); factory
+      // locations stay available for ingredient consumption sourcing.
+      const [rows, recipes, skus, kitchenLocations, factoryLocations] = await Promise.all([
         repository.list(),
         recipesApi.list({ limit: 100, offset: 0 }).catch(() => [] as RecipeSummaryResponse[]),
         skusApi.list({ includeInactive: false }).catch(() => [] as Sku[]),
+        locationsApi.list({ type: "Kitchen", isActive: true }).catch(() => [] as LocationResponse[]),
         locationsApi.list({ type: "Factory", isActive: true }).catch(() => [] as LocationResponse[]),
       ]);
+      const locations = [...kitchenLocations, ...factoryLocations];
       setState((current) => ({ ...current, status: "ready", rows, recipes, skus, locations, error: null }));
     } catch (cause) {
       setState((current) => ({ ...current, status: "error", error: cause instanceof Error ? cause.message : "Failed to load production batches." }));
@@ -131,9 +136,24 @@ export function useProductionBatchesWorkspace() {
     }
   }, [state.selected?.id]);
 
+  /** In-progress batch already created from the exact same inputs (duplicate guard). */
+  const duplicateOfDraft = React.useMemo(
+    () =>
+      state.rows.find(
+        (row) =>
+          row.status === "IN_PROGRESS" &&
+          row.recipeVersionId === draft.recipeVersionId &&
+          row.outputSkuId === draft.outputSkuId &&
+          row.outputLocationId === draft.outputLocationId &&
+          row.plannedOutputQtyG === Number(draft.plannedOutputQtyG),
+      ) ?? null,
+    [draft, state.rows],
+  );
+
   const createBatch = React.useCallback(async () => {
     setSaving(true);
     setActionError(null);
+    setActionMessage(null);
     try {
       const created = await repository.create({
         recipeVersionId: draft.recipeVersionId,
@@ -144,8 +164,11 @@ export function useProductionBatchesWorkspace() {
       setDraft(emptyDraft);
       await load();
       await selectBatch(created.id);
+      setActionMessage(`Production batch ${created.id} created (planned output ${created.plannedOutputQtyG} g).`);
+      return created;
     } catch (cause) {
       setActionError(cause instanceof Error ? cause.message : "Failed to create production batch.");
+      return null;
     } finally {
       setSaving(false);
     }
@@ -199,6 +222,8 @@ export function useProductionBatchesWorkspace() {
     finalizeDraft,
     saving,
     actionError,
+    actionMessage,
+    duplicateOfDraft,
     updateDraft: (patch: Partial<ProductionDraft>) => setDraft((current) => ({ ...current, ...patch })),
     updateStageDraft: (patch: Partial<StageDraft>) => setStageDraft((current) => ({ ...current, ...patch })),
     updateConsumeDraft: (patch: Partial<ConsumeDraft>) => setConsumeDraft((current) => ({ ...current, ...patch })),

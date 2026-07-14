@@ -3,6 +3,7 @@ import type { GeneralManagerWorkspace } from "../domain/types";
 export interface GeneralManagerRepository {
   getWorkspace(): Promise<GeneralManagerWorkspace>;
   approve(path: string): Promise<void>;
+  approvePartial(path: string, approvedQtyByLineId: Record<string, number>): Promise<void>;
   reject(path: string, reason: string): Promise<void>;
   closeDiscrepancy(path: string): Promise<void>;
 }
@@ -16,6 +17,10 @@ export class GeneralManagerService {
 
   approve(path: string) {
     return this.repository.approve(path);
+  }
+
+  approvePartial(path: string, approvedQtyByLineId: Record<string, number>) {
+    return this.repository.approvePartial(path, approvedQtyByLineId);
   }
 
   reject(path: string, reason: string) {

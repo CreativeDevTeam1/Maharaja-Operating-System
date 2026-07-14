@@ -48,6 +48,10 @@ export class MockGeneralManagerRepository implements GeneralManagerRepository {
     return undefined;
   }
 
+  async approvePartial(): Promise<void> {
+    return undefined;
+  }
+
   async reject(): Promise<void> {
     return undefined;
   }

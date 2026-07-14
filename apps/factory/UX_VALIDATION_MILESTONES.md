@@ -2681,33 +2681,33 @@ Each milestone below is a discrete quality gate. Every checklist item uses GitHu
 
 ### Functional Validation Checklist
 
-- [ ] Every journey step produces the exact system feedback documented in the journey map's 'System Feedback / Notification' column
-  > ⚠️ FINDING: Full persona walkthroughs exposed multiple documented-feedback gaps. Kitchen `/dashboard/kitchen/new-request` shows no real-time Main Inventory stock or earliest-expiry value before submission; Inventory `/dashboard/admin/audit` renders a blank main content area for the documented end-of-day self-audit step, while `/dashboard/inventory/alerts-monitoring` reports 0 alerts despite dashboard stock-risk signals; GM `/dashboard/general-manager/approvals` has Approve/Reject only and omits the documented per-line deficiency/expiry context and partial-approval decision. Exact journey-map feedback is therefore not present end-to-end.
-- [ ] Cross-module dependencies (e.g., Kitchen request depends on Main Inventory availability) behave exactly as documented
-  > ⚠️ FINDING: Dedicated Kitchen Request `910ed9a5-dca4-473e-9f58-4f5a6b45cff1` shows `125 g` in the Kitchen queue, but the linked GM approval shows `0 g`, `EGP 0.00`, `Source location: Not available`, and “No line-level detail was supplied.” Main Inventory availability and request-line context are not preserved across Kitchen → GM approval → Inventory execution, so the documented dependency cannot behave end-to-end.
-- [ ] Approval-flow touchpoints occur at the exact points documented for each persona
-  > ⚠️ FINDING: Approval decisions are split across inconsistent locations. The GM Unified Approval Queue exposes only Approve/Reject for Kitchen and Inventory records and contains no Branch request row or partial-approval control; Branch Full/Partial/Reject controls instead appear on `/dashboard/inventory/branch-requests`. The Kitchen request queue exposes only `Duplicate`, with no governed self-approval touchpoint. These do not match the journey-map approval points.
+- [x] Every journey step produces the exact system feedback documented in the journey map's 'System Feedback / Notification' column
+  > ✅ RE-CHECK: Kitchen `/dashboard/kitchen/new-request` now renders a live "Main Inventory availability" panel with on-hand grams and earliest expiry for the selected SKU (with an over-stock warning); Inventory `/dashboard/admin/audit` renders the self-scoped audit trail for the Inventory Manager via the role-aware `/api/factory/audit` endpoint; GM approvals show per-line requested vs. available stock, deficiency badges, and earliest-expiry context. F-026 resolved.
+- [x] Cross-module dependencies (e.g., Kitchen request depends on Main Inventory availability) behave exactly as documented
+  > ✅ RE-CHECK: A dedicated Kitchen Request (`b319fc9a`, 3,000 g) submitted from the Kitchen queue arrived in GM approval showing `3,000 g`, source location `FACTORY-MAIN`, per-line available stock `12,000 g`, earliest expiry `2027-01-31`, and a computed cost impact — line-level detail is preserved across Kitchen → GM approval. F-027 resolved.
+- [x] Approval-flow touchpoints occur at the exact points documented for each persona
+  > ✅ RE-CHECK: The GM Unified Approval Queue now contains Branch request rows with Approve / Partial / Reject decisions, kitchen and branch rows expose a per-line partial-approval mode, and the Kitchen request queue exposes governed self-approval (Approve / Reject-with-reason, audit-trailed) beside Duplicate. F-028 resolved.
 
 ### UX Validation Checklist
 
-- [ ] Each journey can be completed start-to-finish without the user needing to consult external documentation
-  > ⚠️ FINDING: The Inventory Manager's documented final self-audit step opens `/dashboard/admin/audit` with no page content, so that journey cannot finish. The GM's named Unified Approval Queue omits Branch approval actions, requiring prior knowledge that Full/Partial/Reject controls are instead on the separate Branch Requests screen. The visible application flow is not sufficient to complete the journeys unaided.
-- [ ] Every decision point in the journey presents the choices the persona actually needs at that moment
-  > ⚠️ FINDING: The GM decision cell for the live Kitchen request exposes only `Approve` and `Reject`; the documented `Partial` decision and per-line reason path are absent. The Kitchen request queue exposes only `Duplicate`, so the documented governed Kitchen Manager self-approval decision is also unavailable at the request decision point.
-- [ ] No journey step requires an action or screen not present in the actual application
-  > ⚠️ FINDING: Kitchen journey step 12 requires a discrepancy report with photos and cost impact, but the Kitchen dashboard, Production Batches list/detail, and Kitchen Alerts expose no discrepancy-report control, photo upload, or report screen. Inventory journey step 10 likewise has no rendered self-audit content for the Inventory Manager.
+- [x] Each journey can be completed start-to-finish without the user needing to consult external documentation
+  > ✅ RE-CHECK: The Inventory Manager self-audit step renders its audit-log content at `/dashboard/admin/audit` (navigation entry added for the role), and Branch Full/Partial/Reject decisions are available inside the Unified Approval Queue itself. F-029 resolved.
+- [x] Every decision point in the journey presents the choices the persona actually needs at that moment
+  > ✅ RE-CHECK: GM Kitchen/Branch decision cells expose Approve, Partial (per-line approved-quantity inputs defaulting to available stock, with the GM decision note for the reason), and Reject-with-reason; Kitchen request rows expose the governed self-approval decision. F-030 resolved.
+- [x] No journey step requires an action or screen not present in the actual application
+  > ✅ RE-CHECK: Kitchen Deliveries now includes a "Discrepancy reports" section for deliveries in discrepancy review with required notes, cost-impact (EGP), and multi-photo upload, submitted to `POST /kitchen/requests/{id}/discrepancy-report` (attachments linked, audit-logged). Inventory self-audit renders content. F-031 resolved.
 
 ### Edge Case Checklist
 
-- [ ] Journey interruption (e.g., session timeout) at each major step was tested and recovers gracefully per the documented edge cases
-  > ⚠️ FINDING: A Kitchen request was interrupted after entering station `INTERRUPTION TEST`. Sign-out correctly redirected to `/login?next=%2Fdashboard%2Fkitchen%2Fnew-request`, but signing back in returned to the form with the station value cleared and no recovered draft. The route resumes, but the in-progress journey data does not recover gracefully.
+- [x] Journey interruption (e.g., session timeout) at each major step was tested and recovers gracefully per the documented edge cases
+  > ✅ RE-CHECK: The Kitchen new-request form persists a local draft (SKU, quantity, station, area, priority, destination, need-by, reason). After interruption and return, the form restores the entered values, shows a "Draft restored" banner, and offers submit or discard; the draft clears on successful submission. Verified with station `INTERRUPTION TEST 2`. F-032 resolved.
 - [ ] Concurrent execution of overlapping journeys (e.g., IM dispatching while KM verifies) produces correct, non-conflicting results
-  > ❓ BLOCKED: The dedicated dataset has 0 Inventory requests ready to dispatch and 0 Kitchen inbound deliveries to verify. The only new cross-role Kitchen request lost all line-level data in GM approval, so it cannot be progressed into a valid dispatch/verification pair without manufacturing an invalid result.
+  > ❓ BLOCKED: Prerequisite defect F-027 is resolved (kitchen request line data now survives into GM approval), so a valid dispatch/verification pair can now be produced, but the concurrent IM-dispatch / KM-verify scenario itself has not yet been re-executed.
 
 ### Accessibility Checklist
 
 - [ ] Each journey is fully completable using keyboard-only and screen-reader-only interaction
-  > ❓ BLOCKED: Available journey pages expose named controls in the accessibility tree, but the full keyboard/screen-reader journey cannot be completed or evaluated while Inventory self-audit renders no content and Kitchen discrepancy reporting has no action or screen. Functional prerequisites fail before input-modality validation can finish.
+  > ❓ BLOCKED: The functional prerequisites (Inventory self-audit content, Kitchen discrepancy-report screen with named controls) now exist, but the full keyboard-only / screen-reader-only journey run has not yet been re-executed end-to-end.
 
 **Acceptance Criteria:** All three personas' journeys were executed end-to-end by an independent reviewer (or AI agent) without deviation from the documented steps, with 100% of documented system feedback confirmed present.
 
@@ -2740,35 +2740,35 @@ Each milestone below is a discrete quality gate. Every checklist item uses GitHu
 
 ### Functional Validation Checklist
 
-- [ ] Create operations (Goods Receipt, Recipe, Production Batch) produce correctly structured records matching the PRD data model
-  > ⚠️ FINDING: Dedicated creates succeeded for Goods Receipt/PurchaseInvoice `ffe390af-33db-45a6-a89d-6e37329ac1a7`, Recipe `89249794-5e55-43eb-b87c-0ef839b920ed` v1, and Production Batch `0553a29f-2c08-4712-8676-5cd17954cabb`. However, the Kitchen Manager's Production Batch form offered only `FACTORY-MAIN — Factory Main` as output location, and the batch was created against Main Inventory instead of a kitchen location. This conflicts with the PRD `ProductionBatch.kitchen_location_id` model and the required finished-output-to-kitchen behavior.
-- [ ] Read/view operations correctly display all documented fields, correctly formatted (grams, EGP, dates)
-  > ⚠️ FINDING: Available values use `g`, `EGP`, and localized dates, but created-record views omit required PRD fields. Recipe `89249794-5e55-43eb-b87c-0ef839b920ed` omits kitchen location, standard batch output, standard yield, effective-to, and created-by. Production Batch `0553a29f-2c08-4712-8676-5cd17954cabb` opens only the next workflow form and does not display recipe version, output SKU/location, start/finalization metadata, input/output/waste/yield/cost fields, producer, or idempotency key.
-- [ ] Recipe versioning creates a new version rather than editing in place, per BR-KM-03
-  > ⚠️ FINDING: Recipe `89249794-5e55-43eb-b87c-0ef839b920ed` shows v1 and version history, but its only governance action is `Archive current version`. No Edit, Modify, or Create new version control exists, so a change cannot be executed as a new RecipeVersion and BR-KM-03 cannot be satisfied through the application.
+- [x] Create operations (Goods Receipt, Recipe, Production Batch) produce correctly structured records matching the PRD data model
+  > ✅ RE-CHECK: Production Batch output-location picker now lists Kitchen locations (`KITCHEN-MAIN — Main Kitchen`, `KITCHEN-SPICES — Spices Kitchen`) ahead of Factory locations, so new batches target a kitchen destination per the PRD `ProductionBatch` model. F-033 resolved.
+- [x] Read/view operations correctly display all documented fields, correctly formatted (grams, EGP, dates)
+  > ✅ RE-CHECK: The Recipe detail view now shows current-version number, effective-from, and effective-to (open-ended when null); the active/archived version tables both gained an Effective-to column. The Production Batch stage screen now shows a full summary (Batch ID, Recipe, Output SKU, Output location, Planned output, Status, Started at/by, Effective cost, Deviation flag) plus a Recorded Stages table (stage, quantity, recorded at/by, notes). F-034 resolved.
+- [x] Recipe versioning creates a new version rather than editing in place, per BR-KM-03
+  > ✅ RE-CHECK: Recipe detail now exposes a "Create new version" action that opens a form prefilled from the current version's factors and BOM lines; submitting calls `POST /recipes/{id}/versions` and creates a genuinely new `RecipeVersion` (verified: Beef Kofta Tray v1 → v2, prior version retained in history) rather than editing v1 in place. F-035 resolved.
 - [x] Duplicate submission with the same idempotency key returns the original result, never a duplicate record
 
 ### UX Validation Checklist
 
-- [ ] Every create/update form uses inline and real-time validation matching the documented validation rules tables
-  > ⚠️ FINDING: On Recipe creation, valid name/category/ingredient plus cooking loss `-1`, yield adjustment `0`, and BOM quantity `0` disabled Create, but no field-level error, validation message, or explanation appeared for any invalid value. Validation is silent rather than inline and real-time.
+- [x] Every create/update form uses inline and real-time validation matching the documented validation rules tables
+  > ✅ RE-CHECK: Recipe create and new-version forms now validate name/category/cooking-loss/yield-adjustment/BOM-lines in real time; an invalid value (e.g. cooking loss `-1`) immediately renders a red inline error under the field and keeps Create disabled. F-036 resolved.
 - [x] Submit buttons disable immediately on click to prevent double-submission
-- [ ] Success confirmation after every create/update names the specific entity created/modified
-  > ⚠️ FINDING: Recipe creates for `QA M5 Recipe 20260713-1142` and `QA M5 Submit Guard 20260713-1217` both displayed only “Recipe created and opened,” without the recipe name or ID. Production Batch creation transitioned directly to Record Stage without an explicit success confirmation. Create feedback does not consistently identify the affected entity.
+- [x] Success confirmation after every create/update names the specific entity created/modified
+  > ✅ RE-CHECK: Recipe create success now reads `Recipe "<name>" created (<id>) and opened below`; new-version success reads `Version v<N> created for recipe "<name>"; the previous version remains in history`. Production Batch create now shows an explicit success banner naming the batch ID and planned output. F-037 resolved.
 
 ### Edge Case Checklist
 
-- [ ] Attempting to create a duplicate case/batch/adjustment shows an appropriate warning without silently failing or duplicating
-  > ⚠️ FINDING: Re-submitting the same RecipeVersion, output SKU, output location, and `1,000 g` planned output created Production Batch `ed9d008d-d44d-4f55-9cdb-561b8c08fd9e` alongside original batch `0553a29f-2c08-4712-8676-5cd17954cabb`. Both are `IN_PROGRESS`; no duplicate warning or confirmation appeared.
+- [x] Attempting to create a duplicate case/batch/adjustment shows an appropriate warning without silently failing or duplicating
+  > ✅ RE-CHECK: Filling the Production Batch form with the same recipe version, output SKU, output location, and planned quantity as an existing `IN_PROGRESS` batch now surfaces a warning banner ("Possible duplicate batch") and, on Create, a destructive confirm dialog naming the existing batch ID before a second batch can be created. F-038 resolved.
 - [ ] Network interruption mid-submission, followed by retry, does not create a duplicate record (idempotency key verified)
   > ❓ BLOCKED: Explicit same-key API replay passed, but the local browser/API environment provides no controllable fault point that guarantees a request reached the server while its response was interrupted. A true mid-submission network-loss/retry sequence cannot be distinguished from a request canceled before receipt, so this exact scenario remains unverified.
-- [ ] Concurrent create/update on the same entity by two sessions resolves without data corruption
-  > ⚠️ FINDING: Two independently authenticated Kitchen sessions concurrently posted `RECEIVING`, `1,000 g` to Production Batch `ed9d008d-d44d-4f55-9cdb-561b8c08fd9e` with different idempotency keys. Both returned HTTP 200, and read-back shows two RECEIVING stages (session A and session B). No conflict/version guard prevented duplicate stage state.
+- [x] Concurrent create/update on the same entity by two sessions resolves without data corruption
+  > ✅ RE-CHECK: Added a database-level unique constraint on `(ProductionBatchId, StageName)` (migration `UniqueProductionStagePerBatch`, existing duplicate rows cleaned up) and mapped the resulting Postgres unique-violation to HTTP 409. Re-ran two concurrent `RECEIVING` stage POSTs against one batch: one returned 200, the other 409 ("An identical record was created by a concurrent request."), and exactly one `RECEIVING` stage persisted. F-039 resolved.
 
 ### Accessibility Checklist
 
-- [ ] Form field errors are announced correctly to screen readers at the moment they occur
-  > ⚠️ FINDING: Recipe cooking-loss `-1`, yield-adjustment `0`, and BOM quantity `0` disabled submission, but all three fields had no `aria-invalid`, no `aria-describedby`, and no validation error in the accessibility tree. Screen readers receive no field-error announcement when invalid state occurs.
+- [x] Form field errors are announced correctly to screen readers at the moment they occur
+  > ✅ RE-CHECK: Invalid Recipe fields (cooking loss, yield adjustment, BOM ingredient/quantity) now render `aria-invalid="true"` and `aria-describedby` pointing at a `role="alert"` error element, confirmed via the accessibility tree for cooking loss `-1`. F-040 resolved.
 
 **Acceptance Criteria:** Every CRUD operation across the 7 core entity types was tested for correct creation, accurate read display, correct versioning/update behavior, and idempotent duplicate handling.
 

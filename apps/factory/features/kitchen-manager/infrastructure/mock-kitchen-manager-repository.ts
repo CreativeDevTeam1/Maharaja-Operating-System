@@ -20,6 +20,7 @@ export const kitchenManagerWorkspace: KitchenManagerWorkspace = {
     { id: "DL-KR-2036", requestId: "KR-2036", area: "Main Kitchen", dispatchedGrams: 18000, receivedGrams: 16500, varianceGrams: -1500, status: "Partial", driverNote: "Cream Cheese carton short by 1.5kg", updatedAt: "09:55" },
     { id: "DL-KR-2034", requestId: "KR-2034", area: "Spices", dispatchedGrams: 3200, receivedGrams: 0, varianceGrams: -3200, status: "Ready for confirmation", driverNote: "Waiting for Spices receiver", updatedAt: "09:30" },
   ],
+  discrepancies: [],
   consumption: [
     { id: "KC-551", area: "Main Kitchen", sku: "Heavy Cream", plannedGrams: 42000, actualGrams: 43800, varianceGrams: 1800, batch: "B-3398", status: "Over plan" },
     { id: "KC-552", area: "Spices", sku: "Saffron Strands", plannedGrams: 620, actualGrams: 590, varianceGrams: -30, batch: "B-SF-091", status: "Under plan" },
@@ -38,6 +39,18 @@ export class MockKitchenManagerRepository implements KitchenManagerRepository {
   }
 
   async confirmDelivery(): Promise<void> {
+    return undefined;
+  }
+
+  async approveRequest(): Promise<void> {
+    return undefined;
+  }
+
+  async rejectRequest(): Promise<void> {
+    return undefined;
+  }
+
+  async submitDiscrepancyReport(): Promise<void> {
     return undefined;
   }
 }

@@ -1,10 +1,12 @@
 "use client";
 
+import * as React from "react";
 import { Fragment } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
   BellRing,
+  CheckCircle2,
   Boxes,
   ChefHat,
   ClipboardList,
@@ -16,6 +18,7 @@ import {
   ShieldCheck,
   Timer,
   Truck,
+  XCircle,
 } from "lucide-react";
 import { ProtectedRoute } from "@maharaja/auth";
 import {
@@ -402,6 +405,8 @@ export function KitchenManagerDashboardPage() {
 export function KitchenRequestsPage() {
   const { t } = useFactoryTranslation();
   const workspace = useKitchenManagerWorkspace();
+  const [rejecting, setRejecting] = React.useState<string | null>(null);
+  const [rejectReason, setRejectReason] = React.useState("");
 
   if (workspace.status === "loading") {
     return (
@@ -426,6 +431,36 @@ export function KitchenRequestsPage() {
           title={t("kitchenManager.kitchenRequestQueue")}
           description={t("kitchenManager.trackRequestLifecycleFromDraftTo")}
         />
+        {workspace.actionError ? (
+          <StatusBanner tone="danger" title={t("Decision failed", "فشل القرار")} description={workspace.actionError} />
+        ) : null}
+        {rejecting ? (
+          <SectionCard
+            icon={XCircle}
+            title={t(`Reject request ${rejecting}`, `رفض الطلب ${rejecting}`)}
+            description={t("A rejection reason is required and is recorded in the audit trail.", "سبب الرفض مطلوب ويُسجل في سجل التدقيق.")}
+          >
+            <FieldBlock label={t("Rejection reason", "سبب الرفض")} required>
+              <Textarea className="min-h-20" value={rejectReason} onChange={(event) => setRejectReason(event.target.value)} />
+            </FieldBlock>
+            <div className="mt-3 flex gap-2">
+              <Button
+                size="sm"
+                variant="destructive"
+                disabled={!rejectReason.trim() || workspace.confirming === rejecting}
+                onClick={() => {
+                  void workspace.rejectRequest(rejecting, rejectReason.trim()).then(() => {
+                    setRejecting(null);
+                    setRejectReason("");
+                  });
+                }}
+              >
+                {t("Confirm rejection", "تأكيد الرفض")}
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => setRejecting(null)}>{t("kitchenManager.cancel")}</Button>
+            </div>
+          </SectionCard>
+        ) : null}
         <SectionCard
           icon={ClipboardList}
           title={t("kitchenManager.requests")}
@@ -493,6 +528,28 @@ export function KitchenRequestsPage() {
                     <TableCell><StatusBadge label={t(priorityKey[row.priority])} tone={priorityTone[row.priority]} /></TableCell>
                     <TableCell><StatusBadge label={t(requestStatusKey[row.status])} tone={requestTone[row.status]} /></TableCell>
                     <StickyActionsCell>
+                      {row.status === "Pending GM Approval" ? (
+                        <>
+                          <TableActionButton
+                            label={t(`Approve ${row.id}`, `اعتماد ${row.id}`)}
+                            tooltip={t("Governed self-approval — recorded in the audit trail", "اعتماد ذاتي محوكم — يُسجل في سجل التدقيق")}
+                            variant="default"
+                            disabled={workspace.confirming === row.id}
+                            onClick={() => void workspace.approveRequest(row.id)}
+                          >
+                            <CheckCircle2 className="size-3" />
+                          </TableActionButton>
+                          <TableActionButton
+                            label={t(`Reject ${row.id}`, `رفض ${row.id}`)}
+                            tooltip={t("Reject with reason", "رفض مع ذكر السبب")}
+                            variant="destructive"
+                            disabled={workspace.confirming === row.id}
+                            onClick={() => setRejecting(row.id)}
+                          >
+                            <XCircle className="size-3" />
+                          </TableActionButton>
+                        </>
+                      ) : null}
                       <TableActionButton label={t("kitchenManager.duplicate")} asChild><Link href="/dashboard/kitchen/new-request"><Plus className="size-3" /></Link></TableActionButton>
                     </StickyActionsCell>
                   </TableRow>
@@ -528,9 +585,19 @@ export function NewKitchenRequestPage() {
           {request.status === "saved" && request.createdId ? (
             <StatusBanner tone="success" title={t("kitchenManager.requestSubmitted")} description={request.createdId} />
           ) : null}
+          {request.draftRestored ? (
+            <StatusBanner
+              tone="info"
+              title={t("Draft restored", "تمت استعادة المسودة")}
+              description={t(
+                "Your in-progress request was recovered after the interruption. Review the values, then submit or discard the draft.",
+                "تمت استعادة طلبك غير المكتمل بعد الانقطاع. راجع القيم ثم أرسل الطلب أو تجاهل المسودة.",
+              )}
+            />
+          ) : null}
           <FormGrid columns={3}>
             <FieldBlock label={t("kitchenManager.kitchenArea")} required>
-              <Select defaultValue="main">
+              <Select value={request.area} onValueChange={request.setArea}>
                 <SelectTrigger aria-label={t("kitchenManager.kitchenArea")}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="main">{t("kitchenManager.mainKitchen")}</SelectItem>
@@ -538,7 +605,9 @@ export function NewKitchenRequestPage() {
                 </SelectContent>
               </Select>
             </FieldBlock>
-            <FieldBlock label={t("kitchenManager.station")} required><Input placeholder={t("kitchenManager.bakeryLine")} /></FieldBlock>
+            <FieldBlock label={t("kitchenManager.station")} required>
+              <Input placeholder={t("kitchenManager.bakeryLine")} value={request.station} onChange={(event) => request.setStation(event.target.value)} />
+            </FieldBlock>
             <FieldBlock label={t("kitchenManager.destinationKitchen")}>
               <Select value={request.destinationLocationId || "__default__"} onValueChange={(value) => request.setDestinationLocationId(value === "__default__" ? "" : value)}>
                 <SelectTrigger aria-label={t("kitchenManager.destinationKitchen")}><SelectValue /></SelectTrigger>
@@ -569,7 +638,7 @@ export function NewKitchenRequestPage() {
               <Input type="number" min="1" step="1" value={request.requestedQtyG} onChange={(event) => request.setRequestedQtyG(event.target.value)} dir="ltr" />
             </FieldBlock>
             <FieldBlock label={t("kitchenManager.priority")} required>
-              <Select defaultValue="high">
+              <Select value={request.priority} onValueChange={request.setPriority}>
                 <SelectTrigger aria-label={t("kitchenManager.priority")}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="medium">{t("kitchenManager.medium")}</SelectItem>
@@ -579,9 +648,33 @@ export function NewKitchenRequestPage() {
               </Select>
             </FieldBlock>
           </FormGrid>
+          <div className="mt-4 rounded-md border border-border/60 bg-muted/20 p-3" role="status">
+            <p className="text-xs font-medium">{t("Main Inventory availability", "توفر المخزون الرئيسي")}</p>
+            {request.stockStatus === "loading" ? (
+              <p className="mt-1 text-xs text-muted-foreground">{t("Checking Main Inventory stock…", "جارٍ فحص المخزون الرئيسي…")}</p>
+            ) : request.stockStatus === "error" ? (
+              <p className="mt-1 text-xs text-muted-foreground">{t("Could not load Main Inventory stock for this SKU.", "تعذر تحميل المخزون الرئيسي لهذا الصنف.")}</p>
+            ) : request.mainStock ? (
+              <div className="mt-1 flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted-foreground">
+                <span dir="ltr">
+                  {t("On hand", "المتوفر")}: <strong className="font-mono">{formatGrams(request.mainStock.quantityG)}</strong>
+                </span>
+                <span dir="ltr">
+                  {t("Earliest expiry", "أقرب انتهاء صلاحية")}: <strong className="font-mono">{request.mainStock.earliestExpiry ?? t("Not available", "غير متاح")}</strong>
+                </span>
+                {Number(request.requestedQtyG) > request.mainStock.quantityG ? (
+                  <span className="font-medium text-destructive">
+                    {t("Requested quantity exceeds Main Inventory stock.", "الكمية المطلوبة تتجاوز المخزون الرئيسي.")}
+                  </span>
+                ) : null}
+              </div>
+            ) : (
+              <p className="mt-1 text-xs text-muted-foreground">{t("No Main Inventory stock on hand for this SKU.", "لا يوجد مخزون رئيسي متاح لهذا الصنف.")}</p>
+            )}
+          </div>
           <div className="mt-4">
             <Label className="text-xs">{t("kitchenManager.operationalReason")}</Label>
-            <Textarea className="mt-1 min-h-24" placeholder={t("kitchenManager.productionBatchShortageMenuNeedOr")} />
+            <Textarea className="mt-1 min-h-24" placeholder={t("kitchenManager.productionBatchShortageMenuNeedOr")} value={request.reason} onChange={(event) => request.setReason(event.target.value)} />
           </div>
         </SectionCard>
 
@@ -598,6 +691,9 @@ export function NewKitchenRequestPage() {
           actions={
             <>
               <Button className="w-full gap-1.5" disabled={!request.canSubmit || request.status === "saving"} onClick={() => void request.submit()}><Send className="size-3.5" />{t("kitchenManager.submitRequest")}</Button>
+              {request.draftRestored ? (
+                <Button variant="outline" className="w-full gap-1.5" onClick={request.discardDraft}>{t("Discard recovered draft", "تجاهل المسودة المستعادة")}</Button>
+              ) : null}
               <Button variant="outline" className="w-full gap-1.5" asChild><Link href="/dashboard/kitchen/requests">{t("kitchenManager.cancel")}</Link></Button>
             </>
           }
@@ -614,6 +710,11 @@ export function NewKitchenRequestPage() {
 export function KitchenDeliveriesPage() {
   const { t } = useFactoryTranslation();
   const workspace = useKitchenManagerWorkspace();
+  const [reportFor, setReportFor] = React.useState<string | null>(null);
+  const [reportNotes, setReportNotes] = React.useState("");
+  const [reportCostImpact, setReportCostImpact] = React.useState("");
+  const [reportFiles, setReportFiles] = React.useState<File[]>([]);
+  const [reportSubmitted, setReportSubmitted] = React.useState<string | null>(null);
 
   if (workspace.status === "loading") {
     return (
@@ -743,6 +844,84 @@ export function KitchenDeliveriesPage() {
               </TableBody>
             </Table>
           </DataTableScroll>
+        </SectionCard>
+
+        <SectionCard
+          icon={FileWarning}
+          title={t("Discrepancy reports", "تقارير التباين")}
+          description={t(
+            "Deliveries with a receipt variance require a discrepancy report with photos and cost impact before GM closure.",
+            "التسليمات التي بها فرق استلام تتطلب تقرير تباين مع صور وأثر التكلفة قبل إغلاق المدير العام.",
+          )}
+        >
+          {reportSubmitted ? (
+            <StatusBanner
+              tone="success"
+              title={t("Discrepancy report submitted", "تم إرسال تقرير التباين")}
+              description={t(`Report for request ${reportSubmitted} was recorded and sent for GM review.`, `تم تسجيل تقرير الطلب ${reportSubmitted} وإرساله لمراجعة المدير العام.`)}
+            />
+          ) : null}
+          {(workspace.data?.discrepancies ?? []).length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t("No deliveries are in discrepancy review.", "لا توجد تسليمات قيد مراجعة التباين.")}</p>
+          ) : null}
+          <div className="space-y-3">
+            {(workspace.data?.discrepancies ?? []).map((row) => (
+              <div key={row.requestId} className="rounded-md border border-border/60 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="font-mono text-xs font-semibold">{row.requestId}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {t("Dispatched", "المرسل")}: <span dir="ltr">{formatGrams(row.dispatchedGrams)}</span> / {row.updatedAt}
+                    </p>
+                  </div>
+                  {reportFor === row.requestId ? null : (
+                    <Button size="sm" variant="outline" onClick={() => { setReportFor(row.requestId); setReportNotes(""); setReportCostImpact(""); setReportFiles([]); setReportSubmitted(null); }}>
+                      <FileWarning className="size-3.5" />
+                      {t("Report discrepancy", "الإبلاغ عن تباين")}
+                    </Button>
+                  )}
+                </div>
+                {reportFor === row.requestId ? (
+                  <div className="mt-3 space-y-3">
+                    <FieldBlock label={t("What happened", "ماذا حدث")} required>
+                      <Textarea className="min-h-20" value={reportNotes} onChange={(event) => setReportNotes(event.target.value)} placeholder={t("Describe the variance, damaged items, or missing quantities.", "صف الفرق أو الأصناف التالفة أو الكميات الناقصة.")} />
+                    </FieldBlock>
+                    <FieldBlock label={t("Cost impact (EGP)", "أثر التكلفة (جنيه)")}>
+                      <Input type="number" min="0" step="0.01" dir="ltr" value={reportCostImpact} onChange={(event) => setReportCostImpact(event.target.value)} />
+                    </FieldBlock>
+                    <FieldBlock label={t("Photos", "الصور")}>
+                      <Input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={(event) => setReportFiles(Array.from(event.target.files ?? []))}
+                      />
+                    </FieldBlock>
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        disabled={!reportNotes.trim() || workspace.confirming === row.requestId}
+                        onClick={() => {
+                          void workspace
+                            .submitDiscrepancyReport(row.requestId, reportNotes.trim(), reportCostImpact ? Number(reportCostImpact) : null, reportFiles)
+                            .then((ok) => {
+                              if (ok) {
+                                setReportSubmitted(row.requestId);
+                                setReportFor(null);
+                              }
+                            });
+                        }}
+                      >
+                        <Send className="size-3.5" />
+                        {t("Submit discrepancy report", "إرسال تقرير التباين")}
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => setReportFor(null)}>{t("kitchenManager.cancel")}</Button>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            ))}
+          </div>
         </SectionCard>
       </PageContainer>
     </ProtectedRoute>

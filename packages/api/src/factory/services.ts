@@ -38,6 +38,7 @@ import type {
   InventoryAdjustmentRequest,
   InventoryAdjustmentResponse,
   KitchenAvailabilityResponse,
+  KitchenDiscrepancyReportRequest,
   KitchenRequestCreate,
   KitchenRequestResponse,
   KitchenTransferRequest,
@@ -239,6 +240,12 @@ export function kitchenRequestsApi(client: ApiClient) {
       client.post<KitchenRequestResponse>(`/api/factory/kitchen/requests/${id}/confirm-receipt`, body, opts),
     closeDiscrepancy: (id: string, opts?: RequestOptions) =>
       client.post<KitchenRequestResponse>(`/api/factory/kitchen/requests/${id}/close-discrepancy`, {}, opts),
+    discrepancyReport: (id: string, body: KitchenDiscrepancyReportRequest, opts?: RequestOptions) =>
+      client.post<{ requestId: string; status: string; reported: boolean }>(
+        `/api/factory/kitchen/requests/${id}/discrepancy-report`,
+        body,
+        opts,
+      ),
   };
 }
 
@@ -347,9 +354,11 @@ export function factoryAdminApi(client: ApiClient) {
     dashboard: () => client.get<AdminDashboardResponse>("/api/factory/admin/dashboard"),
     approvalQueue: (params: ApprovalQueueParams = {}) =>
       client.get<ApprovalQueueResponse>(`/api/factory/admin/approval-queue${qs({ limit: params.limit })}`),
+    // Role-aware audit endpoint: GM/FactoryAdmin see the full trail, other
+    // roles are server-scoped to their own actions (end-of-day self-audit).
     audit: (params: AuditLogParams = {}) =>
       client.get<AuditLogResponse>(
-        `/api/factory/admin/audit${qs({
+        `/api/factory/audit${qs({
           actorId: params.actorId,
           action: params.action,
           area: params.area,

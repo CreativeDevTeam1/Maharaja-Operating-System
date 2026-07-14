@@ -41,13 +41,17 @@ export type GmApproval = {
   notes?: string | null;
   evidenceStatus?: "Provided" | "Not provided" | "Not applicable";
   lines?: Array<{
+    lineId?: string;
     skuId: string;
     skuCode: string;
     quantityGrams: number;
     availableStockGrams: number;
+    earliestExpiry?: string | null;
   }>;
   approvePath?: string;
   rejectPath?: string;
+  /** Present when the workflow supports per-line partial approval (kitchen/branch requests). */
+  partialApprovePath?: string;
 };
 
 export type GmOperationalSignal = {

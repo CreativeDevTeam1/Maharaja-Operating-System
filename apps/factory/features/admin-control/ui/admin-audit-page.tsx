@@ -12,14 +12,14 @@ export function AdminAuditPage() {
   const admin = useAdminAudit();
 
   if (admin.status === "loading") {
-    return <ProtectedRoute check={{ roles: ["general_manager", "factory_admin"] }}><PageLoading variant="table" /></ProtectedRoute>;
+    return <ProtectedRoute check={{ roles: ["general_manager", "factory_admin", "inventory_manager"] }}><PageLoading variant="table" /></ProtectedRoute>;
   }
   if (admin.status === "error") {
-    return <ProtectedRoute check={{ roles: ["general_manager", "factory_admin"] }}><PageError title={t("admin.auditLoadFailed")} message={admin.error ?? ""} /></ProtectedRoute>;
+    return <ProtectedRoute check={{ roles: ["general_manager", "factory_admin", "inventory_manager"] }}><PageError title={t("admin.auditLoadFailed")} message={admin.error ?? ""} /></ProtectedRoute>;
   }
 
   return (
-    <ProtectedRoute check={{ roles: ["general_manager", "factory_admin"] }}>
+    <ProtectedRoute check={{ roles: ["general_manager", "factory_admin", "inventory_manager"] }}>
       <PageContainer>
         <PageHeader
           icon={Gauge}

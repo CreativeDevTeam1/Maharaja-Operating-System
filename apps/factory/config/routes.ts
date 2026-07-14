@@ -60,7 +60,7 @@ export const protectedRoutes: FactoryRoutePolicy[] = [
   { href: factoryRoutes.gmAnalytics, label: "GM Analytics", check: { roles: ["general_manager"] } },
   { href: factoryRoutes.gmGovernance, label: "GM Governance", permission: "roles.manage" },
   { href: factoryRoutes.adminUsers, label: "Users Management", permission: "users.read" },
-  { href: factoryRoutes.adminAudit, label: "Admin Audit", check: { roles: ["general_manager", "factory_admin"] } },
+  { href: factoryRoutes.adminAudit, label: "Admin Audit", check: { roles: ["general_manager", "factory_admin", "inventory_manager"] } },
   { href: factoryRoutes.adminHr, label: "HR Administration", check: { roles: ["general_manager", "factory_admin"] } },
   { href: factoryRoutes.adminDeadLetters, label: "Dead-Letter Queue", check: { roles: ["general_manager", "factory_admin"] } },
   { href: factoryRoutes.productionBatches, label: "Production Batches", check: { roles: ["general_manager", "kitchen_manager"] } },

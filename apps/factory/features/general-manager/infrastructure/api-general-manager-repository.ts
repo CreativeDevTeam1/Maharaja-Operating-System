@@ -1,12 +1,13 @@
 import type {
   ApprovalQueueItem,
+  AttendanceRecordResponse,
   BranchRequestResponse,
   CurrentStockResponse,
   EmployeeConsumptionResponse,
   InventoryAdjustmentResponse,
   KitchenRequestResponse,
   ProductionBatchResponse,
-  AttendanceRecordResponse,
+  Sku,
 } from "@maharaja/api/factory";
 import {
   attendanceApi,
@@ -19,6 +20,7 @@ import {
   inventoryApi,
   kitchenRequestsApi,
   productionBatchesApi,
+  skusApi,
 } from "@/lib/api";
 import type { GeneralManagerRepository } from "../application/general-manager-service";
 import type { GeneralManagerWorkspace, GmApproval, GmApprovalType, GmDiscrepancy, GmRisk } from "../domain/types";
@@ -58,6 +60,103 @@ function ageSince(value: string) {
 
 function sumQuantity(lines: Array<{ quantityG: number }>) {
   return lines.reduce((total, line) => total + line.quantityG, 0);
+}
+
+const MAIN_INVENTORY_CODE = "FACTORY-MAIN";
+
+function toKitchenApproval(
+  item: ApprovalQueueItem,
+  detail: KitchenRequestResponse,
+  currentStock: CurrentStockResponse[],
+  skuById: Map<string, Sku>,
+): GmApproval {
+  const lines = detail.lines.map((line) => {
+    const stock = currentStock.find((row) => row.skuId === line.itemId && row.locationCode === MAIN_INVENTORY_CODE);
+    return {
+      lineId: line.id,
+      skuId: line.itemId,
+      skuCode: stock?.skuCode ?? skuById.get(line.itemId)?.code ?? line.itemId,
+      quantityGrams: line.requestedQtyG,
+      availableStockGrams: stock?.quantityG ?? 0,
+      earliestExpiry: stock?.earliestExpiry ?? null,
+    };
+  });
+  const amountImpact = detail.lines.reduce((total, line) => {
+    const stock = currentStock.find((row) => row.skuId === line.itemId && row.locationCode === MAIN_INVENTORY_CODE);
+    return total + line.requestedQtyG * (stock?.currentWacPerG ?? 0);
+  }, 0);
+
+  return {
+    id: item.requestId,
+    type: "Kitchen Request",
+    requester: item.submittedByUserId,
+    department: "Main Kitchen",
+    summary: item.summary,
+    amountImpact,
+    quantityGrams: lines.reduce((total, line) => total + line.quantityGrams, 0),
+    risk: riskFor(item),
+    status: item.status === "SUBMITTED" || item.status === "Submitted" ? "Pending" : "Escalated",
+    age: ageSince(item.submittedAt),
+    sourceLocationId: MAIN_INVENTORY_CODE,
+    notes: null,
+    evidenceStatus: "Not applicable",
+    lines,
+    approvePath: item.approvePath,
+    rejectPath: item.rejectPath,
+    partialApprovePath: `/api/factory/kitchen/requests/${item.requestId}/approve-partial`,
+  };
+}
+
+function toBranchApproval(
+  item: ApprovalQueueItem,
+  detail: BranchRequestResponse,
+  currentStock: CurrentStockResponse[],
+  skuById: Map<string, Sku>,
+): GmApproval {
+  const lines = detail.lines.map((line) => {
+    const stock =
+      currentStock.find((row) => row.skuId === line.skuId && row.locationId === line.sourceLocationId) ??
+      currentStock.find((row) => row.skuId === line.skuId && row.locationCode === MAIN_INVENTORY_CODE);
+    return {
+      lineId: line.id,
+      skuId: line.skuId,
+      skuCode: stock?.skuCode ?? skuById.get(line.skuId)?.code ?? line.skuId,
+      quantityGrams: line.requestedQtyG,
+      availableStockGrams: stock?.quantityG ?? 0,
+      earliestExpiry: stock?.earliestExpiry ?? null,
+    };
+  });
+  const amountImpact = detail.lines.reduce((total, line) => {
+    const stock = currentStock.find((row) => row.skuId === line.skuId && row.locationId === line.sourceLocationId);
+    return total + line.requestedQtyG * (stock?.currentWacPerG ?? 0);
+  }, 0);
+  const sourceCodes = Array.from(
+    new Set(
+      detail.lines
+        .map((line) => currentStock.find((row) => row.locationId === line.sourceLocationId)?.locationCode ?? line.sourceLocationId)
+        .filter(Boolean),
+    ),
+  );
+
+  return {
+    id: item.requestId,
+    type: "Branch Distribution",
+    requester: item.submittedByUserId,
+    department: "Inventory",
+    summary: item.summary,
+    amountImpact,
+    quantityGrams: lines.reduce((total, line) => total + line.quantityGrams, 0),
+    risk: riskFor(item),
+    status: item.status === "SUBMITTED" || item.status === "Submitted" ? "Pending" : "Escalated",
+    age: ageSince(item.submittedAt),
+    sourceLocationId: sourceCodes.join(", ") || MAIN_INVENTORY_CODE,
+    notes: null,
+    evidenceStatus: "Not applicable",
+    lines,
+    approvePath: item.approvePath,
+    rejectPath: item.rejectPath,
+    partialApprovePath: `/api/factory/branch-requests/${item.requestId}/approve-partial`,
+  };
 }
 
 function sumStockValue(rows: CurrentStockResponse[]) {
@@ -232,14 +331,17 @@ function toKpis(
 
 export class ApiGeneralManagerRepository implements GeneralManagerRepository {
   async getWorkspace(): Promise<GeneralManagerWorkspace> {
-    const [queue, employeeConsumptions, inventoryAdjustments, kitchenDiscrepancyItems, branchDiscrepancyItems, currentStock, productionBatches, attendanceRows, financialDeadLetters, dashboard] =
+    const [queue, employeeConsumptions, inventoryAdjustments, kitchenRequests, branchRequests, kitchenDiscrepancyItems, branchDiscrepancyItems, currentStock, skus, productionBatches, attendanceRows, financialDeadLetters, dashboard] =
       await Promise.all([
         factoryAdminApi.approvalQueue({ limit: 100 }),
         safeList(() => employeeConsumptionsApi.list({ status: "Submitted", limit: 100 })),
         safeList(() => inventoryAdjustmentsApi.list({ status: "Submitted", limit: 100 })),
-        safeList(() => kitchenRequestsApi.list({ status: "DiscrepancyReview", limit: 100 })),
-        safeList(() => branchRequestsApi.list({ status: "DiscrepancyReview", limit: 100 })),
+        safeList(() => kitchenRequestsApi.list({ status: "SUBMITTED", limit: 100 })),
+        safeList(() => branchRequestsApi.list({ status: "SUBMITTED", limit: 100 })),
+        safeList(() => kitchenRequestsApi.list({ status: "DISCREPANCY_REVIEW", limit: 100 })),
+        safeList(() => branchRequestsApi.list({ status: "DISCREPANCY_REVIEW", limit: 100 })),
         safeList(() => inventoryApi.currentStock()),
+        safeList(() => skusApi.list()),
         safeList(() => productionBatchesApi.list({ status: "IN_PROGRESS", limit: 100 })),
         safeList(() => attendanceApi.list({ workDate: todayIsoDate() })),
         safeList(() => deadLettersApi.list({ destination: "Financial", limit: 100 })) as Promise<Array<{ id: string; recordId: string; destination: string; finalError: string }>>,
@@ -258,13 +360,22 @@ export class ApiGeneralManagerRepository implements GeneralManagerRepository {
 
     const employeeById = new Map(employeeConsumptions.map((item) => [item.id, item]));
     const adjustmentById = new Map(inventoryAdjustments.map((item) => [item.id, item]));
+    const kitchenById = new Map(kitchenRequests.map((item) => [item.id, item]));
+    const branchById = new Map(branchRequests.map((item) => [item.id, item]));
+    const skuById = new Map(skus.map((sku) => [sku.id, sku]));
     const queuedIds = new Set(queue.items.map((item) => item.requestId));
     const fallbackItems = [
       ...inventoryAdjustments.filter((item) => !queuedIds.has(item.id)).map(adjustmentQueueItem),
       ...employeeConsumptions.filter((item) => !queuedIds.has(item.id)).map(consumptionQueueItem),
     ];
     const queueItems = [...queue.items, ...fallbackItems];
-    const approvals = queueItems.map((item) => toApproval(item, employeeById.get(item.requestId) ?? adjustmentById.get(item.requestId), currentStock));
+    const approvals = queueItems.map((item) => {
+      const kitchenDetail = kitchenById.get(item.requestId);
+      if (kitchenDetail) return toKitchenApproval(item, kitchenDetail, currentStock, skuById);
+      const branchDetail = branchById.get(item.requestId);
+      if (branchDetail) return toBranchApproval(item, branchDetail, currentStock, skuById);
+      return toApproval(item, employeeById.get(item.requestId) ?? adjustmentById.get(item.requestId), currentStock);
+    });
 
     const discrepancies: GmDiscrepancy[] = [
       ...kitchenDiscrepancyItems.map((item) =>
@@ -298,6 +409,10 @@ export class ApiGeneralManagerRepository implements GeneralManagerRepository {
 
   async approve(path: string): Promise<void> {
     await factoryApiClient.post<void>(assertBackendDecisionPath(path), {});
+  }
+
+  async approvePartial(path: string, approvedQtyByLineId: Record<string, number>): Promise<void> {
+    await factoryApiClient.post<void>(assertBackendDecisionPath(path), { approvedQtyByLineId });
   }
 
   async reject(path: string, reason: string): Promise<void> {

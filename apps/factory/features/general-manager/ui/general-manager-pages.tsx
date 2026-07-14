@@ -28,6 +28,7 @@ import type { PermissionCheck } from "@maharaja/auth";
 import {
   Badge,
   Button,
+  Input,
   Table,
   TableBody,
   TableCell,
@@ -194,12 +195,14 @@ function ApprovalsTable({
   rows,
   deciding,
   onApprove,
+  onApprovePartial,
   onReject,
   onOpen,
 }: {
   rows: GmApproval[];
   deciding?: string | null;
   onApprove?: (row: GmApproval) => void;
+  onApprovePartial?: (row: GmApproval) => void;
   onReject?: (row: GmApproval) => void;
   onOpen?: (row: GmApproval) => void;
 }) {
@@ -261,6 +264,11 @@ function ApprovalsTable({
                       <TableActionButton label={t(`Approve ${row.id}`, `اعتماد ${row.id}`)} tooltip={t("generalManager.approve")} variant="default" disabled={!row.approvePath || deciding === row.id} onClick={(event) => { event.stopPropagation(); onApprove?.(row); }}>
                         <CheckCircle2 className="size-3" />
                       </TableActionButton>
+                      {row.partialApprovePath && onApprovePartial ? (
+                        <TableActionButton label={t(`Partially approve ${row.id}`, `اعتماد جزئي ${row.id}`)} tooltip={t("Partial approval", "اعتماد جزئي")} variant="outline" disabled={deciding === row.id} onClick={(event) => { event.stopPropagation(); onApprovePartial(row); }}>
+                          <Scale className="size-3" />
+                        </TableActionButton>
+                      ) : null}
                       <TableActionButton label={t(`Reject ${row.id}`, `رفض ${row.id}`)} tooltip={t("generalManager.reject")} variant="destructive" disabled={!row.rejectPath || deciding === row.id} onClick={(event) => { event.stopPropagation(); onReject?.(row); }}>
                         <XCircle className="size-3" />
                       </TableActionButton>
@@ -407,6 +415,8 @@ export function GmApprovalsPage() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [decisionNote, setDecisionNote] = React.useState("");
+  const [partialFor, setPartialFor] = React.useState<string | null>(null);
+  const [partialQty, setPartialQty] = React.useState<Record<string, string>>({});
 
   if (workspace.status === "loading") {
     return (
@@ -424,11 +434,35 @@ export function GmApprovalsPage() {
   }
   const data = workspace.data;
   const selectedApproval = data.approvals.find((row) => row.id === searchParams.get("approval")) ?? null;
+  const partialMode = Boolean(selectedApproval && partialFor === selectedApproval.id && selectedApproval.partialApprovePath);
 
   function openApproval(row: GmApproval) {
     const next = new URLSearchParams(searchParams.toString());
     next.set("approval", row.id);
     router.push(`${pathname}?${next.toString()}`, { scroll: false });
+  }
+
+  function openPartialApproval(row: GmApproval) {
+    setPartialFor(row.id);
+    setPartialQty(
+      Object.fromEntries(
+        (row.lines ?? []).map((line) => [
+          line.lineId ?? line.skuId,
+          String(Math.max(0, Math.min(line.quantityGrams, line.availableStockGrams))),
+        ]),
+      ),
+    );
+    openApproval(row);
+  }
+
+  function submitPartialApproval() {
+    if (!selectedApproval?.partialApprovePath) return;
+    const approvedQtyByLineId = Object.fromEntries(
+      Object.entries(partialQty).map(([lineId, value]) => [lineId, Math.max(0, Number(value) || 0)]),
+    );
+    void workspace
+      .approvePartial(selectedApproval.partialApprovePath, selectedApproval.id, approvedQtyByLineId)
+      .then(() => setPartialFor(null));
   }
 
   function handleApprove(row: GmApproval) {
@@ -469,6 +503,7 @@ export function GmApprovalsPage() {
           rows={data.approvals}
           deciding={workspace.deciding}
           onApprove={handleApprove}
+          onApprovePartial={openPartialApproval}
           onReject={handleReject}
           onOpen={openApproval}
         />
@@ -504,28 +539,67 @@ export function GmApprovalsPage() {
                       <TableHead className="ps-4">{t("generalManager.sku")}</TableHead>
                       <TableHead className="text-end">{t("generalManager.requestedQuantity")}</TableHead>
                       <TableHead className="text-end">{t("generalManager.availableStock")}</TableHead>
+                      <TableHead>{t("Earliest expiry", "أقرب انتهاء صلاحية")}</TableHead>
                       <TableHead>{t("generalManager.stockCheck")}</TableHead>
+                      {partialMode ? <TableHead className="text-end">{t("Approved quantity (g)", "الكمية المعتمدة (جم)")}</TableHead> : null}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {(selectedApproval.lines ?? []).map((line) => {
                       const sufficient = line.availableStockGrams >= line.quantityGrams;
+                      const lineKey = line.lineId ?? line.skuId;
                       return (
-                        <TableRow key={line.skuId}>
+                        <TableRow key={lineKey}>
                           <TableCell className="ps-4 font-mono text-xs">{line.skuCode}</TableCell>
                           <TableCell className="text-end font-mono text-xs">{formatGrams(line.quantityGrams)}</TableCell>
                           <TableCell className="text-end font-mono text-xs">{formatGrams(line.availableStockGrams)}</TableCell>
+                          <TableCell className="font-mono text-xs">{line.earliestExpiry ?? t("generalManager.notAvailable")}</TableCell>
                           <TableCell><ToneBadge label={sufficient ? t("generalManager.available") : t("generalManager.deficient")} tone={sufficient ? "success" : "danger"} /></TableCell>
+                          {partialMode ? (
+                            <TableCell className="text-end">
+                              <Input
+                                type="number"
+                                min="0"
+                                step="1"
+                                dir="ltr"
+                                aria-label={t(`Approved quantity for ${line.skuCode}`, `الكمية المعتمدة لـ ${line.skuCode}`)}
+                                className="ms-auto h-8 w-32 font-mono"
+                                value={partialQty[lineKey] ?? ""}
+                                onChange={(event) => setPartialQty((current) => ({ ...current, [lineKey]: event.target.value }))}
+                              />
+                            </TableCell>
+                          ) : null}
                         </TableRow>
                       );
                     })}
                     {(selectedApproval.lines?.length ?? 0) === 0 ? (
-                      <TableEmptyRow colSpan={4} message={t("generalManager.noLineDetail")} />
+                      <TableEmptyRow colSpan={partialMode ? 6 : 5} message={t("generalManager.noLineDetail")} />
                     ) : null}
                   </TableBody>
                 </Table>
               </DataTableScroll>
             </div>
+            {partialMode ? (
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <Button
+                  size="sm"
+                  disabled={workspace.deciding === selectedApproval.id}
+                  onClick={submitPartialApproval}
+                >
+                  <Scale className="size-3.5" />
+                  {t("Confirm partial approval", "تأكيد الاعتماد الجزئي")}
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => setPartialFor(null)}>
+                  {t("Cancel partial decision", "إلغاء القرار الجزئي")}
+                </Button>
+                <p className="text-xs text-muted-foreground">
+                  {t(
+                    "Approved quantities default to the available Main Inventory stock per line. Record the reason in the GM decision note below.",
+                    "الكميات المعتمدة تفترض المخزون المتاح لكل بند. سجّل السبب في ملاحظة قرار المدير العام أدناه.",
+                  )}
+                </p>
+              </div>
+            ) : null}
           </SectionCard>
         ) : null}
         <DiscrepanciesTable

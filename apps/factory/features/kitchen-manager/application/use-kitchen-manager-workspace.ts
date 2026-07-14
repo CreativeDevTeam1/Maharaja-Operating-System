@@ -15,6 +15,9 @@ export type KitchenManagerWorkspaceController = KitchenManagerWorkspaceState & {
   receivedQtyByLineId: Record<string, string>;
   updateReceivedQty(lineId: string, value: string): void;
   confirmDelivery(requestId: string): Promise<void>;
+  approveRequest(requestId: string): Promise<void>;
+  rejectRequest(requestId: string, reason: string): Promise<void>;
+  submitDiscrepancyReport(requestId: string, notes: string, costImpact: number | null, files: File[]): Promise<boolean>;
   reload(): Promise<void>;
 };
 
@@ -109,5 +112,46 @@ export function useKitchenManagerWorkspace(): KitchenManagerWorkspaceController 
     }
   }, [load, receivedQtyByLineId, state]);
 
-  return { ...state, confirming, actionError, receivedQtyByLineId, updateReceivedQty, confirmDelivery, reload: load };
+  const approveRequest = React.useCallback(async (requestId: string) => {
+    setConfirming(requestId);
+    setActionError(null);
+    try {
+      await kitchenManagerService.approveRequest(requestId);
+      await load();
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : "Failed to approve kitchen request.");
+    } finally {
+      setConfirming(null);
+    }
+  }, [load]);
+
+  const rejectRequest = React.useCallback(async (requestId: string, reason: string) => {
+    setConfirming(requestId);
+    setActionError(null);
+    try {
+      await kitchenManagerService.rejectRequest(requestId, reason);
+      await load();
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : "Failed to reject kitchen request.");
+    } finally {
+      setConfirming(null);
+    }
+  }, [load]);
+
+  const submitDiscrepancyReport = React.useCallback(async (requestId: string, notes: string, costImpact: number | null, files: File[]) => {
+    setConfirming(requestId);
+    setActionError(null);
+    try {
+      await kitchenManagerService.submitDiscrepancyReport(requestId, notes, costImpact, files);
+      await load();
+      return true;
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : "Failed to submit discrepancy report.");
+      return false;
+    } finally {
+      setConfirming(null);
+    }
+  }, [load]);
+
+  return { ...state, confirming, actionError, receivedQtyByLineId, updateReceivedQty, confirmDelivery, approveRequest, rejectRequest, submitDiscrepancyReport, reload: load };
 }

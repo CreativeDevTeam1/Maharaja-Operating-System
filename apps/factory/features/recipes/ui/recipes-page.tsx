@@ -41,10 +41,20 @@ import {
   TablePagination,
 } from "@/components";
 import { toneBadge, useFactoryTranslation, usePagination } from "@/lib";
-import { useRecipesWorkspace } from "../application/use-recipes-workspace";
+import { hasRecipeDraftErrors, useRecipesWorkspace, validateRecipeDraft } from "../application/use-recipes-workspace";
 
 function formatFactor(value: number) {
   return Number.isFinite(value) ? value.toFixed(3) : "-";
+}
+
+/** Inline field error announced to screen readers the moment it appears. */
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <p id={id} role="alert" className="mt-1 text-xs font-medium text-destructive">
+      {message}
+    </p>
+  );
 }
 
 export function RecipesPage() {
@@ -89,12 +99,11 @@ export function RecipesPage() {
     );
   }
 
-  const draftValid =
-    workspace.draft.name.trim() &&
-    workspace.draft.category.trim() &&
-    Number(workspace.draft.cookingLossFactor) > 0 &&
-    Number(workspace.draft.yieldAdjustmentFactor) > 0 &&
-    workspace.draft.bomLines.some((line) => line.ingredientItemId && Number(line.quantityPerUnit) > 0);
+  const draftErrors = validateRecipeDraft(workspace.draft);
+  const draftValid = !hasRecipeDraftErrors(draftErrors);
+  const showError = (key: string, message?: string) => (workspace.touched[key] ? message : undefined);
+  const versionErrors = workspace.versionDraft ? validateRecipeDraft(workspace.versionDraft) : null;
+  const versionValid = versionErrors ? !hasRecipeDraftErrors(versionErrors) : false;
   const skuById = new Map(workspace.skus.map((sku) => [sku.id, sku]));
   const selectedVersions = workspace.selected?.versions ?? [];
   const currentVersion = selectedVersions.find((version) => version.id === workspace.selected?.currentVersionId) ?? selectedVersions[0] ?? null;
@@ -137,7 +146,7 @@ export function RecipesPage() {
           <StatusBanner tone="danger" title={t("recipes.actionFailed")} description={workspace.actionError} />
         ) : null}
         {workspace.actionMessage ? (
-          <StatusBanner tone="success" title={t("recipes.actionCompleted", "Recipe action completed")} description={workspace.actionMessage} />
+          <StatusBanner tone="success" title={t("recipes.actionCompleted")} description={workspace.actionMessage} />
         ) : null}
 
         <SectionCard
@@ -147,10 +156,22 @@ export function RecipesPage() {
         >
           <FormGrid columns={3}>
             <FieldBlock label={t("recipes.name")} required>
-              <Input value={workspace.draft.name} onChange={(event) => workspace.updateDraft({ name: event.target.value })} />
+              <Input
+                value={workspace.draft.name}
+                aria-invalid={Boolean(showError("name", draftErrors.name))}
+                aria-describedby={showError("name", draftErrors.name) ? "recipe-name-error" : undefined}
+                onChange={(event) => workspace.updateDraft({ name: event.target.value })}
+              />
+              <FieldError id="recipe-name-error" message={showError("name", draftErrors.name)} />
             </FieldBlock>
             <FieldBlock label={t("recipes.category")} required>
-              <Input value={workspace.draft.category} onChange={(event) => workspace.updateDraft({ category: event.target.value })} />
+              <Input
+                value={workspace.draft.category}
+                aria-invalid={Boolean(showError("category", draftErrors.category))}
+                aria-describedby={showError("category", draftErrors.category) ? "recipe-category-error" : undefined}
+                onChange={(event) => workspace.updateDraft({ category: event.target.value })}
+              />
+              <FieldError id="recipe-category-error" message={showError("category", draftErrors.category)} />
             </FieldBlock>
             <FieldBlock label={t("recipes.public")}>
               <div className="flex h-10 items-center gap-2">
@@ -159,10 +180,28 @@ export function RecipesPage() {
               </div>
             </FieldBlock>
             <FieldBlock label={t("recipes.cookingLossFactor")} required>
-              <Input type="number" min="0" step="0.01" value={workspace.draft.cookingLossFactor} onChange={(event) => workspace.updateDraft({ cookingLossFactor: event.target.value })} />
+              <Input
+                type="number"
+                min="0"
+                step="0.01"
+                value={workspace.draft.cookingLossFactor}
+                aria-invalid={Boolean(showError("cookingLossFactor", draftErrors.cookingLossFactor))}
+                aria-describedby={showError("cookingLossFactor", draftErrors.cookingLossFactor) ? "recipe-cooking-loss-error" : undefined}
+                onChange={(event) => workspace.updateDraft({ cookingLossFactor: event.target.value })}
+              />
+              <FieldError id="recipe-cooking-loss-error" message={showError("cookingLossFactor", draftErrors.cookingLossFactor)} />
             </FieldBlock>
             <FieldBlock label={t("recipes.yieldAdjustmentFactor")} required>
-              <Input type="number" min="0" step="0.01" value={workspace.draft.yieldAdjustmentFactor} onChange={(event) => workspace.updateDraft({ yieldAdjustmentFactor: event.target.value })} />
+              <Input
+                type="number"
+                min="0"
+                step="0.01"
+                value={workspace.draft.yieldAdjustmentFactor}
+                aria-invalid={Boolean(showError("yieldAdjustmentFactor", draftErrors.yieldAdjustmentFactor))}
+                aria-describedby={showError("yieldAdjustmentFactor", draftErrors.yieldAdjustmentFactor) ? "recipe-yield-error" : undefined}
+                onChange={(event) => workspace.updateDraft({ yieldAdjustmentFactor: event.target.value })}
+              />
+              <FieldError id="recipe-yield-error" message={showError("yieldAdjustmentFactor", draftErrors.yieldAdjustmentFactor)} />
             </FieldBlock>
           </FormGrid>
 
@@ -171,7 +210,11 @@ export function RecipesPage() {
               <FormGrid key={index} columns={3}>
                 <FieldBlock label={t("recipes.ingredientSku")} required>
                   <Select value={line.ingredientItemId} onValueChange={(ingredientItemId) => workspace.updateLine(index, { ingredientItemId })}>
-                    <SelectTrigger aria-label={t("recipes.ingredientSku")}>
+                    <SelectTrigger
+                      aria-label={t("recipes.ingredientSku")}
+                      aria-invalid={Boolean(showError(`bom.${index}.ingredientItemId`, draftErrors.bomLines[index]?.ingredientItemId))}
+                      aria-describedby={showError(`bom.${index}.ingredientItemId`, draftErrors.bomLines[index]?.ingredientItemId) ? `recipe-bom-${index}-sku-error` : undefined}
+                    >
                       <SelectValue placeholder={t("recipes.chooseSku")} />
                     </SelectTrigger>
                     <SelectContent>
@@ -180,9 +223,19 @@ export function RecipesPage() {
                       ))}
                     </SelectContent>
                   </Select>
+                  <FieldError id={`recipe-bom-${index}-sku-error`} message={showError(`bom.${index}.ingredientItemId`, draftErrors.bomLines[index]?.ingredientItemId)} />
                 </FieldBlock>
                 <FieldBlock label={t("recipes.quantityPerUnit")} required>
-                  <Input type="number" min="0" step="0.001" value={line.quantityPerUnit} onChange={(event) => workspace.updateLine(index, { quantityPerUnit: event.target.value })} />
+                  <Input
+                    type="number"
+                    min="0"
+                    step="0.001"
+                    value={line.quantityPerUnit}
+                    aria-invalid={Boolean(showError(`bom.${index}.quantityPerUnit`, draftErrors.bomLines[index]?.quantityPerUnit))}
+                    aria-describedby={showError(`bom.${index}.quantityPerUnit`, draftErrors.bomLines[index]?.quantityPerUnit) ? `recipe-bom-${index}-qty-error` : undefined}
+                    onChange={(event) => workspace.updateLine(index, { quantityPerUnit: event.target.value })}
+                  />
+                  <FieldError id={`recipe-bom-${index}-qty-error`} message={showError(`bom.${index}.quantityPerUnit`, draftErrors.bomLines[index]?.quantityPerUnit)} />
                 </FieldBlock>
                 <div className="flex items-end">
                   <Button type="button" variant="outline" size="sm" onClick={() => workspace.removeLine(index)} disabled={workspace.draft.bomLines.length === 1}>
@@ -270,14 +323,17 @@ export function RecipesPage() {
               <Metric icon={Eye} label={t("recipes.visibility")} value={workspace.selected.isPublic ? t("recipes.publicYes") : t("recipes.publicNo")} />
               <Metric icon={BookOpen} label={t("recipes.cookingLossFactor")} value={currentVersion ? formatFactor(currentVersion.cookingLossFactor) : "-"} />
               <Metric icon={BookOpen} label={t("recipes.yieldAdjustmentFactor")} value={currentVersion ? formatFactor(currentVersion.yieldAdjustmentFactor) : "-"} />
-              <Metric icon={BookOpen} label={t("recipes.currentBomLines", "Current BOM lines")} value={currentVersion ? String(currentVersion.bomLines.length) : "0"} />
+              <Metric icon={BookOpen} label={t("recipes.currentBomLines")} value={currentVersion ? String(currentVersion.bomLines.length) : "0"} />
+              <Metric icon={BookOpen} label={t("recipes.currentVersionNumber")} value={currentVersion ? `v${currentVersion.versionNumber}` : "-"} />
+              <Metric icon={BookOpen} label={t("recipes.effectiveFrom")} value={currentVersion ? new Date(currentVersion.effectiveFrom).toLocaleDateString("en-GB") : "-"} />
+              <Metric icon={BookOpen} label={t("recipes.effectiveTo")} value={currentVersion?.effectiveTo ? new Date(currentVersion.effectiveTo).toLocaleDateString("en-GB") : t("recipes.openEnded")} />
             </MetricGrid>
             {currentVersion?.isArchived ? (
               <div className="mt-4">
                 <StatusBanner
                   tone="warning"
-                  title={t("recipes.currentVersionArchived", "Current version is archived")}
-                  description={t("recipes.currentVersionArchivedDescription", "This recipe has no usable current version for new production until a new version is added. The archived BOM remains visible for history.")}
+                  title={t("recipes.currentVersionArchived")}
+                  description={t("recipes.currentVersionArchivedDescription")}
                 />
               </div>
             ) : null}
@@ -286,12 +342,13 @@ export function RecipesPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="ps-4">{t("recipes.version", "Version")}</TableHead>
+                      <TableHead className="ps-4">{t("recipes.version")}</TableHead>
                       <TableHead>{t("recipes.cookingLossFactor")}</TableHead>
                       <TableHead>{t("recipes.yieldAdjustmentFactor")}</TableHead>
-                      <TableHead>{t("recipes.effectiveFrom", "Effective from")}</TableHead>
-                      <TableHead>{t("recipes.status", "Status")}</TableHead>
-                      <TableHead className="min-w-96">{t("recipes.bomLines", "BOM lines")}</TableHead>
+                      <TableHead>{t("recipes.effectiveFrom")}</TableHead>
+                      <TableHead>{t("recipes.effectiveTo")}</TableHead>
+                      <TableHead>{t("recipes.status")}</TableHead>
+                      <TableHead className="min-w-96">{t("recipes.bomLines")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -301,21 +358,22 @@ export function RecipesPage() {
                         <TableCell className="font-mono text-xs">{formatFactor(version.cookingLossFactor)}</TableCell>
                         <TableCell className="font-mono text-xs">{formatFactor(version.yieldAdjustmentFactor)}</TableCell>
                         <TableCell className="font-mono text-xs">{new Date(version.effectiveFrom).toLocaleDateString("en-GB")}</TableCell>
+                        <TableCell className="font-mono text-xs">{version.effectiveTo ? new Date(version.effectiveTo).toLocaleDateString("en-GB") : "-"}</TableCell>
                         <TableCell>
                           <Badge variant="outline" className={toneBadge[version.isArchived ? "default" : "success"]}>
-                            {version.isArchived ? t("recipes.archived", "Archived") : t("recipes.active", "Active")}
+                            {version.isArchived ? t("recipes.archived") : t("recipes.active")}
                           </Badge>
                         </TableCell>
                         <TableCell>
                           <div className="space-y-1.5">
                             {version.bomLines.length === 0 ? (
-                              <span className="text-xs text-muted-foreground">{t("recipes.noBomLines", "No BOM lines")}</span>
+                              <span className="text-xs text-muted-foreground">{t("recipes.noBomLines")}</span>
                             ) : version.bomLines.map((line) => {
                               const sku = skuById.get(line.ingredientItemId);
                               return (
                                 <div key={line.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                                   <span className="font-medium">{sku ? `${sku.code} - ${sku.nameEn}` : line.ingredientItemId}</span>
-                                  <span className="font-mono text-muted-foreground">{formatFactor(line.quantityPerUnit)} {t("recipes.perUnit", "per unit")}</span>
+                                  <span className="font-mono text-muted-foreground">{formatFactor(line.quantityPerUnit)} {t("recipes.perUnit")}</span>
                                 </div>
                               );
                             })}
@@ -323,23 +381,23 @@ export function RecipesPage() {
                         </TableCell>
                       </TableRow>
                     ))}
-                    {activeVersions.length === 0 ? <TableEmptyRow colSpan={6} message={t("recipes.noActiveVersions", "No active recipe versions found.")} /> : null}
+                    {activeVersions.length === 0 ? <TableEmptyRow colSpan={7} message={t("recipes.noActiveVersions")} /> : null}
                   </TableBody>
                 </Table>
               </DataTableScroll>
             </div>
             {archivedVersions.length > 0 ? (
               <div className="mt-5">
-                <h3 className="mb-2 text-sm font-semibold">{t("recipes.archivedVersions", "Archived versions")}</h3>
+                <h3 className="mb-2 text-sm font-semibold">{t("recipes.archivedVersions")}</h3>
                 <DataTableScroll>
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="ps-4">{t("recipes.version", "Version")}</TableHead>
+                        <TableHead className="ps-4">{t("recipes.version")}</TableHead>
                         <TableHead>{t("recipes.cookingLossFactor")}</TableHead>
                         <TableHead>{t("recipes.yieldAdjustmentFactor")}</TableHead>
-                        <TableHead>{t("recipes.effectiveTo", "Archived at")}</TableHead>
-                        <TableHead className="min-w-96">{t("recipes.bomLines", "BOM lines")}</TableHead>
+                        <TableHead>{t("recipes.effectiveTo")}</TableHead>
+                        <TableHead className="min-w-96">{t("recipes.bomLines")}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -352,13 +410,13 @@ export function RecipesPage() {
                           <TableCell>
                             <div className="space-y-1.5">
                               {version.bomLines.length === 0 ? (
-                                <span className="text-xs text-muted-foreground">{t("recipes.noBomLines", "No BOM lines")}</span>
+                                <span className="text-xs text-muted-foreground">{t("recipes.noBomLines")}</span>
                               ) : version.bomLines.map((line) => {
                                 const sku = skuById.get(line.ingredientItemId);
                                 return (
                                   <div key={line.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                                     <span className="font-medium">{sku ? `${sku.code} - ${sku.nameEn}` : line.ingredientItemId}</span>
-                                    <span className="font-mono text-muted-foreground">{formatFactor(line.quantityPerUnit)} {t("recipes.perUnit", "per unit")}</span>
+                                    <span className="font-mono text-muted-foreground">{formatFactor(line.quantityPerUnit)} {t("recipes.perUnit")}</span>
                                   </div>
                                 );
                               })}
@@ -371,7 +429,99 @@ export function RecipesPage() {
                 </DataTableScroll>
               </div>
             ) : null}
+            {workspace.versionDraft && versionErrors ? (
+              <div className="mt-5 rounded-md border border-border/60 p-4">
+                <h3 className="text-sm font-semibold">{t("recipes.newVersionTitle")}</h3>
+                <p className="mb-3 text-xs text-muted-foreground">
+                  {t("recipes.newVersionHint")}
+                </p>
+                <FormGrid columns={3}>
+                  <FieldBlock label={t("recipes.cookingLossFactor")} required>
+                    <Input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={workspace.versionDraft.cookingLossFactor}
+                      aria-invalid={Boolean(versionErrors.cookingLossFactor)}
+                      aria-describedby={versionErrors.cookingLossFactor ? "version-cooking-loss-error" : undefined}
+                      onChange={(event) => workspace.updateVersionDraft({ cookingLossFactor: event.target.value })}
+                    />
+                    <FieldError id="version-cooking-loss-error" message={versionErrors.cookingLossFactor} />
+                  </FieldBlock>
+                  <FieldBlock label={t("recipes.yieldAdjustmentFactor")} required>
+                    <Input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={workspace.versionDraft.yieldAdjustmentFactor}
+                      aria-invalid={Boolean(versionErrors.yieldAdjustmentFactor)}
+                      aria-describedby={versionErrors.yieldAdjustmentFactor ? "version-yield-error" : undefined}
+                      onChange={(event) => workspace.updateVersionDraft({ yieldAdjustmentFactor: event.target.value })}
+                    />
+                    <FieldError id="version-yield-error" message={versionErrors.yieldAdjustmentFactor} />
+                  </FieldBlock>
+                </FormGrid>
+                <div className="mt-3 space-y-3">
+                  {workspace.versionDraft.bomLines.map((line, index) => (
+                    <FormGrid key={index} columns={3}>
+                      <FieldBlock label={t("recipes.ingredientSku")} required>
+                        <Select value={line.ingredientItemId} onValueChange={(ingredientItemId) => workspace.updateVersionLine(index, { ingredientItemId })}>
+                          <SelectTrigger
+                            aria-label={t("recipes.ingredientSku")}
+                            aria-invalid={Boolean(versionErrors.bomLines[index]?.ingredientItemId)}
+                            aria-describedby={versionErrors.bomLines[index]?.ingredientItemId ? `version-bom-${index}-sku-error` : undefined}
+                          >
+                            <SelectValue placeholder={t("recipes.chooseSku")} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {workspace.skus.map((sku) => (
+                              <SelectItem key={sku.id} value={sku.id}>{sku.code} - {sku.nameEn}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FieldError id={`version-bom-${index}-sku-error`} message={versionErrors.bomLines[index]?.ingredientItemId} />
+                      </FieldBlock>
+                      <FieldBlock label={t("recipes.quantityPerUnit")} required>
+                        <Input
+                          type="number"
+                          min="0"
+                          step="0.001"
+                          value={line.quantityPerUnit}
+                          aria-invalid={Boolean(versionErrors.bomLines[index]?.quantityPerUnit)}
+                          aria-describedby={versionErrors.bomLines[index]?.quantityPerUnit ? `version-bom-${index}-qty-error` : undefined}
+                          onChange={(event) => workspace.updateVersionLine(index, { quantityPerUnit: event.target.value })}
+                        />
+                        <FieldError id={`version-bom-${index}-qty-error`} message={versionErrors.bomLines[index]?.quantityPerUnit} />
+                      </FieldBlock>
+                      <div className="flex items-end">
+                        <Button type="button" variant="outline" size="sm" onClick={() => workspace.removeVersionLine(index)} disabled={workspace.versionDraft?.bomLines.length === 1}>
+                          <Trash2 className="size-3.5" />
+                          {t("recipes.removeLine")}
+                        </Button>
+                      </div>
+                    </FormGrid>
+                  ))}
+                  <Button type="button" variant="outline" size="sm" onClick={workspace.addVersionLine}>
+                    <Plus className="size-3.5" />
+                    {t("recipes.addBomLine")}
+                  </Button>
+                </div>
+                <div className="mt-4 flex gap-2">
+                  <Button size="sm" disabled={!versionValid || workspace.saving} onClick={() => void workspace.submitNewVersion()}>
+                    <Plus className="size-3.5" />
+                    {t("recipes.createVersion")}
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={workspace.cancelNewVersion}>
+                    {t("goodsReceipts.cancel")}
+                  </Button>
+                </div>
+              </div>
+            ) : null}
             <div className="mt-4 flex flex-wrap gap-2">
+              <Button size="sm" disabled={workspace.saving || Boolean(workspace.versionDraft)} onClick={workspace.startNewVersion}>
+                <Plus className="size-3.5" />
+                {t("recipes.newVersion")}
+              </Button>
               {canSetPrimary ? (
                 <Button size="sm" variant="outline" disabled={workspace.saving || workspace.selected.primaryRecipeFlag} onClick={() => void workspace.setPrimary()}>
                   <Star className="size-3.5" />
