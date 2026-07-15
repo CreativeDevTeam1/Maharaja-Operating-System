@@ -1,8 +1,9 @@
 "use client";
 
+import * as React from "react";
 import { Building2, CheckCircle2, Eye, Plus, XCircle } from "lucide-react";
 import { ProtectedRoute } from "@maharaja/auth";
-import { Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@maharaja/ui";
+import { Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea } from "@maharaja/ui";
 import { DataTableScroll, FieldBlock, FormGrid, Metric, MetricGrid, PageContainer, PageError, PageHeader, PageLoading, SectionCard, StatusBanner, StickyActionsCell, StickyActionsHead, TableActionButton, TableEmptyRow, TablePagination } from "@/components";
 import { formatGrams, formatMoney, useFactoryTranslation, usePagination } from "@/lib";
 import { useBranchRequestsWorkspace } from "../application/use-branch-requests-workspace";
@@ -13,6 +14,7 @@ export function BranchRequestsPage() {
   const { t } = useFactoryTranslation();
   const workspace = useBranchRequestsWorkspace();
   const pagination = usePagination(workspace.rows ?? []);
+  const [decisionReason, setDecisionReason] = React.useState("");
 
   if (workspace.status === "loading") {
     return <ProtectedRoute check={{ roles: ["general_manager"] }}><PageLoading variant="table" /></ProtectedRoute>;
@@ -54,6 +56,12 @@ export function BranchRequestsPage() {
           </FormGrid>
         </SectionCard>
 
+        <SectionCard icon={CheckCircle2} title={t("branchRequests.decisionReason", "Branch decision reason")} description={t("branchRequests.decisionReasonHint", "Required for partial approvals and rejections.")}>
+          <FieldBlock label={t("branchRequests.decisionReason", "Decision reason")} required>
+            <Textarea className="min-h-24" value={decisionReason} onChange={(event) => setDecisionReason(event.target.value)} placeholder={t("branchRequests.decisionReasonPlaceholder", "Reason for the GM decision")} />
+          </FieldBlock>
+        </SectionCard>
+
         <SectionCard icon={Building2} title={t("branchRequests.listTitle")} description={t("branchRequests.listDescription")} contentPadding="bare">
           <>
           <DataTableScroll>
@@ -87,8 +95,8 @@ export function BranchRequestsPage() {
                     <StickyActionsCell>
                       <TableActionButton label={t("branchRequests.availability")} onClick={() => void workspace.loadAvailability(row.id)}><Eye className="size-3" /></TableActionButton>
                       <TableActionButton label={t("branchRequests.full")} variant="default" disabled={dispatchable.has(row.status) || !workspace.canApprove(row)} tooltip={!workspace.canApprove(row) ? t("branchRequests.cannotSelfApprove") : t("branchRequests.full")} onClick={() => void workspace.approveFull(row.id)}><CheckCircle2 className="size-3" /></TableActionButton>
-                      <TableActionButton label={t("branchRequests.partial")} disabled={dispatchable.has(row.status) || !workspace.canApprove(row)} tooltip={!workspace.canApprove(row) ? t("branchRequests.cannotSelfApprove") : t("branchRequests.partial")} onClick={() => void workspace.approvePartial(row)}><Plus className="size-3" /></TableActionButton>
-                      <TableActionButton label={t("branchRequests.reject")} variant="destructive" disabled={row.status === "REJECTED"} onClick={() => void workspace.reject(row.id, "Rejected from frontend") }><XCircle className="size-3" /></TableActionButton>
+                      <TableActionButton label={t("branchRequests.partial")} disabled={dispatchable.has(row.status) || !workspace.canApprove(row) || !decisionReason.trim()} tooltip={!workspace.canApprove(row) ? t("branchRequests.cannotSelfApprove") : t("branchRequests.partial")} onClick={() => void workspace.approvePartial(row, decisionReason.trim())}><Plus className="size-3" /></TableActionButton>
+                      <TableActionButton label={t("branchRequests.reject")} variant="destructive" disabled={row.status === "REJECTED" || !decisionReason.trim()} onClick={() => void workspace.reject(row.id, decisionReason.trim()) }><XCircle className="size-3" /></TableActionButton>
                     </StickyActionsCell>
                   </TableRow>
                 ))}

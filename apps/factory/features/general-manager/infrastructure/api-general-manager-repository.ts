@@ -104,6 +104,7 @@ function toKitchenApproval(
     approvePath: item.approvePath,
     rejectPath: item.rejectPath,
     partialApprovePath: `/api/factory/kitchen/requests/${item.requestId}/approve-partial`,
+    decisionReason: detail.decisionReason ?? detail.rejectionReason ?? null,
   };
 }
 
@@ -156,6 +157,7 @@ function toBranchApproval(
     approvePath: item.approvePath,
     rejectPath: item.rejectPath,
     partialApprovePath: `/api/factory/branch-requests/${item.requestId}/approve-partial`,
+    decisionReason: detail.decisionReason ?? detail.rejectionReason ?? null,
   };
 }
 
@@ -211,7 +213,13 @@ function toApproval(
     lines,
     approvePath: item.approvePath,
     rejectPath: item.rejectPath,
+    decisionReason: decisionReasonFor(detail),
   };
+}
+
+function decisionReasonFor(detail?: EmployeeConsumptionResponse | InventoryAdjustmentResponse) {
+  if (!detail) return null;
+  return detail.rejectionReason ?? null;
 }
 
 function adjustmentQueueItem(row: InventoryAdjustmentResponse): ApprovalQueueItem {
@@ -411,8 +419,8 @@ export class ApiGeneralManagerRepository implements GeneralManagerRepository {
     await factoryApiClient.post<void>(assertBackendDecisionPath(path), {});
   }
 
-  async approvePartial(path: string, approvedQtyByLineId: Record<string, number>): Promise<void> {
-    await factoryApiClient.post<void>(assertBackendDecisionPath(path), { approvedQtyByLineId });
+  async approvePartial(path: string, approvedQtyByLineId: Record<string, number>, reason: string): Promise<void> {
+    await factoryApiClient.post<void>(assertBackendDecisionPath(path), { approvedQtyByLineId, reason });
   }
 
   async reject(path: string, reason: string): Promise<void> {

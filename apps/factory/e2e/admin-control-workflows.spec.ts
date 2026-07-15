@@ -13,8 +13,19 @@ test.describe("admin control workflows", () => {
 
     await expect(page.getByRole("heading", { name: /gm approval queue/i })).toBeVisible();
     await expect(page.getByText(/Inventory Adjustment/i).first()).toBeVisible();
-    await expect(page.getByRole("button", { name: /Approve/i }).first()).toBeVisible();
-    await expect(page.getByRole("button", { name: /Reject/i }).first()).toBeVisible();
+    const approve = page.getByRole("button", { name: /Approve/i }).first();
+    const partial = page.getByRole("button", { name: /Partial/i }).first();
+    const reject = page.getByRole("button", { name: /Reject/i }).first();
+
+    await expect(approve).toBeVisible();
+    await expect(partial).toBeVisible();
+    await expect(reject).toBeVisible();
+
+    for (const button of [approve, partial, reject]) {
+      const box = await button.boundingBox();
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
   });
 
   test("shows operational documents without accounting actions", async ({ page }) => {

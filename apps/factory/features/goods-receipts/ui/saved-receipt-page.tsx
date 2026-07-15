@@ -190,13 +190,13 @@ export function SavedReceiptPage() {
                     </div>
                   </TableCell>
                   <TableCell className="font-mono text-xs tabular-nums">{formatNumber(line.quantityGrams)} g</TableCell>
-                  <TableCell className="font-mono text-xs tabular-nums">{formatMoney(line.unitPricePerGram, 3)}</TableCell>
+                  <TableCell className="font-mono text-xs tabular-nums">{formatMoney(line.unitPricePerGram, 4)}</TableCell>
                   <TableCell className="font-mono text-xs font-semibold tabular-nums">{formatMoney(line.lineTotal)}</TableCell>
                   <TableCell className="font-mono text-xs tabular-nums">{line.generatedBatchId}</TableCell>
                   <TableCell className="font-mono text-xs tabular-nums">{line.expiryDate ?? "—"}</TableCell>
                   <TableCell className="font-mono text-xs tabular-nums">{formatNumber(line.updatedStockQuantity)} g</TableCell>
-                  <TableCell className="font-mono text-xs tabular-nums">{formatMoney(line.previousWac, 3)}</TableCell>
-                  <TableCell className="font-mono text-xs tabular-nums">{formatMoney(line.newWac, 3)}</TableCell>
+                  <TableCell className="font-mono text-xs tabular-nums">{formatMoney(line.previousWac, 4)}</TableCell>
+                  <TableCell className="font-mono text-xs tabular-nums">{formatMoney(line.newWac, 4)}</TableCell>
                   <TableCell className="pe-4">
                     <Badge
                       variant="outline"

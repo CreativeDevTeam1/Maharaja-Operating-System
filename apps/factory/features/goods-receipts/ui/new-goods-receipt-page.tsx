@@ -453,8 +453,8 @@ export function NewGoodsReceiptPage() {
           {[
             [t("goodsReceipts.totalReceivedQuantity"), formatGrams(controller.totals.totalQuantity)],
             [t("goodsReceipts.totalReceiptValue"), formatMoney(controller.totals.totalValue)],
-            [t("goodsReceipts.currentWac"), formatMoney(controller.totals.currentWac)],
-            [t("goodsReceipts.newEstimatedWac"), formatMoney(controller.totals.newEstimatedWac)],
+            [t("goodsReceipts.currentWac"), formatMoney(controller.totals.currentWac, 4)],
+            [t("goodsReceipts.newEstimatedWac"), formatMoney(controller.totals.newEstimatedWac, 4)],
           ].map(([label, value]) => (
             <div key={label} className="rounded-md border border-border/60 p-3">
               <p className="text-xs text-muted-foreground">{label}</p>
@@ -511,7 +511,7 @@ export function NewGoodsReceiptPage() {
             {[
               [t("goodsReceipts.purchaseinvoiceId"), controller.saveResult.purchaseInvoiceId],
               [t("goodsReceipts.updatedStock"), formatGrams(controller.totals.currentStockQty + controller.totals.totalQuantity)],
-              [t("goodsReceipts.recalculatedWac"), formatMoney(controller.totals.newEstimatedWac)],
+              [t("goodsReceipts.recalculatedWac"), formatMoney(controller.totals.newEstimatedWac, 4)],
               [
                 t("goodsReceipts.financialPushStatus"),
                 controller.saveResult.financialPushStatus === "Pushed" ? t("goodsReceipts.pushed") : t("goodsReceipts.queuedRetry"),

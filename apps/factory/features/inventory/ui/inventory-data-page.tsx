@@ -233,7 +233,7 @@ export function InventoryDataPage() {
             <MetricGrid columns={4}>
               <Metric icon={MapPin} label={t("inventory.location")} value={selectedStock.locationCode} />
               <Metric icon={Boxes} label={t("inventory.quantity")} value={formatQuantityG(selectedStock.quantityG)} />
-              <Metric icon={TrendingUp} label={t("inventory.wacPerGram")} value={formatMoney(selectedStock.currentWacPerG)} />
+              <Metric icon={TrendingUp} label={t("inventory.wacPerGram")} value={formatMoney(selectedStock.currentWacPerG, "EGP", 4)} />
               <Metric icon={ShieldCheck} label={t("inventory.stockValue")} value={formatMoney(selectedStock.stockValue)} />
             </MetricGrid>
           </SectionCard>

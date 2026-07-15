@@ -183,11 +183,13 @@ export function InventoryAdjustmentPage() {
             </Select>
           </FieldBlock>
 
-          <FieldBlock label={t("inventoryAdjustment.evidenceUpload")}>
+          <FieldBlock label={t("inventoryAdjustment.evidenceUpload")} required>
             <div className="flex items-center gap-2">
               <Input type="file" onChange={(event) => controller.setEvidence(event.target.files?.[0]?.name ?? "")} className="cursor-pointer" />
             </div>
-            <p className="text-xs text-muted-foreground">{draft.evidenceName || t("inventoryAdjustment.evidenceIsRequiredBeforeSubmission")}</p>
+            <p className={draft.evidenceName ? "text-xs text-muted-foreground" : "text-xs font-medium text-destructive"}>
+              {draft.evidenceName || t("inventoryAdjustment.evidenceIsRequiredBeforeSubmission")}
+            </p>
           </FieldBlock>
 
           <FieldBlock label={t("inventoryAdjustment.idempotency")}>
@@ -207,8 +209,8 @@ export function InventoryAdjustmentPage() {
 
       <SectionCard icon={Calculator} title={t("inventoryAdjustment.costImpactPreview")}>
         <SummaryGrid columns={5}>
-          <SummaryItem label={t("inventoryAdjustment.currentWac")} value={formatMoney(selectedSku.currentWac)} />
-          <SummaryItem label={t("inventoryAdjustment.batchSpecificCost")} value={selectedBatch ? formatMoney(selectedBatch.batchCost) : t("inventoryAdjustment.usingWac")} />
+          <SummaryItem label={t("inventoryAdjustment.currentWac")} value={formatMoney(selectedSku.currentWac, 4)} />
+          <SummaryItem label={t("inventoryAdjustment.batchSpecificCost")} value={selectedBatch ? formatMoney(selectedBatch.batchCost, 4) : t("inventoryAdjustment.usingWac")} />
           <SummaryItem label={t("inventoryAdjustment.quantityAdjusted")} value={validation.quantityValid ? formatGrams(validation.quantity) : "-"} />
           <SummaryItem label={t("inventoryAdjustment.estimatedCostImpact")} value={formatMoney(validation.estimatedCostImpact)} />
           <SummaryItem label={t("inventoryAdjustment.transfervoucherPreview")} value={`ADJ-TV-${selectedSku.id.toUpperCase()}-DRAFT`} />

@@ -9,6 +9,7 @@ import type {
   RecipeSummaryResponse,
   Sku,
 } from "@maharaja/api/factory";
+import { useSession } from "@maharaja/auth";
 import { locationsApi, recipesApi, skusApi } from "@/lib/api";
 import { ApiProductionBatchesRepository } from "../infrastructure/api-production-batches-repository";
 
@@ -69,6 +70,8 @@ function defaultActualOutputQtyG(batch: ProductionBatchResponse) {
 }
 
 export function useProductionBatchesWorkspace() {
+  const { user } = useSession();
+  const myKitchenLocationId = user?.role === "kitchen_manager" ? user.kitchenLocationId ?? null : null;
   const [state, setState] = React.useState<ProductionState>({
     status: "loading",
     rows: [],
@@ -80,7 +83,9 @@ export function useProductionBatchesWorkspace() {
     locations: [],
     error: null,
   });
-  const [draft, setDraft] = React.useState<ProductionDraft>(emptyDraft);
+  const [draft, setDraft] = React.useState<ProductionDraft>(() =>
+    myKitchenLocationId ? { ...emptyDraft, outputLocationId: myKitchenLocationId } : emptyDraft,
+  );
   const [stageDraft, setStageDraft] = React.useState<StageDraft>(emptyStage);
   const [consumeDraft, setConsumeDraft] = React.useState<ConsumeDraft>(emptyConsume);
   const [finalizeDraft, setFinalizeDraft] = React.useState<FinalizeDraft>(emptyFinalize);
@@ -99,12 +104,18 @@ export function useProductionBatchesWorkspace() {
         locationsApi.list({ type: "Kitchen", isActive: true }).catch(() => [] as LocationResponse[]),
         locationsApi.list({ type: "Factory", isActive: true }).catch(() => [] as LocationResponse[]),
       ]);
-      const locations = [...kitchenLocations, ...factoryLocations];
+      // Kitchen Manager is scoped to a single kitchen (1:1); GM/others see all kitchens.
+      // The backend already scopes `rows`/`recipes` server-side — this just keeps the
+      // picker from offering another kitchen's location as a choice.
+      const scopedKitchenLocations = myKitchenLocationId
+        ? kitchenLocations.filter((location) => location.id === myKitchenLocationId)
+        : kitchenLocations;
+      const locations = [...scopedKitchenLocations, ...factoryLocations];
       setState((current) => ({ ...current, status: "ready", rows, recipes, skus, locations, error: null }));
     } catch (cause) {
       setState((current) => ({ ...current, status: "error", error: cause instanceof Error ? cause.message : "Failed to load production batches." }));
     }
-  }, []);
+  }, [myKitchenLocationId]);
 
   React.useEffect(() => {
     void load();
@@ -161,7 +172,7 @@ export function useProductionBatchesWorkspace() {
         outputLocationId: draft.outputLocationId,
         plannedOutputQtyG: Number(draft.plannedOutputQtyG),
       });
-      setDraft(emptyDraft);
+      setDraft(myKitchenLocationId ? { ...emptyDraft, outputLocationId: myKitchenLocationId } : emptyDraft);
       await load();
       await selectBatch(created.id);
       setActionMessage(`Production batch ${created.id} created (planned output ${created.plannedOutputQtyG} g).`);
@@ -172,7 +183,7 @@ export function useProductionBatchesWorkspace() {
     } finally {
       setSaving(false);
     }
-  }, [draft, load, selectBatch]);
+  }, [draft, load, myKitchenLocationId, selectBatch]);
 
   const addStage = React.useCallback(async () => {
     if (!state.selected) return;

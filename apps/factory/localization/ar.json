@@ -1451,7 +1451,7 @@
   "kitchenStock.lowStockWarning": "وحدة (وحدات) أقل من 1,000 جرام في مخزن المطبخ",
   "kitchenStock.lowStockHint": "أرسل طلب مطبخ لتجديد المخزون من المستودع الرئيسي.",
   "kitchenStock.currentStock": "مخزون المطبخ الحالي",
-  "kitchenStock.currentStockDesc": "جميع المخزونات الموجودة في المطبخ الرئيسي ومطبخ البهارات.",
+  "kitchenStock.currentStockDesc": "جميع المخزونات الموجودة في المطبخ المخصص لك.",
   "kitchenStock.filterLocation": "المطبخ",
   "kitchenStock.allLocations": "جميع المطابخ",
   "kitchenStock.skuCode": "الكود",

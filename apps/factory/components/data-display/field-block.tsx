@@ -10,13 +10,21 @@ export function FieldBlock({
   children: React.ReactNode;
   required?: boolean;
 }) {
+  const controlId = React.useId();
+  const element = React.isValidElement(children) ? (children as React.ReactElement<{ id?: string }>) : null;
+  const child = element
+    ? React.cloneElement(element, {
+        id: element.props.id ?? controlId,
+      })
+    : children;
+
   return (
     <div className="space-y-1.5">
-      <Label className="text-xs font-medium">
+      <Label htmlFor={controlId} className="text-xs font-medium">
         {label}
         {required ? <span className="text-destructive"> *</span> : null}
       </Label>
-      {children}
+      {child}
     </div>
   );
 }

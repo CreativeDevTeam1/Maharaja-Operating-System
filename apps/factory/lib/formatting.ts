@@ -6,11 +6,11 @@
  * locale, currency, and rounding rules stay consistent across the app.
  */
 
-export function formatMoney(value: number, currency: string = "EGP"): string {
+export function formatMoney(value: number, currency: string = "EGP", fractionDigits?: number): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency,
-    maximumFractionDigits: Math.abs(value) >= 100 ? 0 : 2,
+    maximumFractionDigits: fractionDigits ?? (Math.abs(value) >= 100 ? 0 : 2),
   }).format(Number.isFinite(value) ? value : 0);
 }
 

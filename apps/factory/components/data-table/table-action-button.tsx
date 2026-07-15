@@ -18,13 +18,14 @@ export function TableActionButton({
   tooltip,
   size = "icon-xs",
   variant = "outline",
+  className,
   children,
   ...props
 }: TableActionButtonProps) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button variant={variant} size={size} aria-label={label} {...props}>
+        <Button variant={variant} size={size} className={`size-11 ${className ?? ""}`.trim()} aria-label={label} {...props}>
           {children}
         </Button>
       </TooltipTrigger>

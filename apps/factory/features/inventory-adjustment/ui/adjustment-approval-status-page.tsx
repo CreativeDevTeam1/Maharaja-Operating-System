@@ -131,8 +131,8 @@ export function AdjustmentApprovalStatusPage() {
           <Metric icon={PackageCheck} label={t("inventoryAdjustment.quantityInGrams")} value={formatGrams(result.quantityGrams)} />
           <Metric icon={SlidersHorizontal} label={t("inventoryAdjustment.reasonCode")} value={result.reasonCode} tone={result.reasonCode === "THEFT" ? "danger" : "default"} />
           <Metric icon={FileUp} label={t("inventoryAdjustment.evidenceAttachment")} value={result.evidenceAttachment || t("inventoryAdjustment.missing")} />
-          <Metric icon={ReceiptText} label={t("inventoryAdjustment.currentWac")} value={formatMoney(result.currentWac)} />
-          <Metric icon={ReceiptText} label={t("inventoryAdjustment.batchSpecificCost")} value={result.batchCost === null ? t("inventoryAdjustment.usingWac") : formatMoney(result.batchCost)} />
+          <Metric icon={ReceiptText} label={t("inventoryAdjustment.currentWac")} value={formatMoney(result.currentWac, 4)} />
+          <Metric icon={ReceiptText} label={t("inventoryAdjustment.batchSpecificCost")} value={result.batchCost === null ? t("inventoryAdjustment.usingWac") : formatMoney(result.batchCost, 4)} />
           <Metric icon={ReceiptText} label={t("inventoryAdjustment.estimatedCostImpact")} value={formatMoney(result.estimatedCostImpact)} />
         </MetricGrid>
 

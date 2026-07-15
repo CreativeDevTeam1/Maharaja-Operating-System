@@ -13,6 +13,8 @@ export type FactoryLoginResponse = {
   role: string;
   permissions: string[];
   expiresAtUtc: string;
+  /** Kitchen Manager's assigned kitchen location id; null for unscoped roles. */
+  kitchenLocationId?: string | null;
 };
 
 export type FactoryCurrentUserResponse = {
@@ -21,6 +23,8 @@ export type FactoryCurrentUserResponse = {
   roleId: string;
   role: string;
   permissions: string[];
+  /** Kitchen Manager's assigned kitchen location id; null for unscoped roles. */
+  kitchenLocationId?: string | null;
 };
 
 // ─── Suppliers ───────────────────────────────────────────────────────────────
@@ -213,6 +217,7 @@ export type KitchenRequestResponse = {
   dispatchedAt: string | null;
   receivedAt: string | null;
   dispatchVoucherId: string | null;
+  decisionReason: string | null;
   rejectionReason: string | null;
   lines: KitchenRequestLineResponse[];
 };
@@ -238,6 +243,7 @@ export type KitchenRequestCreateLine = {
 
 export type PartialApprovalRequest = {
   approvedQtyByLineId: Record<string, number>;
+  reason: string;
 };
 
 export type KitchenAvailabilityResponse = {
@@ -296,6 +302,7 @@ export type BranchRequestResponse = {
   dispatchedAt: string | null;
   receivedAt: string | null;
   dispatchVoucherId: string | null;
+  decisionReason: string | null;
   rejectionReason: string | null;
   lines: BranchRequestLineResponse[];
 };
@@ -386,6 +393,11 @@ export type InventoryAdjustmentResponse = {
   notes: string | null;
   transferVoucherId: string | null;
   lines: InventoryAdjustmentLineResponse[];
+  approvedByUserId?: string | null;
+  approvedAt?: string | null;
+  rejectedByUserId?: string | null;
+  rejectedAt?: string | null;
+  rejectionReason?: string | null;
 };
 
 export type InventoryAdjustmentLineResponse = {
@@ -483,6 +495,11 @@ export type EmployeeConsumptionResponse = {
   notes: string | null;
   transferVoucherId: string | null;
   lines: EmployeeConsumptionLineResponse[];
+  approvedByUserId?: string | null;
+  approvedAt?: string | null;
+  rejectedByUserId?: string | null;
+  rejectedAt?: string | null;
+  rejectionReason?: string | null;
 };
 
 export type EmployeeConsumptionLineResponse = {

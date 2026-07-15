@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Boxes, RefreshCw, Utensils } from "lucide-react";
-import { ProtectedRoute } from "@maharaja/auth";
+import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
   Badge,
   Button,
@@ -53,6 +53,8 @@ const LOW_STOCK_THRESHOLD_G = 1000;
 
 export function KitchenStockPage() {
   const { t } = useFactoryTranslation();
+  const { user } = useSession();
+  const myKitchenLocationId = user?.role === "kitchen_manager" ? user.kitchenLocationId ?? null : null;
   const [state, setState] = useState<PageState>({ status: "loading", rows: [] });
   const [locationFilter, setLocationFilter] = useState("all");
   const [refreshing, setRefreshing] = useState(false);
@@ -60,7 +62,13 @@ export function KitchenStockPage() {
   const load = useCallback(async () => {
     setRefreshing(true);
     try {
-      const locations = await locationsApi.list({ type: "Kitchen", isActive: true }).catch(() => []);
+      const allLocations = await locationsApi.list({ type: "Kitchen", isActive: true }).catch(() => []);
+      // Kitchen Manager is scoped 1:1 to a kitchen; the current-stock endpoint already
+      // silently confines results to that kitchen regardless of locationId requested, so
+      // querying every kitchen location here would just return the same rows N times.
+      const locations = myKitchenLocationId
+        ? allLocations.filter((loc) => loc.id === myKitchenLocationId)
+        : allLocations;
       const stockResults = await Promise.all(
         locations.map((loc) =>
           factoryApiClient
@@ -84,7 +92,7 @@ export function KitchenStockPage() {
     } finally {
       setRefreshing(false);
     }
-  }, []);
+  }, [myKitchenLocationId]);
 
   useEffect(() => {
     void load();

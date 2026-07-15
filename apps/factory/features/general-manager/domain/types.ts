@@ -39,6 +39,7 @@ export type GmApproval = {
   age: string;
   sourceLocationId?: string | null;
   notes?: string | null;
+  decisionReason?: string | null;
   evidenceStatus?: "Provided" | "Not provided" | "Not applicable";
   lines?: Array<{
     lineId?: string;

@@ -48,7 +48,7 @@ export class MockGeneralManagerRepository implements GeneralManagerRepository {
     return undefined;
   }
 
-  async approvePartial(): Promise<void> {
+  async approvePartial(_path: string, _approvedQtyByLineId: Record<string, number>, _reason: string): Promise<void> {
     return undefined;
   }
 

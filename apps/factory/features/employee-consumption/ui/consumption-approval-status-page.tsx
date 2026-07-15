@@ -167,7 +167,7 @@ export function ConsumptionApprovalStatusPage() {
                       {line.classification}
                     </Badge>
                   </TableCell>
-                  <TableCell className="font-mono text-xs tabular-nums">{formatMoney(line.wacCost)}</TableCell>
+                  <TableCell className="font-mono text-xs tabular-nums">{formatMoney(line.wacCost, 4)}</TableCell>
                   <TableCell className="text-xs text-muted-foreground">{line.notes || "-"}</TableCell>
                 </TableRow>
               ))}

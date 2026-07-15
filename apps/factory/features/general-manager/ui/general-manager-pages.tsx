@@ -198,6 +198,7 @@ function ApprovalsTable({
   onApprovePartial,
   onReject,
   onOpen,
+  decisionReason,
 }: {
   rows: GmApproval[];
   deciding?: string | null;
@@ -205,9 +206,11 @@ function ApprovalsTable({
   onApprovePartial?: (row: GmApproval) => void;
   onReject?: (row: GmApproval) => void;
   onOpen?: (row: GmApproval) => void;
+  decisionReason?: string;
 }) {
   const { t } = useFactoryTranslation();
   const { can, user } = useSession();
+  const hasDecisionReason = Boolean(decisionReason?.trim());
   return (
     <SectionCard
       icon={ClipboardCheck}
@@ -265,11 +268,11 @@ function ApprovalsTable({
                         <CheckCircle2 className="size-3" />
                       </TableActionButton>
                       {row.partialApprovePath && onApprovePartial ? (
-                        <TableActionButton label={t(`Partially approve ${row.id}`, `اعتماد جزئي ${row.id}`)} tooltip={t("Partial approval", "اعتماد جزئي")} variant="outline" disabled={deciding === row.id} onClick={(event) => { event.stopPropagation(); onApprovePartial(row); }}>
+                        <TableActionButton label={t(`Partially approve ${row.id}`, `اعتماد جزئي ${row.id}`)} tooltip={t("Partial approval", "اعتماد جزئي")} variant="outline" disabled={deciding === row.id || !hasDecisionReason} onClick={(event) => { event.stopPropagation(); onApprovePartial(row); }}>
                           <Scale className="size-3" />
                         </TableActionButton>
                       ) : null}
-                      <TableActionButton label={t(`Reject ${row.id}`, `رفض ${row.id}`)} tooltip={t("generalManager.reject")} variant="destructive" disabled={!row.rejectPath || deciding === row.id} onClick={(event) => { event.stopPropagation(); onReject?.(row); }}>
+                      <TableActionButton label={t(`Reject ${row.id}`, `رفض ${row.id}`)} tooltip={t("generalManager.reject")} variant="destructive" disabled={!row.rejectPath || deciding === row.id || !hasDecisionReason} onClick={(event) => { event.stopPropagation(); onReject?.(row); }}>
                         <XCircle className="size-3" />
                       </TableActionButton>
                     </>
@@ -435,6 +438,7 @@ export function GmApprovalsPage() {
   const data = workspace.data;
   const selectedApproval = data.approvals.find((row) => row.id === searchParams.get("approval")) ?? null;
   const partialMode = Boolean(selectedApproval && partialFor === selectedApproval.id && selectedApproval.partialApprovePath);
+  const decisionReason = decisionNote.trim();
 
   function openApproval(row: GmApproval) {
     const next = new URLSearchParams(searchParams.toString());
@@ -457,11 +461,12 @@ export function GmApprovalsPage() {
 
   function submitPartialApproval() {
     if (!selectedApproval?.partialApprovePath) return;
+    if (!decisionReason) return;
     const approvedQtyByLineId = Object.fromEntries(
       Object.entries(partialQty).map(([lineId, value]) => [lineId, Math.max(0, Number(value) || 0)]),
     );
     void workspace
-      .approvePartial(selectedApproval.partialApprovePath, selectedApproval.id, approvedQtyByLineId)
+      .approvePartial(selectedApproval.partialApprovePath, selectedApproval.id, approvedQtyByLineId, decisionReason)
       .then(() => setPartialFor(null));
   }
 
@@ -472,8 +477,8 @@ export function GmApprovalsPage() {
 
   function handleReject(row: GmApproval) {
     if (!row.rejectPath) return;
-    const reason = decisionNote.trim() || "Rejected by General Manager from approval queue";
-    void workspace.reject(row.rejectPath, row.id, reason);
+    if (!decisionReason) return;
+    void workspace.reject(row.rejectPath, row.id, decisionReason);
   }
 
   function handleCloseDiscrepancy(row: GmDiscrepancy) {
@@ -506,6 +511,7 @@ export function GmApprovalsPage() {
           onApprovePartial={openPartialApproval}
           onReject={handleReject}
           onOpen={openApproval}
+          decisionReason={decisionReason}
         />
         {selectedApproval ? (
           <SectionCard
@@ -614,7 +620,7 @@ export function GmApprovalsPage() {
         >
           <OutcomeRow icon={ClipboardCheck} label={t("generalManager.workflowEffect")} value={t("generalManager.approvalReleasesTheRecordToInventory")} />
           <OutcomeRow icon={AlertTriangle} label={t("generalManager.riskEffect")} value={t("generalManager.rejectionKeepsStockUnchangedAndRecords")} />
-          <FieldBlock label={t("generalManager.gmDecisionNote")}><Textarea className="min-h-24" value={decisionNote} onChange={(event) => setDecisionNote(event.target.value)} placeholder={t("generalManager.reasonConditionOrEscalationNote")} /></FieldBlock>
+          <FieldBlock label={t("generalManager.gmDecisionNote")} required><Textarea className="min-h-24" value={decisionNote} onChange={(event) => setDecisionNote(event.target.value)} placeholder={t("generalManager.reasonConditionOrEscalationNote")} /></FieldBlock>
         </OutcomeList>
       </PageContainer>
     </ProtectedRoute>

@@ -71,9 +71,10 @@ export function useBranchRequestsWorkspace() {
     setState((current) => ({ ...current, availability, cost }));
   };
 
-  const approvePartial = (request: BranchRequestResponse) => run(async () => {
+  const approvePartial = (request: BranchRequestResponse, reason: string) => run(async () => {
     await branchRequestsApi.approvePartial(request.id, {
       approvedQtyByLineId: Object.fromEntries(request.lines.map((line) => [line.id, Number(partialQty[line.id] ?? line.requestedQtyG)])),
+      reason,
     });
   });
 

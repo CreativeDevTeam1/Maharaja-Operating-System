@@ -135,7 +135,7 @@ export function CurrentStockSection({
                   <span dir="ltr">{formatGrams(row.quantityG)}</span>
                 </TableCell>
                 <TableCell className="hidden text-end font-mono text-xs tabular-nums text-muted-foreground md:table-cell">
-                  <span dir="ltr">{formatMoney(row.currentWacPerG)}</span>
+                  <span dir="ltr">{formatMoney(row.currentWacPerG, "EGP", 4)}</span>
                 </TableCell>
                 <TableCell className="hidden pe-4 text-end font-mono text-xs tabular-nums text-muted-foreground md:table-cell">
                   <span dir="ltr">{formatMoney(row.stockValue)}</span>
