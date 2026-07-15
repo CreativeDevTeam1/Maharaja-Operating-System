@@ -5,19 +5,18 @@ import type { NotificationItem } from "@maharaja/ui";
 import { notificationsApi } from "@/lib/api";
 import type { FactoryNotification } from "@maharaja/api/factory";
 
-function severityToKind(severity?: string): NotificationItem["kind"] {
-  const s = severity?.toUpperCase();
-  if (s === "CRITICAL") return "urgent";
-  if (s === "HIGH") return "warning";
-  if (s === "SUCCESS") return "success";
+function priorityToKind(priority?: string): NotificationItem["kind"] {
+  const p = priority?.toLowerCase();
+  if (p === "urgent" || p === "critical") return "urgent";
+  if (p === "high" || p === "medium") return "warning";
   return "info";
 }
 
-function severityToPriority(severity?: string): NotificationItem["priority"] {
-  const s = severity?.toUpperCase();
-  if (s === "CRITICAL") return "Critical";
-  if (s === "HIGH") return "High";
-  if (s === "LOW") return "Low";
+function toPriority(priority?: string): NotificationItem["priority"] {
+  const p = priority?.toLowerCase();
+  if (p === "urgent" || p === "critical") return "Critical";
+  if (p === "high" || p === "medium") return "High";
+  if (p === "low") return "Low";
   return "Normal";
 }
 
@@ -38,12 +37,12 @@ function formatRelativeTime(createdAt?: string): string {
 function toItem(n: FactoryNotification): NotificationItem {
   return {
     id: n.id,
-    kind: severityToKind(n.severity),
-    title: String(n.title ?? "Notification"),
-    message: n.message ? String(n.message) : undefined,
+    kind: priorityToKind(n.priority),
+    title: n.titleEn || "Notification",
+    message: n.messageEn || undefined,
     time: formatRelativeTime(n.createdAt),
     unread: !n.isRead,
-    priority: severityToPriority(n.severity),
+    priority: toPriority(n.priority),
     href: `/dashboard/notifications/${n.id}`,
   };
 }

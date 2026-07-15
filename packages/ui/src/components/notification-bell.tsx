@@ -50,6 +50,9 @@ function NotificationBell({
               className="absolute -top-0.5 -end-0.5 size-4 leading-4 ring-2 ring-background"
             />
           )}
+          <span className="sr-only" role="status" aria-live="polite">
+            {unreadCount > 0 ? `${unreadCount} unread notification${unreadCount === 1 ? "" : "s"}` : ""}
+          </span>
         </Button>
       </PopoverTrigger>
       <PopoverContent align={align} className={cn("w-80 p-0", contentClassName)}>

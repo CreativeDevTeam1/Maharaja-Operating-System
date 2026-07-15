@@ -22,6 +22,7 @@ import {
   inventoryAdjustmentsApi,
   kitchenRequestsApi,
   locationsApi,
+  reportExportApi,
   skusApi,
 } from "@/lib/api";
 import type {
@@ -45,6 +46,18 @@ export type DocumentsFinanceState = {
   setStatusFilter: (value: string) => void;
   pushFilter: FinancePushStatus | "all";
   setPushFilter: (value: FinancePushStatus | "all") => void;
+  paymentStatusFilter: string;
+  setPaymentStatusFilter: (value: string) => void;
+  searchText: string;
+  setSearchText: (value: string) => void;
+  dateFrom: string;
+  setDateFrom: (value: string) => void;
+  dateTo: string;
+  setDateTo: (value: string) => void;
+  minValue: string;
+  setMinValue: (value: string) => void;
+  maxValue: string;
+  setMaxValue: (value: string) => void;
   filteredInvoices: DocumentsFinanceData["purchaseInvoices"];
   filteredVouchers: DocumentsFinanceData["transferVouchers"];
   filteredMovements: DocumentsFinanceData["stockMovements"];
@@ -62,6 +75,10 @@ export type DocumentsFinanceState = {
   exportCsv: (params?: { entityType?: string; entityId?: string; linkType?: string }) => Promise<void>;
   exportXlsx: (params?: { entityType?: string; entityId?: string; linkType?: string }) => Promise<void>;
   exportPdf: (params?: { entityType?: string; entityId?: string; linkType?: string }) => Promise<void>;
+  /** Exports the currently active tab's filtered on-screen rows (not raw attachment metadata). */
+  exportReportCsv: () => Promise<void>;
+  exportReportXlsx: () => Promise<void>;
+  exportReportPdf: () => Promise<void>;
   downloadAttachment: (attachmentId: string, fileName?: string | null) => Promise<void>;
   retryFailedRecord: (recordId: string) => Promise<void>;
   retryLog: (logId: string) => Promise<void>;
@@ -428,6 +445,117 @@ function buildFinanceLogs(
   return [...failedLogs, ...successfulInvoiceLogs, ...successfulVoucherLogs].sort((a, b) => b.pushedAt.localeCompare(a.pushedAt));
 }
 
+type ExportColumn = { key: string; labelEn: string; labelAr: string };
+
+const TAB_EXPORT_COLUMNS: Record<DocumentFinanceTab, ExportColumn[]> = {
+  invoices: [
+    { key: "invoiceId", labelEn: "Document ID", labelAr: "معرف المستند" },
+    { key: "invoiceNumber", labelEn: "Invoice Number", labelAr: "رقم الفاتورة" },
+    { key: "supplier", labelEn: "Supplier", labelAr: "المورد" },
+    { key: "movementSummary", labelEn: "SKU Summary", labelAr: "ملخص الأصناف" },
+    { key: "totalAmount", labelEn: "Total Amount", labelAr: "المبلغ الإجمالي" },
+    { key: "status", labelEn: "Status", labelAr: "الحالة" },
+    { key: "financePushStatus", labelEn: "Sent to Finance", labelAr: "أُرسل إلى المالية" },
+    { key: "documentDate", labelEn: "Created Date", labelAr: "تاريخ الإنشاء" },
+  ],
+  vouchers: [
+    { key: "voucherId", labelEn: "Voucher ID", labelAr: "معرف السند" },
+    { key: "voucherNumber", labelEn: "Voucher Number", labelAr: "رقم السند" },
+    { key: "reason", labelEn: "Reason", labelAr: "السبب" },
+    { key: "sourceLocation", labelEn: "Source", labelAr: "المصدر" },
+    { key: "destinationLocation", labelEn: "Destination", labelAr: "الوجهة" },
+    { key: "totalAmount", labelEn: "Total Amount", labelAr: "المبلغ الإجمالي" },
+    { key: "status", labelEn: "Status", labelAr: "الحالة" },
+    { key: "financePushStatus", labelEn: "Sent to Finance", labelAr: "أُرسل إلى المالية" },
+    { key: "documentDate", labelEn: "Document Date", labelAr: "تاريخ المستند" },
+  ],
+  movements: [
+    { key: "movementId", labelEn: "Movement ID", labelAr: "معرف الحركة" },
+    { key: "movementType", labelEn: "Type", labelAr: "النوع" },
+    { key: "sku", labelEn: "SKU", labelAr: "الصنف" },
+    { key: "quantityGrams", labelEn: "Quantity (g)", labelAr: "الكمية (جم)" },
+    { key: "fromLocation", labelEn: "From", labelAr: "من" },
+    { key: "toLocation", labelEn: "To", labelAr: "إلى" },
+    { key: "totalCost", labelEn: "Total Cost", labelAr: "التكلفة الإجمالية" },
+    { key: "status", labelEn: "Status", labelAr: "الحالة" },
+    { key: "createdAt", labelEn: "Created At", labelAr: "أُنشئ في" },
+  ],
+  ledgers: [
+    { key: "ledgerId", labelEn: "Ledger ID", labelAr: "معرف السجل" },
+    { key: "requestId", labelEn: "Request", labelAr: "الطلب" },
+    { key: "destination", labelEn: "Destination", labelAr: "الوجهة" },
+    { key: "classification", labelEn: "Classification", labelAr: "التصنيف" },
+    { key: "approvedQuantityGrams", labelEn: "Approved (g)", labelAr: "المعتمد (جم)" },
+    { key: "dispatchedQuantityGrams", labelEn: "Dispatched (g)", labelAr: "المُرسَل (جم)" },
+    { key: "receivedQuantityGrams", labelEn: "Received (g)", labelAr: "المستلم (جم)" },
+    { key: "remainingBalanceGrams", labelEn: "Remaining (g)", labelAr: "المتبقي (جم)" },
+    { key: "status", labelEn: "Status", labelAr: "الحالة" },
+    { key: "lastUpdate", labelEn: "Last Update", labelAr: "آخر تحديث" },
+  ],
+  "push-log": [
+    { key: "logId", labelEn: "Log ID", labelAr: "معرف السجل" },
+    { key: "recordType", labelEn: "Record Type", labelAr: "نوع السجل" },
+    { key: "recordId", labelEn: "Record ID", labelAr: "معرف السجل" },
+    { key: "pushStatus", labelEn: "Push Status", labelAr: "حالة الإرسال" },
+    { key: "retryCount", labelEn: "Retry Count", labelAr: "عدد المحاولات" },
+    { key: "amount", labelEn: "Amount", labelAr: "المبلغ" },
+    { key: "pushedAt", labelEn: "Pushed At", labelAr: "أُرسل في" },
+  ],
+};
+
+const TAB_EXPORT_TITLES: Record<DocumentFinanceTab, { en: string; ar: string }> = {
+  invoices: { en: "Purchase Invoices", ar: "فواتير الشراء" },
+  vouchers: { en: "Transfer Vouchers", ar: "سندات التحويل" },
+  movements: { en: "Stock Movements", ar: "حركات المخزون" },
+  ledgers: { en: "Delivery Ledgers", ar: "سجلات التسليم" },
+  "push-log": { en: "Finance Push Log", ar: "سجل إرسال المالية" },
+};
+
+function cellToString(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  return String(value);
+}
+
+function buildExportRows(
+  tab: DocumentFinanceTab,
+  filtered: {
+    invoices: DocumentsFinanceData["purchaseInvoices"];
+    vouchers: DocumentsFinanceData["transferVouchers"];
+    movements: DocumentsFinanceData["stockMovements"];
+    ledgers: DocumentsFinanceData["deliveryLedgers"];
+    pushLogs: DocumentsFinanceData["financialPushLogs"];
+  },
+): string[][] {
+  const columns = TAB_EXPORT_COLUMNS[tab];
+  const rows =
+    tab === "invoices" ? filtered.invoices
+    : tab === "vouchers" ? filtered.vouchers
+    : tab === "movements" ? filtered.movements
+    : tab === "ledgers" ? filtered.ledgers
+    : filtered.pushLogs;
+  return rows.map((row) => columns.map((column) => cellToString((row as Record<string, unknown>)[column.key])));
+}
+
+function withinDateRange(dateText: string, from: string, to: string): boolean {
+  if (!from && !to) return true;
+  const value = dateText.slice(0, 10);
+  if (from && value < from) return false;
+  if (to && value > to) return false;
+  return true;
+}
+
+function withinValueRange(amount: number, min: string, max: string): boolean {
+  if (min && amount < Number(min)) return false;
+  if (max && amount > Number(max)) return false;
+  return true;
+}
+
+function matchesSearch(haystacks: Array<string | undefined | null>, search: string): boolean {
+  if (!search.trim()) return true;
+  const needle = search.trim().toLowerCase();
+  return haystacks.some((value) => value?.toLowerCase().includes(needle));
+}
+
 function createDownload(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -443,6 +571,12 @@ export function useDocumentsFinance(): DocumentsFinanceState {
   const [docTypeFilter, setDocTypeFilter] = React.useState("all");
   const [statusFilter, setStatusFilter] = React.useState("all");
   const [pushFilter, setPushFilter] = React.useState<FinancePushStatus | "all">("all");
+  const [searchText, setSearchText] = React.useState("");
+  const [dateFrom, setDateFrom] = React.useState("");
+  const [dateTo, setDateTo] = React.useState("");
+  const [minValue, setMinValue] = React.useState("");
+  const [maxValue, setMaxValue] = React.useState("");
+  const [paymentStatusFilter, setPaymentStatusFilter] = React.useState("all");
   const [status, setStatus] = React.useState<"loading" | "ready" | "error">("loading");
   const [error, setError] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
@@ -528,6 +662,12 @@ export function useDocumentsFinance(): DocumentsFinanceState {
     setDocTypeFilter("all");
     setStatusFilter("all");
     setPushFilter("all");
+    setPaymentStatusFilter("all");
+    setSearchText("");
+    setDateFrom("");
+    setDateTo("");
+    setMinValue("");
+    setMaxValue("");
     setActionError(null);
   }, []);
 
@@ -537,9 +677,13 @@ export function useDocumentsFinance(): DocumentsFinanceState {
         if (docTypeFilter !== "all" && row.invoiceType !== docTypeFilter) return false;
         if (statusFilter !== "all" && row.status !== statusFilter) return false;
         if (pushFilter !== "all" && row.financePushStatus !== pushFilter) return false;
+        if (paymentStatusFilter !== "all" && row.paymentStatus !== paymentStatusFilter) return false;
+        if (!withinDateRange(row.documentDate, dateFrom, dateTo)) return false;
+        if (!withinValueRange(row.totalAmount, minValue, maxValue)) return false;
+        if (!matchesSearch([row.supplier, row.invoiceNumber, row.movementSummary, row.invoiceId], searchText)) return false;
         return true;
       }),
-    [data.purchaseInvoices, docTypeFilter, statusFilter, pushFilter],
+    [data.purchaseInvoices, docTypeFilter, statusFilter, pushFilter, paymentStatusFilter, dateFrom, dateTo, minValue, maxValue, searchText],
   );
 
   const filteredVouchers = React.useMemo(
@@ -548,9 +692,12 @@ export function useDocumentsFinance(): DocumentsFinanceState {
         if (docTypeFilter !== "all" && row.reason !== docTypeFilter) return false;
         if (statusFilter !== "all" && row.status !== statusFilter) return false;
         if (pushFilter !== "all" && row.financePushStatus !== pushFilter) return false;
+        if (!withinDateRange(row.documentDate, dateFrom, dateTo)) return false;
+        if (!withinValueRange(row.totalAmount, minValue, maxValue)) return false;
+        if (!matchesSearch([row.voucherNumber, row.sourceLocation, row.destinationLocation, row.voucherId], searchText)) return false;
         return true;
       }),
-    [data.transferVouchers, docTypeFilter, statusFilter, pushFilter],
+    [data.transferVouchers, docTypeFilter, statusFilter, pushFilter, dateFrom, dateTo, minValue, maxValue, searchText],
   );
 
   const filteredMovements = React.useMemo(
@@ -558,9 +705,12 @@ export function useDocumentsFinance(): DocumentsFinanceState {
       data.stockMovements.filter((row) => {
         if (docTypeFilter !== "all" && row.movementType !== docTypeFilter) return false;
         if (statusFilter !== "all" && row.status !== statusFilter) return false;
+        if (!withinDateRange(row.createdAt, dateFrom, dateTo)) return false;
+        if (!withinValueRange(row.totalCost, minValue, maxValue)) return false;
+        if (!matchesSearch([row.sku, row.linkedDocument, row.fromLocation, row.toLocation], searchText)) return false;
         return true;
       }),
-    [data.stockMovements, docTypeFilter, statusFilter],
+    [data.stockMovements, docTypeFilter, statusFilter, dateFrom, dateTo, minValue, maxValue, searchText],
   );
 
   const filteredLedgers = React.useMemo(
@@ -568,9 +718,11 @@ export function useDocumentsFinance(): DocumentsFinanceState {
       data.deliveryLedgers.filter((row) => {
         if (docTypeFilter !== "all" && row.classification !== docTypeFilter) return false;
         if (statusFilter !== "all" && row.status !== statusFilter) return false;
+        if (!withinDateRange(row.lastUpdate, dateFrom, dateTo)) return false;
+        if (!matchesSearch([row.requestId, row.destination, row.ledgerId], searchText)) return false;
         return true;
       }),
-    [data.deliveryLedgers, docTypeFilter, statusFilter],
+    [data.deliveryLedgers, docTypeFilter, statusFilter, dateFrom, dateTo, searchText],
   );
 
   const filteredPushLogs = React.useMemo(
@@ -609,6 +761,18 @@ export function useDocumentsFinance(): DocumentsFinanceState {
     setStatusFilter,
     pushFilter,
     setPushFilter,
+    paymentStatusFilter,
+    setPaymentStatusFilter,
+    searchText,
+    setSearchText,
+    dateFrom,
+    setDateFrom,
+    dateTo,
+    setDateTo,
+    minValue,
+    setMinValue,
+    maxValue,
+    setMaxValue,
     filteredInvoices,
     filteredVouchers,
     filteredMovements,
@@ -637,6 +801,58 @@ export function useDocumentsFinance(): DocumentsFinanceState {
       runAction(async () => {
         const blob = await factoryAdminApi.documentsExportPdf(params);
         createDownload(blob, "factory-documents.pdf");
+      }),
+    exportReportCsv: async () =>
+      runAction(async () => {
+        const columns = TAB_EXPORT_COLUMNS[tab];
+        const rows = buildExportRows(tab, {
+          invoices: filteredInvoices,
+          vouchers: filteredVouchers,
+          movements: filteredMovements,
+          ledgers: filteredLedgers,
+          pushLogs: filteredPushLogs,
+        });
+        const csv = new Blob(
+          [
+            [columns.map((c) => c.labelEn).join(","), ...rows.map((row) => row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(","))].join("\n"),
+          ],
+          { type: "text/csv;charset=utf-8" },
+        );
+        createDownload(csv, `${TAB_EXPORT_TITLES[tab].en.toLowerCase().replace(/\s+/g, "-")}.csv`);
+      }),
+    exportReportXlsx: async () =>
+      runAction(async () => {
+        const title = TAB_EXPORT_TITLES[tab];
+        const blob = await reportExportApi.xlsx({
+          titleEn: title.en,
+          titleAr: title.ar,
+          columns: TAB_EXPORT_COLUMNS[tab],
+          rows: buildExportRows(tab, {
+            invoices: filteredInvoices,
+            vouchers: filteredVouchers,
+            movements: filteredMovements,
+            ledgers: filteredLedgers,
+            pushLogs: filteredPushLogs,
+          }),
+        });
+        createDownload(blob, `${title.en.toLowerCase().replace(/\s+/g, "-")}.xlsx`);
+      }),
+    exportReportPdf: async () =>
+      runAction(async () => {
+        const title = TAB_EXPORT_TITLES[tab];
+        const blob = await reportExportApi.pdf({
+          titleEn: title.en,
+          titleAr: title.ar,
+          columns: TAB_EXPORT_COLUMNS[tab],
+          rows: buildExportRows(tab, {
+            invoices: filteredInvoices,
+            vouchers: filteredVouchers,
+            movements: filteredMovements,
+            ledgers: filteredLedgers,
+            pushLogs: filteredPushLogs,
+          }),
+        });
+        createDownload(blob, `${title.en.toLowerCase().replace(/\s+/g, "-")}.pdf`);
       }),
     downloadAttachment: async (attachmentId, fileName) =>
       runAction(async () => {

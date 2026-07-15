@@ -101,7 +101,7 @@ function NotificationDropdown({
         )}
       </div>
 
-      <div className="max-h-96 overflow-auto">
+      <div className="max-h-96 overflow-auto" role="status" aria-live="polite" aria-atomic="false">
         {visible.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-1 px-4 py-8 text-center">
             <CheckCircle2Icon className="size-6 text-muted-foreground" />

@@ -30,16 +30,27 @@ export function filterNotifications(rows: Notification[], filters: NotificationF
   });
 }
 
+/** `timestamp` is formatted as "DD/MM/YYYY, HH:MM" (see formatTimestamp in api-notification-repository.ts). */
+function parseTimestampDate(timestamp: string): Date | null {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(timestamp);
+  if (!match) return null;
+  const [, day, month, year] = match;
+  return new Date(Number(year), Number(month) - 1, Number(day));
+}
+
 export function isToday(timestamp: string): boolean {
-  return timestamp.startsWith("25/05/2026");
+  const date = parseTimestampDate(timestamp);
+  if (!date) return false;
+  const now = new Date();
+  return date.toDateString() === now.toDateString();
 }
 
 export function isThisWeek(timestamp: string): boolean {
-  return (
-    timestamp.startsWith("25/05/2026") ||
-    timestamp.startsWith("24/05/2026") ||
-    timestamp.startsWith("23/05/2026")
-  );
+  const date = parseTimestampDate(timestamp);
+  if (!date) return false;
+  const now = new Date();
+  const diffDays = (now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24);
+  return diffDays >= 0 && diffDays < 7;
 }
 
 export function summarize(rows: Notification[]): NotificationsSummary {

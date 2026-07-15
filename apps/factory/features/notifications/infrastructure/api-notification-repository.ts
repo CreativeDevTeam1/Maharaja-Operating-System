@@ -3,11 +3,10 @@ import { notificationsApi } from "@/lib/api";
 import type { NotificationRepository } from "../application/notification-service";
 import type { Notification } from "../domain/types";
 
-function severityToKind(severity?: string): Notification["kind"] {
-  const s = severity?.toUpperCase();
-  if (s === "CRITICAL") return "urgent";
-  if (s === "HIGH") return "warning";
-  if (s === "SUCCESS") return "success";
+function priorityToKind(priority?: string): Notification["kind"] {
+  const p = priority?.toLowerCase();
+  if (p === "urgent" || p === "critical") return "urgent";
+  if (p === "high" || p === "medium") return "warning";
   return "info";
 }
 
@@ -21,11 +20,11 @@ function typeToSource(type?: string): Notification["source"] {
   return "System";
 }
 
-function severityToPriority(severity?: string): Notification["priority"] {
-  const s = severity?.toUpperCase();
-  if (s === "CRITICAL") return "Critical";
-  if (s === "HIGH") return "High";
-  if (s === "LOW") return "Low";
+function toPriority(priority?: string): Notification["priority"] {
+  const p = priority?.toLowerCase();
+  if (p === "urgent" || p === "critical") return "Critical";
+  if (p === "high" || p === "medium") return "High";
+  if (p === "low") return "Low";
   return "Normal";
 }
 
@@ -61,15 +60,13 @@ function formatRelativeTime(createdAt?: string): string {
 }
 
 function toNotification(n: FactoryNotification): Notification {
-  const title = String(n.title ?? "Notification");
-  const message = String(n.message ?? "");
   return {
     id: n.id,
-    kind: severityToKind(n.severity),
+    kind: priorityToKind(n.priority),
     source: typeToSource(n.type),
-    priority: severityToPriority(n.severity),
-    title: { en: title, ar: title },
-    message: { en: message, ar: message },
+    priority: toPriority(n.priority),
+    title: { en: n.titleEn || "Notification", ar: n.titleAr || n.titleEn || "Notification" },
+    message: { en: n.messageEn ?? "", ar: n.messageAr ?? n.messageEn ?? "" },
     time: formatRelativeTime(n.createdAt),
     timestamp: formatTimestamp(n.createdAt),
     unread: !n.isRead,

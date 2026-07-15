@@ -355,6 +355,27 @@ export type BranchCostReportLineResponse = {
   totalCost: number;
 };
 
+export type BranchCostReportSummaryResponse = {
+  from: string | null;
+  to: string | null;
+  branchLocationId: string | null;
+  totalCost: number;
+  lines: BranchCostReportSummaryLineResponse[];
+};
+
+export type BranchCostReportSummaryLineResponse = {
+  skuId: string;
+  totalQuantityG: number;
+  totalCost: number;
+  requestCount: number;
+};
+
+export type BranchCostReportSummaryParams = {
+  from?: string;
+  to?: string;
+  branchLocationId?: string;
+};
+
 export type ListBranchRequestsParams = {
   status?: string;
   branchLocationId?: string;
@@ -754,13 +775,18 @@ export type AttendanceCorrectionRequest = {
 
 export type FactoryNotification = {
   id: string;
-  title?: string;
-  message?: string;
-  type?: string;
-  severity?: string;
-  createdAt?: string;
-  isRead?: boolean;
-  [key: string]: unknown;
+  recipientUserId: string;
+  type: string;
+  priority: string;
+  titleEn: string;
+  titleAr: string;
+  messageEn?: string | null;
+  messageAr?: string | null;
+  metadataJson?: string | null;
+  isRead: boolean;
+  createdAt: string;
+  readAt?: string | null;
+  sourceEventId?: string | null;
 };
 
 export type DocumentSearchParams = {
@@ -826,8 +852,6 @@ export type RecipeResponse = {
 export type RecipeVersionResponse = {
   id: string;
   versionNumber: number;
-  cookingLossFactor: number;
-  yieldAdjustmentFactor: number;
   effectiveFrom: string;
   effectiveTo: string | null;
   isArchived: boolean;
@@ -838,20 +862,18 @@ export type RecipeBomLineResponse = {
   id: string;
   ingredientItemId: string;
   quantityPerUnit: number;
+  cookingLossFactor: number;
+  yieldAdjustmentFactor: number;
 };
 
 export type RecipeCreateRequest = {
   name: string;
   category: string;
   isPublic: boolean;
-  cookingLossFactor: number;
-  yieldAdjustmentFactor: number;
   bomLines: RecipeBomLineRequest[];
 };
 
 export type RecipeVersionCreateRequest = {
-  cookingLossFactor: number;
-  yieldAdjustmentFactor: number;
   effectiveFrom?: string;
   bomLines: RecipeBomLineRequest[];
 };
@@ -859,6 +881,8 @@ export type RecipeVersionCreateRequest = {
 export type RecipeBomLineRequest = {
   ingredientItemId: string;
   quantityPerUnit: number;
+  cookingLossFactor: number;
+  yieldAdjustmentFactor: number;
 };
 
 // ─── Production Batches ─────────────────────────────────────────────────────
@@ -1034,4 +1058,19 @@ export type ListSuppliersParams = {
 export type ListSkusParams = {
   includeInactive?: boolean;
   classification?: string;
+};
+
+// ─── Generic report export ───────────────────────────────────────────────────
+
+export type ReportExportColumn = {
+  key: string;
+  labelEn: string;
+  labelAr: string;
+};
+
+export type ReportExportRequest = {
+  titleEn: string;
+  titleAr: string;
+  columns: ReportExportColumn[];
+  rows: string[][];
 };

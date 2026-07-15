@@ -40,10 +40,14 @@ function clearAuthStorage() {
 
 function handleUnauthorized() {
   if (typeof window === "undefined") return
+  const wasOnProtectedPage = window.location.pathname !== "/login"
   clearAuthStorage()
+  // Read by the login page to show "your session expired" guidance — otherwise a 401 mid-workflow
+  // silently drops the user back on the login screen with no explanation for why they were signed out.
+  if (wasOnProtectedPage) window.sessionStorage.setItem("maharaja_session_expired", "1")
   const next = `${window.location.pathname}${window.location.search}`
   const loginUrl = `/login?next=${encodeURIComponent(next)}`
-  if (window.location.pathname !== "/login") window.location.replace(loginUrl)
+  if (wasOnProtectedPage) window.location.replace(loginUrl)
 }
 
 const factoryApi = createFactoryApi({
@@ -76,6 +80,7 @@ export const locationsApi = factoryApi.locations
 export const notificationsApi = factoryApi.notifications
 export const productionBatchesApi = factoryApi.productionBatches
 export const recipesApi = factoryApi.recipes
+export const reportExportApi = factoryApi.reportExport
 export const shiftAssignmentsApi = factoryApi.shiftAssignments
 export const shiftsApi = factoryApi.shifts
 export const suppliersApi = factoryApi.suppliers

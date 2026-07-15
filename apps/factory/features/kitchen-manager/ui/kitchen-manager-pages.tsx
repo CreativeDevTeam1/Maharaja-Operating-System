@@ -889,18 +889,23 @@ export function KitchenDeliveriesPage() {
                     <FieldBlock label={t("Cost impact (EGP)", "أثر التكلفة (جنيه)")}>
                       <Input type="number" min="0" step="0.01" dir="ltr" value={reportCostImpact} onChange={(event) => setReportCostImpact(event.target.value)} />
                     </FieldBlock>
-                    <FieldBlock label={t("Photos", "الصور")}>
+                    <FieldBlock label={t("Photos", "الصور")} required>
                       <Input
                         type="file"
                         accept="image/*"
                         multiple
                         onChange={(event) => setReportFiles(Array.from(event.target.files ?? []))}
                       />
+                      {reportFiles.length === 0 ? (
+                        <p role="alert" className="mt-1 text-xs font-medium text-destructive">
+                          {t("At least one photo is required.", "مطلوب صورة واحدة على الأقل.")}
+                        </p>
+                      ) : null}
                     </FieldBlock>
                     <div className="flex gap-2">
                       <Button
                         size="sm"
-                        disabled={!reportNotes.trim() || workspace.confirming === row.requestId}
+                        disabled={!reportNotes.trim() || reportFiles.length === 0 || workspace.confirming === row.requestId}
                         onClick={() => {
                           void workspace
                             .submitDiscrepancyReport(row.requestId, reportNotes.trim(), reportCostImpact ? Number(reportCostImpact) : null, reportFiles)

@@ -15,14 +15,16 @@ type RecipesState =
 export type RecipeDraftLine = {
   ingredientItemId: string;
   quantityPerUnit: string;
+  cookingLossFactor: string;
+  yieldAdjustmentFactor: string;
 };
+
+const emptyLine = (): RecipeDraftLine => ({ ingredientItemId: "", quantityPerUnit: "", cookingLossFactor: "0", yieldAdjustmentFactor: "1" });
 
 export type RecipeDraft = {
   name: string;
   category: string;
   isPublic: boolean;
-  cookingLossFactor: string;
-  yieldAdjustmentFactor: string;
   bomLines: RecipeDraftLine[];
 };
 
@@ -30,33 +32,30 @@ const emptyDraft: RecipeDraft = {
   name: "",
   category: "",
   isPublic: false,
-  cookingLossFactor: "1",
-  yieldAdjustmentFactor: "1",
-  bomLines: [{ ingredientItemId: "", quantityPerUnit: "" }],
+  bomLines: [emptyLine()],
 };
 
 export type RecipeDraftErrors = {
   name?: string;
   category?: string;
-  cookingLossFactor?: string;
-  yieldAdjustmentFactor?: string;
-  bomLines: Array<{ ingredientItemId?: string; quantityPerUnit?: string }>;
+  bomLines: Array<{ ingredientItemId?: string; quantityPerUnit?: string; cookingLossFactor?: string; yieldAdjustmentFactor?: string }>;
 };
 
 /**
  * Real-time field validation for the recipe create / new-version forms.
- * Mirrors the documented validation rules: factors must be positive numbers,
- * every BOM line needs an ingredient and a positive quantity.
+ * Every BOM line needs an ingredient, a positive quantity, a cooking loss factor
+ * in [0.0, 1.0] (PRD §5.2.2), and a positive yield adjustment factor.
  */
-export function validateRecipeDraft(draft: Pick<RecipeDraft, "cookingLossFactor" | "yieldAdjustmentFactor" | "bomLines"> & Partial<Pick<RecipeDraft, "name" | "category">>): RecipeDraftErrors {
+export function validateRecipeDraft(draft: Pick<RecipeDraft, "bomLines"> & Partial<Pick<RecipeDraft, "name" | "category">>): RecipeDraftErrors {
   const errors: RecipeDraftErrors = { bomLines: draft.bomLines.map(() => ({})) };
   if (draft.name !== undefined && !draft.name.trim()) errors.name = "Recipe name is required.";
   if (draft.category !== undefined && !draft.category.trim()) errors.category = "Category is required.";
-  if (!(Number(draft.cookingLossFactor) > 0)) errors.cookingLossFactor = "Cooking loss factor must be a number greater than zero.";
-  if (!(Number(draft.yieldAdjustmentFactor) > 0)) errors.yieldAdjustmentFactor = "Yield adjustment factor must be a number greater than zero.";
   draft.bomLines.forEach((line, index) => {
     if (!line.ingredientItemId) errors.bomLines[index].ingredientItemId = "Choose an ingredient SKU.";
     if (!(Number(line.quantityPerUnit) > 0)) errors.bomLines[index].quantityPerUnit = "Quantity per unit must be greater than zero.";
+    const loss = Number(line.cookingLossFactor);
+    if (!(loss >= 0 && loss <= 1)) errors.bomLines[index].cookingLossFactor = "Cooking loss factor must be between 0.0 and 1.0.";
+    if (!(Number(line.yieldAdjustmentFactor) > 0)) errors.bomLines[index].yieldAdjustmentFactor = "Yield adjustment factor must be a number greater than zero.";
   });
   return errors;
 }
@@ -65,28 +64,31 @@ export function hasRecipeDraftErrors(errors: RecipeDraftErrors): boolean {
   return Boolean(
     errors.name ||
     errors.category ||
-    errors.cookingLossFactor ||
-    errors.yieldAdjustmentFactor ||
-    errors.bomLines.some((line) => line.ingredientItemId || line.quantityPerUnit),
+    errors.bomLines.some((line) => line.ingredientItemId || line.quantityPerUnit || line.cookingLossFactor || line.yieldAdjustmentFactor),
   );
 }
 
 export type RecipeVersionDraft = {
-  cookingLossFactor: string;
-  yieldAdjustmentFactor: string;
   bomLines: RecipeDraftLine[];
 };
+
+function toBomLineRequest(line: RecipeDraftLine) {
+  return {
+    ingredientItemId: line.ingredientItemId,
+    quantityPerUnit: Number(line.quantityPerUnit),
+    cookingLossFactor: Number(line.cookingLossFactor),
+    yieldAdjustmentFactor: Number(line.yieldAdjustmentFactor),
+  };
+}
 
 function toCreateRequest(draft: RecipeDraft): RecipeCreateRequest {
   return {
     name: draft.name.trim(),
     category: draft.category.trim(),
     isPublic: draft.isPublic,
-    cookingLossFactor: Number(draft.cookingLossFactor),
-    yieldAdjustmentFactor: Number(draft.yieldAdjustmentFactor),
     bomLines: draft.bomLines
       .filter((line) => line.ingredientItemId && Number(line.quantityPerUnit) > 0)
-      .map((line) => ({ ingredientItemId: line.ingredientItemId, quantityPerUnit: Number(line.quantityPerUnit) })),
+      .map(toBomLineRequest),
   };
 }
 
@@ -149,7 +151,7 @@ export function useRecipesWorkspace() {
   }, []);
 
   const addLine = React.useCallback(() => {
-    setDraft((current) => ({ ...current, bomLines: [...current.bomLines, { ingredientItemId: "", quantityPerUnit: "" }] }));
+    setDraft((current) => ({ ...current, bomLines: [...current.bomLines, emptyLine()] }));
   }, []);
 
   const removeLine = React.useCallback((index: number) => {
@@ -180,11 +182,14 @@ export function useRecipesWorkspace() {
     const currentVersion =
       selected.versions.find((version) => version.id === selected.currentVersionId) ?? selected.versions[0] ?? null;
     setVersionDraft({
-      cookingLossFactor: currentVersion ? String(currentVersion.cookingLossFactor) : "1",
-      yieldAdjustmentFactor: currentVersion ? String(currentVersion.yieldAdjustmentFactor) : "1",
       bomLines: currentVersion?.bomLines.length
-        ? currentVersion.bomLines.map((line) => ({ ingredientItemId: line.ingredientItemId, quantityPerUnit: String(line.quantityPerUnit) }))
-        : [{ ingredientItemId: "", quantityPerUnit: "" }],
+        ? currentVersion.bomLines.map((line) => ({
+            ingredientItemId: line.ingredientItemId,
+            quantityPerUnit: String(line.quantityPerUnit),
+            cookingLossFactor: String(line.cookingLossFactor),
+            yieldAdjustmentFactor: String(line.yieldAdjustmentFactor),
+          }))
+        : [emptyLine()],
     });
   }, [state.selected]);
 
@@ -204,7 +209,7 @@ export function useRecipesWorkspace() {
 
   const addVersionLine = React.useCallback(() => {
     setVersionDraft((current) =>
-      current ? { ...current, bomLines: [...current.bomLines, { ingredientItemId: "", quantityPerUnit: "" }] } : current,
+      current ? { ...current, bomLines: [...current.bomLines, emptyLine()] } : current,
     );
   }, []);
 
@@ -222,11 +227,9 @@ export function useRecipesWorkspace() {
     setActionMessage(null);
     try {
       const version = (await repository.addVersion(selected.id, {
-        cookingLossFactor: Number(versionDraft.cookingLossFactor),
-        yieldAdjustmentFactor: Number(versionDraft.yieldAdjustmentFactor),
         bomLines: versionDraft.bomLines
           .filter((line) => line.ingredientItemId && Number(line.quantityPerUnit) > 0)
-          .map((line) => ({ ingredientItemId: line.ingredientItemId, quantityPerUnit: Number(line.quantityPerUnit) })),
+          .map(toBomLineRequest),
       })) as RecipeVersionResponse;
       setVersionDraft(null);
       await selectRecipe(selected.id);

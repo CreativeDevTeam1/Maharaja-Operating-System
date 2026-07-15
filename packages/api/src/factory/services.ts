@@ -12,6 +12,8 @@ import type {
   AuditLogResponse,
   BranchAvailabilityResponse,
   BranchCostReportResponse,
+  BranchCostReportSummaryParams,
+  BranchCostReportSummaryResponse,
   BranchRequestCreate,
   BranchRequestResponse,
   ConfirmReceiptRequest,
@@ -80,6 +82,7 @@ import type {
   RecipeVersionCreateRequest,
   RecipeVersionResponse,
   RejectRequest,
+  ReportExportRequest,
   RolePermissionsUpdateRequest,
   RoleResponse,
   ShiftAssignmentRequest,
@@ -281,6 +284,14 @@ export function branchRequestsApi(client: ApiClient) {
       client.get<BranchAvailabilityResponse[]>(`/api/factory/branch-requests/${id}/availability`),
     costReport: (id: string) =>
       client.get<BranchCostReportResponse>(`/api/factory/branch-requests/${id}/cost-report`),
+    costReportSummary: (params: BranchCostReportSummaryParams = {}) =>
+      client.get<BranchCostReportSummaryResponse>(
+        `/api/factory/branch-requests/cost-report-summary${qs({
+          from: params.from,
+          to: params.to,
+          branchLocationId: params.branchLocationId,
+        })}`,
+      ),
     approveFull: (id: string, opts?: RequestOptions) =>
       client.post<BranchRequestResponse>(`/api/factory/branch-requests/${id}/approve-full`, {}, opts),
     approvePartial: (id: string, body: PartialApprovalRequest, opts?: RequestOptions) =>
@@ -601,7 +612,15 @@ export function goodsReceiptsApi(client: ApiClient) {
   };
 }
 
+export function reportExportApi(client: ApiClient) {
+  return {
+    xlsx: (body: ReportExportRequest) => client.postBlob("/api/factory/reports/export/xlsx", body),
+    pdf: (body: ReportExportRequest) => client.postBlob("/api/factory/reports/export/pdf", body),
+  };
+}
+
 export type SuppliersApi = ReturnType<typeof suppliersApi>;
+export type ReportExportApi = ReturnType<typeof reportExportApi>;
 export type SkusApi = ReturnType<typeof skusApi>;
 export type AttachmentsApi = ReturnType<typeof attachmentsApi>;
 export type AuthApi = ReturnType<typeof authApi>;

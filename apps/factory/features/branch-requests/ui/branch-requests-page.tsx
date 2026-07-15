@@ -7,6 +7,7 @@ import { Button, Input, Select, SelectContent, SelectItem, SelectTrigger, Select
 import { DataTableScroll, FieldBlock, FormGrid, Metric, MetricGrid, PageContainer, PageError, PageHeader, PageLoading, SectionCard, StatusBanner, StickyActionsCell, StickyActionsHead, TableActionButton, TableEmptyRow, TablePagination } from "@/components";
 import { formatGrams, formatMoney, useFactoryTranslation, usePagination } from "@/lib";
 import { useBranchRequestsWorkspace } from "../application/use-branch-requests-workspace";
+import { BranchCostReportSection } from "./branch-cost-report-section";
 
 const dispatchable = new Set(["APPROVED_FULL", "APPROVED_PARTIAL"]);
 
@@ -117,6 +118,8 @@ export function BranchRequestsPage() {
             </MetricGrid>
           </SectionCard>
         ) : null}
+
+        <BranchCostReportSection skus={workspace.skus} branches={workspace.branches} />
       </PageContainer>
     </ProtectedRoute>
   );

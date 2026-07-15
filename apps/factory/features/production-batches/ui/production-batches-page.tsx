@@ -53,11 +53,22 @@ import {
   TableActionButton,
   TableEmptyRow,
   TablePagination,
+  UnsavedChangesGuard,
 } from "@/components";
 import { formatGrams, formatMoney, formatNumber, formatPercent, toneBadge, useFactoryTranslation, usePagination } from "@/lib";
 import { useProductionBatchesWorkspace } from "../application/use-production-batches-workspace";
 
 const stageOptions = ["RECEIVING", "PREPARATION", "COOKING"];
+
+/** Inline field error announced to screen readers the moment it appears. */
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <p id={id} role="alert" className="mt-1 text-xs font-medium text-destructive">
+      {message}
+    </p>
+  );
+}
 
 type WizardStep = "create" | "stages" | "consume" | "deviations" | "finalize";
 
@@ -121,6 +132,8 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
   const [step, setStep] = useState<WizardStep>("create");
   const [finalizeOpen, setFinalizeOpen] = useState(false);
   const [duplicateConfirmOpen, setDuplicateConfirmOpen] = useState(false);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const markTouched = (key: string) => setTouched((current) => ({ ...current, [key]: true }));
   const initialBatchLoaded = useRef(false);
 
   useEffect(() => {
@@ -157,10 +170,28 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
     workspace.draft.outputLocationId &&
     Number(workspace.draft.plannedOutputQtyG) > 0;
 
+  const draftDirty =
+    step === "create" &&
+    !workspace.saving &&
+    Boolean(workspace.draft.recipeVersionId || workspace.draft.outputSkuId || workspace.draft.plannedOutputQtyG);
+
+  const draftErrors = {
+    recipeVersionId: workspace.draft.recipeVersionId ? undefined : t("Choose a recipe version.", "اختر إصدار الوصفة."),
+    outputSkuId: workspace.draft.outputSkuId ? undefined : t("Choose an output SKU.", "اختر صنف المخرج."),
+    outputLocationId: workspace.draft.outputLocationId ? undefined : t("Choose an output location.", "اختر موقع المخرج."),
+    plannedOutputQtyG: Number(workspace.draft.plannedOutputQtyG) > 0 ? undefined : t("Planned output must be greater than zero.", "يجب أن تكون الكمية المخططة أكبر من صفر."),
+  };
+  const showError = (key: string, message?: string) => (touched[key] ? message : undefined);
+
   const validStage =
     workspace.selected &&
     workspace.stageDraft.stageName &&
     Number(workspace.stageDraft.quantityG) > 0;
+
+  const stageErrors = {
+    stageName: workspace.stageDraft.stageName ? undefined : t("Choose a stage.", "اختر مرحلة."),
+    quantityG: Number(workspace.stageDraft.quantityG) > 0 ? undefined : t("Quantity must be greater than zero.", "يجب أن تكون الكمية أكبر من صفر."),
+  };
 
   const selected = workspace.selected;
   const statusLabel = (status: string) => {
@@ -169,7 +200,9 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
     return status;
   };
   const validConsume = Boolean(selected && workspace.consumeDraft.consumeLocationId);
+  const consumeError = workspace.consumeDraft.consumeLocationId ? undefined : t("Choose a consumption location.", "اختر موقع الاستهلاك.");
   const validFinalize = Boolean(selected && Number(workspace.finalizeDraft.actualOutputQtyG) > 0);
+  const finalizeError = Number(workspace.finalizeDraft.actualOutputQtyG) > 0 ? undefined : t("Actual output must be greater than zero.", "يجب أن يكون المخرج الفعلي أكبر من صفر.");
   const hasDeviations = workspace.deviations.length > 0;
   const selectedOutputLocation = selected
     ? workspace.locations.find((location) => location.id === selected.outputLocationId)
@@ -256,9 +289,13 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
               <FieldBlock label={t("production.recipeVersion")} required>
                 <Select
                   value={workspace.draft.recipeVersionId}
-                  onValueChange={(recipeVersionId) => workspace.updateDraft({ recipeVersionId })}
+                  onValueChange={(recipeVersionId) => { workspace.updateDraft({ recipeVersionId }); markTouched("recipeVersionId"); }}
                 >
-                  <SelectTrigger aria-label={t("production.recipeVersion")}>
+                  <SelectTrigger
+                    aria-label={t("production.recipeVersion")}
+                    aria-invalid={Boolean(showError("recipeVersionId", draftErrors.recipeVersionId))}
+                    aria-describedby={showError("recipeVersionId", draftErrors.recipeVersionId) ? "batch-recipe-version-error" : undefined}
+                  >
                     <SelectValue placeholder={t("production.chooseRecipe")} />
                   </SelectTrigger>
                   <SelectContent>
@@ -271,13 +308,18 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                       ))}
                   </SelectContent>
                 </Select>
+                <FieldError id="batch-recipe-version-error" message={showError("recipeVersionId", draftErrors.recipeVersionId)} />
               </FieldBlock>
               <FieldBlock label={t("production.outputSku")} required>
                 <Select
                   value={workspace.draft.outputSkuId}
-                  onValueChange={(outputSkuId) => workspace.updateDraft({ outputSkuId })}
+                  onValueChange={(outputSkuId) => { workspace.updateDraft({ outputSkuId }); markTouched("outputSkuId"); }}
                 >
-                  <SelectTrigger aria-label={t("production.outputSku")}>
+                  <SelectTrigger
+                    aria-label={t("production.outputSku")}
+                    aria-invalid={Boolean(showError("outputSkuId", draftErrors.outputSkuId))}
+                    aria-describedby={showError("outputSkuId", draftErrors.outputSkuId) ? "batch-output-sku-error" : undefined}
+                  >
                     <SelectValue placeholder={t("production.chooseSku")} />
                   </SelectTrigger>
                   <SelectContent>
@@ -288,13 +330,18 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                     ))}
                   </SelectContent>
                 </Select>
+                <FieldError id="batch-output-sku-error" message={showError("outputSkuId", draftErrors.outputSkuId)} />
               </FieldBlock>
               <FieldBlock label={t("production.outputLocation")} required>
                 <Select
                   value={workspace.draft.outputLocationId}
-                  onValueChange={(outputLocationId) => workspace.updateDraft({ outputLocationId })}
+                  onValueChange={(outputLocationId) => { workspace.updateDraft({ outputLocationId }); markTouched("outputLocationId"); }}
                 >
-                  <SelectTrigger aria-label={t("production.outputLocation")}>
+                  <SelectTrigger
+                    aria-label={t("production.outputLocation")}
+                    aria-invalid={Boolean(showError("outputLocationId", draftErrors.outputLocationId))}
+                    aria-describedby={showError("outputLocationId", draftErrors.outputLocationId) ? "batch-output-location-error" : undefined}
+                  >
                     <SelectValue placeholder={t("production.chooseLocation")} />
                   </SelectTrigger>
                   <SelectContent>
@@ -305,6 +352,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                     ))}
                   </SelectContent>
                 </Select>
+                <FieldError id="batch-output-location-error" message={showError("outputLocationId", draftErrors.outputLocationId)} />
               </FieldBlock>
               <FieldBlock label={`${t("production.plannedOutput")} (g)`} required>
                 <Input
@@ -312,8 +360,12 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                   min="1"
                   step="1"
                   value={workspace.draft.plannedOutputQtyG}
+                  aria-invalid={Boolean(showError("plannedOutputQtyG", draftErrors.plannedOutputQtyG))}
+                  aria-describedby={showError("plannedOutputQtyG", draftErrors.plannedOutputQtyG) ? "batch-planned-output-error" : undefined}
                   onChange={(event) => workspace.updateDraft({ plannedOutputQtyG: event.target.value })}
+                  onBlur={() => markTouched("plannedOutputQtyG")}
                 />
+                <FieldError id="batch-planned-output-error" message={showError("plannedOutputQtyG", draftErrors.plannedOutputQtyG)} />
               </FieldBlock>
             </FormGrid>
             <div className="mt-6 flex gap-2">
@@ -472,9 +524,13 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
               <FieldBlock label={t("production.stage")} required>
                 <Select
                   value={workspace.stageDraft.stageName}
-                  onValueChange={(stageName) => workspace.updateStageDraft({ stageName })}
+                  onValueChange={(stageName) => { workspace.updateStageDraft({ stageName }); markTouched("stageName"); }}
                 >
-                  <SelectTrigger aria-label={t("production.stage")}>
+                  <SelectTrigger
+                    aria-label={t("production.stage")}
+                    aria-invalid={Boolean(showError("stageName", stageErrors.stageName))}
+                    aria-describedby={showError("stageName", stageErrors.stageName) ? "batch-stage-name-error" : undefined}
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -485,6 +541,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                     ))}
                   </SelectContent>
                 </Select>
+                <FieldError id="batch-stage-name-error" message={showError("stageName", stageErrors.stageName)} />
               </FieldBlock>
               <FieldBlock label={`${t("production.quantity")} (g)`} required>
                 <Input
@@ -492,8 +549,12 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                   min="1"
                   step="1"
                   value={workspace.stageDraft.quantityG}
+                  aria-invalid={Boolean(showError("stageQuantityG", stageErrors.quantityG))}
+                  aria-describedby={showError("stageQuantityG", stageErrors.quantityG) ? "batch-stage-quantity-error" : undefined}
                   onChange={(event) => workspace.updateStageDraft({ quantityG: event.target.value })}
+                  onBlur={() => markTouched("stageQuantityG")}
                 />
+                <FieldError id="batch-stage-quantity-error" message={showError("stageQuantityG", stageErrors.quantityG)} />
               </FieldBlock>
               <FieldBlock label={`${t("production.inputWeight")} (g)`}>
                 <Input
@@ -567,9 +628,13 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
               <FieldBlock label={t("production.consumeLocation")} required>
                 <Select
                   value={workspace.consumeDraft.consumeLocationId}
-                  onValueChange={(consumeLocationId) => workspace.updateConsumeDraft({ consumeLocationId })}
+                  onValueChange={(consumeLocationId) => { workspace.updateConsumeDraft({ consumeLocationId }); markTouched("consumeLocationId"); }}
                 >
-                  <SelectTrigger aria-label={t("production.consumeLocation")}>
+                  <SelectTrigger
+                    aria-label={t("production.consumeLocation")}
+                    aria-invalid={Boolean(showError("consumeLocationId", consumeError))}
+                    aria-describedby={showError("consumeLocationId", consumeError) ? "batch-consume-location-error" : undefined}
+                  >
                     <SelectValue placeholder={t("production.chooseConsumeLocation")} />
                   </SelectTrigger>
                   <SelectContent>
@@ -580,6 +645,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                     ))}
                   </SelectContent>
                 </Select>
+                <FieldError id="batch-consume-location-error" message={showError("consumeLocationId", consumeError)} />
               </FieldBlock>
             </FormGrid>
 
@@ -736,8 +802,12 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                   min="1"
                   step="1"
                   value={workspace.finalizeDraft.actualOutputQtyG}
+                  aria-invalid={Boolean(showError("actualOutputQtyG", finalizeError))}
+                  aria-describedby={showError("actualOutputQtyG", finalizeError) ? "batch-actual-output-error" : undefined}
                   onChange={(event) => workspace.updateFinalizeDraft({ actualOutputQtyG: event.target.value })}
+                  onBlur={() => markTouched("actualOutputQtyG")}
                 />
+                <FieldError id="batch-actual-output-error" message={showError("actualOutputQtyG", finalizeError)} />
               </FieldBlock>
             </FormGrid>
 
@@ -781,6 +851,15 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
               setStep("create");
             });
           }}
+        />
+
+        <UnsavedChangesGuard
+          dirty={draftDirty}
+          title={t("goodsReceipts.unsavedChanges")}
+          description={t("Your batch creation form has not been saved. Leave this page and discard it?", "لم يتم حفظ نموذج إنشاء الدفعة. هل تريد مغادرة هذه الصفحة والتخلي عنه؟")}
+          leaveLabel={t("goodsReceipts.leaveWithoutSaving")}
+          stayLabel={t("goodsReceipts.keepEditing")}
+          backHref="/dashboard/production/batches"
         />
       </PageContainer>
     </ProtectedRoute>

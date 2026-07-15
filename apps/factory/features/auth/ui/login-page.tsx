@@ -42,6 +42,7 @@ const copy = {
     toggleTheme: "Toggle theme",
     showPassword: "Show password",
     hidePassword: "Hide password",
+    sessionExpired: "Your session expired. Please sign in again to continue.",
   },
   ar: {
     tagline: "\u0646\u0638\u0627\u0645 \u0625\u062f\u0627\u0631\u0629 \u0627\u0644\u0645\u0635\u0646\u0639",
@@ -59,6 +60,7 @@ const copy = {
     toggleTheme: "\u062a\u0628\u062f\u064a\u0644 \u0627\u0644\u0645\u0638\u0647\u0631",
     showPassword: "\u0625\u0638\u0647\u0627\u0631 \u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631",
     hidePassword: "\u0625\u062e\u0641\u0627\u0621 \u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631",
+    sessionExpired: "\u0627\u0646\u062a\u0647\u062a \u062c\u0644\u0633\u062a\u0643. \u064a\u0631\u062c\u0649 \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062f\u062e\u0648\u0644 \u0645\u0631\u0629 \u0623\u062e\u0631\u0649 \u0644\u0644\u0645\u062a\u0627\u0628\u0639\u0629.",
   },
 } as const;
 
@@ -91,9 +93,12 @@ export function LoginPage() {
   const { theme, toggleTheme } = useTheme();
   const { language, toggleLanguage } = useLanguagePreference();
   const [showPassword, setShowPassword] = React.useState(false);
+  const [sessionExpired, setSessionExpired] = React.useState(false);
   const nextPath = searchParams.get("next");
 
   React.useEffect(() => {
+    setSessionExpired(sessionStorage.getItem("maharaja_session_expired") === "1");
+    sessionStorage.removeItem("maharaja_session_expired");
     sessionStorage.removeItem("maharaja_auth_session_payload");
     sessionStorage.removeItem(AUTH_ACCESS_TOKEN_STORAGE_KEY);
     sessionStorage.removeItem(AUTH_REFRESH_TOKEN_STORAGE_KEY);
@@ -195,6 +200,11 @@ export function LoginPage() {
           </div>
 
           <form onSubmit={form.submit} className="space-y-5 px-8 py-7" noValidate>
+            {sessionExpired ? (
+              <Alert variant="destructive">
+                <AlertDescription>{t.sessionExpired}</AlertDescription>
+              </Alert>
+            ) : null}
             {form.errors.form ? (
               <Alert variant="destructive">
                 <AlertDescription>{form.errors.form}</AlertDescription>

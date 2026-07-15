@@ -30,6 +30,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  Input,
   Label,
   Select,
   SelectContent,
@@ -141,11 +142,15 @@ export function DocumentsFinancePage() {
                   {t("documentsFinance.backToInventory")}
                 </a>
               </Button>
-              <Button variant="outline" size="sm" onClick={() => void state.exportXlsx()} disabled={state.busy}>
+              <Button variant="outline" size="sm" onClick={() => void state.exportReportCsv()} disabled={state.busy}>
+                <Download className="size-3.5" />
+                {t("Export CSV", "تصدير CSV")}
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => void state.exportReportXlsx()} disabled={state.busy}>
                 <FileSpreadsheet className="size-3.5" />
                 {t("documentsFinance.exportExcel")}
               </Button>
-              <Button size="sm" onClick={() => void state.exportPdf()} disabled={state.busy}>
+              <Button size="sm" onClick={() => void state.exportReportPdf()} disabled={state.busy}>
                 <Download className="size-3.5" />
                 {t("documentsFinance.exportPdf")}
               </Button>
@@ -199,6 +204,46 @@ export function DocumentsFinancePage() {
             sub={t("documentsFinance.seeExportLogTab")}
           />
         </MiniKpiGrid>
+
+        <Card dir={isRtl ? "rtl" : "ltr"}>
+          <CardContent className="grid gap-3 p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-6">
+            <div className="min-w-0 space-y-1.5 sm:col-span-2 lg:col-span-2">
+              <Label className="block text-start text-xs">{t("Search (supplier, SKU, number)", "بحث (المورد، الصنف، الرقم)")}</Label>
+              <Input value={state.searchText} onChange={(event) => state.setSearchText(event.target.value)} placeholder={t("Type to search…", "اكتب للبحث…")} />
+            </div>
+            <div className="min-w-0 space-y-1.5">
+              <Label className="block text-start text-xs">{t("From date", "من تاريخ")}</Label>
+              <Input type="date" value={state.dateFrom} onChange={(event) => state.setDateFrom(event.target.value)} />
+            </div>
+            <div className="min-w-0 space-y-1.5">
+              <Label className="block text-start text-xs">{t("To date", "إلى تاريخ")}</Label>
+              <Input type="date" value={state.dateTo} onChange={(event) => state.setDateTo(event.target.value)} />
+            </div>
+            <div className="min-w-0 space-y-1.5">
+              <Label className="block text-start text-xs">{t("Min value (EGP)", "أقل قيمة (جنيه)")}</Label>
+              <Input type="number" min="0" dir="ltr" value={state.minValue} onChange={(event) => state.setMinValue(event.target.value)} />
+            </div>
+            <div className="min-w-0 space-y-1.5">
+              <Label className="block text-start text-xs">{t("Max value (EGP)", "أعلى قيمة (جنيه)")}</Label>
+              <Input type="number" min="0" dir="ltr" value={state.maxValue} onChange={(event) => state.setMaxValue(event.target.value)} />
+            </div>
+            {state.tab === "invoices" ? (
+              <div className="min-w-0 space-y-1.5">
+                <Label className="block text-start text-xs">{t("Payment status", "حالة السداد")}</Label>
+                <Select dir={isRtl ? "rtl" : "ltr"} value={state.paymentStatusFilter} onValueChange={state.setPaymentStatusFilter}>
+                  <SelectTrigger className="w-full text-start *:data-[slot=select-value]:justify-start *:data-[slot=select-value]:text-start"><SelectValue /></SelectTrigger>
+                  <SelectContent align="start">
+                    <SelectItem value="all">{t("documentsFinance.all")}</SelectItem>
+                    <SelectItem value="Unpaid">{t("Unpaid", "غير مسدد")}</SelectItem>
+                    <SelectItem value="Partially paid">{t("documentsFinance.partiallyPaid")}</SelectItem>
+                    <SelectItem value="Paid">{t("documentsFinance.paid")}</SelectItem>
+                    <SelectItem value="Overdue">{t("documentsFinance.overdue")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
 
         <Tabs value={state.tab} onValueChange={(value) => state.setTab(value as DocumentFinanceTab)} className="min-w-0">
 
