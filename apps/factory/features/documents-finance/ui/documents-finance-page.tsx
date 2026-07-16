@@ -45,9 +45,6 @@ import {
   TableRow,
   Tabs,
   TabsContent,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import { ProtectedRoute, useSession } from "@maharaja/auth";
@@ -60,6 +57,7 @@ import {
   StatusBanner,
   StickyActionsCell,
   StickyActionsHead,
+  TableActionButton,
 } from "@/components";
 import { useFactoryTranslation } from "../../../lib";
 import { useDocumentsFinance } from "../application/use-documents-finance";
@@ -362,43 +360,23 @@ export function DocumentsFinancePage() {
                             </TableCell>
                             <TableCell className="font-mono text-[11px] text-muted-foreground">{row.documentDate}</TableCell>
                             <StickyActionsCell>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <Button size="icon-xs" aria-label={t("documentsFinance.openDocument")} asChild>
-                                      <a href={`/dashboard/inventory/goods-receipts/saved?id=${encodeURIComponent(row.invoiceId)}`}>
-                                        <ExternalLink className="size-3" />
-                                      </a>
-                                    </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent>{t("documentsFinance.openDocument")}</TooltipContent>
-                                </Tooltip>
+                                <TableActionButton label={t("documentsFinance.openDocument")} asChild>
+                                  <a href={`/dashboard/inventory/goods-receipts/saved?id=${encodeURIComponent(row.invoiceId)}`}>
+                                    <ExternalLink className="size-3" />
+                                  </a>
+                                </TableActionButton>
                                 {row.attachment && (
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <Button size="icon-xs" variant="outline" aria-label={t("documentsFinance.downloadAttachment")} onClick={() => { if (row.attachmentId) void state.downloadAttachment(row.attachmentId, row.attachment); }} disabled={state.busy}>
-                                        <Paperclip className="size-3" />
-                                      </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>{t("documentsFinance.downloadAttachment")}</TooltipContent>
-                                  </Tooltip>
+                                  <TableActionButton label={t("documentsFinance.downloadAttachment")} variant="outline" onClick={() => { if (row.attachmentId) void state.downloadAttachment(row.attachmentId, row.attachment); }} disabled={state.busy}>
+                                    <Paperclip className="size-3" />
+                                  </TableActionButton>
                                 )}
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <Button size="icon-xs" variant="outline" aria-label={t("documentsFinance.exportPdf")} onClick={() => void state.exportPdf({ entityId: row.invoiceId, entityType: "PurchaseInvoice" })} disabled={state.busy}>
-                                      <Download className="size-3" />
-                                    </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent>{t("documentsFinance.exportPdf")}</TooltipContent>
-                                </Tooltip>
+                                <TableActionButton label={t("documentsFinance.exportPdf")} variant="outline" onClick={() => void state.exportPdf({ entityId: row.invoiceId, entityType: "PurchaseInvoice" })} disabled={state.busy}>
+                                  <Download className="size-3" />
+                                </TableActionButton>
                                 {isFailed && canRetryFinanceExport && (
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <Button size="icon-xs" variant="destructive" aria-label={t("documentsFinance.retrySend")} onClick={() => void state.retryFailedRecord(row.invoiceId)} disabled={state.busy}>
-                                        <RefreshCcw className="size-3" />
-                                      </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>{t("documentsFinance.retrySend")}</TooltipContent>
-                                  </Tooltip>
+                                  <TableActionButton label={t("documentsFinance.retrySend")} variant="destructive" onClick={() => void state.retryFailedRecord(row.invoiceId)} disabled={state.busy}>
+                                    <RefreshCcw className="size-3" />
+                                  </TableActionButton>
                                 )}
                             </StickyActionsCell>
                           </TableRow>
@@ -528,32 +506,17 @@ export function DocumentsFinancePage() {
                             </TableCell>
                             <TableCell className="font-mono text-[11px] text-muted-foreground">{row.documentDate}</TableCell>
                             <StickyActionsCell>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <Button size="icon-xs" aria-label={t("documentsFinance.openDocument")} asChild>
-                                      <a href="/dashboard/inventory/kitchen-dispatch-queue/dispatch-result">
-                                        <ExternalLink className="size-3" />
-                                      </a>
-                                    </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent>{t("documentsFinance.openDocument")}</TooltipContent>
-                                </Tooltip>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <Button size="icon-xs" variant="outline" onClick={() => state.setTab("ledgers")} aria-label={t("documentsFinance.openDeliveryLedger")}>
-                                      <BookOpen className="size-3" />
-                                    </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent>{t("documentsFinance.openDeliveryLedger")}</TooltipContent>
-                                </Tooltip>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <Button size="icon-xs" variant="outline" aria-label={t("documentsFinance.exportPdf")} onClick={() => void state.exportPdf({ entityId: row.voucherId })} disabled={state.busy}>
-                                      <Download className="size-3" />
-                                    </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent>{t("documentsFinance.exportPdf")}</TooltipContent>
-                                </Tooltip>
+                                <TableActionButton label={t("documentsFinance.openDocument")} asChild>
+                                  <a href="/dashboard/inventory/kitchen-dispatch-queue/dispatch-result">
+                                    <ExternalLink className="size-3" />
+                                  </a>
+                                </TableActionButton>
+                                <TableActionButton label={t("documentsFinance.openDeliveryLedger")} variant="outline" onClick={() => state.setTab("ledgers")}>
+                                  <BookOpen className="size-3" />
+                                </TableActionButton>
+                                <TableActionButton label={t("documentsFinance.exportPdf")} variant="outline" onClick={() => void state.exportPdf({ entityId: row.voucherId })} disabled={state.busy}>
+                                  <Download className="size-3" />
+                                </TableActionButton>
                             </StickyActionsCell>
                           </TableRow>
                         );
@@ -671,16 +634,11 @@ export function DocumentsFinancePage() {
                           <TableCell className="font-mono text-[11px] font-semibold">{row.linkedDocument}</TableCell>
                           <TableCell className="font-mono text-[11px] text-muted-foreground">{row.createdAt}</TableCell>
                           <StickyActionsCell>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button size="icon-xs" aria-label={t("documentsFinance.openLinkedRecord")} asChild>
-                                  <a href={row.linkedDocumentHref}>
-                                    <ExternalLink className="size-3" />
-                                  </a>
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>{t("documentsFinance.openLinkedRecord")}</TooltipContent>
-                            </Tooltip>
+                            <TableActionButton label={t("documentsFinance.openLinkedRecord")} asChild>
+                              <a href={row.linkedDocumentHref}>
+                                <ExternalLink className="size-3" />
+                              </a>
+                            </TableActionButton>
                           </StickyActionsCell>
                         </TableRow>
                       ))}
@@ -796,16 +754,11 @@ export function DocumentsFinancePage() {
                           </TableCell>
                           <TableCell className="font-mono text-[11px] text-muted-foreground">{row.lastUpdate}</TableCell>
                           <StickyActionsCell>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button size="icon-xs" aria-label={t("documentsFinance.open_2")} asChild>
-                                  <a href={row.classification === "Kitchen" ? "/dashboard/inventory/kitchen-dispatch-queue/dispatch-result" : "/dashboard/inventory/branch-direct-distribution-queue/dispatch-result"}>
-                                    <ExternalLink className="size-3" />
-                                  </a>
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>{t("documentsFinance.open_2")}</TooltipContent>
-                            </Tooltip>
+                            <TableActionButton label={t("documentsFinance.open_2")} asChild>
+                              <a href={row.classification === "Kitchen" ? "/dashboard/inventory/kitchen-dispatch-queue/dispatch-result" : "/dashboard/inventory/branch-direct-distribution-queue/dispatch-result"}>
+                                <ExternalLink className="size-3" />
+                              </a>
+                            </TableActionButton>
                           </StickyActionsCell>
                         </TableRow>
                       ))}
@@ -935,25 +888,15 @@ export function DocumentsFinancePage() {
                             <TableCell className="text-xs text-muted-foreground">{row.errorMessage ?? "—"}</TableCell>
                             <TableCell className="font-mono text-[11px] text-muted-foreground">{row.pushedAt}</TableCell>
                             <StickyActionsCell>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <Button size="icon-xs" aria-label={t("documentsFinance.openLinkedRecord")} asChild>
-                                      <a href={row.linkedHref}>
-                                        <ExternalLink className="size-3" />
-                                      </a>
-                                    </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent>{t("documentsFinance.openLinkedRecord")}</TooltipContent>
-                                </Tooltip>
+                                <TableActionButton label={t("documentsFinance.openLinkedRecord")} asChild>
+                                  <a href={row.linkedHref}>
+                                    <ExternalLink className="size-3" />
+                                  </a>
+                                </TableActionButton>
                                 {isFailed && canRetryFinanceExport && (
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <Button size="icon-xs" variant="destructive" aria-label={t("documentsFinance.retrySend_2")} onClick={() => void state.retryLog(row.logId)} disabled={state.busy}>
-                                        <RefreshCcw className="size-3" />
-                                      </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>{t("documentsFinance.retrySend_2")}</TooltipContent>
-                                  </Tooltip>
+                                  <TableActionButton label={t("documentsFinance.retrySend_2")} variant="destructive" onClick={() => void state.retryLog(row.logId)} disabled={state.busy}>
+                                    <RefreshCcw className="size-3" />
+                                  </TableActionButton>
                                 )}
                             </StickyActionsCell>
                           </TableRow>

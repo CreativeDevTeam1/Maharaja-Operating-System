@@ -27,9 +27,6 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import {
@@ -44,6 +41,7 @@ import {
   StatusBanner,
   StickyActionsCell,
   StickyActionsHead,
+  TableActionButton,
   TableEmptyRow,
   TablePagination,
   TogglePill,
@@ -284,25 +282,15 @@ export function AlertsMonitoringPage() {
                         <span className="font-mono text-[11px] font-semibold text-foreground">{row.linkedRecord}</span>
                       </TableCell>
                       <StickyActionsCell onClick={(event) => event.stopPropagation()}>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button size="icon-xs" disabled={row.status === "resolved"} aria-label={t("alertsMonitoring.acknowledge")} onClick={() => queue.updateRowStatus(row.alertId, "active")}>
-                              <CheckCircle2 className="size-3" />
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>{t("alertsMonitoring.acknowledge")}</TooltipContent>
-                        </Tooltip>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button variant="outline" size="icon-xs" aria-label={t("alertsMonitoring.viewLinkedRecord")} asChild>
-                              <a href={row.linkedHref}>
-                                <ExternalLink className="size-3" />
-                              </a>
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>{t("alertsMonitoring.viewLinkedRecord")}</TooltipContent>
-                        </Tooltip>
-                        <Button variant="outline" size="xs" className="gap-1" onClick={() => queue.openDetail(row)}>
+                        <TableActionButton label={t("alertsMonitoring.acknowledge")} disabled={row.status === "resolved"} onClick={() => queue.updateRowStatus(row.alertId, "active")}>
+                          <CheckCircle2 className="size-3" />
+                        </TableActionButton>
+                        <TableActionButton label={t("alertsMonitoring.viewLinkedRecord")} variant="outline" asChild>
+                          <a href={row.linkedHref}>
+                            <ExternalLink className="size-3" />
+                          </a>
+                        </TableActionButton>
+                        <Button variant="outline" size="sm" className="h-11 gap-1" onClick={() => queue.openDetail(row)}>
                           <ArrowUpRight className="size-3" />
                           {t("alertsMonitoring.viewDetail")}
                         </Button>
