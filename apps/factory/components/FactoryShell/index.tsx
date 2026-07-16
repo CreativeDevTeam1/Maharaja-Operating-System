@@ -193,6 +193,12 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
 
   return (
     <>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      >
+        {t("Skip to main content", "تخطَّ إلى المحتوى الرئيسي")}
+      </a>
       <Sidebar
         collapsible="icon"
         side={isRtl ? "right" : "left"}
@@ -223,7 +229,7 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
                   </span>
                   <span className="flex min-w-0 flex-col leading-none">
                     <span className="truncate text-sm font-semibold">Maharaja</span>
-                    <span className="truncate text-xs text-sidebar-foreground/50">Factory OS</span>
+                    <span className="truncate text-xs text-sidebar-foreground/70">Factory OS</span>
                   </span>
                 </Link>
               </SidebarMenuButton>
@@ -270,7 +276,7 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
                 </Avatar>
                 <span className="flex min-w-0 flex-col leading-none">
                   <span className="truncate text-sm font-medium">{user?.name}</span>
-                  <span className="truncate text-xs capitalize text-sidebar-foreground/50">
+                  <span className="truncate text-xs capitalize text-sidebar-foreground/70">
                     {user?.role.replaceAll("_", " ")}
                   </span>
                 </span>
@@ -435,7 +441,7 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
           </DropdownMenu>
         </header>
 
-        <div className="min-w-0 flex-1 overflow-x-hidden">{children}</div>
+        <div id="main-content" tabIndex={-1} className="min-w-0 flex-1 overflow-x-hidden outline-none">{children}</div>
       </SidebarInset>
     </>
   );
