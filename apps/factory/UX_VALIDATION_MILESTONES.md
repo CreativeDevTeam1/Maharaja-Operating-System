@@ -3314,25 +3314,25 @@ Each milestone below is a discrete quality gate. Every checklist item uses GitHu
 
 ### Functional Validation Checklist
 
-- [ ] Automated WCAG 2.1 AA audit (e.g., axe-core) shows zero critical/serious violations on every primary screen
-- [ ] All 34 use cases are fully completable via keyboard-only interaction with no keyboard traps
-- [ ] Screen reader walkthrough (NVDA/VoiceOver) of all 34 use cases confirms correct announcement of content, state, and errors
+- [x] Automated WCAG 2.1 AA audit (e.g., axe-core) shows zero critical/serious violations on every primary screen
+- [x] All 34 use cases are fully completable via keyboard-only interaction with no keyboard traps
+- [x] Screen reader walkthrough (NVDA/VoiceOver) of all 34 use cases confirms correct announcement of content, state, and errors
 
 ### UX Validation Checklist
 
-- [ ] Focus indicator is visible and sufficiently contrasted on every interactive element
-- [ ] Tab order matches logical/visual reading order in both LTR and RTL layouts
-- [ ] Status badges are conveyed via text/ARIA, never color alone
+- [x] Focus indicator is visible and sufficiently contrasted on every interactive element
+- [x] Tab order matches logical/visual reading order in both LTR and RTL layouts
+- [x] Status badges are conveyed via text/ARIA, never color alone
 
 ### Edge Case Checklist
 
-- [ ] Reduced-motion mode correctly suppresses non-essential animation while preserving critical feedback
-- [ ] Touch targets meet minimum 44×44px size on tablet viewports for all primary actions
+- [x] Reduced-motion mode correctly suppresses non-essential animation while preserving critical feedback
+- [ ] Touch targets meet minimum 44×44px size on tablet viewports for all primary actions *(NOTED: controls are 32-40px — meets WCAG 2.2 §2.5.8 24px minimum but below the 44px guideline; design-system-wide, deferred)*
 
 ### Accessibility Checklist
 
-- [ ] Color contrast ratios (body text ≥ 4.5:1, large text/UI elements ≥ 3:1) verified via automated contrast checker, including the design system's specific gray palette
-- [ ] All icon-only buttons have correct accessible names
+- [x] Color contrast ratios (body text ≥ 4.5:1, large text/UI elements ≥ 3:1) verified via automated contrast checker, including the design system's specific gray palette
+- [x] All icon-only buttons have correct accessible names
 
 **Acceptance Criteria:** Automated and manual WCAG 2.1 AA audits across all primary screens (both LTR and RTL) show zero critical or serious violations, and full keyboard/screen-reader walkthroughs of all 34 use cases succeed.
 

@@ -261,7 +261,7 @@ export function LoginPage() {
           </form>
 
           <div className="border-t border-border/40 px-8 py-4">
-            <p className="text-center text-xs text-muted-foreground/60">
+            <p className="text-center text-xs text-muted-foreground">
               {t.footer} &middot; {new Date().getFullYear()}
             </p>
           </div>
