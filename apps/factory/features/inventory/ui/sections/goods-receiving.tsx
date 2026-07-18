@@ -154,7 +154,7 @@ export function GoodsReceivingSection({ slice, language }: { slice: GoodsReceivi
                 tone="warning"
                 right={
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-mono text-xs font-semibold text-yellow-700 dark:text-yellow-400">{r.delta}</span>
+                    <span className="font-mono text-xs font-semibold text-yellow-800 dark:text-yellow-400">{r.delta}</span>
                     <Button size="sm" variant="outline" className="h-7 text-xs">
                       {t("inventory.review")}
                     </Button>

@@ -35,12 +35,12 @@ import { KitchenManagerDashboardPage } from "../../kitchen-manager/ui/kitchen-ma
 
 const priorityClass = {
   high: "text-red-700 dark:text-red-400",
-  medium: "text-yellow-700 dark:text-yellow-400",
+  medium: "text-yellow-800 dark:text-yellow-400",
   low: "text-muted-foreground",
 };
 
 const statusClass = {
-  approved: "border-green-500/20 bg-green-500/10 text-green-700 dark:text-green-400",
+  approved: "border-green-500/20 bg-green-500/10 text-green-800 dark:text-green-400",
   pending: "border-blue-500/20 bg-blue-500/10 text-blue-700 dark:text-blue-400",
   exception: "border-red-500/20 bg-red-500/10 text-red-700 dark:text-red-400",
 };

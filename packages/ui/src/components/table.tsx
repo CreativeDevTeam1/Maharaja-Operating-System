@@ -8,8 +8,10 @@ function Table({ className, dir, ...props }: React.ComponentProps<"table">) {
   return (
     <div
       data-slot="table-container"
-      className="relative w-full min-w-0 max-w-full overflow-x-auto"
+      className="relative w-full min-w-0 max-w-full overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
       dir={dir}
+      tabIndex={0}
+      role="group"
     >
       <table
         data-slot="table"

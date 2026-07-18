@@ -181,7 +181,7 @@ export function RecipesPage() {
             </FieldBlock>
             <FieldBlock label={t("recipes.public")}>
               <div className="flex h-10 items-center gap-2">
-                <Switch checked={workspace.draft.isPublic} onCheckedChange={(isPublic) => workspace.updateDraft({ isPublic })} />
+                <Switch aria-label={t("recipes.public")} checked={workspace.draft.isPublic} onCheckedChange={(isPublic) => workspace.updateDraft({ isPublic })} />
                 <span className="text-sm text-muted-foreground">{workspace.draft.isPublic ? t("recipes.publicYes") : t("recipes.publicNo")}</span>
               </div>
             </FieldBlock>

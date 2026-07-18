@@ -17,8 +17,8 @@ export type KpiTone = Extract<Tone, "default" | "warning" | "danger" | "success"
 export const toneBadge: Record<Tone, string> = {
   default: "border-border bg-muted text-foreground",
   muted: "border-border bg-muted text-muted-foreground",
-  success: "border-green-500/15 bg-green-500/[0.05] text-green-700 dark:text-green-500",
-  warning: "border-yellow-500/15 bg-yellow-500/[0.05] text-yellow-700 dark:text-yellow-500",
+  success: "border-green-500/15 bg-green-500/[0.05] text-green-800 dark:text-green-500",
+  warning: "border-yellow-500/15 bg-yellow-500/[0.05] text-yellow-800 dark:text-yellow-500",
   danger: "border-red-500/15 bg-red-500/[0.05] text-red-700 dark:text-red-500",
   info: "border-blue-500/15 bg-blue-500/[0.05] text-blue-700 dark:text-blue-500",
 };
@@ -35,6 +35,6 @@ export const toneIcon: Record<Tone, string> = {
 export const toneStyles: Record<KpiTone, { bg: string; text: string; ring: string; header: string }> = {
   default: { bg: "bg-muted", text: "text-foreground", ring: "ring-border", header: "bg-muted/40" },
   success: { bg: "bg-green-500/10", text: "text-green-600 dark:text-green-400", ring: "ring-green-500/20", header: "bg-green-500/5" },
-  warning: { bg: "bg-yellow-500/10", text: "text-yellow-700 dark:text-yellow-400", ring: "ring-yellow-500/25", header: "bg-yellow-500/5" },
+  warning: { bg: "bg-yellow-500/10", text: "text-yellow-800 dark:text-yellow-400", ring: "ring-yellow-500/25", header: "bg-yellow-500/5" },
   danger: { bg: "bg-red-500/10", text: "text-red-600 dark:text-red-400", ring: "ring-red-500/25", header: "bg-red-500/5" },
 };

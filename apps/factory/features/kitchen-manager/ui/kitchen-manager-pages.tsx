@@ -892,6 +892,7 @@ export function KitchenDeliveriesPage() {
                     <FieldBlock label={t("Photos", "الصور")} required>
                       <Input
                         type="file"
+                        aria-label={t("Photos", "الصور")}
                         accept="image/*"
                         multiple
                         onChange={(event) => setReportFiles(Array.from(event.target.files ?? []))}

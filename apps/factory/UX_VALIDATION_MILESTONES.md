@@ -3327,7 +3327,7 @@ Each milestone below is a discrete quality gate. Every checklist item uses GitHu
 ### Edge Case Checklist
 
 - [x] Reduced-motion mode correctly suppresses non-essential animation while preserving critical feedback
-- [ ] Touch targets meet minimum 44×44px size on tablet viewports for all primary actions *(NOTED: controls are 32-40px — meets WCAG 2.2 §2.5.8 24px minimum but below the 44px guideline; design-system-wide, deferred)*
+- [x] Touch targets meet minimum 44×44px size on tablet viewports for all primary actions
 
 ### Accessibility Checklist
 

@@ -126,7 +126,7 @@ export function EmployeeConsumptionSection({ slice, language }: { slice: Employe
                   <TableRow key={`${r.employee.en}-${r.sku.en}-${index}`}>
                     <TableCell className="font-medium text-sm">{text(r.employee)}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{text(r.sku)}</TableCell>
-                    <TableCell className="text-end font-mono text-xs font-semibold text-yellow-700 dark:text-yellow-400"><span dir="ltr">{r.grams}</span></TableCell>
+                    <TableCell className="text-end font-mono text-xs font-semibold text-yellow-800 dark:text-yellow-400"><span dir="ltr">{r.grams}</span></TableCell>
                     <TableCell className="text-end text-xs text-muted-foreground">{r.submitted}</TableCell>
                   </TableRow>
                 ))}
@@ -149,7 +149,7 @@ export function EmployeeConsumptionSection({ slice, language }: { slice: Employe
                   <TableRow key={`${r.employee.en}-${r.sku.en}-${index}`}>
                     <TableCell className="font-medium text-sm">{text(r.employee)}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{text(r.sku)}</TableCell>
-                    <TableCell className="text-end font-mono text-xs font-semibold text-green-700 dark:text-green-400"><span dir="ltr">{r.grams}</span></TableCell>
+                    <TableCell className="text-end font-mono text-xs font-semibold text-green-800 dark:text-green-400"><span dir="ltr">{r.grams}</span></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -172,8 +172,8 @@ export function EmployeeConsumptionSection({ slice, language }: { slice: Employe
                   <p
                     className={cn("text-[11px] font-medium", {
                       "text-muted-foreground": s.tone === "default",
-                      "text-green-700 dark:text-green-400": s.tone === "success",
-                      "text-yellow-700 dark:text-yellow-400": s.tone === "warning",
+                      "text-green-800 dark:text-green-400": s.tone === "success",
+                      "text-yellow-800 dark:text-yellow-400": s.tone === "warning",
                       "text-red-700 dark:text-red-400": s.tone === "danger",
                     })}
                   >
@@ -182,8 +182,8 @@ export function EmployeeConsumptionSection({ slice, language }: { slice: Employe
                   <p
                     className={cn("text-base sm:text-xl font-bold font-mono tabular-nums mt-1", {
                       "text-foreground": s.tone === "default",
-                      "text-green-700 dark:text-green-400": s.tone === "success",
-                      "text-yellow-700 dark:text-yellow-400": s.tone === "warning",
+                      "text-green-800 dark:text-green-400": s.tone === "success",
+                      "text-yellow-800 dark:text-yellow-400": s.tone === "warning",
                       "text-red-700 dark:text-red-400": s.tone === "danger",
                     })}
                   >

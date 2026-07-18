@@ -47,14 +47,14 @@ const kindIcon: Record<NotificationKind, React.ElementType> = {
 
 const kindClass: Record<NotificationKind, string> = {
   info: "bg-blue-500/10 text-blue-700 dark:text-blue-400 ring-blue-500/20",
-  success: "bg-green-500/10 text-green-700 dark:text-green-400 ring-green-500/20",
-  warning: "bg-yellow-500/10 text-yellow-700 dark:text-yellow-400 ring-yellow-500/20",
+  success: "bg-green-500/10 text-green-800 dark:text-green-400 ring-green-500/20",
+  warning: "bg-yellow-500/10 text-yellow-800 dark:text-yellow-400 ring-yellow-500/20",
   urgent: "bg-red-500/10 text-red-700 dark:text-red-400 ring-red-500/20",
 }
 
 const priorityClass = {
   Critical: "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400",
-  High: "border-yellow-500/30 bg-yellow-500/10 text-yellow-700 dark:text-yellow-400",
+  High: "border-yellow-500/30 bg-yellow-500/10 text-yellow-800 dark:text-yellow-400",
   Normal: "border-border bg-muted text-muted-foreground",
   Low: "border-border bg-muted text-muted-foreground",
 }

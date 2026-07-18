@@ -97,7 +97,7 @@ export function BranchDistributionSection({ slice, language }: { slice: BranchDi
                       <p
                         className={cn(
                           "font-mono text-[11px]",
-                          r.variance !== "0" ? "text-yellow-700 dark:text-yellow-400" : "text-green-700 dark:text-green-400",
+                          r.variance !== "0" ? "text-yellow-800 dark:text-yellow-400" : "text-green-800 dark:text-green-400",
                         )}
                       >
                         {r.variance === "0" ? t("inventory.noVariance") : r.variance}

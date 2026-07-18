@@ -194,11 +194,11 @@ export function EmployeeConsumptionPage() {
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs">{t("employeeConsumption.quantityInGrams")}</Label>
-                <Input type="number" min="0" step="1" value={line.quantityGrams} onChange={(event) => controller.updateLine(line.id, { quantityGrams: event.target.value })} className="bg-background font-mono" dir="ltr" />
+                <Input type="number" min="0" step="1" aria-label={t("employeeConsumption.quantityInGrams")} value={line.quantityGrams} onChange={(event) => controller.updateLine(line.id, { quantityGrams: event.target.value })} className="bg-background font-mono" dir="ltr" />
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs">{t("employeeConsumption.notesReason")}</Label>
-                <Textarea value={line.notes} onChange={(event) => controller.updateLine(line.id, { notes: event.target.value })} className="min-h-9 resize-none bg-background" />
+                <Textarea aria-label={t("employeeConsumption.notesReason")} value={line.notes} onChange={(event) => controller.updateLine(line.id, { notes: event.target.value })} className="min-h-9 resize-none bg-background" />
               </div>
               <div className="flex items-end">
                 <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-destructive" disabled={controller.lines.length === 1} onClick={() => controller.removeLine(line.id)} aria-label={t("employeeConsumption.removeLine")}>

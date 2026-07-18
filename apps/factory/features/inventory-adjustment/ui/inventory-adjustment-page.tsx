@@ -185,7 +185,7 @@ export function InventoryAdjustmentPage() {
 
           <FieldBlock label={t("inventoryAdjustment.evidenceUpload")} required>
             <div className="flex items-center gap-2">
-              <Input type="file" onChange={(event) => controller.setEvidence(event.target.files?.[0]?.name ?? "")} className="cursor-pointer" />
+              <Input type="file" aria-label={t("inventoryAdjustment.evidenceUpload")} onChange={(event) => controller.setEvidence(event.target.files?.[0]?.name ?? "")} className="cursor-pointer" />
             </div>
             <p className={draft.evidenceName ? "text-xs text-muted-foreground" : "text-xs font-medium text-destructive"}>
               {draft.evidenceName || t("inventoryAdjustment.evidenceIsRequiredBeforeSubmission")}

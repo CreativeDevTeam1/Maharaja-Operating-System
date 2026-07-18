@@ -80,12 +80,12 @@
   --card-foreground: oklch(0.147 0.004 49.3);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.147 0.004 49.3);
-  --primary: oklch(0.553 0.195 38.402);
+  --primary: oklch(0.53 0.195 38.402);
   --primary-foreground: oklch(0.98 0.016 73.684);
   --secondary: oklch(0.967 0.001 286.375);
   --secondary-foreground: oklch(0.21 0.006 285.885);
   --muted: oklch(0.96 0.002 17.2);
-  --muted-foreground: oklch(0.547 0.021 43.1);
+  --muted-foreground: oklch(0.515 0.021 43.1);
   --accent: oklch(0.932 0.032 255.585);
   --accent-foreground: oklch(0.424 0.199 265.638);
   --destructive: oklch(0.577 0.245 27.325);
@@ -248,6 +248,26 @@
     .animate-spin {
       animation-duration: 1s !important;
       animation-iteration-count: infinite !important;
+    }
+  }
+
+  /* Touch-target sizing: on coarse-pointer devices (tablets, phones) primary
+     actions must meet the 44×44px minimum tap target. Scoped to `pointer: coarse`
+     so mouse/desktop density is untouched, and to the primary-action button
+     scales (default / lg / icon / icon-lg) via the `data-size` hooks the Button
+     primitive emits. The deliberately-compact xs / sm / icon-xs / icon-sm
+     variants used for dense secondary/table-row actions are intentionally left
+     as-is. `min-height`/`min-width` only ever grow the target, never shrink it. */
+  @media (pointer: coarse) {
+    [data-slot="button"][data-size="default"],
+    [data-slot="button"][data-size="lg"] {
+      min-height: 44px;
+    }
+
+    [data-slot="button"][data-size="icon"],
+    [data-slot="button"][data-size="icon-lg"] {
+      min-height: 44px;
+      min-width: 44px;
     }
   }
 }

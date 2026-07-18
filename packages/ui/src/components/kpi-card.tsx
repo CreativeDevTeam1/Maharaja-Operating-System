@@ -48,7 +48,7 @@ function KpiCard({
                   "inline-flex items-center gap-0.5 text-[11px] font-medium tabular-nums font-mono px-1.5 py-0.5 rounded-md",
                   delta.up
                     ? "bg-red-500/10 text-red-700 dark:text-red-400"
-                    : "bg-green-500/10 text-green-700 dark:text-green-400",
+                    : "bg-green-500/10 text-green-800 dark:text-green-400",
                 )}
               >
                 {delta.up ? <ArrowUpRight className="size-3" /> : <ArrowDownRight className="size-3" />}

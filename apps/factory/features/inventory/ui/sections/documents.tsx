@@ -97,9 +97,9 @@ export function DocumentsSection({ slice, language }: { slice: DocumentsSlice; l
               <span
                 className={cn("font-mono text-xs font-semibold", {
                   "text-foreground": s.tone === "default",
-                  "text-green-700 dark:text-green-400": s.tone === "success",
+                  "text-green-800 dark:text-green-400": s.tone === "success",
                   "text-blue-700 dark:text-blue-400": s.tone === "info",
-                  "text-yellow-700 dark:text-yellow-400": s.tone === "warning",
+                  "text-yellow-800 dark:text-yellow-400": s.tone === "warning",
                   "text-red-700 dark:text-red-400": s.tone === "danger",
                 })}
               >
@@ -141,8 +141,8 @@ export function DocumentsSection({ slice, language }: { slice: DocumentsSlice; l
               <span
                 className={cn("font-mono text-xs font-semibold", {
                   "text-foreground": s.tone === "default",
-                  "text-green-700 dark:text-green-400": s.tone === "success",
-                  "text-yellow-700 dark:text-yellow-400": s.tone === "warning",
+                  "text-green-800 dark:text-green-400": s.tone === "success",
+                  "text-yellow-800 dark:text-yellow-400": s.tone === "warning",
                   "text-red-700 dark:text-red-400": s.tone === "danger",
                 })}
               >

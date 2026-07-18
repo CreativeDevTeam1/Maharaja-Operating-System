@@ -309,6 +309,7 @@ export function NewGoodsReceiptPage() {
             <div className="flex items-center gap-2">
               <Input
                 type="file"
+                aria-label={t("goodsReceipts.invoiceAttachmentUpload")}
                 accept=".pdf,.jpg,.jpeg,.png"
                 onChange={(event) => controller.setAttachment(event.target.files?.[0] ?? null)}
               />
@@ -375,6 +376,7 @@ export function NewGoodsReceiptPage() {
                       type="number"
                       min="0"
                       step="1"
+                      aria-label={t("goodsReceipts.quantityInGrams")}
                       value={line.quantityGrams}
                       onChange={(event) => controller.updateLine(line.id, { quantityGrams: event.target.value })}
                       className="h-8 font-mono"
@@ -386,6 +388,7 @@ export function NewGoodsReceiptPage() {
                       type="number"
                       min="0"
                       step="0.001"
+                      aria-label={t("goodsReceipts.unitPricePerGram")}
                       value={line.unitPrice}
                       onChange={(event) => controller.updateLine(line.id, { unitPrice: event.target.value })}
                       className="h-8 font-mono"
@@ -404,6 +407,7 @@ export function NewGoodsReceiptPage() {
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <Switch
+                        aria-label={t("goodsReceipts.perishableIndicator")}
                         checked={line.perishable}
                         onCheckedChange={(checked) =>
                           controller.updateLine(line.id, { perishable: checked, expiryDate: checked ? line.expiryDate : "" })
@@ -420,7 +424,7 @@ export function NewGoodsReceiptPage() {
                         "h-5 text-[10px]",
                         errors.length
                           ? "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400"
-                          : "border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400",
+                          : "border-green-500/30 bg-green-500/10 text-green-800 dark:text-green-400",
                       )}
                     >
                       {errors.length ? lineErrorLabel(errors[0]) : sku?.isActive ? t("goodsReceipts.valid") : t("goodsReceipts.pending")}
@@ -465,7 +469,7 @@ export function NewGoodsReceiptPage() {
         <div className="grid gap-3 lg:grid-cols-2">
           <div className={cn("rounded-md border p-3", controller.totals.wacSpike ? "border-yellow-500/30 bg-yellow-500/[0.06]" : "border-border/60")}>
             <div className="flex items-start gap-2">
-              <AlertTriangle className={cn("mt-0.5 size-4 shrink-0", controller.totals.wacSpike ? "text-yellow-700 dark:text-yellow-400" : "text-muted-foreground")} />
+              <AlertTriangle className={cn("mt-0.5 size-4 shrink-0", controller.totals.wacSpike ? "text-yellow-800 dark:text-yellow-400" : "text-muted-foreground")} />
               <div>
                 <p className="text-sm font-medium">
                   {t("goodsReceipts.wacPriceSpikeWarningIfOver")}

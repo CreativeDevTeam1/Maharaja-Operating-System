@@ -93,7 +93,7 @@ export function InventoryAdjustmentsSection({ slice, language }: { slice: Invent
                     <TableCell className="text-xs text-muted-foreground">{text(r.type)}</TableCell>
                     <TableCell className="text-sm">{text(r.description)}</TableCell>
                     <TableCell className="text-end font-mono text-xs font-semibold">
-                      <span dir="ltr" className={cn(r.qty.startsWith("-") ? "text-red-700 dark:text-red-400" : "text-green-700 dark:text-green-400")}>
+                      <span dir="ltr" className={cn(r.qty.startsWith("-") ? "text-red-700 dark:text-red-400" : "text-green-800 dark:text-green-400")}>
                         {r.qty}
                       </span>
                     </TableCell>
@@ -127,7 +127,7 @@ export function InventoryAdjustmentsSection({ slice, language }: { slice: Invent
                     <TableCell className="text-xs text-muted-foreground">{text(r.type)}</TableCell>
                     <TableCell className="text-sm">{text(r.description)}</TableCell>
                     <TableCell className="text-end font-mono text-xs font-semibold">
-                      <span dir="ltr" className={cn(r.qty.startsWith("-") ? "text-red-700 dark:text-red-400" : "text-green-700 dark:text-green-400")}>
+                      <span dir="ltr" className={cn(r.qty.startsWith("-") ? "text-red-700 dark:text-red-400" : "text-green-800 dark:text-green-400")}>
                         {r.qty}
                       </span>
                     </TableCell>

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Label } from "@maharaja/ui";
+import { Label, FieldControlProvider } from "@maharaja/ui";
 
 export function FieldBlock({
   label,
@@ -11,20 +11,39 @@ export function FieldBlock({
   required?: boolean;
 }) {
   const controlId = React.useId();
-  const element = React.isValidElement(children) ? (children as React.ReactElement<{ id?: string }>) : null;
-  const child = element
-    ? React.cloneElement(element, {
-        id: element.props.id ?? controlId,
-      })
-    : children;
+  const labelId = `${controlId}-label`;
+  // Associate the visible label with the control. `id`/`htmlFor` covers native
+  // inputs; `aria-labelledby` covers custom/wrapped controls (Radix Select
+  // trigger, comboboxes) that forward ARIA props to their focusable element but
+  // not a plain `id`. We clone onto the FIRST element child so the common
+  // `<Control/> + <FieldError/>` pattern (children is an array) still associates,
+  // and never clobber an aria-label the control already sets.
+  let associated = false;
+  const child = React.Children.map(children, (node) => {
+    if (associated || !React.isValidElement(node)) return node;
+    associated = true;
+    const el = node as React.ReactElement<{
+      id?: string;
+      "aria-labelledby"?: string;
+      "aria-label"?: string;
+    }>;
+    return React.cloneElement(el, {
+      id: el.props.id ?? controlId,
+      "aria-labelledby": el.props["aria-label"]
+        ? undefined
+        : el.props["aria-labelledby"] ?? labelId,
+    });
+  });
 
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={controlId} className="text-xs font-medium">
+      <Label id={labelId} htmlFor={controlId} className="text-xs font-medium">
         {label}
         {required ? <span className="text-destructive"> *</span> : null}
       </Label>
-      {child}
+      <FieldControlProvider controlId={controlId} labelId={labelId}>
+        {child}
+      </FieldControlProvider>
     </div>
   );
 }

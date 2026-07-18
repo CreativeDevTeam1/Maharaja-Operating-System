@@ -39,7 +39,7 @@ export function AlertsMonitoringSection({ slice, language }: { slice: AlertsSlic
             >
               <span className="text-xs text-foreground truncate">{text(item.name)}</span>
               <div className="flex items-center gap-2 shrink-0">
-                <span className="font-mono text-xs font-semibold text-yellow-700 dark:text-yellow-400">{item.value}</span>
+                <span className="font-mono text-xs font-semibold text-yellow-800 dark:text-yellow-400">{item.value}</span>
               </div>
             </div>
           ))}
@@ -63,7 +63,7 @@ export function AlertsMonitoringSection({ slice, language }: { slice: AlertsSlic
                 <span
                   className={cn("font-mono text-xs font-semibold", {
                     "text-red-700 dark:text-red-400": item.tone === "danger",
-                    "text-yellow-700 dark:text-yellow-400": item.tone === "warning",
+                    "text-yellow-800 dark:text-yellow-400": item.tone === "warning",
                   })}
                 >
                   {text(item.remaining)}
