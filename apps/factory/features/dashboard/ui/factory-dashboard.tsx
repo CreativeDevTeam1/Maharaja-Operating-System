@@ -34,21 +34,21 @@ import { InventoryManagerDashboardPage } from "../../inventory/ui/inventory-mana
 import { KitchenManagerDashboardPage } from "../../kitchen-manager/ui/kitchen-manager-pages";
 
 const priorityClass = {
-  high: "text-red-700 dark:text-red-400",
-  medium: "text-yellow-800 dark:text-yellow-400",
+  high: "text-danger-foreground dark:text-danger-foreground",
+  medium: "text-warning-foreground dark:text-warning-foreground",
   low: "text-muted-foreground",
 };
 
 const statusClass = {
-  approved: "border-green-500/20 bg-green-500/10 text-green-800 dark:text-green-400",
-  pending: "border-blue-500/20 bg-blue-500/10 text-blue-700 dark:text-blue-400",
-  exception: "border-red-500/20 bg-red-500/10 text-red-700 dark:text-red-400",
+  approved: "border-success/20 bg-success/10 text-success-foreground dark:text-success-foreground",
+  pending: "border-info/20 bg-info/10 text-info-foreground dark:text-info-foreground",
+  exception: "border-danger/20 bg-danger/10 text-danger-foreground dark:text-danger-foreground",
 };
 
 const healthClass = {
-  healthy: "bg-green-500",
-  warning: "bg-yellow-500",
-  critical: "bg-red-500",
+  healthy: "bg-success",
+  warning: "bg-warning",
+  critical: "bg-danger",
 };
 
 const priorityKey: Record<WorkQueueItem["priority"], string> = {

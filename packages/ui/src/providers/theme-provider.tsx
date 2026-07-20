@@ -76,6 +76,8 @@ function ThemeProvider({
     try {
       const stored = window.localStorage.getItem(STORAGE_KEY) as Theme | null;
       const next: Theme = stored === "dark" || stored === "light" ? stored : seed;
+      // localStorage is an external store used only when no SSR cookie seed exists.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (next !== theme) setThemeState(next);
       applyThemeClass(next);
     } catch {

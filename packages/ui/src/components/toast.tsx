@@ -11,7 +11,10 @@ import {
   ShieldAlertIcon,
   TriangleAlertIcon,
 } from "lucide-react"
-import { useLanguagePreference } from "#providers/app-preferences-provider"
+import {
+  ACCESSIBILITY_MESSAGES,
+  useLanguagePreference,
+} from "#providers/app-preferences-provider"
 
 type ToastAction = {
   label: React.ReactNode
@@ -45,7 +48,7 @@ function AppToaster(props: Omit<ToasterProps, "position" | "dir"> = {}) {
         info: <InfoIcon className="size-4" />,
         warning: <TriangleAlertIcon className="size-4" />,
         error: <OctagonXIcon className="size-4" />,
-        loading: <Loader2Icon className="size-4 animate-spin" />,
+        loading: <Loader2Icon className="size-4 animate-spin motion-status-spin" />,
       }}
       style={
         {
@@ -110,20 +113,25 @@ const notify = {
     })
   },
   /** Urgent: stays until dismissed, styled like error with a shield icon. */
-  urgent(message: React.ReactNode, options: ToastOptions = {}) {
+  urgent(
+    message: React.ReactNode,
+    options: ToastOptions & { dismissLabel?: string } = {},
+  ) {
+    const locale =
+      typeof document !== "undefined" && document.documentElement.lang === "ar" ? "ar" : "en"
     return sonnerToast.custom(
       (id) => (
-        <div className="flex w-[var(--width)] items-start gap-3 rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2.5 text-red-800 shadow-md dark:text-red-200">
+        <div className="flex w-[var(--width)] items-start gap-3 rounded-md border border-danger/40 bg-danger/10 px-3 py-2.5 text-danger-foreground shadow-md dark:text-danger-foreground">
           <ShieldAlertIcon className="mt-0.5 size-4 shrink-0" />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold">{message}</p>
             {options.description && (
-              <p className="mt-0.5 text-xs text-red-700/90 dark:text-red-200/80">{options.description}</p>
+              <p className="mt-0.5 text-xs text-danger-foreground/90 dark:text-danger-foreground/80">{options.description}</p>
             )}
             {options.action && (
               <button
                 type="button"
-                className="mt-2 inline-flex items-center rounded-md border border-red-500/30 bg-red-500/15 px-2 py-1 text-xs font-medium text-red-800 hover:bg-red-500/25 dark:text-red-200"
+                className="mt-2 inline-flex items-center rounded-md border border-danger/30 bg-danger/15 px-2 py-1 text-xs font-medium text-danger-foreground hover:bg-danger/25 dark:text-danger-foreground"
                 onClick={() => {
                   options.action?.onClick()
                   sonnerToast.dismiss(id)
@@ -135,8 +143,8 @@ const notify = {
           </div>
           <button
             type="button"
-            aria-label="Dismiss"
-            className="text-red-700/70 transition-colors hover:text-red-800 dark:text-red-200/80 dark:hover:text-red-200"
+            aria-label={options.dismissLabel ?? ACCESSIBILITY_MESSAGES[locale].dismiss}
+            className="text-danger-foreground/80 transition-colors hover:text-danger-foreground"
             onClick={() => sonnerToast.dismiss(id)}
           >
             ×

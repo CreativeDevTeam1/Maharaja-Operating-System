@@ -2,18 +2,21 @@ import { Meta } from "@storybook/blocks"
 
 <Meta title="Docs/1. Introduction" />
 
-# Maharaja UI
+# Maharaja UI — official visual specification
 
-`@maharaja/ui` is the shared component library for the Maharaja Operating System — used across the Factory, POS, and Finance apps in this monorepo. It is a shadcn-style library built on **Radix UI** and **Tailwind CSS v4**, with first-class support for **light/dark themes** and **LTR/RTL directions** (English/Arabic).
+`@maharaja/ui` is the shared component library for the Maharaja Operating System. For the current MVP, its examples and validation contract are grounded in the Factory Management System used by the Inventory Manager, Kitchen Manager, and General Manager.
+
+Storybook imports the production components directly. A story must never copy component logic or maintain a parallel visual implementation. The production component, its story, and this documentation together form the official usage contract.
 
 ## What's in the box
 
-- **59 components** with **204 stories**, all rendered live in this Storybook
+- **73 components** with **247 stories**, all rendered live in this Storybook
 - **Light + dark themes** controlled via the toolbar (Theme dropdown, top)
 - **LTR + RTL directions** controlled via the toolbar (Direction dropdown, top)
 - **WCAG 2.1 AA accessibility** — every story passes Axe checks
-- **Visual regression** via Chromatic against light/dark × LTR/RTL baselines
-- **Interaction tests** on every interactive component (auto-run on story load — see the "Interactions" panel at the bottom of any story)
+- **Eight global environments** spanning theme, direction, forced colors, coarse pointers, and reduced motion
+- **Visual regression** against Chromium, Firefox, and WebKit production-backed baselines
+- **Interaction tests** across every interactive component category (auto-run on story load — see the "Interactions" panel at the bottom of applicable stories)
 
 ## Using a component in an app
 
@@ -28,11 +31,13 @@ export function ConfirmDispatch() {
       <CardHeader>
         <CardTitle>Confirm dispatch?</CardTitle>
       </CardHeader>
-      <Button variant="destructive">Dispatch now</Button>
+      <Button type="submit">Confirm dispatch</Button>
     </Card>
   )
 }
 ```
+
+`Button` deliberately defaults to `type="button"` to prevent accidental form submission. Set `type="submit"` only on the control that intentionally commits the form.
 
 Each app already imports global styles via `@maharaja/ui/globals.css`. You should not re-import Tailwind in app code.
 

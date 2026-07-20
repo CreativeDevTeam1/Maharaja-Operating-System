@@ -18,8 +18,8 @@ export function DocumentsSection({ slice, language }: { slice: DocumentsSlice; l
           <FileStack className="size-4" />
         </div>
         <div>
-          <h2 className="text-sm sm:text-base font-semibold text-foreground rtl:text-right">{t("inventory.documents")}</h2>
-          <p className="text-xs text-muted-foreground rtl:text-right">
+          <h2 className="text-sm sm:text-base font-semibold text-foreground text-start">{t("inventory.documents")}</h2>
+          <p className="text-xs text-muted-foreground text-start">
             {t("inventory.purchaseinvoicesTransfervouchersStockmovementsDeliveryledgersFinanceexportlog")}
           </p>
         </div>
@@ -48,8 +48,8 @@ export function DocumentsSection({ slice, language }: { slice: DocumentsSlice; l
                     {d.status === "pushed" ? t("inventory.pushed") : d.status === "failed" ? t("inventory.failed") : t("inventory.pending")}
                   </Badge>
                 </div>
-                <p className="text-[11px] text-muted-foreground truncate mt-0.5 rtl:text-right">{text(d.party)}</p>
-                <p className="text-sm font-semibold font-mono tabular-nums text-foreground mt-4 rtl:text-right">{d.amount}</p>
+                <p className="text-[11px] text-muted-foreground truncate mt-0.5 text-start">{text(d.party)}</p>
+                <p className="text-sm font-semibold font-mono tabular-nums text-foreground mt-4 text-start">{d.amount}</p>
               </div>
             ))}
           </div>
@@ -73,8 +73,8 @@ export function DocumentsSection({ slice, language }: { slice: DocumentsSlice; l
                     {d.status === "issued" ? t("inventory.issued") : t("inventory.pending")}
                   </Badge>
                 </div>
-                <p className="text-[11px] text-muted-foreground truncate mt-0.5 rtl:text-right">{text(d.branch)}</p>
-                <p className="text-sm font-semibold font-mono tabular-nums text-foreground mt-4 rtl:text-right">
+                <p className="text-[11px] text-muted-foreground truncate mt-0.5 text-start">{text(d.branch)}</p>
+                <p className="text-sm font-semibold font-mono tabular-nums text-foreground mt-4 text-start">
                   {d.lines} {t("inventory.lines")}
                 </p>
               </div>
@@ -97,10 +97,10 @@ export function DocumentsSection({ slice, language }: { slice: DocumentsSlice; l
               <span
                 className={cn("font-mono text-xs font-semibold", {
                   "text-foreground": s.tone === "default",
-                  "text-green-800 dark:text-green-400": s.tone === "success",
-                  "text-blue-700 dark:text-blue-400": s.tone === "info",
-                  "text-yellow-800 dark:text-yellow-400": s.tone === "warning",
-                  "text-red-700 dark:text-red-400": s.tone === "danger",
+                  "text-success-foreground dark:text-success-foreground": s.tone === "success",
+                  "text-info-foreground dark:text-info-foreground": s.tone === "info",
+                  "text-warning-foreground dark:text-warning-foreground": s.tone === "warning",
+                  "text-danger-foreground dark:text-danger-foreground": s.tone === "danger",
                 })}
               >
                 {s.value}
@@ -121,8 +121,8 @@ export function DocumentsSection({ slice, language }: { slice: DocumentsSlice; l
               className="flex items-center justify-between gap-2 px-3 sm:px-4 lg:px-6 py-2.5 sm:py-3 border-b border-border last:border-0 hover:bg-muted/40 transition-colors cursor-pointer"
             >
               <div className="min-w-0">
-                <p className="font-mono text-xs font-semibold text-foreground rtl:text-right">{d.ref}</p>
-                <p className="text-[11px] text-muted-foreground truncate rtl:text-right">{text(d.party)}</p>
+                <p className="font-mono text-xs font-semibold text-foreground text-start">{d.ref}</p>
+                <p className="text-[11px] text-muted-foreground truncate text-start">{text(d.party)}</p>
               </div>
               <Badge variant="outline" className={cn("h-5 text-[10px] px-1.5 shrink-0", d.open ? toneBadge.warning : toneBadge.success)}>
                 {d.open ? `${t("inventory.open")} · ${d.entries}` : t("inventory.settled")}
@@ -141,9 +141,9 @@ export function DocumentsSection({ slice, language }: { slice: DocumentsSlice; l
               <span
                 className={cn("font-mono text-xs font-semibold", {
                   "text-foreground": s.tone === "default",
-                  "text-green-800 dark:text-green-400": s.tone === "success",
-                  "text-yellow-800 dark:text-yellow-400": s.tone === "warning",
-                  "text-red-700 dark:text-red-400": s.tone === "danger",
+                  "text-success-foreground dark:text-success-foreground": s.tone === "success",
+                  "text-warning-foreground dark:text-warning-foreground": s.tone === "warning",
+                  "text-danger-foreground dark:text-danger-foreground": s.tone === "danger",
                 })}
               >
                 {s.value}
@@ -151,7 +151,7 @@ export function DocumentsSection({ slice, language }: { slice: DocumentsSlice; l
             </div>
           ))}
           <div className="px-3 sm:px-5 py-2.5 sm:py-3 border-t border-border">
-            <Button size="sm" variant="outline" className="w-full h-8 text-xs gap-1.5 border-red-500/40 text-red-700 dark:text-red-400 hover:bg-red-500/10">
+            <Button size="sm" variant="outline" className="w-full h-8 text-xs gap-1.5 border-danger/40 text-danger-foreground dark:text-danger-foreground hover:bg-danger/10">
               {t("inventory.viewFailedSend")}
               <ArrowUpRight className="size-3.5" />
             </Button>

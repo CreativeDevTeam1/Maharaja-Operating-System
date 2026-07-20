@@ -10,15 +10,15 @@ Three test layers run against this Storybook. Each catches a different class of 
 
 Every interactive component has a `play()` function that executes click/keyboard/hover steps and asserts on the result. They auto-run when you load a story — the **Interactions panel** at the bottom shows pass/fail per step.
 
-**Run locally** (headless Chromium, all stories):
+**Run against the production-static build** (headless Chromium, all stories):
 
 ```powershell
-# Storybook must be running on :6006 in another terminal
-npm run storybook
-
-# Then in a second terminal:
-npm run test-storybook --workspace @maharaja/storybook
+npm run storybook:build --workspace @maharaja/storybook
+npm run test-storybook:static --workspace @maharaja/storybook
 ```
+
+The static runner uses an isolated port, starts and stops its own server, and
+therefore cannot accidentally test a stale developer Storybook.
 
 **What to assert against**:
 
@@ -44,9 +44,33 @@ play: async ({ canvasElement }) => {
 
 Run automatically as part of `npm run test-storybook`. See the [Accessibility](?path=/docs/docs-3-accessibility--docs) doc for the rules enforced and the patterns to follow when fixing violations.
 
-## 3. Visual regression (Chromatic)
+## 3. Local cross-browser visual regression
 
-Every story is screenshot-tested in 4 modes (light / dark × LTR / RTL = 816 snapshots per build) against the accepted baseline.
+One representative story for every production module has an immutable baseline
+in Chromium, Firefox, and WebKit. The test rotates the 73 components through
+360 px light LTR/coarse pointer, 768 px dark RTL/coarse pointer, 1024 px forced
+colors, and 1440 px dark desktop environments. It also asserts that the page
+does not overflow horizontally and that no page error occurred.
+
+```powershell
+npm run storybook:build --workspace @maharaja/storybook
+npm run test:visual --workspace @maharaja/storybook
+```
+
+The WebKit suite is intentionally sharded to avoid a Playwright worker-lifetime
+defect on Windows while preserving a baseline for every component.
+
+Update baselines only after visually reviewing an intentional change:
+
+```powershell
+npm run test:visual:update --workspace @maharaja/storybook
+```
+
+## 4. Hosted visual regression (Chromatic)
+
+Every story is configured for eight modes: light/dark × LTR/RTL, forced-colors
+LTR/RTL, coarse-pointer LTR, and reduced-motion RTL. At 247 stories this
+represents 1,976 configured visual scenarios per full build.
 
 **Run a build locally**:
 
@@ -63,7 +87,8 @@ The `chromatic:ci` variant adds `--fail-on-accessibility-changes` and `--only-ch
 
 | Want to check | Command |
 | --- | --- |
-| All a11y rules + interactions locally | `npm run test-storybook --workspace @maharaja/storybook` |
+| All a11y rules + interactions against the static build | `npm run test-storybook:static --workspace @maharaja/storybook` |
+| Chromium/Firefox/WebKit component baselines | `npm run test:visual --workspace @maharaja/storybook` |
 | Just open Storybook | `npm run storybook` |
 | Push a Chromatic build | `npm run chromatic --workspace @maharaja/storybook -- --project-token=...` |
 | Push a Chromatic build for CI (strict) | `npm run chromatic:ci --workspace @maharaja/storybook -- --project-token=...` |
@@ -71,7 +96,7 @@ The `chromatic:ci` variant adds `--fail-on-accessibility-changes` and `--only-ch
 ## Adding tests to a new component
 
 1. **Story renders OK + passes Axe** — happens automatically once the file is `*.stories.tsx` under `packages/ui/src/components/`. No extra setup.
-2. **Visual snapshot in 4 modes** — happens automatically via the global `chromatic.modes` config in `preview.tsx`.
+2. **Visual environments** — all stories inherit eight hosted modes, and the architecture guardrail requires every production module to have a direct production-backed story. Add or review the representative local baseline when a new production module is introduced.
 3. **Interaction test** — add a `play()` function to the most representative story:
 
 ```tsx

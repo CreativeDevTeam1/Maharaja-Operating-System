@@ -41,14 +41,14 @@ export function priorityLabel(value: Priority, t: Translate): string {
 }
 
 export function statusClass(status: RequestStatus): string {
-  if (status === "PARTIALLY_FULFILLED") return "border-yellow-500/30 bg-yellow-500/10 text-yellow-800 dark:text-yellow-400";
-  if (status === "APPROVED") return "border-green-500/30 bg-green-500/10 text-green-800 dark:text-green-400";
+  if (status === "PARTIALLY_FULFILLED") return "border-warning/30 bg-warning/10 text-warning-foreground dark:text-warning-foreground";
+  if (status === "APPROVED") return "border-success/30 bg-success/10 text-success-foreground dark:text-success-foreground";
   return "border-border bg-muted text-muted-foreground";
 }
 
 export function priorityClass(priority: Priority): string {
-  if (priority === "Critical") return "text-red-700 dark:text-red-400";
-  if (priority === "High") return "text-yellow-800 dark:text-yellow-400";
+  if (priority === "Critical") return "text-danger-foreground dark:text-danger-foreground";
+  if (priority === "High") return "text-warning-foreground dark:text-warning-foreground";
   if (priority === "Low") return "text-muted-foreground";
   return "text-foreground";
 }

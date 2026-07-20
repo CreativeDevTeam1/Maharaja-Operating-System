@@ -26,10 +26,10 @@ type Story = StoryObj<typeof Tabs>
 
 export const Default: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
-      <Tabs defaultValue="overview" className="w-80">
+      <Tabs defaultValue="overview" className="w-full max-w-">
         <TabsList>
           <TabsTrigger value="overview">{t("Overview", "نظرة عامة")}</TabsTrigger>
           <TabsTrigger value="stock">{t("Stock", "المخزون")}</TabsTrigger>
@@ -61,10 +61,10 @@ export const Default: Story = {
 
 export const LineVariant: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
-      <Tabs defaultValue="pending" className="w-80">
+      <Tabs defaultValue="pending" className="w-full max-w-">
         <TabsList variant="line">
           <TabsTrigger value="pending">{t("Pending", "قيد الانتظار")}</TabsTrigger>
           <TabsTrigger value="approved">{t("Approved", "مُعتمد")}</TabsTrigger>
@@ -80,10 +80,10 @@ export const LineVariant: Story = {
 
 export const Sizes: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
-      <div className="flex flex-col gap-6 w-80">
+      <div className="flex flex-col gap-6 w-full max-w-">
         {(["sm", "default", "lg"] as const).map((size) => (
           <div key={size} className="flex flex-col gap-1.5">
             <span className="text-xs text-muted-foreground font-mono">size="{size}"</span>
@@ -103,10 +103,10 @@ export const Sizes: Story = {
 
 export const Disabled: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
-      <Tabs defaultValue="active" className="w-80">
+      <Tabs defaultValue="active" className="w-full max-w-">
         <TabsList>
           <TabsTrigger value="active">{t("Active", "نشط")}</TabsTrigger>
           <TabsTrigger value="locked" disabled>{t("Locked", "مقفل")}</TabsTrigger>

@@ -17,24 +17,24 @@ export type KpiTone = Extract<Tone, "default" | "warning" | "danger" | "success"
 export const toneBadge: Record<Tone, string> = {
   default: "border-border bg-muted text-foreground",
   muted: "border-border bg-muted text-muted-foreground",
-  success: "border-green-500/15 bg-green-500/[0.05] text-green-800 dark:text-green-500",
-  warning: "border-yellow-500/15 bg-yellow-500/[0.05] text-yellow-800 dark:text-yellow-500",
-  danger: "border-red-500/15 bg-red-500/[0.05] text-red-700 dark:text-red-500",
-  info: "border-blue-500/15 bg-blue-500/[0.05] text-blue-700 dark:text-blue-500",
+  success: "border-success/15 bg-success/[0.05] text-success-foreground dark:text-success-foreground",
+  warning: "border-warning/15 bg-warning/[0.05] text-warning-foreground dark:text-warning-foreground",
+  danger: "border-danger/15 bg-danger/[0.05] text-danger-foreground dark:text-danger-foreground",
+  info: "border-info/15 bg-info/[0.05] text-info-foreground dark:text-info-foreground",
 };
 
 export const toneIcon: Record<Tone, string> = {
   default: "bg-muted text-muted-foreground",
   muted: "bg-muted text-muted-foreground",
-  success: "bg-green-500/[0.08] text-green-600 dark:text-green-500",
-  warning: "bg-yellow-500/[0.08] text-yellow-600 dark:text-yellow-500",
-  danger: "bg-red-500/[0.08] text-red-600 dark:text-red-500",
-  info: "bg-blue-500/[0.08] text-blue-600 dark:text-blue-500",
+  success: "bg-success/[0.08] text-success-foreground dark:text-success-foreground",
+  warning: "bg-warning/[0.08] text-warning-foreground dark:text-warning-foreground",
+  danger: "bg-danger/[0.08] text-danger-foreground dark:text-danger-foreground",
+  info: "bg-info/[0.08] text-info-foreground dark:text-info-foreground",
 };
 
 export const toneStyles: Record<KpiTone, { bg: string; text: string; ring: string; header: string }> = {
   default: { bg: "bg-muted", text: "text-foreground", ring: "ring-border", header: "bg-muted/40" },
-  success: { bg: "bg-green-500/10", text: "text-green-600 dark:text-green-400", ring: "ring-green-500/20", header: "bg-green-500/5" },
-  warning: { bg: "bg-yellow-500/10", text: "text-yellow-800 dark:text-yellow-400", ring: "ring-yellow-500/25", header: "bg-yellow-500/5" },
-  danger: { bg: "bg-red-500/10", text: "text-red-600 dark:text-red-400", ring: "ring-red-500/25", header: "bg-red-500/5" },
+  success: { bg: "bg-success/10", text: "text-success-foreground dark:text-success-foreground", ring: "ring-success/20", header: "bg-success/5" },
+  warning: { bg: "bg-warning/10", text: "text-warning-foreground dark:text-warning-foreground", ring: "ring-warning/25", header: "bg-warning/5" },
+  danger: { bg: "bg-danger/10", text: "text-danger-foreground dark:text-danger-foreground", ring: "ring-danger/25", header: "bg-danger/5" },
 };

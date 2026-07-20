@@ -13,10 +13,10 @@ type Story = StoryObj<typeof Accordion>
 
 export const Single: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
-      <Accordion type="single" collapsible className="w-80">
+      <Accordion type="single" collapsible className="w-full max-w-">
         <AccordionItem value="item-1">
           <AccordionTrigger>{t("What is Maharaja OS?", "ما هو نظام مهراجا؟")}</AccordionTrigger>
           <AccordionContent>{t("An integrated operating system for restaurant chains.", "نظام تشغيل متكامل لسلاسل المطاعم.")}</AccordionContent>
@@ -43,10 +43,10 @@ export const Single: Story = {
 
 export const Multiple: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
-      <Accordion type="multiple" className="w-80">
+      <Accordion type="multiple" className="w-full max-w-">
         <AccordionItem value="item-1">
           <AccordionTrigger>{t("Section One", "القسم الأول")}</AccordionTrigger>
           <AccordionContent>{t("Content for section one.", "محتوى القسم الأول.")}</AccordionContent>

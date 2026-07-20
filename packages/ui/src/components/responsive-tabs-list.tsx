@@ -74,11 +74,13 @@ function ResponsiveTabsList({
   value,
   onValueChange,
   size = "default",
+  ariaLabel,
 }: {
   tabs: TabOption[]
   value: string
   onValueChange: (v: string) => void
   size?: Size
+  ariaLabel: string
 }) {
   const selectStyles = sizeStyles[size]
 
@@ -118,6 +120,7 @@ function ResponsiveTabsList({
       <div className="lg:hidden">
         <Select value={value} onValueChange={onValueChange}>
           <SelectTrigger
+            aria-label={ariaLabel}
             className={`${selectStyles.selectHeight} ${selectStyles.selectText} w-full border-border bg-muted/60`}
           >
             <SelectValue />

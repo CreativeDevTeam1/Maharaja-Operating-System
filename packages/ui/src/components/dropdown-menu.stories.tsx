@@ -19,7 +19,7 @@ type Story = StoryObj<typeof DropdownMenu>
 
 export const Default: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <DropdownMenu>
@@ -56,7 +56,7 @@ export const Default: Story = {
 
 export const WithShortcuts: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <DropdownMenu>
@@ -82,7 +82,7 @@ export const WithShortcuts: Story = {
 
 export const WithCheckboxes: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <DropdownMenu>

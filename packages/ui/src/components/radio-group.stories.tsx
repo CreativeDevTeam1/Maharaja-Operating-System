@@ -14,7 +14,7 @@ type Story = StoryObj<typeof RadioGroup>
 
 export const Default: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <RadioGroup defaultValue="branch-a">
@@ -45,7 +45,7 @@ export const Default: Story = {
 
 export const Disabled: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <RadioGroup defaultValue="low">
@@ -64,7 +64,7 @@ export const Disabled: Story = {
 
 export const Invalid: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <RadioGroup defaultValue="">

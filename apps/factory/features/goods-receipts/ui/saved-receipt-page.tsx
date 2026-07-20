@@ -203,8 +203,8 @@ export function SavedReceiptPage() {
                       className={cn(
                         "h-5 text-[10px]",
                         line.wacPriceSpike
-                          ? "border-yellow-500/30 bg-yellow-500/10 text-yellow-800 dark:text-yellow-400"
-                          : "border-green-500/30 bg-green-500/10 text-green-800 dark:text-green-400",
+                          ? "border-warning/30 bg-warning/10 text-warning-foreground dark:text-warning-foreground"
+                          : "border-success/30 bg-success/10 text-success-foreground dark:text-success-foreground",
                       )}
                     >
                       {line.wacPriceSpike ? t("goodsReceipts.triggered") : t("goodsReceipts.clear")}

@@ -13,10 +13,10 @@ type Story = StoryObj<typeof Field>
 
 export const Default: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
-      <Field className="w-72">
+      <Field className="w-full max-w-">
         <FieldLabel htmlFor="sku">{t("SKU", "رمز المنتج")}</FieldLabel>
         <Input id="sku" placeholder={t("e.g. SKU-001", "مثال: رمز-001")} />
       </Field>
@@ -26,10 +26,10 @@ export const Default: Story = {
 
 export const WithDescription: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
-      <Field className="w-72">
+      <Field className="w-full max-w-">
         <FieldLabel htmlFor="quantity">{t("Quantity", "الكمية")}</FieldLabel>
         <Input id="quantity" type="number" placeholder="0" />
         <FieldDescription>{t("Enter the quantity in kilograms.", "أدخل الكمية بالكيلوغرام.")}</FieldDescription>
@@ -40,10 +40,10 @@ export const WithDescription: Story = {
 
 export const WithError: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
-      <Field className="w-72">
+      <Field className="w-full max-w-">
         <FieldLabel htmlFor="cost">{t("Unit Cost", "تكلفة الوحدة")}</FieldLabel>
         <Input id="cost" aria-invalid="true" defaultValue="-5" />
         <FieldError>{t("Cost must be a positive number.", "يجب أن تكون التكلفة رقمًا موجبًا.")}</FieldError>
@@ -54,10 +54,10 @@ export const WithError: Story = {
 
 export const FieldGroupExample: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
-      <FieldSet className="w-80">
+      <FieldSet className="w-full max-w-">
         <FieldLegend>{t("Item Details", "تفاصيل الصنف")}</FieldLegend>
         <FieldGroup>
           <Field>

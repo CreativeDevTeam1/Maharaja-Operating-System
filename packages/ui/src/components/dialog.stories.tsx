@@ -35,7 +35,7 @@ type Story = StoryObj<typeof Dialog>
 
 export const Default: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <Dialog>
@@ -83,7 +83,7 @@ export const Default: Story = {
 
 export const WithMedia: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <Dialog>
@@ -118,7 +118,7 @@ export const WithMedia: Story = {
 
 export const SmallSize: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <Dialog>
@@ -147,7 +147,7 @@ export const SmallSize: Story = {
 
 export const SmallSizeWithMedia: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <Dialog>

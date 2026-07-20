@@ -48,6 +48,7 @@ export function GoodsReceivingSection({ slice, language }: { slice: GoodsReceivi
           <div className="flex items-center gap-2 px-2 sm:px-2.5 lg:px-3 py-2 sm:py-3 lg:py-4">
             <div className="flex-1 min-w-0">
               <ResponsiveTabsList
+                ariaLabel={t("inventory.goodsReceiving")}
                 value={tab}
                 onValueChange={setTab}
                 size="sm"
@@ -134,7 +135,7 @@ export function GoodsReceivingSection({ slice, language }: { slice: GoodsReceivi
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-7 text-xs gap-1.5 border-red-500/40 text-red-700 dark:text-red-400 hover:bg-red-500/10"
+                      className="h-7 text-xs gap-1.5 border-danger/40 text-danger-foreground dark:text-danger-foreground hover:bg-danger/10"
                     >
                       <Upload className="size-3" /> {t("inventory.upload")}
                     </Button>
@@ -154,7 +155,7 @@ export function GoodsReceivingSection({ slice, language }: { slice: GoodsReceivi
                 tone="warning"
                 right={
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-mono text-xs font-semibold text-yellow-800 dark:text-yellow-400">{r.delta}</span>
+                    <span className="font-mono text-xs font-semibold text-warning-foreground dark:text-warning-foreground">{r.delta}</span>
                     <Button size="sm" variant="outline" className="h-7 text-xs">
                       {t("inventory.review")}
                     </Button>
@@ -188,7 +189,7 @@ export function GoodsReceivingSection({ slice, language }: { slice: GoodsReceivi
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-7 text-xs border-red-500/40 text-red-700 dark:text-red-400 hover:bg-red-500/10"
+                        className="h-7 text-xs border-danger/40 text-danger-foreground dark:text-danger-foreground hover:bg-danger/10"
                       >
                         {t("inventory.retry")}
                       </Button>

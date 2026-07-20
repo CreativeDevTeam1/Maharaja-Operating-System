@@ -21,7 +21,7 @@ type Story = StoryObj<typeof Separator>
 
 export const Horizontal: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <div className="flex flex-col gap-3 w-64">
@@ -35,7 +35,7 @@ export const Horizontal: Story = {
 
 export const Vertical: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <div className="flex items-center gap-3 h-8">

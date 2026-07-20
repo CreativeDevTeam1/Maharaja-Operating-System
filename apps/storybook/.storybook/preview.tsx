@@ -1,28 +1,45 @@
 import type { Preview, Decorator } from "@storybook/react"
 import React, { useEffect } from "react"
+import "@fontsource-variable/geist"
+import "@fontsource-variable/geist-mono"
+import "@fontsource-variable/cairo"
 import "@maharaja/ui/globals.css"
-import { Direction } from "radix-ui"
+import { DirectionProvider } from "@maharaja/ui/components/direction"
+import { AppPreferencesProvider } from "@maharaja/ui/providers/app-preferences-provider"
+import { ThemeProvider } from "@maharaja/ui/providers/theme-provider"
 
 const withThemeAndDirection: Decorator = (Story, context) => {
   const theme = context.globals.theme ?? "light"
   const direction = context.globals.direction ?? "ltr"
+  const contrast = context.globals.contrast ?? "normal"
+  const pointer = context.globals.pointer ?? "fine"
+  const motion = context.globals.motion ?? "full"
 
   useEffect(() => {
     const html = document.documentElement
     html.classList.remove("light", "dark")
     html.classList.add(theme)
+    html.classList.toggle("forced-colors-preview", contrast === "forced")
+    html.classList.toggle("coarse-pointer-preview", pointer === "coarse")
+    html.classList.toggle("reduced-motion-preview", motion === "reduced")
     html.dir = direction
     html.lang = direction === "rtl" ? "ar" : "en"
-    html.style.setProperty(
-      "--font-sans",
-      direction === "rtl" ? "'IBM Plex Sans Arabic', sans-serif" : "'Geist', sans-serif"
-    )
-  }, [theme, direction])
+    html.style.setProperty("--font-sans", "'Geist Variable', sans-serif")
+    html.style.setProperty("--font-mono", "'Geist Mono Variable', monospace")
+    html.style.setProperty("--font-arabic", "'Cairo Variable', sans-serif")
+  }, [theme, direction, contrast, pointer, motion])
 
   return (
-    <Direction.DirectionProvider dir={direction as "ltr" | "rtl"}>
-      <Story />
-    </Direction.DirectionProvider>
+    <ThemeProvider key={`theme-${theme}`} initialTheme={theme as "light" | "dark"}>
+      <AppPreferencesProvider
+        key={`language-${direction}`}
+        initialLanguage={direction === "rtl" ? "ar" : "en"}
+      >
+        <DirectionProvider dir={direction as "ltr" | "rtl"}>
+          <Story />
+        </DirectionProvider>
+      </AppPreferencesProvider>
+    </ThemeProvider>
   )
 }
 
@@ -65,33 +82,87 @@ const preview: Preview = {
         dynamicTitle: true,
       },
     },
+    contrast: {
+      name: "Contrast",
+      description: "Normal or forced-colors preview",
+      defaultValue: "normal",
+      toolbar: {
+        icon: "contrast",
+        items: [
+          { value: "normal", title: "Normal" },
+          { value: "forced", title: "Forced colors" },
+        ],
+        showName: true,
+        dynamicTitle: true,
+      },
+    },
+    pointer: {
+      name: "Pointer",
+      description: "Fine or coarse pointer contract",
+      defaultValue: "fine",
+      toolbar: {
+        icon: "cursor",
+        items: [
+          { value: "fine", title: "Fine pointer" },
+          { value: "coarse", title: "Coarse pointer" },
+        ],
+        showName: true,
+        dynamicTitle: true,
+      },
+    },
+    motion: {
+      name: "Motion",
+      description: "Full or reduced motion contract",
+      defaultValue: "full",
+      toolbar: {
+        icon: "lightning",
+        items: [
+          { value: "full", title: "Full motion" },
+          { value: "reduced", title: "Reduced motion" },
+        ],
+        showName: true,
+        dynamicTitle: true,
+      },
+    },
   },
   decorators: [
     withI18nArgs,
     withThemeAndDirection,
-    (Story) => (
-      <>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=IBM+Plex+Sans+Arabic:wght@100;200;300;400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
-        <Story />
-      </>
-    ),
   ],
   parameters: {
     chromatic: {
-      // Capture every story across 4 modes (theme × direction). At ~204 stories
-      // this is ~816 snapshots/run — well under the 5,000/mo Chromatic free
-      // quota. A story that looks fine in light/LTR but breaks in dark or RTL
-      // is now caught automatically.
+      // Capture every production-backed story across the eight supported visual
+      // environments. Theme/direction drift, forced-color regressions, coarse
+      // pointer behavior, and reduced-motion behavior share one specification.
       modes: {
         "light-ltr": { theme: "light", direction: "ltr" },
         "light-rtl": { theme: "light", direction: "rtl" },
         "dark-ltr": { theme: "dark", direction: "ltr" },
         "dark-rtl": { theme: "dark", direction: "rtl" },
+        "forced-colors-ltr": { theme: "light", direction: "ltr", contrast: "forced" },
+        "forced-colors-rtl": { theme: "light", direction: "rtl", contrast: "forced" },
+        "coarse-pointer-ltr": { theme: "light", direction: "ltr", pointer: "coarse" },
+        "reduced-motion-rtl": { theme: "dark", direction: "rtl", motion: "reduced" },
+      },
+    },
+    viewport: {
+      viewports: {
+        mobile: {
+          name: "Mobile · 360",
+          styles: { width: "360px", height: "800px" },
+        },
+        tablet: {
+          name: "Tablet · 768",
+          styles: { width: "768px", height: "1024px" },
+        },
+        desktop: {
+          name: "Desktop · 1024",
+          styles: { width: "1024px", height: "768px" },
+        },
+        largeDesktop: {
+          name: "Large desktop · 1440",
+          styles: { width: "1440px", height: "900px" },
+        },
       },
     },
     controls: {

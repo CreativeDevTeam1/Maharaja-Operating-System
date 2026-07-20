@@ -14,7 +14,7 @@ type Story = StoryObj<typeof EmptyState>
 
 export const Default: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <EmptyState
@@ -27,7 +27,7 @@ export const Default: Story = {
 
 export const WithCustomIcon: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <EmptyState
@@ -42,7 +42,7 @@ export const WithCustomIcon: Story = {
 
 export const SearchEmpty: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <EmptyState

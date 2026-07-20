@@ -1,5 +1,6 @@
 "use client"
 
+import * as React from "react"
 import * as ResizablePrimitive from "react-resizable-panels"
 
 import { cn } from "#lib/utils"
@@ -20,8 +21,42 @@ function ResizablePanelGroup({
   )
 }
 
-function ResizablePanel({ ...props }: ResizablePrimitive.PanelProps) {
-  return <ResizablePrimitive.Panel data-slot="resizable-panel" {...props} />
+function assignRef<T>(ref: React.Ref<T> | undefined, value: T | null) {
+  if (typeof ref === "function") {
+    ref(value)
+  } else if (ref) {
+    ;(ref as React.MutableRefObject<T | null>).current = value
+  }
+}
+
+function ResizablePanel({
+  className,
+  elementRef,
+  ...props
+}: ResizablePrimitive.PanelProps) {
+  const composedRef = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      assignRef(elementRef, node)
+      const scrollRegion = node?.firstElementChild
+      if (scrollRegion instanceof HTMLElement) {
+        scrollRegion.tabIndex = 0
+        scrollRegion.dataset.slot = "resizable-panel-scroll-region"
+      }
+    },
+    [elementRef],
+  )
+
+  return (
+    <ResizablePrimitive.Panel
+      data-slot="resizable-panel"
+      elementRef={composedRef}
+      className={cn(
+        "focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring",
+        className,
+      )}
+      {...props}
+    />
+  )
 }
 
 function ResizableHandle({

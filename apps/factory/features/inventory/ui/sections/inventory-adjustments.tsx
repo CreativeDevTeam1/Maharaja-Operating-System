@@ -57,6 +57,7 @@ export function InventoryAdjustmentsSection({ slice, language }: { slice: Invent
           <div className="flex items-center gap-2 px-2 sm:px-2.5 lg:px-3 py-2 sm:py-3 lg:py-4">
             <div className="flex-1 min-w-0">
               <ResponsiveTabsList
+                ariaLabel={t("inventory.inventoryAdjustments")}
                 value={tab}
                 onValueChange={setTab}
                 size="sm"
@@ -93,7 +94,7 @@ export function InventoryAdjustmentsSection({ slice, language }: { slice: Invent
                     <TableCell className="text-xs text-muted-foreground">{text(r.type)}</TableCell>
                     <TableCell className="text-sm">{text(r.description)}</TableCell>
                     <TableCell className="text-end font-mono text-xs font-semibold">
-                      <span dir="ltr" className={cn(r.qty.startsWith("-") ? "text-red-700 dark:text-red-400" : "text-green-800 dark:text-green-400")}>
+                      <span dir="ltr" className={cn(r.qty.startsWith("-") ? "text-danger-foreground dark:text-danger-foreground" : "text-success-foreground dark:text-success-foreground")}>
                         {r.qty}
                       </span>
                     </TableCell>
@@ -127,7 +128,7 @@ export function InventoryAdjustmentsSection({ slice, language }: { slice: Invent
                     <TableCell className="text-xs text-muted-foreground">{text(r.type)}</TableCell>
                     <TableCell className="text-sm">{text(r.description)}</TableCell>
                     <TableCell className="text-end font-mono text-xs font-semibold">
-                      <span dir="ltr" className={cn(r.qty.startsWith("-") ? "text-red-700 dark:text-red-400" : "text-green-800 dark:text-green-400")}>
+                      <span dir="ltr" className={cn(r.qty.startsWith("-") ? "text-danger-foreground dark:text-danger-foreground" : "text-success-foreground dark:text-success-foreground")}>
                         {r.qty}
                       </span>
                     </TableCell>
@@ -157,7 +158,7 @@ export function InventoryAdjustmentsSection({ slice, language }: { slice: Invent
                     <TableCell className="font-mono text-xs text-muted-foreground">{r.ref}</TableCell>
                     <TableCell className="text-xs text-muted-foreground">{text(r.type)}</TableCell>
                     <TableCell className="text-sm">{text(r.description)}</TableCell>
-                    <TableCell className="text-end font-mono text-xs font-semibold text-red-700 dark:text-red-400"><span dir="ltr">{r.qty}</span></TableCell>
+                    <TableCell className="text-end font-mono text-xs font-semibold text-danger-foreground dark:text-danger-foreground"><span dir="ltr">{r.qty}</span></TableCell>
                     <TableCell className="text-xs text-muted-foreground">{text(r.reason)}</TableCell>
                     <StickyActionsCell>
                       <TableActionButton label={t("inventory.resubmit")}>

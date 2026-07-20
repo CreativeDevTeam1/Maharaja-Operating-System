@@ -21,10 +21,10 @@ export function Metric({
         <span
           className={cn(
             "flex size-7 shrink-0 items-center justify-center rounded-md",
-            tone === "success" && "bg-green-500/10 text-green-800 dark:text-green-400",
-            tone === "warning" && "bg-yellow-500/10 text-yellow-800 dark:text-yellow-400",
-            tone === "danger" && "bg-red-500/10 text-red-700 dark:text-red-400",
-            tone === "info" && "bg-blue-500/10 text-blue-700 dark:text-blue-400",
+            tone === "success" && "bg-success/10 text-success-foreground dark:text-success-foreground",
+            tone === "warning" && "bg-warning/10 text-warning-foreground dark:text-warning-foreground",
+            tone === "danger" && "bg-danger/10 text-danger-foreground dark:text-danger-foreground",
+            tone === "info" && "bg-info/10 text-info-foreground dark:text-info-foreground",
             tone === "default" && "bg-muted text-muted-foreground",
           )}
         >

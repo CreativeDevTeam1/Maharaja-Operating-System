@@ -4,7 +4,7 @@ import { Meta } from "@storybook/blocks"
 
 # Theming & RTL
 
-Every story in this Storybook can be toggled across **2 themes × 2 directions** using the toolbar dropdowns at the top. The same plumbing applies in production apps.
+Every story can be toggled across **2 themes × 2 directions**, plus a deterministic **forced-colors preview**, using the toolbar dropdowns. Storybook uses the same theme, language, and direction providers as production.
 
 ## Theme (light / dark)
 
@@ -65,10 +65,10 @@ Use **CSS logical properties** instead of physical ones:
 
 In Tailwind v4 these are first-class. They automatically flip under `dir="rtl"`.
 
-For directional icons (chevrons, arrows), use `rtl:rotate-180` so they flip with the layout:
+Directional Lucide icons (chevrons, arrows, panel indicators) mirror once in the shared Design System stylesheet. Do not add per-icon `rtl:rotate-180`; doing so double-flips the icon in production.
 
 ```tsx
-<ChevronRightIcon className="rtl:rotate-180" />
+<ChevronRightIcon />
 ```
 
 ### Story-level i18n
@@ -91,8 +91,8 @@ export const Save: Story = {
 }
 ```
 
-The preview decorator merges `parameters.ar` over args when the RTL toolbar is active.
+The preview decorator merges `parameters.ar` over args when the RTL toolbar is active. Shared accessibility strings such as Loading, Close, Pagination, and Sidebar are resolved automatically through the production language provider.
 
 ## Sanity check
 
-Open any story → switch Direction to RTL → switch Theme to Dark. If something looks off (text running off the wrong edge, icons not flipping, colors washing out) it's a real bug — every story is required to look correct in all four modes.
+Open any story → switch Direction to RTL → switch Theme to Dark. If something looks off (text running off the wrong edge, icons not flipping, colors washing out) it's a real bug — every story is required to work across the eight global validation environments.

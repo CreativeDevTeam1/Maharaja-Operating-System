@@ -32,7 +32,7 @@ function UnreadBadge({
           ? "inline-flex size-2 rounded-full"
           : "inline-flex min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold leading-4",
         tone === "primary" && "bg-primary text-primary-foreground",
-        tone === "danger" && "bg-red-500 text-white",
+        tone === "danger" && "bg-danger text-white",
         tone === "neutral" && "bg-muted text-muted-foreground",
         className,
       )}

@@ -14,10 +14,10 @@ type Story = StoryObj<typeof AlertCard>
 
 export const Default: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
-      <div className="w-72">
+      <div className="w-full max-w-">
         <AlertCard
           icon={AlertTriangleIcon}
           title={t("Low Stock Alerts", "تنبيهات المخزون المنخفض")}
@@ -36,10 +36,10 @@ export const Default: Story = {
 
 export const Expiring: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
-      <div className="w-72">
+      <div className="w-full max-w-">
         <AlertCard
           icon={ClockIcon}
           title={t("Expiring Soon", "تنتهي قريبًا")}
@@ -58,10 +58,10 @@ export const Expiring: Story = {
 
 export const AllTones: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
-      <div className="grid grid-cols-2 gap-4 w-[580px]">
+      <div className="grid w-full max-w-[580px] grid-cols-1 gap-4 sm:grid-cols-2">
         <AlertCard icon={AlertTriangleIcon} title={t("Warning", "تحذير")} tone="warning">
           <ItemRow label={t("Low stock item", "صنف منخفض المخزون")} />
         </AlertCard>

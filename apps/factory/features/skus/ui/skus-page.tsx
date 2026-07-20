@@ -210,7 +210,7 @@ export function SkusPage() {
                           variant="outline"
                           className={
                             sku.isActive
-                              ? "border-green-500/30 bg-green-500/10 text-green-800 dark:text-green-400"
+                              ? "border-success/30 bg-success/10 text-success-foreground dark:text-success-foreground"
                               : "border-border text-muted-foreground"
                           }
                         >

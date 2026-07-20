@@ -167,8 +167,8 @@ export function NotificationsFeed({
                     onClick={() => onSelect(row)}
                     className={cn(
                       "group flex w-full items-start gap-3 px-3 py-3 text-start transition-colors hover:bg-muted/40 sm:px-4",
-                      row.unread && "bg-blue-500/[0.04]",
-                      isSelected && "ring-1 ring-inset ring-blue-500/40",
+                      row.unread && "bg-info/[0.04]",
+                      isSelected && "ring-1 ring-inset ring-info/40",
                     )}
                   >
                     <span className={cn("mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg ring-1", kindRingClass(row.kind))}>
@@ -177,7 +177,7 @@ export function NotificationsFeed({
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <p className={cn("text-sm", row.unread ? "font-semibold text-foreground" : "text-foreground/90")}>{title}</p>
-                        {row.unread ? <span className="size-1.5 shrink-0 rounded-full bg-blue-500" aria-hidden /> : null}
+                        {row.unread ? <span className="size-1.5 shrink-0 rounded-full bg-info" aria-hidden /> : null}
                         <Badge variant="outline" className={cn("h-5 text-[10px]", priorityBadgeClass(row.priority))}>
                           <Flag className="me-1 size-3" />
                           {priorityLabel(row.priority)}

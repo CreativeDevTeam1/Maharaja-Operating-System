@@ -12,6 +12,7 @@ import {
 } from "lucide-react"
 import { Button } from "#components/button"
 import { cn } from "#lib/utils"
+import { useAccessibilityMessages } from "#providers/app-preferences-provider"
 
 type NotificationKind = "info" | "success" | "warning" | "urgent"
 
@@ -46,44 +47,48 @@ const kindIcon: Record<NotificationKind, React.ElementType> = {
 }
 
 const kindClass: Record<NotificationKind, string> = {
-  info: "bg-blue-500/10 text-blue-700 dark:text-blue-400 ring-blue-500/20",
-  success: "bg-green-500/10 text-green-800 dark:text-green-400 ring-green-500/20",
-  warning: "bg-yellow-500/10 text-yellow-800 dark:text-yellow-400 ring-yellow-500/20",
-  urgent: "bg-red-500/10 text-red-700 dark:text-red-400 ring-red-500/20",
+  info: "bg-info/10 text-info-foreground dark:text-info-foreground ring-info/20",
+  success: "bg-success/10 text-success-foreground dark:text-success-foreground ring-success/20",
+  warning: "bg-warning/10 text-warning-foreground dark:text-warning-foreground ring-warning/20",
+  urgent: "bg-danger/10 text-danger-foreground dark:text-danger-foreground ring-danger/20",
 }
 
 const priorityClass = {
-  Critical: "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400",
-  High: "border-yellow-500/30 bg-yellow-500/10 text-yellow-800 dark:text-yellow-400",
+  Critical: "border-danger/30 bg-danger/10 text-danger-foreground dark:text-danger-foreground",
+  High: "border-warning/30 bg-warning/10 text-warning-foreground dark:text-warning-foreground",
   Normal: "border-border bg-muted text-muted-foreground",
   Low: "border-border bg-muted text-muted-foreground",
 }
 
 function NotificationDropdown({
   items,
-  heading = "Notifications",
-  emptyLabel = "You're all caught up.",
+  heading,
+  emptyLabel,
   viewAllHref,
-  viewAllLabel = "View all",
+  viewAllLabel,
   onMarkAllRead,
-  markAllLabel = "Mark all read",
+  markAllLabel,
   maxItems = 6,
   className,
   ...props
 }: NotificationDropdownProps) {
   const visible = items.slice(0, maxItems)
   const unreadCount = items.filter((item) => item.unread).length
+  const messages = useAccessibilityMessages()
 
   return (
     <div
       data-slot="notification-dropdown"
-      className={cn("w-80 rounded-md border border-border bg-popover text-popover-foreground shadow-md", className)}
+      className={cn(
+        "w-[min(20rem,calc(100vw-2rem))] rounded-md border border-border bg-popover text-popover-foreground shadow-md",
+        className,
+      )}
       {...props}
     >
       <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2.5">
         <div className="flex items-center gap-2">
           <BellIcon className="size-4 text-muted-foreground" />
-          <p className="text-sm font-semibold">{heading}</p>
+          <p className="text-sm font-semibold">{heading ?? messages.notifications}</p>
           {unreadCount > 0 && (
             <span className="rounded-full bg-primary/10 px-1.5 text-[10px] font-semibold text-primary">
               {unreadCount}
@@ -96,7 +101,7 @@ function NotificationDropdown({
             className="text-xs text-muted-foreground hover:text-foreground"
             onClick={onMarkAllRead}
           >
-            {markAllLabel}
+            {markAllLabel ?? messages.markAllRead}
           </button>
         )}
       </div>
@@ -105,7 +110,7 @@ function NotificationDropdown({
         {visible.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-1 px-4 py-8 text-center">
             <CheckCircle2Icon className="size-6 text-muted-foreground" />
-            <p className="text-xs text-muted-foreground">{emptyLabel}</p>
+            <p className="text-xs text-muted-foreground">{emptyLabel ?? messages.caughtUp}</p>
           </div>
         ) : (
           <ul className="divide-y divide-border">
@@ -115,7 +120,7 @@ function NotificationDropdown({
                 <div
                   className={cn(
                     "group flex items-start gap-2.5 px-3 py-2.5 transition-colors hover:bg-muted/40",
-                    item.unread && "bg-blue-500/[0.04]",
+                    item.unread && "bg-info/[0.04]",
                   )}
                 >
                   <span
@@ -141,14 +146,14 @@ function NotificationDropdown({
                           {item.priority}
                         </span>
                       )}
-                      {item.unread && <span className="size-1.5 shrink-0 rounded-full bg-blue-500" aria-hidden />}
+                      {item.unread && <span className="size-1.5 shrink-0 rounded-full bg-info" aria-hidden />}
                     </div>
                     {item.message && (
                       <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{item.message}</p>
                     )}
                     <p className="mt-1 font-mono text-[11px] text-muted-foreground">{item.time}</p>
                   </div>
-                  <ChevronRightIcon className="mt-1 size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 rtl:rotate-180" />
+                  <ChevronRightIcon className="mt-1 size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
                 </div>
               )
 
@@ -179,7 +184,7 @@ function NotificationDropdown({
           <Button variant="ghost" size="sm" className="w-full justify-center gap-1.5" asChild>
             <a href={viewAllHref}>
               <ExternalLinkIcon className="size-3.5" />
-              {viewAllLabel}
+              {viewAllLabel ?? messages.viewAll}
             </a>
           </Button>
         </div>

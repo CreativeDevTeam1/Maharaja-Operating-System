@@ -14,10 +14,10 @@ type Story = StoryObj<typeof Empty>
 
 export const Default: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
-      <Empty className="w-[480px]">
+      <Empty className="w-full max-w-[480px]">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <InboxIcon />
@@ -32,10 +32,10 @@ export const Default: Story = {
 
 export const WithAction: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
-      <Empty className="w-[480px]">
+      <Empty className="w-full max-w-[480px]">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <InboxIcon />

@@ -56,10 +56,10 @@ export function InventoryWorkspace() {
       <section className="space-y-4 sm:space-y-5">
         <div className="flex items-start justify-between gap-2 sm:gap-4 flex-wrap">
           <div>
-            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground rtl:text-right">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground text-start">
               {t("inventory.inventoryWorkspace")}
             </h1>
-            <p className="text-sm text-muted-foreground mt-0.5 rtl:text-right">{now}</p>
+            <p className="text-sm text-muted-foreground mt-0.5 text-start">{now}</p>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <Badge variant="outline" className={cn("gap-1.5 py-1 px-2.5 text-xs", toneBadge["danger"])}>

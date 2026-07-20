@@ -18,8 +18,8 @@ export function AlertsMonitoringSection({ slice, language }: { slice: AlertsSlic
           <BadgeAlert className="size-4" />
         </div>
         <div>
-          <h2 className="text-sm sm:text-base font-semibold text-foreground rtl:text-right">{t("inventory.alertsMonitoring")}</h2>
-          <p className="text-xs text-muted-foreground rtl:text-right">{t("inventory.liveInventoryRiskAcrossAllCategories")}</p>
+          <h2 className="text-sm sm:text-base font-semibold text-foreground text-start">{t("inventory.alertsMonitoring")}</h2>
+          <p className="text-xs text-muted-foreground text-start">{t("inventory.liveInventoryRiskAcrossAllCategories")}</p>
         </div>
       </div>
 
@@ -39,7 +39,7 @@ export function AlertsMonitoringSection({ slice, language }: { slice: AlertsSlic
             >
               <span className="text-xs text-foreground truncate">{text(item.name)}</span>
               <div className="flex items-center gap-2 shrink-0">
-                <span className="font-mono text-xs font-semibold text-yellow-800 dark:text-yellow-400">{item.value}</span>
+                <span className="font-mono text-xs font-semibold text-warning-foreground dark:text-warning-foreground">{item.value}</span>
               </div>
             </div>
           ))}
@@ -62,8 +62,8 @@ export function AlertsMonitoringSection({ slice, language }: { slice: AlertsSlic
               <div className="flex items-center gap-2 shrink-0">
                 <span
                   className={cn("font-mono text-xs font-semibold", {
-                    "text-red-700 dark:text-red-400": item.tone === "danger",
-                    "text-yellow-800 dark:text-yellow-400": item.tone === "warning",
+                    "text-danger-foreground dark:text-danger-foreground": item.tone === "danger",
+                    "text-warning-foreground dark:text-warning-foreground": item.tone === "warning",
                   })}
                 >
                   {text(item.remaining)}
@@ -87,12 +87,12 @@ export function AlertsMonitoringSection({ slice, language }: { slice: AlertsSlic
               className="flex items-center justify-between gap-2 px-3 sm:px-4 lg:px-6 py-2 sm:py-2.5 border-b border-border last:border-0 hover:bg-muted/40 transition-colors cursor-pointer"
             >
               <div className="min-w-0">
-                <p className="text-xs text-foreground truncate rtl:text-right">{text(item.name)}</p>
-                <p className="text-[11px] text-muted-foreground font-mono rtl:text-right">
+                <p className="text-xs text-foreground truncate text-start">{text(item.name)}</p>
+                <p className="text-[11px] text-muted-foreground font-mono text-start">
                   {t("inventory.prev")}: {item.previousWac}
                 </p>
               </div>
-              <span className="font-mono text-xs font-semibold text-yellow-600 dark:text-yellow-400 shrink-0">{item.delta}</span>
+              <span className="font-mono text-xs font-semibold text-warning-foreground dark:text-warning-foreground shrink-0">{item.delta}</span>
             </div>
           ))}
         </AlertCard>
@@ -112,10 +112,10 @@ export function AlertsMonitoringSection({ slice, language }: { slice: AlertsSlic
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-mono text-xs font-semibold text-foreground">{item.ref}</span>
-                <span className="font-mono text-xs font-semibold text-red-700 dark:text-red-400">{item.age}</span>
+                <span className="font-mono text-xs font-semibold text-danger-foreground dark:text-danger-foreground">{item.age}</span>
               </div>
-              <p className="text-xs text-muted-foreground mt-0.5 rtl:text-right">{text(item.party)}</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5 rtl:text-right">
+              <p className="text-xs text-muted-foreground mt-0.5 text-start">{text(item.party)}</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5 text-start">
                 {text(item.note)} · {item.lines} {t("inventory.lines")}
               </p>
             </div>
@@ -132,16 +132,16 @@ export function AlertsMonitoringSection({ slice, language }: { slice: AlertsSlic
         >
           <div className="px-3 sm:px-5 py-3 sm:py-4 space-y-3">
             {slice.financeFailures.map((item) => (
-              <div key={item.ref} className="rounded-xl border border-red-500/30 bg-red-500/[0.06] p-3 sm:p-4 space-y-2">
+              <div key={item.ref} className="rounded-xl border border-danger/30 bg-danger/[0.06] p-3 sm:p-4 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-sm font-bold text-red-700 dark:text-red-400">{item.ref}</span>
+                  <span className="font-mono text-sm font-bold text-danger-foreground dark:text-danger-foreground">{item.ref}</span>
                   <Badge variant="outline" className={cn("h-5 text-[10px] px-1.5", toneBadge.danger)}>
                     {t("inventory.failed")}
                   </Badge>
                 </div>
-                <p className="text-xs text-foreground font-medium rtl:text-right">{text(item.party)}</p>
-                <p className="font-mono text-sm font-bold text-foreground rtl:text-right">{item.amount}</p>
-                <p className="text-[11px] text-muted-foreground rtl:text-right">{text(item.failureNote)}</p>
+                <p className="text-xs text-foreground font-medium text-start">{text(item.party)}</p>
+                <p className="font-mono text-sm font-bold text-foreground text-start">{item.amount}</p>
+                <p className="text-[11px] text-muted-foreground text-start">{text(item.failureNote)}</p>
               </div>
             ))}
           </div>

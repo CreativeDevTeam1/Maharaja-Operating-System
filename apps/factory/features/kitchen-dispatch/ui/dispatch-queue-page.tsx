@@ -266,8 +266,8 @@ export function DispatchQueuePage() {
                     <TableRow
                       key={row.requestId}
                       className={cn(
-                        isPartial && "bg-yellow-500/[0.04] hover:bg-yellow-500/[0.07]",
-                        isOverdue && "bg-red-500/[0.04] hover:bg-red-500/[0.07]",
+                        isPartial && "bg-warning/[0.04] hover:bg-warning/[0.07]",
+                        isOverdue && "bg-danger/[0.04] hover:bg-danger/[0.07]",
                       )}
                     >
                       <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{row.requestId}</TableCell>
@@ -284,7 +284,7 @@ export function DispatchQueuePage() {
                       <TableCell className="font-mono text-xs tabular-nums text-muted-foreground">{formatGrams(row.dispatchedQuantityGrams)}</TableCell>
                       <TableCell>
                         <div className="min-w-36 space-y-1">
-                          <span className="rounded-md bg-blue-500/10 px-2 py-1 font-mono text-xs font-semibold tabular-nums text-blue-700 dark:text-blue-400">
+                          <span className="rounded-md bg-info/10 px-2 py-1 font-mono text-xs font-semibold tabular-nums text-info-foreground dark:text-info-foreground">
                             {formatGrams(remaining)}
                           </span>
                           <Progress
@@ -315,7 +315,7 @@ export function DispatchQueuePage() {
                         <span
                           className={cn(
                             "inline-flex items-center gap-1.5 font-mono text-xs tabular-nums",
-                            isOverdue ? "font-semibold text-red-700 dark:text-red-400" : "text-muted-foreground",
+                            isOverdue ? "font-semibold text-danger-foreground dark:text-danger-foreground" : "text-muted-foreground",
                           )}
                         >
                           <Clock className="size-3" />

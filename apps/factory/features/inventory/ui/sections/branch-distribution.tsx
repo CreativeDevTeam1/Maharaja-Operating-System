@@ -47,6 +47,7 @@ export function BranchDistributionSection({ slice, language }: { slice: BranchDi
           <div className="flex items-center gap-2 px-2 sm:px-2.5 lg:px-3 py-2 sm:py-3 lg:py-4">
             <div className="flex-1 min-w-0">
               <ResponsiveTabsList
+                ariaLabel={t("inventory.branchDirectDistribution")}
                 value={tab}
                 onValueChange={setTab}
                 size="sm"
@@ -97,7 +98,7 @@ export function BranchDistributionSection({ slice, language }: { slice: BranchDi
                       <p
                         className={cn(
                           "font-mono text-[11px]",
-                          r.variance !== "0" ? "text-yellow-800 dark:text-yellow-400" : "text-green-800 dark:text-green-400",
+                          r.variance !== "0" ? "text-warning-foreground dark:text-warning-foreground" : "text-success-foreground dark:text-success-foreground",
                         )}
                       >
                         {r.variance === "0" ? t("inventory.noVariance") : r.variance}

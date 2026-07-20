@@ -29,7 +29,7 @@ export const Combination: Story = {
 
 export const InText: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <p className="text-sm text-muted-foreground">

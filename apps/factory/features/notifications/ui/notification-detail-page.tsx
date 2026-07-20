@@ -156,7 +156,7 @@ export function NotificationDetailPage({ id }: { id: string }) {
             <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium">
               {notification.unread ? (
                 <>
-                  <span className="size-1.5 rounded-full bg-blue-500" />
+                  <span className="size-1.5 rounded-full bg-info" />
                   {t("notifications.unread")}
                 </>
               ) : (

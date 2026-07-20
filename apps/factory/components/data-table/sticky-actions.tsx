@@ -2,7 +2,8 @@ import * as React from "react";
 import { TableCell, TableHead } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 
-const stickyShadow = "shadow-[-8px_0_12px_-12px_rgb(0_0_0_/_0.35)] rtl:shadow-[8px_0_12px_-12px_rgb(0_0_0_/_0.35)]";
+const stickyShadow =
+  "shadow-[-8px_0_12px_-12px_var(--sticky-edge-shadow)] rtl:shadow-[8px_0_12px_-12px_var(--sticky-edge-shadow)]";
 const baseSticky = "sticky end-0 bg-card pe-4";
 
 export type StickyActionsHeadProps = React.ComponentPropsWithoutRef<typeof TableHead> & {

@@ -23,7 +23,7 @@ const statusConfig: Record<string, { en: string; ar: string; variant: StatusVari
 
 export const Default: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
 
     const rows = [

@@ -22,7 +22,7 @@ type Story = StoryObj<typeof Select>
 
 export const Default: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <Select>
@@ -56,7 +56,7 @@ export const Default: Story = {
 
 export const WithGroups: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <Select>
@@ -83,7 +83,7 @@ export const WithGroups: Story = {
 
 export const Small: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <Select>
@@ -102,7 +102,7 @@ export const Small: Story = {
 
 export const Disabled: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     return (
       <Select disabled>
         <SelectTrigger className="w-48" aria-label={isRtl ? "معطّل" : "Disabled"}>
@@ -118,7 +118,7 @@ export const Disabled: Story = {
 
 export const Invalid: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     return (
       <Select>
         <SelectTrigger className="w-48" aria-invalid aria-label={isRtl ? "حقل مطلوب" : "Required field"}>

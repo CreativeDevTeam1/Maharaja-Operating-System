@@ -11,6 +11,7 @@ import {
   type NotificationItem,
 } from "#components/notification-dropdown"
 import { cn } from "#lib/utils"
+import { useAccessibilityMessages } from "#providers/app-preferences-provider"
 
 type NotificationBellProps = Omit<NotificationDropdownProps, "items" | "className"> & {
   items: NotificationItem[]
@@ -25,12 +26,13 @@ function NotificationBell({
   items,
   buttonClassName,
   iconClassName,
-  ariaLabel = "Notifications",
+  ariaLabel,
   align = "end",
   contentClassName,
   ...dropdownProps
 }: NotificationBellProps) {
   const unreadCount = items.filter((item) => item.unread).length
+  const messages = useAccessibilityMessages()
 
   return (
     <Popover>
@@ -39,7 +41,7 @@ function NotificationBell({
           type="button"
           variant="ghost"
           size="icon"
-          aria-label={ariaLabel}
+          aria-label={ariaLabel ?? messages.notifications}
           className={cn("relative size-8 rounded-full text-muted-foreground", buttonClassName)}
         >
           <BellIcon className={cn("size-4", iconClassName)} />
@@ -51,11 +53,14 @@ function NotificationBell({
             />
           )}
           <span className="sr-only" role="status" aria-live="polite">
-            {unreadCount > 0 ? `${unreadCount} unread notification${unreadCount === 1 ? "" : "s"}` : ""}
+            {unreadCount > 0 ? messages.unreadNotifications(unreadCount) : ""}
           </span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent align={align} className={cn("w-80 p-0", contentClassName)}>
+      <PopoverContent
+        align={align}
+        className={cn("w-[min(20rem,calc(100vw-2rem))] p-0", contentClassName)}
+      >
         <NotificationDropdown items={items} {...dropdownProps} />
       </PopoverContent>
     </Popover>

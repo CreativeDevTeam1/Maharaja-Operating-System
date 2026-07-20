@@ -47,7 +47,7 @@ export const Invalid: Story = {
 
 export const WithLabel: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     return (
       <div className="flex items-center gap-2">
         <Checkbox id="terms" />
@@ -59,7 +59,7 @@ export const WithLabel: Story = {
 
 export const AllStates: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <div className="flex flex-col gap-3">

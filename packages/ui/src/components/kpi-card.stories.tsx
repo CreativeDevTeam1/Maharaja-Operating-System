@@ -13,7 +13,7 @@ type Story = StoryObj<typeof KpiCard>
 
 export const Default: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <div className="w-52">
@@ -30,7 +30,7 @@ export const Default: Story = {
 
 export const WithDelta: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <div className="w-52">
@@ -48,10 +48,10 @@ export const WithDelta: Story = {
 
 export const AllTones: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
-      <div className="grid grid-cols-2 gap-4 w-[440px]">
+      <div className="grid w-full max-w-[440px] grid-cols-1 gap-4 sm:grid-cols-2">
         <KpiCard icon={PackageIcon} tone="default" label={t("Default", "افتراضي")} value="120" />
         <KpiCard icon={TruckIcon} tone="danger" label={t("Danger", "خطر")} value="45" />
         <KpiCard icon={AlertTriangleIcon} tone="warning" label={t("Warning", "تحذير")} value="7" />

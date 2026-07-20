@@ -1,14 +1,22 @@
+"use client"
+
 import * as React from "react"
 
 import { cn } from "#lib/utils"
 import { Button } from "#components/button"
 import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from "lucide-react"
+import { useAccessibilityMessages } from "#providers/app-preferences-provider"
 
-function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
+function Pagination({
+  className,
+  "aria-label": ariaLabel,
+  ...props
+}: React.ComponentProps<"nav">) {
+  const messages = useAccessibilityMessages()
   return (
     <nav
       role="navigation"
-      aria-label="pagination"
+      aria-label={ariaLabel ?? messages.pagination}
       data-slot="pagination"
       className={cn("mx-auto flex w-full justify-center", className)}
       {...props}
@@ -63,36 +71,40 @@ function PaginationLink({
 
 function PaginationPrevious({
   className,
-  text = "Previous",
+  text,
+  "aria-label": ariaLabel,
   ...props
 }: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
+  const messages = useAccessibilityMessages()
   return (
     <PaginationLink
-      aria-label="Go to previous page"
+      aria-label={ariaLabel ?? messages.previousPage}
       size="default"
       className={cn("ps-2!", className)}
       {...props}
     >
-      <ChevronLeftIcon data-icon="inline-start" className="rtl:rotate-180" />
-      <span className="hidden sm:block">{text}</span>
+      <ChevronLeftIcon data-icon="inline-start" />
+      <span className="hidden sm:block">{text ?? messages.previous}</span>
     </PaginationLink>
   )
 }
 
 function PaginationNext({
   className,
-  text = "Next",
+  text,
+  "aria-label": ariaLabel,
   ...props
 }: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
+  const messages = useAccessibilityMessages()
   return (
     <PaginationLink
-      aria-label="Go to next page"
+      aria-label={ariaLabel ?? messages.nextPage}
       size="default"
       className={cn("pe-2!", className)}
       {...props}
     >
-      <span className="hidden sm:block">{text}</span>
-      <ChevronRightIcon data-icon="inline-end" className="rtl:rotate-180" />
+      <span className="hidden sm:block">{text ?? messages.next}</span>
+      <ChevronRightIcon data-icon="inline-end" />
     </PaginationLink>
   )
 }
@@ -101,6 +113,7 @@ function PaginationEllipsis({
   className,
   ...props
 }: React.ComponentProps<"span">) {
+  const messages = useAccessibilityMessages()
   return (
     <span
       aria-hidden
@@ -113,7 +126,7 @@ function PaginationEllipsis({
     >
       <MoreHorizontalIcon
       />
-      <span className="sr-only">More pages</span>
+      <span className="sr-only">{messages.morePages}</span>
     </span>
   )
 }

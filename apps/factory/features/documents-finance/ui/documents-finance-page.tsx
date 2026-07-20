@@ -89,7 +89,7 @@ export function DocumentsFinancePage() {
       Icon: ReceiptText,
       count: state.pushFailures > 0 ? state.pushFailures : undefined,
       countClassName:
-        state.pushFailures > 0 ? "border-red-500/30 bg-red-500/15 text-red-700 dark:text-red-400" : undefined,
+        state.pushFailures > 0 ? "border-danger/30 bg-danger/15 text-danger-foreground dark:text-danger-foreground" : undefined,
     },
   ];
 
@@ -128,7 +128,7 @@ export function DocumentsFinancePage() {
           title={t("documentsFinance.financeExportStatus")}
           description={t("documentsFinance.operationalDocumentsGeneratedInFactoryOs")}
           badges={
-            <Badge variant="outline" className="border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400">
+            <Badge variant="outline" className="border-info/30 bg-info/10 text-info-foreground dark:text-info-foreground">
               {t("documentsFinance.inventoryManagerView")}
             </Badge>
           }
@@ -247,7 +247,7 @@ export function DocumentsFinancePage() {
 
           {/* PurchaseInvoices */}
           <TabsContent value="invoices" className="mt-4 space-y-4">
-            <Alert className="border-blue-500/30 bg-blue-500/[0.06] text-start text-blue-800 dark:text-blue-300" dir={isRtl ? "rtl" : "ltr"}>
+            <Alert className="border-info/30 bg-info/[0.06] text-start text-info-foreground dark:text-info-foreground" dir={isRtl ? "rtl" : "ltr"}>
               <Building2 className="size-4" />
               <AlertTitle className="text-start">{t("documentsFinance.supplierInvoiceExportDocuments")}</AlertTitle>
               <AlertDescription className="text-start">
@@ -255,10 +255,10 @@ export function DocumentsFinancePage() {
               </AlertDescription>
             </Alert>
 
-            <Card className="border-blue-500/20" dir={isRtl ? "rtl" : "ltr"}>
+            <Card className="border-info/20" dir={isRtl ? "rtl" : "ltr"}>
               <CardHeader className="pb-3 text-start">
                 <CardTitle className="flex items-center justify-start gap-2 text-start text-sm sm:text-base">
-                  <Building2 className="size-4 text-blue-700 dark:text-blue-400" />
+                  <Building2 className="size-4 text-info-foreground dark:text-info-foreground" />
                   {t("documentsFinance.purchaseinvoices")}
                 </CardTitle>
                 <CardDescription className="mt-1 text-start text-xs">
@@ -342,7 +342,7 @@ export function DocumentsFinancePage() {
                       {state.filteredInvoices.map((row) => {
                         const isFailed = row.financePushStatus === "Failed";
                         return (
-                          <TableRow key={row.invoiceId} className={cn(isFailed && "bg-red-500/[0.04] hover:bg-red-500/[0.07]")}>
+                          <TableRow key={row.invoiceId} className={cn(isFailed && "bg-danger/[0.04] hover:bg-danger/[0.07]")}>
                             <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{row.invoiceId}</TableCell>
                             <TableCell className="font-mono text-xs tabular-nums">{row.invoiceNumber}</TableCell>
                             <TableCell className="text-xs">{row.supplier}</TableCell>
@@ -391,7 +391,7 @@ export function DocumentsFinancePage() {
 
           {/* TransferVouchers */}
           <TabsContent value="vouchers" className="mt-4 space-y-4">
-            <Alert className="border-purple-500/30 bg-purple-500/[0.06] text-purple-800 dark:text-purple-300">
+            <Alert className="border-primary/30 bg-primary/[0.06] text-primary dark:text-busy-foreground">
               <Send className="size-4" />
               <AlertTitle>{t("documentsFinance.internalCogsDocuments")}</AlertTitle>
               <AlertDescription>
@@ -399,10 +399,10 @@ export function DocumentsFinancePage() {
               </AlertDescription>
             </Alert>
 
-            <Card className="border-purple-500/20">
+            <Card className="border-primary/20">
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
-                  <Send className="size-4 text-purple-700 dark:text-purple-400" />
+                  <Send className="size-4 text-primary dark:text-busy-foreground" />
                   {t("documentsFinance.transfervouchers")}
                 </CardTitle>
                 <CardDescription className="mt-1 text-xs">
@@ -487,7 +487,7 @@ export function DocumentsFinancePage() {
                       {state.filteredVouchers.map((row) => {
                         const isFailed = row.financePushStatus === "Failed";
                         return (
-                          <TableRow key={row.voucherId} className={cn(isFailed && "bg-red-500/[0.04] hover:bg-red-500/[0.07]")}>
+                          <TableRow key={row.voucherId} className={cn(isFailed && "bg-danger/[0.04] hover:bg-danger/[0.07]")}>
                             <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{row.voucherId}</TableCell>
                             <TableCell className="font-mono text-xs tabular-nums">{row.voucherNumber}</TableCell>
                             <TableCell className="text-xs">{row.sourceLocation}</TableCell>
@@ -725,7 +725,7 @@ export function DocumentsFinancePage() {
                         </TableRow>
                       )}
                       {state.filteredLedgers.map((row) => (
-                        <TableRow key={row.ledgerId} className={cn(row.status === "Variance" && "bg-red-500/[0.04] hover:bg-red-500/[0.07]")}>
+                        <TableRow key={row.ledgerId} className={cn(row.status === "Variance" && "bg-danger/[0.04] hover:bg-danger/[0.07]")}>
                           <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{row.ledgerId}</TableCell>
                           <TableCell className="font-mono text-xs tabular-nums">{row.requestId}</TableCell>
                           <TableCell>
@@ -741,7 +741,7 @@ export function DocumentsFinancePage() {
                             <span
                               className={cn(
                                 "rounded-md px-2 py-1 font-mono text-xs font-semibold tabular-nums",
-                                row.remainingBalanceGrams > 0 ? "bg-yellow-500/10 text-yellow-800 dark:text-yellow-400" : "bg-green-500/10 text-green-800 dark:text-green-400",
+                                row.remainingBalanceGrams > 0 ? "bg-warning/10 text-warning-foreground dark:text-warning-foreground" : "bg-success/10 text-success-foreground dark:text-success-foreground",
                               )}
                             >
                               {formatGrams(row.remainingBalanceGrams)}
@@ -844,15 +844,15 @@ export function DocumentsFinancePage() {
                       {state.filteredPushLogs.map((row) => {
                         const isFailed = row.pushStatus === "Failed";
                         return (
-                          <TableRow key={row.logId} className={cn(isFailed && "bg-red-500/[0.04] hover:bg-red-500/[0.07]")}>
+                          <TableRow key={row.logId} className={cn(isFailed && "bg-danger/[0.04] hover:bg-danger/[0.07]")}>
                             <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{row.logId}</TableCell>
                             <TableCell>
                               <Badge
                                 variant="outline"
                                 className={cn(
                                   "h-5 text-[10px]",
-                                  row.recordType === "PurchaseInvoice" && "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400",
-                                  row.recordType === "TransferVoucher" && "border-purple-500/30 bg-purple-500/10 text-purple-700 dark:text-purple-400",
+                                  row.recordType === "PurchaseInvoice" && "border-info/30 bg-info/10 text-info-foreground dark:text-info-foreground",
+                                  row.recordType === "TransferVoucher" && "border-primary/30 bg-primary/10 text-primary dark:text-busy-foreground",
                                   row.recordType === "StockMovement" && "border-border bg-muted text-muted-foreground",
                                 )}
                               >
@@ -867,8 +867,8 @@ export function DocumentsFinancePage() {
                                 className={cn(
                                   "h-5 text-[10px]",
                                   isFailed
-                                    ? "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400"
-                                    : "border-green-500/30 bg-green-500/10 text-green-800 dark:text-green-400",
+                                    ? "border-danger/30 bg-danger/10 text-danger-foreground dark:text-danger-foreground"
+                                    : "border-success/30 bg-success/10 text-success-foreground dark:text-success-foreground",
                                 )}
                               >
                                 {isFailed ? (

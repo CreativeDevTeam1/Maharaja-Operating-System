@@ -12,7 +12,7 @@ type Story = StoryObj<typeof AspectRatio>
 
 export const SixteenByNine: Story = {
   render: () => (
-    <div className="w-80">
+    <div className="w-full max-w-">
       <AspectRatio ratio={16 / 9} className="rounded-lg overflow-hidden bg-muted flex items-center justify-center text-sm text-foreground">
         16 / 9
       </AspectRatio>
@@ -32,7 +32,7 @@ export const Square: Story = {
 
 export const FourByThree: Story = {
   render: () => (
-    <div className="w-72">
+    <div className="w-full max-w-">
       <AspectRatio ratio={4 / 3} className="rounded-lg overflow-hidden bg-muted flex items-center justify-center text-sm text-foreground">
         4 / 3
       </AspectRatio>

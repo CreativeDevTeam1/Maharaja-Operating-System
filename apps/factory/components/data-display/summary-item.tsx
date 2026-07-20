@@ -18,9 +18,9 @@ export function SummaryItem({
       <div
         className={cn(
           "mt-1.5 break-words text-sm font-semibold text-foreground sm:mt-2",
-          tone === "success" && "text-green-800 dark:text-green-400",
-          tone === "warning" && "text-yellow-800 dark:text-yellow-400",
-          tone === "info" && "text-blue-700 dark:text-blue-400",
+          tone === "success" && "text-success-foreground dark:text-success-foreground",
+          tone === "warning" && "text-warning-foreground dark:text-warning-foreground",
+          tone === "info" && "text-info-foreground dark:text-info-foreground",
         )}
       >
         {value}

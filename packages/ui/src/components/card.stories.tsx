@@ -17,10 +17,10 @@ type Story = StoryObj<typeof Card>
 
 export const Default: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
-      <Card className="w-80">
+      <Card className="w-full max-w-">
         <CardHeader>
           <CardTitle>{t("Stock Summary", "ملخص المخزون")}</CardTitle>
           <CardDescription>{t("Current inventory levels across all branches.", "مستويات المخزون الحالية في جميع الفروع.")}</CardDescription>
@@ -38,10 +38,10 @@ export const Default: Story = {
 
 export const WithAction: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
-      <Card className="w-80">
+      <Card className="w-full max-w-">
         <CardHeader>
           <CardTitle>{t("Pending Approvals", "اعتمادات معلقة")}</CardTitle>
           <CardDescription>{t("Items awaiting GM sign-off.", "عناصر تنتظر اعتماد المدير العام.")}</CardDescription>
@@ -59,10 +59,10 @@ export const WithAction: Story = {
 
 export const Small: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
-      <Card size="sm" className="w-72">
+      <Card size="sm" className="w-full max-w-">
         <CardHeader>
           <CardTitle>{t("Branch A", "الفرع أ")}</CardTitle>
         </CardHeader>

@@ -1,25 +1,31 @@
+"use client"
+
 import * as React from "react"
 import { Skeleton } from "#components/skeleton"
 import { cn } from "#lib/utils"
+import { useAccessibilityMessages } from "#providers/app-preferences-provider"
 
 type CardSkeletonProps = React.ComponentProps<"div"> & {
   lines?: number
   showHeader?: boolean
   showMedia?: boolean
+  loadingLabel?: string
 }
 
 function CardSkeleton({
   lines = 3,
   showHeader = true,
   showMedia = false,
+  loadingLabel,
   className,
   ...props
 }: CardSkeletonProps) {
+  const messages = useAccessibilityMessages()
   return (
     <div
       data-slot="card-skeleton"
       role="status"
-      aria-label="Loading card"
+      aria-label={loadingLabel ?? messages.loadingCard}
       className={cn("rounded-lg border border-border bg-card p-4 shadow-xs", className)}
       {...props}
     >

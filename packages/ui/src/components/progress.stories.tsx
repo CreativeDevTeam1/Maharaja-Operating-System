@@ -15,15 +15,15 @@ export default meta
 type Story = StoryObj<typeof Progress>
 
 export const Default: Story = {
-  render: (args) => <Progress {...args} aria-label="Loading" className="w-80" />,
+  render: (args) => <Progress {...args} aria-label="Loading" className="w-full max-w-" />,
 }
 
 export const AllStages: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
-      <div className="flex flex-col gap-4 w-80">
+      <div className="flex flex-col gap-4 w-full max-w-">
         <div>
           <p id="p-0" className="text-xs text-muted-foreground mb-1">0%</p>
           <Progress value={0} aria-labelledby="p-0" />

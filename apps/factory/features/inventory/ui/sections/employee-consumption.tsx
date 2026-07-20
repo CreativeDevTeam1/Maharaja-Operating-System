@@ -57,6 +57,7 @@ export function EmployeeConsumptionSection({ slice, language }: { slice: Employe
           <div className="flex items-center gap-2 px-2 sm:px-2.5 lg:px-3 py-2 sm:py-3 lg:py-4">
             <div className="flex-1 min-w-0">
               <ResponsiveTabsList
+                ariaLabel={t("inventory.employeeConsumption")}
                 value={tab}
                 onValueChange={setTab}
                 size="sm"
@@ -126,7 +127,7 @@ export function EmployeeConsumptionSection({ slice, language }: { slice: Employe
                   <TableRow key={`${r.employee.en}-${r.sku.en}-${index}`}>
                     <TableCell className="font-medium text-sm">{text(r.employee)}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{text(r.sku)}</TableCell>
-                    <TableCell className="text-end font-mono text-xs font-semibold text-yellow-800 dark:text-yellow-400"><span dir="ltr">{r.grams}</span></TableCell>
+                    <TableCell className="text-end font-mono text-xs font-semibold text-warning-foreground dark:text-warning-foreground"><span dir="ltr">{r.grams}</span></TableCell>
                     <TableCell className="text-end text-xs text-muted-foreground">{r.submitted}</TableCell>
                   </TableRow>
                 ))}
@@ -149,7 +150,7 @@ export function EmployeeConsumptionSection({ slice, language }: { slice: Employe
                   <TableRow key={`${r.employee.en}-${r.sku.en}-${index}`}>
                     <TableCell className="font-medium text-sm">{text(r.employee)}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{text(r.sku)}</TableCell>
-                    <TableCell className="text-end font-mono text-xs font-semibold text-green-800 dark:text-green-400"><span dir="ltr">{r.grams}</span></TableCell>
+                    <TableCell className="text-end font-mono text-xs font-semibold text-success-foreground dark:text-success-foreground"><span dir="ltr">{r.grams}</span></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -164,17 +165,17 @@ export function EmployeeConsumptionSection({ slice, language }: { slice: Employe
                   key={s.label.en}
                   className={cn("rounded-xl p-3 sm:p-4 border", {
                     "bg-muted/40 border-border": s.tone === "default",
-                    "bg-green-500/10 border-green-500/20": s.tone === "success",
-                    "bg-yellow-500/10 border-yellow-500/20": s.tone === "warning",
-                    "bg-red-500/10 border-red-500/20": s.tone === "danger",
+                    "bg-success/10 border-success/20": s.tone === "success",
+                    "bg-warning/10 border-warning/20": s.tone === "warning",
+                    "bg-danger/10 border-danger/20": s.tone === "danger",
                   })}
                 >
                   <p
                     className={cn("text-[11px] font-medium", {
                       "text-muted-foreground": s.tone === "default",
-                      "text-green-800 dark:text-green-400": s.tone === "success",
-                      "text-yellow-800 dark:text-yellow-400": s.tone === "warning",
-                      "text-red-700 dark:text-red-400": s.tone === "danger",
+                      "text-success-foreground dark:text-success-foreground": s.tone === "success",
+                      "text-warning-foreground dark:text-warning-foreground": s.tone === "warning",
+                      "text-danger-foreground dark:text-danger-foreground": s.tone === "danger",
                     })}
                   >
                     {text(s.label)}
@@ -182,9 +183,9 @@ export function EmployeeConsumptionSection({ slice, language }: { slice: Employe
                   <p
                     className={cn("text-base sm:text-xl font-bold font-mono tabular-nums mt-1", {
                       "text-foreground": s.tone === "default",
-                      "text-green-800 dark:text-green-400": s.tone === "success",
-                      "text-yellow-800 dark:text-yellow-400": s.tone === "warning",
-                      "text-red-700 dark:text-red-400": s.tone === "danger",
+                      "text-success-foreground dark:text-success-foreground": s.tone === "success",
+                      "text-warning-foreground dark:text-warning-foreground": s.tone === "warning",
+                      "text-danger-foreground dark:text-danger-foreground": s.tone === "danger",
                     })}
                   >
                     {s.value}

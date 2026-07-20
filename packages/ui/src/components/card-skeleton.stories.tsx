@@ -30,7 +30,7 @@ export const NoHeader: Story = {
 
 export const Grid: Story = {
   render: () => (
-    <div className="grid grid-cols-3 gap-4 w-[640px]">
+    <div className="grid w-full max-w-[640px] grid-cols-1 gap-4 sm:grid-cols-3">
       <CardSkeleton />
       <CardSkeleton />
       <CardSkeleton />

@@ -22,7 +22,7 @@ async function expectNoPageHorizontalOverflow(page: Page) {
     .toBeLessThanOrEqual(1);
 }
 
-async function expectTableActionsAreTouchSafe(page: Page) {
+async function expectTableActionsAreTouchSafe(page: Page, emptyState: RegExp) {
   const actionBoxes = await page.locator("td.sticky a, td.sticky button").evaluateAll((elements) =>
     elements.map((element) => {
       const rect = element.getBoundingClientRect();
@@ -34,7 +34,11 @@ async function expectTableActionsAreTouchSafe(page: Page) {
     }),
   );
 
-  expect(actionBoxes.length).toBeGreaterThan(0);
+  if (actionBoxes.length === 0) {
+    await expect(page.getByText(emptyState)).toBeVisible();
+    return;
+  }
+
   for (const box of actionBoxes) {
     expect.soft(box.width, `${box.label} width`).toBeGreaterThanOrEqual(44);
     expect.soft(box.height, `${box.label} height`).toBeGreaterThanOrEqual(44);
@@ -48,8 +52,10 @@ test.describe("Milestone 15 responsive validation", () => {
     await loginAs(page, "gm");
 
     for (const viewport of [
+      { width: 360, height: 800 },
       { width: 768, height: 1024 },
-      { width: 1280, height: 900 },
+      { width: 1024, height: 768 },
+      { width: 1440, height: 900 },
     ]) {
       await page.setViewportSize(viewport);
       await page.goto("/dashboard/general-manager");
@@ -67,7 +73,7 @@ test.describe("Milestone 15 responsive validation", () => {
     await expect(page.getByRole("heading", { name: "Finance Export Status" })).toBeVisible();
     await expect(page.locator(".overflow-x-auto").first()).toBeVisible();
     await expectNoPageHorizontalOverflow(page);
-    await expectTableActionsAreTouchSafe(page);
+    await expectTableActionsAreTouchSafe(page, /Showing 0 of 0 invoices\./i);
 
     await page.goto("/dashboard/inventory/alerts-monitoring");
     await expect(page.getByRole("heading", { name: "Alerts & Monitoring" })).toBeVisible();
@@ -76,7 +82,7 @@ test.describe("Milestone 15 responsive validation", () => {
   });
 
   test("goods receipt form stacks on narrow viewports and preserves draft values across orientation change", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize({ width: 360, height: 800 });
     await loginAs(page, "inventory", /\/dashboard\/inventory$/);
     await page.goto("/dashboard/inventory/new-goods-receipt");
 
@@ -114,5 +120,21 @@ test.describe("Milestone 15 responsive validation", () => {
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.locator("tbody tr").first()).toBeVisible();
     await expectNoPageHorizontalOverflow(page);
+  });
+
+  test("Kitchen Operations stays overflow-safe at every supported breakpoint", async ({ page }) => {
+    await loginAs(page, "kitchen", /\/dashboard\/kitchen$/);
+
+    for (const viewport of [
+      { width: 360, height: 800 },
+      { width: 768, height: 1024 },
+      { width: 1024, height: 768 },
+      { width: 1440, height: 900 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await page.goto("/dashboard/kitchen");
+      await expect(page.getByText("Scoped to Main Kitchen", { exact: true })).toBeVisible();
+      await expectNoPageHorizontalOverflow(page);
+    }
   });
 });

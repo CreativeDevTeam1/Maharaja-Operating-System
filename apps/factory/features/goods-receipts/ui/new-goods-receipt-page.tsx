@@ -423,8 +423,8 @@ export function NewGoodsReceiptPage() {
                       className={cn(
                         "h-5 text-[10px]",
                         errors.length
-                          ? "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400"
-                          : "border-green-500/30 bg-green-500/10 text-green-800 dark:text-green-400",
+                          ? "border-danger/30 bg-danger/10 text-danger-foreground dark:text-danger-foreground"
+                          : "border-success/30 bg-success/10 text-success-foreground dark:text-success-foreground",
                       )}
                     >
                       {errors.length ? lineErrorLabel(errors[0]) : sku?.isActive ? t("goodsReceipts.valid") : t("goodsReceipts.pending")}
@@ -467,9 +467,9 @@ export function NewGoodsReceiptPage() {
           ))}
         </div>
         <div className="grid gap-3 lg:grid-cols-2">
-          <div className={cn("rounded-md border p-3", controller.totals.wacSpike ? "border-yellow-500/30 bg-yellow-500/[0.06]" : "border-border/60")}>
+          <div className={cn("rounded-md border p-3", controller.totals.wacSpike ? "border-warning/30 bg-warning/[0.06]" : "border-border/60")}>
             <div className="flex items-start gap-2">
-              <AlertTriangle className={cn("mt-0.5 size-4 shrink-0", controller.totals.wacSpike ? "text-yellow-800 dark:text-yellow-400" : "text-muted-foreground")} />
+              <AlertTriangle className={cn("mt-0.5 size-4 shrink-0", controller.totals.wacSpike ? "text-warning-foreground dark:text-warning-foreground" : "text-muted-foreground")} />
               <div>
                 <p className="text-sm font-medium">
                   {t("goodsReceipts.wacPriceSpikeWarningIfOver")}

@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react"
+import * as React from "react"
 import { within, userEvent, expect, fn } from "@storybook/test"
 import { Button } from "./button"
+import { ArrowRightIcon, PackageCheckIcon } from "lucide-react"
 
 const meta: Meta<typeof Button> = {
   title: "UI/Button",
@@ -75,7 +77,7 @@ export const Disabled: Story = {
 
 export const Sizes: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     return (
       <div className="flex items-center gap-3">
         <Button size="xs">{isRtl ? "صغير جداً" : "Extra Small"}</Button>
@@ -105,7 +107,7 @@ export const LoadingNoText: Story = {
 
 export const LoadingVariants: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <div className="flex flex-wrap gap-3">
@@ -119,7 +121,7 @@ export const LoadingVariants: Story = {
 
 export const AllVariants: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <div className="flex flex-wrap gap-3">
@@ -131,5 +133,166 @@ export const AllVariants: Story = {
         <Button variant="link">{t("Link", "رابط")}</Button>
       </div>
     )
+  },
+}
+
+const variants = ["default", "outline", "secondary", "ghost", "destructive", "link"] as const
+const sizes = ["xs", "sm", "default", "lg", "icon", "icon-xs", "icon-sm", "icon-lg"] as const
+const safeFormSubmit = fn()
+const explicitFormSubmit = fn()
+
+export const VariantSizeStateMatrix: Story = {
+  render: (_, context) => {
+    const isRtl = context.globals.direction === "rtl"
+    const label = isRtl ? "اعتماد حركة المخزون" : "Approve stock movement"
+    return (
+      <div className="max-w-full space-y-8 overflow-x-auto pb-2">
+        {(["ready", "loading", "disabled"] as const).map((state) => (
+          <section key={state} aria-labelledby={`button-state-${state}`} className="min-w-max space-y-3">
+            <h2 id={`button-state-${state}`} className="text-sm font-semibold capitalize">
+              {state}
+            </h2>
+            <div className="grid grid-cols-[7rem_repeat(8,minmax(3rem,auto))] items-center gap-2">
+              <span className="text-xs text-muted-foreground">Variant / size</span>
+              {sizes.map((size) => (
+                <span key={size} className="text-center font-mono text-[10px] text-muted-foreground">{size}</span>
+              ))}
+              {variants.map((variant) => (
+                <React.Fragment key={`${state}-${variant}`}>
+                  <span className="font-mono text-xs">{variant}</span>
+                  {sizes.map((size) => {
+                    const iconOnly = size.startsWith("icon")
+                    return (
+                      <Button
+                        key={`${state}-${variant}-${size}`}
+                        variant={variant}
+                        size={size}
+                        loading={state === "loading"}
+                        disabled={state === "disabled"}
+                        loadingLabel={isRtl ? "جارٍ اعتماد حركة المخزون" : "Approving stock movement"}
+                        aria-label={iconOnly ? label : undefined}
+                      >
+                        {iconOnly ? <PackageCheckIcon /> : label}
+                      </Button>
+                    )
+                  })}
+                </React.Fragment>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    )
+  },
+}
+
+export const LeadingAndTrailingIcons: Story = {
+  render: (_, context) => {
+    const isRtl = context.globals.direction === "rtl"
+    return (
+      <div className="flex flex-wrap gap-3">
+        <Button>
+          <PackageCheckIcon data-icon="inline-start" />
+          {isRtl ? "تأكيد الاستلام" : "Confirm receipt"}
+        </Button>
+        <Button variant="outline">
+          {isRtl ? "عرض حركة المخزون" : "View stock movement"}
+          <ArrowRightIcon data-icon="inline-end" />
+        </Button>
+        <Button size="icon" variant="outline" aria-label={isRtl ? "عرض التفاصيل" : "View details"}>
+          <ArrowRightIcon />
+        </Button>
+      </div>
+    )
+  },
+}
+
+export const LongArabicLabel: Story = {
+  globals: { direction: "rtl" },
+  render: () => (
+    <div className="w-[min(100%,22rem)]">
+      <Button className="h-auto min-h-9 w-full whitespace-normal py-2 text-wrap">
+        اعتماد طلب صرف مكونات أمر الإنتاج بعد التحقق من الكمية المتاحة وتاريخ انتهاء الدفعة
+      </Button>
+    </div>
+  ),
+}
+
+export const SafeFormDefault: Story = {
+  render: () => (
+    <form onSubmit={safeFormSubmit}>
+      <Button>Review goods receipt</Button>
+    </form>
+  ),
+  play: async ({ canvasElement }) => {
+    safeFormSubmit.mockClear()
+    const button = within(canvasElement).getByRole("button")
+    await expect(button).toHaveAttribute("type", "button")
+    await userEvent.click(button)
+    await expect(safeFormSubmit).not.toHaveBeenCalled()
+  },
+}
+
+export const ExplicitSubmit: Story = {
+  render: () => (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        explicitFormSubmit(event)
+      }}
+    >
+      <Button type="submit">Save goods receipt</Button>
+    </form>
+  ),
+  play: async ({ canvasElement }) => {
+    explicitFormSubmit.mockClear()
+    await userEvent.click(within(canvasElement).getByRole("button"))
+    await expect(explicitFormSubmit).toHaveBeenCalledOnce()
+  },
+}
+
+export const AsChildLink: Story = {
+  render: (args) => (
+    <Button asChild variant="link" onClick={args.onClick}>
+      <a href="#stock-movement">Open stock movement</a>
+    </Button>
+  ),
+  args: { onClick: fn() },
+  play: async ({ canvasElement, args }) => {
+    const link = within(canvasElement).getByRole("link", { name: "Open stock movement" })
+    await userEvent.click(link)
+    await expect(args.onClick).toHaveBeenCalledOnce()
+  },
+}
+
+export const AsChildDisabled: Story = {
+  render: (args) => (
+    <Button asChild disabled onClick={args.onClick}>
+      <a href="#dispatch">Dispatch stock</a>
+    </Button>
+  ),
+  args: { onClick: fn() },
+  play: async ({ canvasElement, args }) => {
+    const link = within(canvasElement).getByRole("link", { name: "Dispatch stock" })
+    await expect(link).toHaveAttribute("aria-disabled", "true")
+    await expect(link).toHaveAttribute("tabindex", "-1")
+    link.click()
+    await expect(args.onClick).not.toHaveBeenCalled()
+  },
+}
+
+export const KeyboardFocusVisible: Story = {
+  render: () => (
+    <div className="flex gap-3">
+      <Button variant="outline">Previous control</Button>
+      <Button>Approve request</Button>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const buttons = within(canvasElement).getAllByRole("button")
+    await userEvent.tab()
+    await expect(buttons[0]).toHaveFocus()
+    await userEvent.tab()
+    await expect(buttons[1]).toHaveFocus()
   },
 }

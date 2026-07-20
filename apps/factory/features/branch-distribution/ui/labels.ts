@@ -44,22 +44,22 @@ export function priorityLabel(value: Priority, t: Translate): string {
 }
 
 export function statusClass(status: DirectLineStatus): string {
-  if (status === "PARTIALLY_DISPATCHED") return "border-yellow-500/30 bg-yellow-500/10 text-yellow-800 dark:text-yellow-400";
-  if (status === "DISCREPANCY") return "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400";
-  if (status === "DISPATCHED") return "border-green-500/30 bg-green-500/10 text-green-800 dark:text-green-400";
-  return "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400";
+  if (status === "PARTIALLY_DISPATCHED") return "border-warning/30 bg-warning/10 text-warning-foreground dark:text-warning-foreground";
+  if (status === "DISCREPANCY") return "border-danger/30 bg-danger/10 text-danger-foreground dark:text-danger-foreground";
+  if (status === "DISPATCHED") return "border-success/30 bg-success/10 text-success-foreground dark:text-success-foreground";
+  return "border-info/30 bg-info/10 text-info-foreground dark:text-info-foreground";
 }
 
 export function confirmationClass(status: ConfirmationStatus): string {
-  if (status === "DELAYED") return "border-yellow-500/30 bg-yellow-500/10 text-yellow-800 dark:text-yellow-400";
-  if (status === "DISCREPANCY") return "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400";
-  if (status === "CONFIRMED") return "border-green-500/30 bg-green-500/10 text-green-800 dark:text-green-400";
-  return "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400";
+  if (status === "DELAYED") return "border-warning/30 bg-warning/10 text-warning-foreground dark:text-warning-foreground";
+  if (status === "DISCREPANCY") return "border-danger/30 bg-danger/10 text-danger-foreground dark:text-danger-foreground";
+  if (status === "CONFIRMED") return "border-success/30 bg-success/10 text-success-foreground dark:text-success-foreground";
+  return "border-info/30 bg-info/10 text-info-foreground dark:text-info-foreground";
 }
 
 export function priorityClass(priority: Priority): string {
-  if (priority === "Critical") return "text-red-700 dark:text-red-400";
-  if (priority === "High") return "text-yellow-800 dark:text-yellow-400";
+  if (priority === "Critical") return "text-danger-foreground dark:text-danger-foreground";
+  if (priority === "High") return "text-warning-foreground dark:text-warning-foreground";
   if (priority === "Low") return "text-muted-foreground";
   return "text-foreground";
 }

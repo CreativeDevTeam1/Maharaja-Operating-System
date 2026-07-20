@@ -8,6 +8,7 @@ import useEmblaCarousel, {
 import { cn } from "#lib/utils"
 import { Button } from "#components/button"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
+import { useAccessibilityMessages } from "#providers/app-preferences-provider"
 
 type CarouselApi = UseEmblaCarouselType[1]
 type UseCarouselParameters = Parameters<typeof useEmblaCarousel>
@@ -79,13 +80,21 @@ function Carousel({
     (event: React.KeyboardEvent<HTMLDivElement>) => {
       if (event.key === "ArrowLeft") {
         event.preventDefault()
-        scrollPrev()
+        if (opts?.direction === "rtl") {
+          scrollNext()
+        } else {
+          scrollPrev()
+        }
       } else if (event.key === "ArrowRight") {
         event.preventDefault()
-        scrollNext()
+        if (opts?.direction === "rtl") {
+          scrollPrev()
+        } else {
+          scrollNext()
+        }
       }
     },
-    [scrollPrev, scrollNext]
+    [opts?.direction, scrollPrev, scrollNext]
   )
 
   React.useEffect(() => {
@@ -95,6 +104,8 @@ function Carousel({
 
   React.useEffect(() => {
     if (!api) return
+    // Embla is an external store; seed React state before subscribing to later changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     onSelect(api)
     api.on("reInit", onSelect)
     api.on("select", onSelect)
@@ -178,6 +189,7 @@ function CarouselPrevious({
   ...props
 }: React.ComponentProps<typeof Button>) {
   const { orientation, scrollPrev, canScrollPrev } = useCarousel()
+  const messages = useAccessibilityMessages()
 
   return (
     <Button
@@ -195,8 +207,8 @@ function CarouselPrevious({
       onClick={scrollPrev}
       {...props}
     >
-      <ChevronLeftIcon className="rtl:rotate-180" />
-      <span className="sr-only">Previous slide</span>
+      <ChevronLeftIcon />
+      <span className="sr-only">{messages.previousSlide}</span>
     </Button>
   )
 }
@@ -208,6 +220,7 @@ function CarouselNext({
   ...props
 }: React.ComponentProps<typeof Button>) {
   const { orientation, scrollNext, canScrollNext } = useCarousel()
+  const messages = useAccessibilityMessages()
 
   return (
     <Button
@@ -225,8 +238,8 @@ function CarouselNext({
       onClick={scrollNext}
       {...props}
     >
-      <ChevronRightIcon className="rtl:rotate-180" />
-      <span className="sr-only">Next slide</span>
+      <ChevronRightIcon />
+      <span className="sr-only">{messages.nextSlide}</span>
     </Button>
   )
 }

@@ -11,6 +11,8 @@ type ItemRowProps = React.HTMLAttributes<HTMLDivElement> & {
   right?: React.ReactNode
   tone?: Tone
   onClick?: () => void
+  disabled?: boolean
+  wrapText?: boolean
 }
 
 /**
@@ -25,16 +27,38 @@ function ItemRow({
   right,
   tone = "default",
   onClick,
+  disabled = false,
+  wrapText = false,
   className,
+  onKeyDown,
+  role,
+  tabIndex,
   ...rest
 }: ItemRowProps) {
+  const interactive = Boolean(onClick)
+
+  function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    onKeyDown?.(event)
+    if (event.defaultPrevented || !interactive || disabled) return
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault()
+      onClick?.()
+    }
+  }
+
   return (
     <div
       data-slot="item-row"
-      onClick={onClick}
+      data-disabled={disabled || undefined}
+      role={role ?? (interactive ? "button" : undefined)}
+      tabIndex={tabIndex ?? (interactive && !disabled ? 0 : undefined)}
+      aria-disabled={interactive && disabled ? true : undefined}
+      onClick={disabled ? undefined : onClick}
+      onKeyDown={handleKeyDown}
       className={cn(
-        "flex items-center gap-2 sm:gap-3 px-3 sm:px-5 py-3 sm:py-3.5 border-b border-border last:border-0 transition-colors",
-        onClick && "cursor-pointer hover:bg-muted/40",
+        "flex items-center gap-2 border-b border-border px-3 py-3 transition-colors motion-hover last:border-0 sm:gap-3 sm:px-5 sm:py-3.5",
+        interactive && !disabled && "cursor-pointer hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        disabled && "cursor-not-allowed opacity-50",
         className,
       )}
       {...rest}
@@ -45,8 +69,8 @@ function ItemRow({
         </div>
       )}
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-foreground truncate text-start">{label}</p>
-        {meta && <p className="text-xs text-muted-foreground mt-0.5 truncate text-start">{meta}</p>}
+        <p className={cn("text-start text-sm font-medium text-foreground", wrapText ? "break-words" : "truncate")}>{label}</p>
+        {meta && <p className={cn("mt-0.5 text-start text-xs text-muted-foreground", wrapText ? "break-words" : "truncate")}>{meta}</p>}
       </div>
       {right && <div className="shrink-0">{right}</div>}
     </div>

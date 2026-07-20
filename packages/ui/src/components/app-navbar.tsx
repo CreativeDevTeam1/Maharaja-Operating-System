@@ -9,7 +9,10 @@ import {
   TooltipProvider,
   TooltipTrigger
 } from "#components/tooltip";
-import { useLanguagePreference } from "#providers/app-preferences-provider";
+import {
+  useAccessibilityMessages,
+  useLanguagePreference,
+} from "#providers/app-preferences-provider";
 import { useTheme } from "#providers/theme-provider";
 
 type AppNavbarProps = {
@@ -19,17 +22,12 @@ type AppNavbarProps = {
 function AppNavbar({ appName }: AppNavbarProps) {
   const { theme, setTheme } = useTheme();
   const { language, toggleLanguage } = useLanguagePreference();
-  const [mounted, setMounted] = React.useState(false);
-
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  const isDark = mounted && theme === "dark";
+  const messages = useAccessibilityMessages();
+  const isDark = theme === "dark";
 
   return (
     <TooltipProvider>
-      <nav className="border-b bg-background/95 px-6 py-3 text-foreground backdrop-blur supports-[backdrop-filter]:bg-background/80">
+      <nav className="border-b bg-background/95 px-3 py-3 text-foreground backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:px-6">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground">
@@ -47,7 +45,7 @@ function AppNavbar({ appName }: AppNavbarProps) {
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
-                  aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+                  aria-label={isDark ? messages.switchToLightMode : messages.switchToDarkMode}
                   size="icon"
                   variant="ghost"
                   onClick={() => setTheme(isDark ? "light" : "dark")}
@@ -56,7 +54,7 @@ function AppNavbar({ appName }: AppNavbarProps) {
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
-                {isDark ? "Light mode" : "Dark mode"}
+                {isDark ? messages.lightMode : messages.darkMode}
               </TooltipContent>
             </Tooltip>
 
@@ -64,7 +62,7 @@ function AppNavbar({ appName }: AppNavbarProps) {
               <TooltipTrigger asChild>
                 <Button
                   aria-label={
-                    language === "ar" ? "Switch to English" : "Switch to Arabic"
+                    language === "ar" ? messages.switchToEnglish : messages.switchToArabic
                   }
                   size="icon"
                   variant="ghost"
@@ -77,7 +75,7 @@ function AppNavbar({ appName }: AppNavbarProps) {
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
-                {language === "ar" ? "English" : "Arabic"}
+                {language === "ar" ? messages.english : messages.arabic}
               </TooltipContent>
             </Tooltip>
           </div>

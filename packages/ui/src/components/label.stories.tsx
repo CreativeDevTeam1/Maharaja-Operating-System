@@ -23,7 +23,7 @@ export const Default: Story = {
 
 export const Required: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     return (
       <Label>
         {isRtl ? "الكمية" : "Quantity"}

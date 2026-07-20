@@ -1,25 +1,31 @@
+"use client"
+
 import * as React from "react"
 import { Skeleton } from "#components/skeleton"
 import { cn } from "#lib/utils"
+import { useAccessibilityMessages } from "#providers/app-preferences-provider"
 
 type TableSkeletonProps = React.ComponentProps<"div"> & {
   rows?: number
   columns?: number
   showHeader?: boolean
+  loadingLabel?: string
 }
 
 function TableSkeleton({
   rows = 5,
   columns = 6,
   showHeader = true,
+  loadingLabel,
   className,
   ...props
 }: TableSkeletonProps) {
+  const messages = useAccessibilityMessages()
   return (
     <div
       data-slot="table-skeleton"
       role="status"
-      aria-label="Loading rows"
+      aria-label={loadingLabel ?? messages.loadingRows}
       className={cn("w-full overflow-hidden", className)}
       {...props}
     >

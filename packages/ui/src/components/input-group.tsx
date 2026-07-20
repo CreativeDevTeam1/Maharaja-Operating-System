@@ -5,7 +5,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "#lib/utils"
 import { Button } from "#components/button"
-import { Input, type inputVariants } from "#components/input"
+import { Input } from "#components/input"
 import { Textarea } from "#components/textarea"
 
 const inputGroupVariants = cva(

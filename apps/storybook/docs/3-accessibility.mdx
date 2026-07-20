@@ -4,7 +4,7 @@ import { Meta } from "@storybook/blocks"
 
 # Accessibility
 
-Every component and every story is checked against **WCAG 2.0 / 2.1 A and AA** using Axe-core. The current state of the library is **204 / 204 stories passing**.
+Every component and every story is checked against **WCAG 2.0 / 2.1 A and AA** using Axe-core. English, Arabic, keyboard, loading, disabled, and forced-colors scenarios are part of the visual contract.
 
 ## How it runs
 
@@ -55,9 +55,32 @@ Right — pair with a visible `<Label>` or pass `aria-label`:
 
 This applies to `Switch`, `Checkbox`, `Slider`, `Progress`, `Select`, `Combobox`, icon-only `Button`, and similar controls.
 
-### Don't fight contrast — use the tokens
+### Use semantic status tokens
 
-The destructive button uses `text-red-700 dark:text-red-300` rather than `text-destructive` so the default destructive variant clears WCAG AA contrast in both themes. Do the same for any new color treatments.
+Use `info`, `success`, `warning`, `danger`, `busy`, and `disabled` semantic tokens. Do not reference palette ramps such as `green-500` or `red-700` in a component. The token pairs provide foreground contrast in light, dark, and high-contrast modes.
+
+### Loading and busy states
+
+Use `aria-busy`, a localized live status, and a visible semantic-foreground spinner. A loading action must remain visibly identifiable on every button variant.
+
+The production `AppPreferencesProvider` supplies English and Arabic accessibility messages. Applications with a specialized operational phrase can configure either catalog without forking a component:
+
+```tsx
+<AppPreferencesProvider
+  accessibilityMessages={{
+    en: { loading: "Loading inventory movement…" },
+    ar: { loading: "جارٍ تحميل حركة المخزون…" },
+  }}
+>
+  {children}
+</AppPreferencesProvider>
+```
+
+Component authors may also pass a local override to `useAccessibilityMessages` when a semantic name is unique to that component.
+
+### Polymorphic controls
+
+`Button asChild` supports links and other single interactive targets. Disabled or loading slotted controls receive `aria-disabled`, leave the tab order, and suppress pointer and keyboard activation. Always supply an accessible name for icon-only targets.
 
 ### Use logical roles correctly
 
@@ -68,7 +91,7 @@ If a component renders a `role="list"`, its children must be `role="listitem"`. 
 ## Verifying a fix
 
 ```powershell
-npm run test-storybook --workspace @maharaja/storybook
+npm run test-storybook:static --workspace @maharaja/storybook
 ```
 
-Output should end with `Tests: 204 passed, 204 total` and exit code 0. Any new violation will print the failing rule, element, and specific contrast/aria details to triage from.
+Output should end with `Tests: 247 passed, 247 total` and exit code 0. Any new violation will print the failing rule, element, and specific contrast/aria details to triage from.

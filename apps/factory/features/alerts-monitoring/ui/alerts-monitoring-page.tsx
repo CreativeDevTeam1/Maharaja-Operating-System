@@ -235,9 +235,9 @@ export function AlertsMonitoringPage() {
                       onClick={() => setSelectedId(row.alertId)}
                       className={cn(
                         "cursor-pointer",
-                        isCritical && "bg-red-500/[0.04] hover:bg-red-500/[0.07]",
-                        !isCritical && isUnread && "bg-blue-500/[0.04] hover:bg-blue-500/[0.07]",
-                        isSelected && "ring-1 ring-inset ring-blue-500/40",
+                        isCritical && "bg-danger/[0.04] hover:bg-danger/[0.07]",
+                        !isCritical && isUnread && "bg-info/[0.04] hover:bg-info/[0.07]",
+                        isSelected && "ring-1 ring-inset ring-info/40",
                       )}
                     >
                       <TableCell className="ps-4">

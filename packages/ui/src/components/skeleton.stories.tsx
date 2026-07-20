@@ -16,7 +16,7 @@ export const Default: Story = {
 
 export const CardPlaceholder: Story = {
   render: () => (
-    <div className="flex flex-col gap-3 w-72">
+    <div className="flex flex-col gap-3 w-full max-w-">
       <Skeleton className="h-36 w-full rounded-xl" />
       <Skeleton className="h-4 w-3/4" />
       <Skeleton className="h-4 w-1/2" />

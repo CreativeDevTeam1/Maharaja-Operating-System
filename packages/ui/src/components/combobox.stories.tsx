@@ -23,7 +23,7 @@ type Story = StoryObj<typeof Combobox>
 
 export const Default: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     const items = [
       { value: "chicken", label: t("Chicken Breast", "صدر دجاج") },
@@ -60,7 +60,7 @@ export const Default: Story = {
 
 export const WithGroups: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <Combobox>

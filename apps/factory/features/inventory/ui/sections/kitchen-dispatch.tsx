@@ -47,6 +47,7 @@ export function KitchenDispatchSection({ slice, language }: { slice: KitchenDisp
           <div className="flex items-center gap-2 px-2 sm:px-2.5 lg:px-3 py-2 sm:py-3 lg:py-4">
             <div className="flex-1 min-w-0">
               <ResponsiveTabsList
+                ariaLabel={t("inventory.kitchenDispatchQueue")}
                 value={tab}
                 onValueChange={setTab}
                 size="sm"
@@ -76,7 +77,7 @@ export function KitchenDispatchSection({ slice, language }: { slice: KitchenDisp
                 tone={r.aged ? "danger" : "success"}
                 right={
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className={cn("font-mono text-xs", r.aged ? "text-red-700 dark:text-red-400 font-semibold" : "text-muted-foreground")}>
+                    <span className={cn("font-mono text-xs", r.aged ? "text-danger-foreground dark:text-danger-foreground font-semibold" : "text-muted-foreground")}>
                       <Clock className="size-3 inline me-1" />
                       {r.age}
                     </span>

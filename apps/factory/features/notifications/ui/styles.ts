@@ -17,15 +17,15 @@ export const sourceIconMap = {
 } as const satisfies Record<NotificationSource, typeof BadgeAlert>;
 
 export function kindRingClass(kind: NotificationKind): string {
-  if (kind === "urgent") return "bg-red-500/10 text-red-700 ring-red-500/20 dark:text-red-400";
-  if (kind === "warning") return "bg-yellow-500/10 text-yellow-800 ring-yellow-500/20 dark:text-yellow-400";
-  if (kind === "success") return "bg-green-500/10 text-green-800 ring-green-500/20 dark:text-green-400";
-  return "bg-blue-500/10 text-blue-700 ring-blue-500/20 dark:text-blue-400";
+  if (kind === "urgent") return "bg-danger/10 text-danger-foreground ring-danger/20 dark:text-danger-foreground";
+  if (kind === "warning") return "bg-warning/10 text-warning-foreground ring-warning/20 dark:text-warning-foreground";
+  if (kind === "success") return "bg-success/10 text-success-foreground ring-success/20 dark:text-success-foreground";
+  return "bg-info/10 text-info-foreground ring-info/20 dark:text-info-foreground";
 }
 
 export function priorityBadgeClass(priority: NotificationPriority): string {
-  if (priority === "Critical") return "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400";
-  if (priority === "High") return "border-yellow-500/30 bg-yellow-500/10 text-yellow-800 dark:text-yellow-400";
+  if (priority === "Critical") return "border-danger/30 bg-danger/10 text-danger-foreground dark:text-danger-foreground";
+  if (priority === "High") return "border-warning/30 bg-warning/10 text-warning-foreground dark:text-warning-foreground";
   if (priority === "Low") return "border-border bg-muted text-muted-foreground";
-  return "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400";
+  return "border-info/30 bg-info/10 text-info-foreground dark:text-info-foreground";
 }

@@ -1,0 +1,48 @@
+import { Meta } from "@storybook/blocks"
+
+<Meta title="Docs/5. Responsive Operations" />
+
+# Responsive Factory operations
+
+Maharaja is enterprise software used throughout a production day. Responsive behavior prioritizes accuracy, readable operational data, and predictable actions over decorative layout changes.
+
+## Supported validation widths
+
+| Environment | Reference width | Contract |
+| --- | ---: | --- |
+| Narrow mobile | 360 px | One-column forms, wrapped labels, no page-level horizontal scroll |
+| Tablet | 768 px | Touch-safe controls, stacked secondary panels, intentional table scrolling |
+| Desktop | 1024 px | Dense workflows without clipped actions |
+| Large desktop | 1440 px | Bounded content widths and stable visual hierarchy |
+
+Use the Storybook viewport controls at each width in English and Arabic. Also test mixed Arabic/English identifiers, gram quantities, WAC values, batch IDs, and long Factory terminology.
+
+## Touch and coarse pointers
+
+Primary and icon actions grow to at least 44 × 44 px when `pointer: coarse` is active. Compact `xs`, `sm`, `icon-xs`, and `icon-sm` sizes remain available for dense table-row actions; do not use them as the only primary action on a touch workflow.
+
+## Forms
+
+- Use one column by default and introduce additional columns at documented breakpoints.
+- Labels and validation messages wrap; controls remain `min-w-0`.
+- A normal `Button` does not submit a form. The committing action explicitly uses `type="submit"`.
+- Dialogs keep a 1 rem viewport inset and reduce padding on narrow screens.
+
+## Tables and overflow
+
+- Wrap operational tables with the Factory `DataTableScroll` composite.
+- Horizontal scrolling belongs to the table region, never the page.
+- Use sticky actions when a row has more than two actions.
+- Preserve semantic `table`, headers, rows, and cells for assistive technology.
+- Long names may wrap or truncate only when the full value is available through the workflow.
+
+## RTL and bidirectional data
+
+- Use logical spacing and alignment (`ps`, `pe`, `ms`, `me`, `start`, `end`, `text-start`).
+- Directional icons mirror globally; never add a second component-level RTL rotation.
+- Numeric and code values use `font-mono`, maintain LTR digit order, and align to the reading edge.
+- Portaled menus, dialogs, sheets, and popovers inherit the production direction provider.
+
+## Long-duration use
+
+Keep default density compact but legible, reserve stronger color for actionable status, and maintain visible focus. Motion respects `prefers-reduced-motion`; loading spinners remain active because they communicate ongoing work.

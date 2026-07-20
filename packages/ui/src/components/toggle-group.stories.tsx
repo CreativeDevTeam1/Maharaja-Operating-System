@@ -14,7 +14,7 @@ type Story = StoryObj<typeof ToggleGroup>
 
 export const Default: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <ToggleGroup type="single" defaultValue="all">
@@ -46,7 +46,7 @@ export const Outline: Story = {
 
 export const Multiple: Story = {
   render: (_, context) => {
-    const isRtl = (context as any).globals?.direction === "rtl"
+    const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <ToggleGroup type="multiple">
