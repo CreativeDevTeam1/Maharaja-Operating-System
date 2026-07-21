@@ -12,7 +12,8 @@ export class ApiSupplierRepository implements SupplierRepository {
   }
 
   async update(id: string, data: SupplierUpdate): Promise<Supplier> {
-    return suppliersApi.update(id, data);
+    await suppliersApi.update(id, data);
+    return suppliersApi.get(id);
   }
 
   async deactivate(id: string): Promise<void> {
