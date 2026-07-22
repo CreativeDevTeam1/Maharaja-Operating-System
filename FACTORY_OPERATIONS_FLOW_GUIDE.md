@@ -44,7 +44,7 @@ Main screens:
 /dashboard/inventory/branch-requests
 /dashboard/admin/audit
 /dashboard/admin/dead-letters
-/dashboard/admin/users
+/dashboard/admin/roles
 /dashboard/inventory/documents-finance-status
 ```
 
@@ -179,7 +179,7 @@ Main responsibilities:
 Main screens:
 
 ```text
-/dashboard/admin/users
+/dashboard/admin/roles
 /dashboard/admin/audit
 /dashboard/admin/dead-letters
 ```
@@ -324,7 +324,7 @@ The frontend does not expand permissions from role names anymore. It stores back
 | Notifications | `/dashboard/notifications` | `notifications.view` | All relevant users |
 | Recipes | `/dashboard/production/recipes` | Role: GeneralManager or KitchenManager | GM, Kitchen Manager |
 | Production batches | `/dashboard/production/batches` | Role: GeneralManager or KitchenManager | GM, Kitchen Manager |
-| Users management page | `/dashboard/admin/users` | `users.read` | GM/Admin |
+| Role management page | `/dashboard/admin/roles` | `users.read` | GM/Admin |
 | Create/status/direct user permission edits | Same page | `users.manage` | GM/Admin |
 | Role changes and role permission matrix | Same page | `roles.manage` | GM/Admin |
 | Admin audit | `/dashboard/admin/audit` | Role: GeneralManager or FactoryAdmin | GM/Admin |

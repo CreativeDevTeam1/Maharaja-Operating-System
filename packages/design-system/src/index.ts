@@ -1,4 +1,12 @@
+import { chartColorPreset } from "./chart-colors";
+
 export const maharajaTokens = {
+  layout: {
+    tableCardViewportHeight: "32rem",
+    tableHeaderHeight: "3rem",
+    tablePaginationHeight: "4rem",
+    tableCardShellHeight: "44rem"
+  },
   color: {
     foreground: "oklch(0.147 0.004 49.3)",
     background: "oklch(1 0 0)",
@@ -20,7 +28,8 @@ export const maharajaTokens = {
       busyForeground: "var(--busy-foreground)",
       disabled: "var(--disabled)",
       disabledForeground: "var(--disabled-foreground)"
-    }
+    },
+    chart: chartColorPreset
   },
   radius: {
     sm: "calc(0.625rem * 0.6)",
@@ -52,3 +61,6 @@ export const maharajaTokens = {
 } as const;
 
 export type MaharajaTokens = typeof maharajaTokens;
+
+export { chartColorPreset } from "./chart-colors";
+export type { ChartColorPreset } from "./chart-colors";

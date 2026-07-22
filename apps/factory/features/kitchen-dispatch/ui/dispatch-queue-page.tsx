@@ -18,30 +18,32 @@ import {
 import {
   Badge,
   Button,
+  DetailsPopoverGrid,
+  DetailsPopoverItem,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
   Separator,
-  Skeleton,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
+  TableStateRow,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
+  ViewDetailsPopover,
   Progress,
 } from "@maharaja/ui";
 import { ProtectedRoute } from "@maharaja/auth";
 import { cn } from "@maharaja/ui/lib/utils";
 import {
   DataTableScroll,
-  FilterBar,
   FilterField,
   MiniKpi,
   MiniKpiGrid,
@@ -61,6 +63,7 @@ import { filterDispatchQueue, summarizeDispatchQueue } from "../domain/filters";
 import { formatGrams } from "../domain/formatting";
 import {
   BLOCKED_DISPATCH_STATUSES,
+  type DispatchQueueRow,
   type DispatchQueueFilters,
   type Kitchen,
   type Priority,
@@ -71,6 +74,66 @@ import { kitchenLabel, priorityClass, priorityLabel, statusClass, statusLabel } 
 function fulfillmentPercent(approved: number, dispatched: number) {
   if (approved <= 0) return 0;
   return Math.min(100, Math.round((dispatched / approved) * 100));
+}
+
+function DispatchRecordView({ row, kind }: { row: DispatchQueueRow; kind: "request" | "ledger" | "voucher" }) {
+  const { t, dir, isRtl } = useFactoryTranslation();
+  const locations = useLocationNames();
+  const kitchen = row.destinationLocationId ? locations.resolve(row.destinationLocationId) : kitchenLabel(row.kitchen, t);
+  const Icon = kind === "request" ? Eye : kind === "ledger" ? BookOpen : ReceiptText;
+  const title = kind === "request"
+    ? t("kitchenDispatch.viewRequest")
+    : kind === "ledger"
+      ? t("kitchenDispatch.viewDeliveryledger")
+      : t("kitchenDispatch.viewTransfervoucher");
+
+  return (
+    <ViewDetailsPopover
+      trigger={<TableActionButton label={title}><Icon className="size-3" /></TableActionButton>}
+      title={title}
+      description={row.requestId}
+      closeLabel={t("Close details", "إغلاق التفاصيل")}
+      side={isRtl ? "left" : "right"}
+      align="start"
+      dir={dir}
+    >
+      {kind === "request" ? (
+        <DetailsPopoverGrid>
+          <DetailsPopoverItem label={t("kitchenDispatch.requestId")} value={row.requestId} />
+          <DetailsPopoverItem label={t("kitchenDispatch.kitchen")} value={kitchen} />
+          <DetailsPopoverItem label={t("kitchenDispatch.requester")} value={row.requester} />
+          <DetailsPopoverItem label={t("kitchenDispatch.approvedBy")} value={row.approvedBy ?? t("Not available", "غير متاح")} />
+          <DetailsPopoverItem label={t("kitchenDispatch.requestStatus")} value={statusLabel(row.status, t)} />
+          <DetailsPopoverItem label={t("kitchenDispatch.priority")} value={priorityLabel(row.priority, t)} />
+          <DetailsPopoverItem label={t("kitchenDispatch.approvedQuantityInGrams")} value={formatGrams(row.approvedQuantityGrams)} />
+          <DetailsPopoverItem label={t("kitchenDispatch.alreadyDispatchedQuantity")} value={formatGrams(row.dispatchedQuantityGrams)} />
+          <DetailsPopoverItem label={t("kitchenDispatch.classification")} value={row.classification} />
+          <DetailsPopoverItem label={t("kitchenDispatch.lastUpdateTime")} value={row.lastUpdateTime} />
+          <DetailsPopoverItem wide label={t("kitchenDispatch.earliestExpiryFefoBatchHint")} value={`${row.fefoBatchHint} · ${row.earliestExpiry}`} />
+        </DetailsPopoverGrid>
+      ) : kind === "ledger" ? (
+        <DetailsPopoverGrid>
+          <DetailsPopoverItem label={t("kitchenDispatch.requestId")} value={row.requestId} />
+          <DetailsPopoverItem label={t("Delivery ledger", "سجل التسليم")} value={row.deliveryLedgerId} />
+          <DetailsPopoverItem label={t("kitchenDispatch.kitchen")} value={kitchen} />
+          <DetailsPopoverItem label={t("kitchenDispatch.requestStatus")} value={statusLabel(row.status, t)} />
+          <DetailsPopoverItem label={t("kitchenDispatch.approvedQuantityInGrams")} value={formatGrams(row.approvedQuantityGrams)} />
+          <DetailsPopoverItem label={t("kitchenDispatch.dispatchedQuantityInGrams")} value={formatGrams(row.dispatchedQuantityGrams)} />
+          <DetailsPopoverItem label={t("kitchenDispatch.remainingBalance")} value={formatGrams(Math.max(0, row.approvedQuantityGrams - row.dispatchedQuantityGrams))} />
+          <DetailsPopoverItem label={t("kitchenDispatch.lastUpdateTime")} value={row.lastUpdateTime} />
+        </DetailsPopoverGrid>
+      ) : (
+        <DetailsPopoverGrid>
+          <DetailsPopoverItem label={t("kitchenDispatch.requestId")} value={row.requestId} />
+          <DetailsPopoverItem label={t("kitchenDispatch.dispatchVoucherId")} value={row.transferVoucherId} />
+          <DetailsPopoverItem label={t("kitchenDispatch.kitchen")} value={kitchen} />
+          <DetailsPopoverItem label={t("kitchenDispatch.requestStatus")} value={statusLabel(row.status, t)} />
+          <DetailsPopoverItem label={t("kitchenDispatch.dispatchedAt")} value={row.dispatchedAt ?? t("Not available", "غير متاح")} />
+          <DetailsPopoverItem label={t("kitchenDispatch.dispatchedQuantityInGrams")} value={formatGrams(row.dispatchedQuantityGrams)} />
+        </DetailsPopoverGrid>
+      )}
+    </ViewDetailsPopover>
+  );
 }
 
 export function DispatchQueuePage() {
@@ -227,13 +290,6 @@ export function DispatchQueuePage() {
         description={t("kitchenDispatch.remainingBalanceAndFefoPickGuidance")}
         contentPadding="bare"
       >
-        {queue.status === "loading" ? (
-          <div className="space-y-3 p-4">
-            {Array.from({ length: 4 }).map((_, index) => (
-              <Skeleton key={index} className="h-10 rounded-md" />
-            ))}
-          </div>
-        ) : (
           <DataTableScroll>
             <Table>
               <TableHeader>
@@ -256,7 +312,16 @@ export function DispatchQueuePage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredRows.map((row) => {
+                {queue.status === "loading" ? (
+                  <TableStateRow colSpan={15} state="loading">{t("common.loadingRows")}</TableStateRow>
+                ) : null}
+                {queue.status === "error" ? (
+                  <TableStateRow colSpan={15} state="error">{queue.error}</TableStateRow>
+                ) : null}
+                {queue.status === "ready" && filteredRows.length === 0 ? (
+                  <TableStateRow colSpan={15}>{t("kitchenDispatch.noRequestsMatchTheCurrentFilters")}</TableStateRow>
+                ) : null}
+                {queue.status === "ready" ? filteredRows.map((row) => {
                   const remaining = row.approvedQuantityGrams - row.dispatchedQuantityGrams;
                   const isPartial = row.status === "PARTIALLY_FULFILLED";
                   const isOverdue = row.waitingHours > 48;
@@ -327,11 +392,7 @@ export function DispatchQueuePage() {
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">{row.lastUpdateTime}</TableCell>
                       <StickyActionsCell>
-                        <TableActionButton label={t("kitchenDispatch.viewRequest")} asChild>
-                          <Link href={`/dashboard/inventory/kitchen-dispatch-queue/record-dispatch?requestId=${encodeURIComponent(row.requestId)}`}>
-                            <Eye className="size-3" />
-                          </Link>
-                        </TableActionButton>
+                        <DispatchRecordView row={row} kind="request" />
                         <TableActionButton label={t("kitchenDispatch.recordDispatch")} variant="default" disabled={!canDispatch} asChild={canDispatch}>
                           {canDispatch ? (
                             <Link href={`/dashboard/inventory/kitchen-dispatch-queue/record-dispatch?requestId=${encodeURIComponent(row.requestId)}`}>
@@ -341,12 +402,8 @@ export function DispatchQueuePage() {
                             <Truck className="size-3" />
                           )}
                         </TableActionButton>
-                        <TableActionButton label={t("kitchenDispatch.viewDeliveryledger")}>
-                          <BookOpen className="size-3" />
-                        </TableActionButton>
-                        <TableActionButton label={t("kitchenDispatch.viewTransfervoucher")}>
-                          <ReceiptText className="size-3" />
-                        </TableActionButton>
+                        <DispatchRecordView row={row} kind="ledger" />
+                        <DispatchRecordView row={row} kind="voucher" />
                         <TableActionButton
                           variant="destructive"
                           disabled={!isOverdue}
@@ -357,11 +414,10 @@ export function DispatchQueuePage() {
                       </StickyActionsCell>
                     </TableRow>
                   );
-                })}
+                }) : null}
               </TableBody>
             </Table>
           </DataTableScroll>
-        )}
       </SectionCard>
         </TabsContent>
 
@@ -372,13 +428,6 @@ export function DispatchQueuePage() {
             description={t("kitchenDispatch.dispatchedRequestsAreReadOnlyForInventory")}
             contentPadding="bare"
           >
-            {queue.status === "loading" ? (
-              <div className="space-y-3 p-4">
-                {Array.from({ length: 3 }).map((_, index) => (
-                  <Skeleton key={index} className="h-10 rounded-md" />
-                ))}
-              </div>
-            ) : (
               <DataTableScroll>
                 <Table>
                   <TableHeader>
@@ -395,7 +444,16 @@ export function DispatchQueuePage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filteredDispatchedRows.map((row) => (
+                    {queue.status === "loading" ? (
+                      <TableStateRow colSpan={9} state="loading">{t("common.loadingRows")}</TableStateRow>
+                    ) : null}
+                    {queue.status === "error" ? (
+                      <TableStateRow colSpan={9} state="error">{queue.error}</TableStateRow>
+                    ) : null}
+                    {queue.status === "ready" && filteredDispatchedRows.length === 0 ? (
+                      <TableStateRow colSpan={9}>{t("kitchenDispatch.noDispatchedRequestsMatchTheCurrentFilters")}</TableStateRow>
+                    ) : null}
+                    {queue.status === "ready" ? filteredDispatchedRows.map((row) => (
                       <TableRow key={row.requestId}>
                         <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{row.requestId}</TableCell>
                         <TableCell>{row.destinationLocationId ? locations.resolve(row.destinationLocationId) : kitchenLabel(row.kitchen, t)}</TableCell>
@@ -410,18 +468,13 @@ export function DispatchQueuePage() {
                           </Badge>
                         </TableCell>
                         <StickyActionsCell>
-                          <TableActionButton label={t("kitchenDispatch.viewRequest")} asChild>
-                            <Link href={`/dashboard/inventory/kitchen-dispatch-queue/record-dispatch?requestId=${encodeURIComponent(row.requestId)}`}>
-                              <Eye className="size-3" />
-                            </Link>
-                          </TableActionButton>
+                          <DispatchRecordView row={row} kind="request" />
                         </StickyActionsCell>
                       </TableRow>
-                    ))}
+                    )) : null}
                   </TableBody>
                 </Table>
               </DataTableScroll>
-            )}
           </SectionCard>
         </TabsContent>
       </Tabs>

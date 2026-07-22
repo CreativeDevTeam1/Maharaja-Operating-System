@@ -1,18 +1,124 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, Eye, RotateCcw } from "lucide-react";
+import {
+  AlertTriangle,
+  Braces,
+  Clock3,
+  Database,
+  Eye,
+  FileText,
+  Hash,
+  Mail,
+  RefreshCcw,
+  RotateCcw,
+  Send,
+  UserRound,
+} from "lucide-react";
 import { ProtectedRoute } from "@maharaja/auth";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea } from "@maharaja/ui";
-import { ConfirmDialog, DataTableScroll, FieldBlock, PageContainer, PageError, PageHeader, PageLoading, SectionCard, StatusBanner, StickyActionsCell, StickyActionsHead, TableActionButton, TableEmptyRow, TablePagination } from "@/components";
-import { useFactoryTranslation, usePagination } from "@/lib";
+import type { DeadLetterDetail } from "@maharaja/api/factory";
+import {
+  Badge,
+  Button,
+  DetailCard,
+  DetailsPopoverGrid,
+  DetailsPopoverItem,
+  DetailsPopoverSection,
+  DetailsPopoverState,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  ViewDetailsPopover,
+} from "@maharaja/ui";
+import { ConfirmDialog, DataTableScroll, PageContainer, PageError, PageHeader, PageLoading, SectionCard, StatusBanner, StickyActionsCell, StickyActionsHead, TableActionButton, TableEmptyRow, TablePagination } from "@/components";
+import { useFactoryTranslation, usePagination, type FactoryTranslator } from "@/lib";
 import { useDeadLettersAdmin } from "../application/use-admin-control";
 
+function formatPayload(payload: string) {
+  try {
+    return JSON.stringify(JSON.parse(payload), null, 2);
+  } catch {
+    return payload;
+  }
+}
+
+function DeadLetterDetails({ detail, t }: { detail: DeadLetterDetail; t: FactoryTranslator }) {
+  const wasRetried = Boolean(detail.manuallyRetriedAt);
+
+  return (
+    <>
+      <DetailsPopoverSection className="mt-0" title={t("admin.deliveryOverview")} icon={Database}>
+        <DetailsPopoverGrid>
+          <DetailsPopoverItem icon={Mail} label={t("admin.messageId")} value={<bdi>{detail.originalMessageId}</bdi>} valueClassName="font-mono text-xs" />
+          <DetailsPopoverItem icon={Send} label={t("admin.queueName")} value={detail.destination} />
+          <DetailsPopoverItem icon={RefreshCcw} label={t("admin.retryCount")} value={detail.attemptCount} valueClassName="font-mono tabular-nums" />
+          <DetailsPopoverItem
+            icon={Database}
+            label={t("admin.processingStatus")}
+            value={<Badge variant={wasRetried ? "success" : "warning"}>{wasRetried ? t("admin.retried") : t("admin.awaitingRetry")}</Badge>}
+          />
+          <DetailsPopoverItem
+            icon={Clock3}
+            label={t("admin.failureTimestamp")}
+            value={<time dateTime={detail.deadLetteredAt}><bdi>{detail.deadLetteredAt}</bdi></time>}
+            valueClassName="font-mono text-xs"
+          />
+          <DetailsPopoverItem wide icon={AlertTriangle} label={t("admin.errorReason")} value={detail.finalError} valueClassName="text-danger-foreground" />
+        </DetailsPopoverGrid>
+      </DetailsPopoverSection>
+
+      <DetailsPopoverSection
+        title={t("admin.payloadSummary")}
+        description={t("admin.payloadDescription")}
+        icon={Braces}
+      >
+        <DetailCard className="overflow-hidden border-border">
+          <pre
+            dir="ltr"
+            className="max-h-56 overflow-auto whitespace-pre-wrap break-words bg-card p-4 text-left font-mono text-xs leading-relaxed text-card-foreground"
+          >
+            {formatPayload(detail.payloadJson)}
+          </pre>
+        </DetailCard>
+      </DetailsPopoverSection>
+
+      <DetailsPopoverSection
+        title={t("admin.additionalMetadata")}
+        description={t("admin.metadataDescription")}
+        icon={FileText}
+      >
+        <DetailsPopoverGrid>
+          <DetailsPopoverItem icon={Hash} label={t("admin.deadLetterId")} value={<bdi>{detail.id}</bdi>} valueClassName="font-mono text-xs" />
+          <DetailsPopoverItem icon={FileText} label={t("admin.recordType")} value={detail.recordType} />
+          <DetailsPopoverItem icon={Hash} label={t("admin.recordId")} value={<bdi>{detail.recordId}</bdi>} valueClassName="font-mono text-xs" />
+          <DetailsPopoverItem
+            icon={Clock3}
+            label={t("admin.originalCreatedAt")}
+            value={<time dateTime={detail.originalCreatedAt}><bdi>{detail.originalCreatedAt}</bdi></time>}
+            valueClassName="font-mono text-xs"
+          />
+          <DetailsPopoverItem
+            icon={RefreshCcw}
+            label={t("admin.manuallyRetriedAt")}
+            value={detail.manuallyRetriedAt ? <time dateTime={detail.manuallyRetriedAt}><bdi>{detail.manuallyRetriedAt}</bdi></time> : t("admin.notAvailable")}
+            valueClassName="font-mono text-xs"
+          />
+          <DetailsPopoverItem icon={UserRound} label={t("admin.retriedBy")} value={detail.manuallyRetriedByUserId ? <bdi>{detail.manuallyRetriedByUserId}</bdi> : t("admin.notAvailable")} valueClassName="font-mono text-xs" />
+        </DetailsPopoverGrid>
+      </DetailsPopoverSection>
+    </>
+  );
+}
+
 export function DeadLettersPage() {
-  const { t } = useFactoryTranslation();
+  const { t, dir, isRtl } = useFactoryTranslation();
   const deadLetters = useDeadLettersAdmin();
   const pagination = usePagination(deadLetters.rows ?? []);
   const [retryId, setRetryId] = React.useState<string | null>(null);
+  const [detailsId, setDetailsId] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
 
   if (deadLetters.status === "loading") {
@@ -30,6 +136,24 @@ export function DeadLettersPage() {
     } catch (cause) {
       setActionError(cause instanceof Error ? cause.message : "Retry failed.");
     }
+  }
+
+  function setDetailsOpen(id: string, open: boolean) {
+    if (open) {
+      setDetailsId(id);
+      void deadLetters.select(id);
+      return;
+    }
+
+    if (detailsId === id) {
+      setDetailsId(null);
+      deadLetters.clearSelection();
+    }
+  }
+
+  function closeDetails() {
+    setDetailsId(null);
+    deadLetters.clearSelection();
   }
 
   return (
@@ -62,7 +186,39 @@ export function DeadLettersPage() {
                     <TableCell className="max-w-96 truncate text-xs text-muted-foreground">{row.finalError}</TableCell>
                     <TableCell className="font-mono text-xs">{row.deadLetteredAt}</TableCell>
                     <StickyActionsCell>
-                      <TableActionButton label={t("admin.view")} onClick={() => void deadLetters.select(row.id)}><Eye className="size-3" /></TableActionButton>
+                      <ViewDetailsPopover
+                          open={detailsId === row.id}
+                          onOpenChange={(open) => setDetailsOpen(row.id, open)}
+                          trigger={<TableActionButton label={t("admin.view")}><Eye className="size-3" /></TableActionButton>}
+                          align={isRtl ? "start" : "end"}
+                          sideOffset={8}
+                          collisionPadding={16}
+                          dir={dir}
+                          title={t("admin.deadLetterDetail")}
+                          description={row.originalMessageId}
+                          closeLabel={t("admin.closeDetails")}
+                          data-testid="dead-letter-details-popover"
+                        >
+                          {deadLetters.selectionStatus === "loading" ? (
+                            <DetailsPopoverState state="loading" title={t("admin.loadingDetails")} />
+                          ) : null}
+                          {deadLetters.selectionStatus === "error" ? (
+                            <DetailsPopoverState
+                              state="error"
+                              title={t("admin.detailsLoadFailed")}
+                              description={deadLetters.selectionError}
+                              action={
+                                <Button size="sm" variant="outline" onClick={() => void deadLetters.select(row.id)}>
+                                  <RefreshCcw aria-hidden="true" />
+                                  {t("admin.tryAgain")}
+                                </Button>
+                              }
+                            />
+                          ) : null}
+                          {deadLetters.selectionStatus === "ready" && deadLetters.selected?.id === row.id ? (
+                            <DeadLetterDetails detail={deadLetters.selected} t={t} />
+                          ) : null}
+                      </ViewDetailsPopover>
                       <TableActionButton label={t("admin.retry")} variant="destructive" onClick={() => setRetryId(row.id)}><RotateCcw className="size-3" /></TableActionButton>
                     </StickyActionsCell>
                   </TableRow>
@@ -71,17 +227,22 @@ export function DeadLettersPage() {
               </TableBody>
             </Table>
           </DataTableScroll>
-          <TablePagination page={pagination.page} totalPages={pagination.totalPages} totalItems={pagination.totalItems} pageSize={pagination.pageSize} onPageChange={pagination.setPage} />
+          <TablePagination
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            totalItems={pagination.totalItems}
+            pageSize={pagination.pageSize}
+            onPageChange={(page) => {
+              closeDetails();
+              pagination.setPage(page);
+            }}
+            onPageSizeChange={(pageSize) => {
+              closeDetails();
+              pagination.setPageSize(pageSize);
+            }}
+          />
           </>
         </SectionCard>
-
-        {deadLetters.selected ? (
-          <SectionCard icon={Eye} title={t("admin.deadLetterDetail")} description={deadLetters.selected.id}>
-            <FieldBlock label={t("admin.payloadJson")}>
-              <Textarea readOnly value={deadLetters.selected.payloadJson} className="min-h-48 font-mono text-xs" />
-            </FieldBlock>
-          </SectionCard>
-        ) : null}
 
         <ConfirmDialog
           open={Boolean(retryId)}

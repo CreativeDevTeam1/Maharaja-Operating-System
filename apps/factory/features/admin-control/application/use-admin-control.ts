@@ -3,36 +3,31 @@
 import * as React from "react";
 import type {
   AdminDashboardResponse,
-  AttendanceRecordResponse,
   AuditLogResponse,
   DeadLetterDetail,
   DeadLetterSummary,
   EmployeeRequest,
   EmployeeResponse,
-  FingerprintDeviceResponse,
-  LocationResponse,
   PermissionResponse,
   RoleResponse,
   ShiftAssignmentResponse,
+  ShiftRequest,
   ShiftResponse,
   UserResponse,
 } from "@maharaja/api/factory";
 import {
-  attendanceApi,
   deadLettersApi,
   employeesApi,
   employeeConsumptionsApi,
   factoryAdminApi,
-  fingerprintDevicesApi,
   inventoryAdjustmentsApi,
-  locationsApi,
   shiftAssignmentsApi,
   shiftsApi,
   usersApi,
 } from "@/lib/api";
 import { useSession } from "@maharaja/auth";
 
-export function useUsersAdmin() {
+export function useRoleManagement() {
   const [rows, setRows] = React.useState<UserResponse[]>([]);
   const [roles, setRoles] = React.useState<RoleResponse[]>([]);
   const [permissions, setPermissions] = React.useState<PermissionResponse[]>([]);
@@ -74,8 +69,38 @@ export function useUsersAdmin() {
       await load();
     },
     updateStatus: async (id: string, isActive: boolean) => {
-      await usersApi.updateStatus(id, { isActive });
-      await load();
+      const previousUser = rows.find((row) => row.id === id);
+      setRows((current) => current.map((row) => row.id === id ? { ...row, isActive } : row));
+      try {
+        const updated = await usersApi.updateStatus(id, { isActive });
+        setRows((current) => current.map((row) => row.id === id ? updated : row));
+      } catch (cause) {
+        if (previousUser) {
+          setRows((current) => current.map((row) => row.id === id ? previousUser : row));
+        }
+        throw cause;
+      }
+    },
+    deleteUser: async (id: string) => {
+      const previousIndex = rows.findIndex((row) => row.id === id);
+      const previousUser = rows[previousIndex];
+      setRows((current) => current.filter((row) => row.id !== id));
+      try {
+        await usersApi.delete(id);
+      } catch (cause) {
+        if (previousUser) {
+          setRows((current) => {
+            if (current.some((row) => row.id === id)) return current;
+            const insertionIndex = Math.min(Math.max(previousIndex, 0), current.length);
+            return [
+              ...current.slice(0, insertionIndex),
+              previousUser,
+              ...current.slice(insertionIndex),
+            ];
+          });
+        }
+        throw cause;
+      }
     },
     updatePermissions: async (id: string, permissions: string[]) => {
       await usersApi.updatePermissions(id, { permissions });
@@ -135,8 +160,11 @@ export function useAdminAudit() {
 export function useDeadLettersAdmin() {
   const [rows, setRows] = React.useState<DeadLetterSummary[]>([]);
   const [selected, setSelected] = React.useState<DeadLetterDetail | null>(null);
+  const [selectionStatus, setSelectionStatus] = React.useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [selectionError, setSelectionError] = React.useState<string | null>(null);
   const [status, setStatus] = React.useState<"loading" | "ready" | "error">("loading");
   const [error, setError] = React.useState<string | null>(null);
+  const selectionRequest = React.useRef(0);
 
   const load = React.useCallback(async () => {
     setStatus("loading");
@@ -154,17 +182,46 @@ export function useDeadLettersAdmin() {
     void load();
   }, [load]);
 
+  const clearSelection = React.useCallback(() => {
+    selectionRequest.current += 1;
+    setSelected(null);
+    setSelectionStatus("idle");
+    setSelectionError(null);
+  }, []);
+
+  const select = React.useCallback(async (id: string) => {
+    const request = selectionRequest.current + 1;
+    selectionRequest.current = request;
+    setSelected(null);
+    setSelectionStatus("loading");
+    setSelectionError(null);
+
+    try {
+      const detail = await deadLettersApi.get(id);
+      if (selectionRequest.current !== request) return;
+      setSelected(detail);
+      setSelectionStatus("ready");
+    } catch (cause) {
+      if (selectionRequest.current !== request) return;
+      setSelectionError(cause instanceof Error ? cause.message : "Failed to load dead-letter details.");
+      setSelectionStatus("error");
+    }
+  }, []);
+
   return {
     rows,
     selected,
+    selectionStatus,
+    selectionError,
     status,
     error,
     reload: load,
-    select: async (id: string) => setSelected(await deadLettersApi.get(id)),
+    select,
+    clearSelection,
     retry: async (id: string) => {
       await deadLettersApi.retry(id);
       await load();
-      setSelected(null);
+      clearSelection();
     },
   };
 }
@@ -173,10 +230,6 @@ export function useHrAdmin() {
   const [employees, setEmployees] = React.useState<EmployeeResponse[]>([]);
   const [shifts, setShifts] = React.useState<ShiftResponse[]>([]);
   const [assignments, setAssignments] = React.useState<ShiftAssignmentResponse[]>([]);
-  const [devices, setDevices] = React.useState<FingerprintDeviceResponse[]>([]);
-  const [attendance, setAttendance] = React.useState<AttendanceRecordResponse[]>([]);
-  const [locations, setLocations] = React.useState<LocationResponse[]>([]);
-  const [defaultReceivingLocationId, setDefaultReceivingLocationId] = React.useState<string>("");
   const [status, setStatus] = React.useState<"loading" | "ready" | "error">("loading");
   const [error, setError] = React.useState<string | null>(null);
 
@@ -184,21 +237,14 @@ export function useHrAdmin() {
     setStatus("loading");
     setError(null);
     try {
-      const [employeeRows, shiftRows, assignmentRows, deviceRows, attendanceRows, locationRows] = await Promise.all([
+      const [employeeRows, shiftRows, assignmentRows] = await Promise.all([
         employeesApi.list(),
         shiftsApi.list(),
         shiftAssignmentsApi.list(),
-        fingerprintDevicesApi.list(),
-        attendanceApi.list(),
-        locationsApi.list({ type: "Factory", isActive: true }).catch(() => [] as LocationResponse[]),
       ]);
       setEmployees(employeeRows);
       setShifts(shiftRows);
       setAssignments(assignmentRows);
-      setDevices(deviceRows);
-      setAttendance(attendanceRows);
-      setLocations(locationRows);
-      setDefaultReceivingLocationId(locationRows.find((row) => row.isDefault)?.id ?? "");
       setStatus("ready");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Failed to load HR data.");
@@ -214,41 +260,52 @@ export function useHrAdmin() {
     employees,
     shifts,
     assignments,
-    devices,
-    attendance,
-    locations,
-    defaultReceivingLocationId,
-    setDefaultReceivingLocationId,
     status,
     error,
     reload: load,
-    createEmployee: async (body: EmployeeRequest) => {
-      await employeesApi.create(body);
-      await load();
+    createEmployeeWithShift: async ({
+      employee,
+      shift,
+      effectiveFrom,
+      effectiveTo,
+    }: {
+      employee: EmployeeRequest;
+      shift: { kind: "existing"; id: string } | { kind: "new"; request: ShiftRequest };
+      effectiveFrom: string;
+      effectiveTo?: string | null;
+    }) => {
+      const createdShift = shift.kind === "new" ? await shiftsApi.create(shift.request) : null;
+      const shiftId = createdShift?.id ?? (shift.kind === "existing" ? shift.id : "");
+      const createdEmployee = await employeesApi.create(employee);
+      const createdAssignment = await shiftAssignmentsApi.create({
+        employeeId: createdEmployee.id,
+        shiftId,
+        effectiveFrom,
+        effectiveTo: effectiveTo || null,
+      });
+
+      setEmployees((current) => [...current, createdEmployee]);
+      if (createdShift) {
+        setShifts((current) => [...current, createdShift]);
+      }
+      setAssignments((current) => [...current, createdAssignment]);
+      return createdEmployee;
     },
     deactivateEmployee: async (id: string) => {
-      await employeesApi.deactivate(id);
-      await load();
-    },
-    createShift: async (body: Parameters<typeof shiftsApi.create>[0]) => {
-      await shiftsApi.create(body);
-      await load();
-    },
-    createAssignment: async (body: Parameters<typeof shiftAssignmentsApi.create>[0]) => {
-      await shiftAssignmentsApi.create(body);
-      await load();
-    },
-    createDevice: async (body: Parameters<typeof fingerprintDevicesApi.create>[0]) => {
-      await fingerprintDevicesApi.create(body);
-      await load();
-    },
-    processAttendance: async (workDate: string) => {
-      await attendanceApi.process({ workDate });
-      await load();
-    },
-    setDefaultReceivingLocation: async (locationId: string) => {
-      await factoryAdminApi.setDefaultReceivingLocation({ locationId });
-      await load();
+      const previousEmployee = employees.find((employee) => employee.id === id);
+      setEmployees((current) => current.map((employee) => employee.id === id
+        ? { ...employee, status: "INACTIVE" }
+        : employee));
+      try {
+        const updatedEmployee = await employeesApi.deactivate(id);
+        setEmployees((current) => current.map((employee) => employee.id === id ? updatedEmployee : employee));
+        return updatedEmployee;
+      } catch (cause) {
+        if (previousEmployee) {
+          setEmployees((current) => current.map((employee) => employee.id === id ? previousEmployee : employee));
+        }
+        throw cause;
+      }
     },
   };
 }

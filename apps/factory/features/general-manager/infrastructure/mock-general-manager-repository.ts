@@ -5,7 +5,7 @@ export const generalManagerWorkspace: GeneralManagerWorkspace = {
   generatedAt: "2026-05-31 10:45",
   discrepancies: [],
   kpis: [
-    { id: "inventory-value", iconKey: "exposure", label: "Inventory value", value: "EGP 48.2k", sub: "Pending governed actions", tone: "info" },
+    { id: "inventory-value", iconKey: "exposure", label: "Inventory value", value: "48.2k", sub: "Pending governed actions", tone: "info" },
     { id: "pending-approvals", iconKey: "approvals", label: "Pending approvals", value: "9", sub: "3 critical", tone: "danger" },
     { id: "active-batches", iconKey: "activeBatches", label: "Active batches", value: "6", sub: "Production batches in progress", tone: "warning" },
     { id: "attendance-per-shift", iconKey: "attendance", label: "Attendance per shift", value: "41", sub: "4 shifts today", tone: "default" },
@@ -29,14 +29,43 @@ export const generalManagerWorkspace: GeneralManagerWorkspace = {
     { id: "SIG-03", area: "Finance Export", title: "Invoice export failed after retries", owner: "Inventory Manager", status: "Technical retry required", tone: "danger", linkedRoute: "/dashboard/inventory/documents-finance-status" },
     { id: "SIG-04", area: "Delivery", title: "Branch partial balance open over 48 hours", owner: "Inventory Manager", status: "Escalate", tone: "warning", linkedRoute: "/dashboard/inventory/branch-direct-distribution-queue/dispatch-result" },
   ],
-  analytics: [
-    { label: "Approval SLA", value: "82%", target: "Target 95%", tone: "warning" },
-    { label: "Kitchen fulfillment", value: "91%", target: "Target 97%", tone: "warning" },
-    { label: "Inventory exceptions", value: "12", target: "Target < 6", tone: "danger" },
-    { label: "Finance export health", value: "96%", target: "Target 99%", tone: "info" },
-    { label: "Delivery closure", value: "88%", target: "Target 96%", tone: "warning" },
-    { label: "Governed stock impact", value: "EGP 48.2k", target: "Review daily", tone: "info" },
-  ],
+  analytics: {
+    currency: "EGP",
+    periods: [
+      { period: "2026-05-04", approvalSla: 76, kitchenFulfillment: 84, deliveryClosure: 79, financeExportHealth: 91, inventoryValue: 43800, inventoryExceptions: 16, productionActualKg: 1210, productionPlanKg: 1380, ordersCompleted: 142, ordersDelayed: 24 },
+      { period: "2026-05-11", approvalSla: 78, kitchenFulfillment: 86, deliveryClosure: 81, financeExportHealth: 92, inventoryValue: 45100, inventoryExceptions: 15, productionActualKg: 1280, productionPlanKg: 1400, ordersCompleted: 151, ordersDelayed: 21 },
+      { period: "2026-05-18", approvalSla: 77, kitchenFulfillment: 87, deliveryClosure: 82, financeExportHealth: 94, inventoryValue: 44750, inventoryExceptions: 14, productionActualKg: 1320, productionPlanKg: 1410, ordersCompleted: 158, ordersDelayed: 20 },
+      { period: "2026-05-25", approvalSla: 80, kitchenFulfillment: 88, deliveryClosure: 84, financeExportHealth: 93, inventoryValue: 46200, inventoryExceptions: 13, productionActualKg: 1360, productionPlanKg: 1420, ordersCompleted: 166, ordersDelayed: 18 },
+      { period: "2026-06-01", approvalSla: 81, kitchenFulfillment: 89, deliveryClosure: 85, financeExportHealth: 95, inventoryValue: 46900, inventoryExceptions: 13, productionActualKg: 1395, productionPlanKg: 1440, ordersCompleted: 171, ordersDelayed: 17 },
+      { period: "2026-06-08", approvalSla: 83, kitchenFulfillment: 90, deliveryClosure: 86, financeExportHealth: 96, inventoryValue: 47350, inventoryExceptions: 11, productionActualKg: 1420, productionPlanKg: 1450, ordersCompleted: 178, ordersDelayed: 15 },
+      { period: "2026-06-15", approvalSla: 84, kitchenFulfillment: 92, deliveryClosure: 87, financeExportHealth: 96, inventoryValue: 48100, inventoryExceptions: 10, productionActualKg: 1470, productionPlanKg: 1475, ordersCompleted: 186, ordersDelayed: 14 },
+      { period: "2026-06-22", approvalSla: 82, kitchenFulfillment: 91, deliveryClosure: 88, financeExportHealth: 96, inventoryValue: 48200, inventoryExceptions: 12, productionActualKg: 1440, productionPlanKg: 1480, ordersCompleted: 183, ordersDelayed: 16 },
+      { period: "2026-06-29", approvalSla: 85, kitchenFulfillment: 92, deliveryClosure: 89, financeExportHealth: 97, inventoryValue: 49150, inventoryExceptions: 9, productionActualKg: 1510, productionPlanKg: 1500, ordersCompleted: 194, ordersDelayed: 13 },
+      { period: "2026-07-06", approvalSla: 87, kitchenFulfillment: 93, deliveryClosure: 90, financeExportHealth: 98, inventoryValue: 49800, inventoryExceptions: 8, productionActualKg: 1540, productionPlanKg: 1520, ordersCompleted: 201, ordersDelayed: 11 },
+      { period: "2026-07-13", approvalSla: 89, kitchenFulfillment: 94, deliveryClosure: 92, financeExportHealth: 98, inventoryValue: 50500, inventoryExceptions: 7, productionActualKg: 1580, productionPlanKg: 1540, ordersCompleted: 209, ordersDelayed: 10 },
+      { period: "2026-07-20", approvalSla: 91, kitchenFulfillment: 95, deliveryClosure: 93, financeExportHealth: 99, inventoryValue: 51250, inventoryExceptions: 6, productionActualKg: 1630, productionPlanKg: 1580, ordersCompleted: 218, ordersDelayed: 8 },
+    ],
+    approvalStatus: [
+      { status: "Approved", count: 68 },
+      { status: "Pending", count: 9 },
+      { status: "Rejected", count: 7 },
+      { status: "Escalated", count: 3 },
+    ],
+    inventoryByLocation: [
+      { location: "Main Inventory", value: 28600, atRiskValue: 2300 },
+      { location: "Main Kitchen", value: 12650, atRiskValue: 980 },
+      { location: "Spices", value: 7200, atRiskValue: 1640 },
+      { location: "Cold Storage", value: 2800, atRiskValue: 320 },
+    ],
+    performanceByArea: [
+      { area: "Approvals", actual: 91, target: 95 },
+      { area: "Kitchen", actual: 95, target: 97 },
+      { area: "Delivery", actual: 93, target: 96 },
+      { area: "Finance", actual: 99, target: 99 },
+      { area: "Production", actual: 103, target: 100 },
+      { area: "Inventory", actual: 94, target: 96 },
+    ],
+  },
 };
 
 export class MockGeneralManagerRepository implements GeneralManagerRepository {

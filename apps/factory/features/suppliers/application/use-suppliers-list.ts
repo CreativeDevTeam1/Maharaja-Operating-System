@@ -14,7 +14,6 @@ type SuppliersListState =
 
 export function useSuppliersList({ includeInactive }: { includeInactive: boolean }) {
   const [state, setState] = React.useState<SuppliersListState>({ status: "loading", items: [], error: null });
-  const [version, setVersion] = React.useState(0);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -34,9 +33,7 @@ export function useSuppliersList({ includeInactive }: { includeInactive: boolean
     return () => {
       cancelled = true;
     };
-  }, [includeInactive, version]);
-
-  const reload = React.useCallback(() => setVersion((current) => current + 1), []);
+  }, [includeInactive]);
 
   const create = React.useCallback(async (data: SupplierCreate) => {
     const created = await supplierService.create(data);
@@ -69,7 +66,6 @@ export function useSuppliersList({ includeInactive }: { includeInactive: boolean
     items: state.items,
     status: state.status,
     error: state.error,
-    reload,
     create,
     update,
     activate,

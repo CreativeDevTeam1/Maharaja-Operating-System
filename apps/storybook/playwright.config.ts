@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test"
 
+const externalBaseURL = process.env.STORYBOOK_BASE_URL
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
@@ -19,7 +21,7 @@ export default defineConfig({
   snapshotPathTemplate:
     "{testDir}/__snapshots__/{projectName}/{arg}{ext}",
   use: {
-    baseURL: "http://127.0.0.1:6014",
+    baseURL: externalBaseURL ?? "http://127.0.0.1:6014",
     colorScheme: "light",
     contextOptions: { reducedMotion: "reduce" },
     locale: "en-US",
@@ -40,10 +42,12 @@ export default defineConfig({
       use: { ...devices["Desktop Safari"] },
     },
   ],
-  webServer: {
-    command: "node scripts/serve-static.mjs storybook-static 6014",
-    url: "http://127.0.0.1:6014/index.json",
-    reuseExistingServer: false,
-    timeout: 30_000,
-  },
+  webServer: externalBaseURL
+    ? undefined
+    : {
+        command: "node scripts/serve-static.mjs storybook-static 6014",
+        url: "http://127.0.0.1:6014/index.json",
+        reuseExistingServer: false,
+        timeout: 30_000,
+      },
 })

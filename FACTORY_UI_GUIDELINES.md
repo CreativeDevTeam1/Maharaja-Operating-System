@@ -47,8 +47,9 @@ apps/factory/
     cards/                   SectionCard, MiniKpi, MiniKpiGrid
     data-display/            Metric/MetricGrid, SummaryItem/SummaryGrid,
                              OutcomeRow, ValidationItem, FieldBlock, DatePicker
-    data-table/              DataTableScroll, StickyActionsHead,
-                             StickyActionsCell, TableEmptyRow
+    data-table/              DataTableScroll, TablePagination,
+                             StickyActionsHead, StickyActionsCell,
+                             TableEmptyRow
     filters/                 FilterBar, FilterField, SearchInput, TogglePill
     forms/                   FormGrid
     workflow/                ValidationPanel, OutcomeList,
@@ -122,10 +123,13 @@ Every component below is imported from `apps/factory/components` unless otherwis
 
 | Component           | Purpose                                                                                                          |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `DataTableScroll`   | Horizontal-scroll wrapper for any `@maharaja/ui` `Table`. Optional `divider`.                                    |
+| `DataTableScroll`   | Factory card-composition wrapper. The shared `Table` owns its fixed, scrollable viewport. Optional `divider`.    |
+| `TablePagination`   | Re-export of the shared, non-collapsing `DataTablePagination`; always render it for paginated table cards.        |
 | `StickyActionsHead` | Header cell for the sticky right-edge action column. Use `className="min-w-XX"` to set width.                   |
 | `StickyActionsCell` | Body cell for the same column. Children render inside a flex container; control with `contentAlign`.            |
-| `TableEmptyRow`     | Standardised "no rows match filters" row.                                                                        |
+| `TableEmptyRow`     | Factory adapter for shared `TableStateRow`; fills the fixed viewport below its header.                            |
+
+All Factory data tables inherit the monorepo [Data Table Card Layout Standard](docs/TABLE_CARD_STANDARD.md). Keep the shared `Table` default `layout="fixed"`, keep pagination mounted for zero/one page, and use `TableStateRow`/`TableEmptyRow` for state changes rather than replacing or resizing the table card.
 
 ### 2.7 Filters
 
@@ -348,7 +352,8 @@ Every table that has more than two row-level actions must use `StickyActionsHead
 * ✅ Use `useFactoryTranslation` for `t` / `dir` / `language` / `isRtl`.
 * ✅ Use the tone vocabulary for every coloured surface, badge, or banner.
 * ✅ Use `formatMoney` / `formatGrams` for every currency and gram value.
-* ✅ Wrap every `Table` in `DataTableScroll`.
+* ✅ Keep every card data table on the shared `Table` default `layout="fixed"`; wrap it in `DataTableScroll` for Factory card composition.
+* ✅ Always render `TablePagination`, including zero/one-page results, and wire its page-size handler.
 * ✅ Use `StickyActionsHead` / `StickyActionsCell` for the right-edge action column.
 * ✅ Use `ConfirmDialog` for destructive confirmations.
 * ✅ Use `ValidationPanel` and `OutcomeList` for the right-hand panels of form and result pages.
@@ -418,7 +423,8 @@ Every PR that adds or changes a Factory page must pass this checklist. Paste it 
 
 ### Responsive behaviour
 - [ ] Verified at 360px, 768px, 1024px, 1440px.
-- [ ] Tables wrap in DataTableScroll; horizontal scroll works without breaking layout.
+- [ ] Tables keep the shared fixed viewport, wrap in DataTableScroll, and scroll internally without breaking layout.
+- [ ] Pagination remains mounted and anchored on first, middle, last, empty, loading, and error states.
 - [ ] Header CTAs stack full-width on mobile (ActionGroup default).
 - [ ] No fixed widths that break below sm.
 
@@ -438,7 +444,7 @@ Every PR that adds or changes a Factory page must pass this checklist. Paste it 
 
 ### Interaction consistency
 - [ ] Loading state uses PageLoading (matching variant).
-- [ ] Empty state uses TableEmptyRow for filtered tables, Empty / EmptyState for true emptiness.
+- [ ] Empty/loading/error table states stay inside the fixed shell using TableEmptyRow/TableStateRow.
 - [ ] Error state uses PageError (page-level) or FieldError (field/dialog).
 - [ ] Success/warning surfaces use StatusBanner, not bespoke Alert markup.
 

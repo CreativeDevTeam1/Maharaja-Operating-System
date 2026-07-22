@@ -1,11 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Boxes, RefreshCw, Utensils } from "lucide-react";
+import { Boxes, Utensils } from "lucide-react";
 import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
   Badge,
-  Button,
   Select,
   SelectContent,
   SelectItem,
@@ -57,10 +56,8 @@ export function KitchenStockPage() {
   const myKitchenLocationId = user?.role === "kitchen_manager" ? user.kitchenLocationId ?? null : null;
   const [state, setState] = useState<PageState>({ status: "loading", rows: [] });
   const [locationFilter, setLocationFilter] = useState("all");
-  const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
-    setRefreshing(true);
     try {
       const allLocations = await locationsApi.list({ type: "Kitchen", isActive: true }).catch(() => []);
       // Kitchen Manager is scoped 1:1 to a kitchen; the current-stock endpoint already
@@ -89,8 +86,6 @@ export function KitchenStockPage() {
         rows: [],
         error: cause instanceof Error ? cause.message : "Failed to load kitchen stock.",
       });
-    } finally {
-      setRefreshing(false);
     }
   }, [myKitchenLocationId]);
 
@@ -135,18 +130,6 @@ export function KitchenStockPage() {
           iconTone="info"
           title={t("kitchenStock.title")}
           description={t("kitchenStock.description")}
-          actions={
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={refreshing}
-              onClick={() => void load()}
-              aria-label={t("kitchenStock.refresh")}
-            >
-              <RefreshCw className="size-3.5" />
-              {t("kitchenStock.refresh")}
-            </Button>
-          }
         />
 
         {lowStockCount > 0 ? (

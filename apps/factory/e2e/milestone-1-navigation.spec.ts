@@ -49,17 +49,26 @@ test.describe("Milestone 1 navigation contracts", () => {
     );
   });
 
-  test("General Manager sees all PRD modules and one Unified Approval Queue", async ({ page }) => {
+  test("General Manager sees consolidated navigation without Branch Requests", async ({ page }) => {
     await loginAs(page, "gm", /\/dashboard$/);
 
     const primaryNav = page.getByRole("navigation", { name: "Primary navigation" });
     const groupLabels = primaryNav.locator('[data-sidebar="group-label"]');
-    for (const moduleName of ["Main Inventory", "Kitchen Operations", "Branch Requests", "Administration"]) {
+    for (const moduleName of ["Main Inventory", "Kitchen Operations", "Administration"]) {
       await expect(groupLabels.getByText(moduleName, { exact: true })).toBeVisible();
     }
-    await expect(primaryNav.getByRole("link", { name: "Unified Approval Queue" })).toHaveCount(1);
+    await expect(groupLabels.getByText("Branch Requests", { exact: true })).toHaveCount(0);
+    await expect(primaryNav.getByRole("link", { name: "Branch Requests", exact: true })).toHaveCount(0);
+    await expect(primaryNav.getByRole("link", { name: "Branch Distribution", exact: true })).toBeVisible();
+    await expect(primaryNav.getByRole("link", { name: "Dashboard", exact: true })).toHaveCount(1);
+    await expect(primaryNav.getByRole("link", { name: "General Manager", exact: true })).toHaveCount(0);
+    await expect(primaryNav.getByRole("link", { name: "Unified Approval Queue" })).toHaveCount(0);
     await expect(primaryNav.getByRole("link", { name: "GM Approvals" })).toHaveCount(0);
     await expect(primaryNav.getByRole("link", { name: "GM Approval Queue" })).toHaveCount(0);
+    await page.goto("/dashboard/general-manager");
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await page.goto("/dashboard/general-manager/approvals");
+    await expect(page).toHaveURL(/\/dashboard#approval-workspace$/);
     await expect(page).toHaveTitle("Dashboard — Maharaja Factory OS");
   });
 });

@@ -2,9 +2,7 @@
 
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, Boxes, CalendarClock, MapPin, PackageSearch, ShieldCheck, TrendingUp } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { Boxes, MapPin, PackageSearch, ShieldCheck, TrendingUp } from "lucide-react";
 import { ProtectedRoute } from "@maharaja/auth";
 import type { PermissionCheck } from "@maharaja/auth";
 import {
@@ -19,9 +17,8 @@ import {
   SectionCard,
   StatusBanner,
 } from "@/components";
-import { formatMoney, formatNumber, toneBadge, useFactoryTranslation, type Tone } from "@/lib";
-import { Badge, Button } from "@maharaja/ui";
-import { cn } from "@maharaja/ui/lib/utils";
+import { formatMoney, formatNumber, useFactoryTranslation } from "@/lib";
+import { Button } from "@maharaja/ui";
 import { useInventoryWorkspace } from "../application/use-inventory-workspace";
 import { pickLanguage, type CurrentStockItem, type LanguageCode } from "../domain/types";
 import { CurrentStockSection } from "./sections/current-stock";
@@ -39,75 +36,6 @@ function formatQuantityG(value: number) {
     return `${(value / 1000).toLocaleString("en-US", { maximumFractionDigits: 2 })} kg`;
   }
   return `${value.toLocaleString("en-US", { maximumFractionDigits: 2 })} g`;
-}
-
-function StockSignal({ label, value, detail, tone }: { label: string; value: string; detail: string; tone: Tone }) {
-  return (
-    <div className="rounded-md border border-border/60 bg-background p-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate text-sm font-medium">{label}</p>
-          <p className="text-xs text-muted-foreground">{detail}</p>
-        </div>
-        <Badge variant="outline" className={cn("shrink-0", toneBadge[tone])}>
-          {value}
-        </Badge>
-      </div>
-    </div>
-  );
-}
-
-function InventoryHealthMetric({
-  icon: Icon,
-  label,
-  value,
-  tone,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: string;
-  tone: Tone;
-}) {
-  return (
-    <div className="flex min-w-0 items-center justify-between gap-3 rounded-md border border-border/60 bg-muted/30 p-3">
-      <div className="flex min-w-0 items-center gap-2.5">
-        <Icon className="size-4 shrink-0 text-muted-foreground" />
-        <span className="truncate text-sm font-medium">{label}</span>
-      </div>
-      <Badge variant="outline" className={cn("shrink-0", toneBadge[tone])}>
-        {value}
-      </Badge>
-    </div>
-  );
-}
-
-function InventoryHealthGroup({
-  title,
-  description,
-  count,
-  tone,
-  children,
-}: {
-  title: string;
-  description: string;
-  count: string;
-  tone: Tone;
-  children: ReactNode;
-}) {
-  return (
-    <section className="min-w-0 space-y-3 border-border/70 md:border-s md:ps-4 md:first:border-s-0 md:first:ps-0">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="truncate text-sm font-semibold">{title}</h3>
-          <p className="mt-1 text-xs text-muted-foreground">{description}</p>
-        </div>
-        <Badge variant="outline" className={cn("shrink-0", toneBadge[tone])}>
-          {count}
-        </Badge>
-      </div>
-      <div className="space-y-2">{children}</div>
-    </section>
-  );
 }
 
 export function InventoryDataPage() {
@@ -203,7 +131,7 @@ export function InventoryDataPage() {
           <MiniKpi
             icon={TrendingUp}
             label={t("inventoryData.stockValue")}
-            value={formatMoney(stockValue)}
+            value={formatNumber(stockValue)}
             sub={t("inventoryData.stockValueSub")}
             tone="info"
           />

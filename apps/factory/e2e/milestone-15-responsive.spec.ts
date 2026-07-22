@@ -58,7 +58,7 @@ test.describe("Milestone 15 responsive validation", () => {
       { width: 1440, height: 900 },
     ]) {
       await page.setViewportSize(viewport);
-      await page.goto("/dashboard/general-manager");
+      await page.goto("/dashboard");
       await expect(page.getByText("Inventory value", { exact: true })).toBeVisible();
       await expect(page.getByText("Pending approvals", { exact: true })).toBeVisible();
       await expectNoPageHorizontalOverflow(page);

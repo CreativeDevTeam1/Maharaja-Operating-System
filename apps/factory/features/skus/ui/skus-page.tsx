@@ -1,33 +1,27 @@
 "use client";
 
 import * as React from "react";
-import { Package, Pencil, Plus, Power, PowerOff, RefreshCw } from "lucide-react";
+import { Package, Pencil, Plus, Power, PowerOff } from "lucide-react";
 import {
   Badge,
   Button,
   Card,
   CardContent,
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Skeleton,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
+  TableStateRow,
 } from "@maharaja/ui";
 import {
   DataTableScroll,
-  FieldError,
   PageContainer,
   PageHeader,
   SearchInput,
@@ -134,46 +128,10 @@ export function SkusPage() {
           onCheckedChange={setIncludeInactive}
         />
 
-        <Button variant="ghost" size="icon" className="size-9 shrink-0 text-muted-foreground" onClick={list.reload} aria-label={t("skus.reload")}>
-          <RefreshCw className="size-4" />
-        </Button>
       </div>
-
-      {list.error ? <FieldError message={list.error} /> : null}
 
       <Card>
         <CardContent className="p-0">
-          {list.status === "loading" ? (
-            <div className="divide-y divide-border/60">
-              {Array.from({ length: 6 }).map((_, index) => (
-                <div key={index} className="flex items-center gap-3 sm:gap-4 px-3 sm:px-4 py-3 sm:py-3.5">
-                  <Skeleton className="h-4 w-20 shrink-0" />
-                  <Skeleton className="h-4 w-36" />
-                  <Skeleton className="h-4 w-28 hidden sm:block" />
-                  <Skeleton className="h-5 w-20 rounded-full hidden md:block" />
-                  <div className="ms-auto flex gap-2">
-                    <Skeleton className="h-6 w-16 rounded-full" />
-                    <Skeleton className="h-7 w-7 rounded-md hidden sm:block" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : filtered.length === 0 ? (
-            <Empty className="border-0">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <Package />
-                </EmptyMedia>
-                <EmptyTitle>{t("skus.noSkusFound")}</EmptyTitle>
-                <EmptyDescription>
-                  {search || classFilter !== "all"
-                    ? t("skus.tryAdjustingYourFilters")
-                    : t("skus.addYourFirstSkuToGet")}
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          ) : (
-            <>
             <DataTableScroll>
               <Table>
                 <TableHeader>
@@ -189,7 +147,23 @@ export function SkusPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {pagination.pageItems.map((sku) => (
+                  {list.status === "loading" ? (
+                    <TableStateRow colSpan={8} state="loading">{t("common.loadingRows")}</TableStateRow>
+                  ) : null}
+                  {list.status === "error" ? (
+                    <TableStateRow colSpan={8} state="error">{list.error}</TableStateRow>
+                  ) : null}
+                  {list.status === "ready" && filtered.length === 0 ? (
+                    <TableStateRow colSpan={8}>
+                      <p className="font-medium text-foreground">{t("skus.noSkusFound")}</p>
+                      <p className="mt-1 text-xs">
+                        {search || classFilter !== "all"
+                          ? t("skus.tryAdjustingYourFilters")
+                          : t("skus.addYourFirstSkuToGet")}
+                      </p>
+                    </TableStateRow>
+                  ) : null}
+                  {list.status === "ready" ? pagination.pageItems.map((sku) => (
                     <TableRow key={sku.id} className={!sku.isActive ? "opacity-60" : undefined}>
                       <TableCell className="ps-4">
                         <span className="font-mono text-xs tabular-nums bg-muted text-muted-foreground px-1.5 py-0.5 rounded">{sku.code}</span>
@@ -230,13 +204,11 @@ export function SkusPage() {
                         </TableActionButton>
                       </StickyActionsCell>
                     </TableRow>
-                  ))}
+                  )) : null}
                 </TableBody>
               </Table>
             </DataTableScroll>
-            <TablePagination page={pagination.page} totalPages={pagination.totalPages} totalItems={pagination.totalItems} pageSize={pagination.pageSize} onPageChange={pagination.setPage} />
-            </>
-          )}
+            <TablePagination page={pagination.page} totalPages={pagination.totalPages} totalItems={pagination.totalItems} pageSize={pagination.pageSize} onPageChange={pagination.setPage} onPageSizeChange={pagination.setPageSize} disabled={list.status !== "ready"} />
         </CardContent>
       </Card>
 

@@ -59,7 +59,7 @@ import {
   StickyActionsHead,
   TableActionButton,
 } from "@/components";
-import { useFactoryTranslation } from "../../../lib";
+import { formatNumber, useFactoryTranslation } from "../../../lib";
 import { useDocumentsFinance } from "../application/use-documents-finance";
 import { formatGrams, formatMoney } from "../domain/formatting";
 import { pushStatusBadgeClass, statusBadgeClass } from "../domain/styles";
@@ -177,14 +177,14 @@ export function DocumentsFinancePage() {
             icon={Building2}
             tone="info"
             label={t("documentsFinance.supplierInvoiceValue")}
-            value={formatMoney(state.outstandingAP)}
+            value={formatNumber(state.outstandingAP)}
             sub={t(`${state.awaitingFinanceReviewInvoices} awaiting Finance review`, `${state.awaitingFinanceReviewInvoices} متأخر`)}
           />
           <MiniKpi
             icon={Send}
             tone="primary"
             label={t("documentsFinance.transfervoucherTotal")}
-            value={formatMoney(state.transferVoucherTotal)}
+            value={formatNumber(state.transferVoucherTotal)}
             sub={t("documentsFinance.internalCogs")}
           />
           <MiniKpi

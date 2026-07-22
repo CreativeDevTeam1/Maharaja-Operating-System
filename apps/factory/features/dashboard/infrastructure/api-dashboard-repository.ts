@@ -12,7 +12,7 @@ import {
   productionBatchesApi,
 } from "@/lib/api";
 import type { FactoryDashboardRepository } from "../application/dashboard-service";
-import type { DashboardMetric, FactoryDashboardOverview, FactoryHealthSignal, WorkQueueItem } from "../domain/types";
+import type { DashboardMetric, FactoryDashboardOverview, WorkQueueItem } from "../domain/types";
 
 const emptyDashboardResponse: AdminDashboardResponse = {
   inventoryValue: 0,
@@ -26,10 +26,10 @@ const emptyDashboardResponse: AdminDashboardResponse = {
   pendingFinancialOutboundCount: 0,
 };
 
-function formatCurrency(value: number): string {
-  if (value >= 1_000_000) return `EGP ${(value / 1_000_000).toFixed(2)}M`;
-  if (value >= 1_000) return `EGP ${(value / 1_000).toFixed(1)}K`;
-  return `EGP ${value.toLocaleString()}`;
+function formatCompactNumber(value: number): string {
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)}M`;
+  if (value >= 1_000) return `${(value / 1_000).toFixed(1)}K`;
+  return value.toLocaleString();
 }
 
 function hoursSince(isoDate: string): number {
@@ -62,7 +62,7 @@ function requestTypeToRoute(type: string): string {
   if (type === "BranchRequest") return "/dashboard/inventory/branch-direct-distribution-queue";
   if (type === "InventoryAdjustment") return "/dashboard/inventory/inventory-adjustment";
   if (type === "EmployeeConsumption") return "/dashboard/inventory/employee-consumption-record";
-  return "/dashboard/general-manager/approvals";
+  return "/dashboard#approval-workspace";
 }
 
 function toWorkQueueItem(item: ApprovalQueueItem): WorkQueueItem {
@@ -102,7 +102,7 @@ function toMetrics(
     {
       id: "inventory-value",
       label: "Inventory value",
-      value: formatCurrency(data.inventoryValue),
+      value: formatCompactNumber(data.inventoryValue),
       description: `${data.activeSkuCount} active SKUs`,
       tone: "default",
       icon: Boxes,
@@ -114,7 +114,6 @@ function toMetrics(
       description: `${queueItems.length} queue items`,
       tone: data.pendingApprovalCount > 0 ? "warning" : "default",
       icon: Truck,
-      delta: data.pendingApprovalCount > 0 ? { value: String(data.pendingApprovalCount), up: true } : undefined,
     },
     {
       id: "active-batches",
@@ -183,34 +182,10 @@ function toMetrics(
   ];
 }
 
-function toHealthSignals(data: AdminDashboardResponse): FactoryHealthSignal[] {
-  return [
-    {
-      id: "inventory-api",
-      label: "Inventory",
-      value: data.lowStockSkuCount > 0 ? `${data.lowStockSkuCount} low-stock SKUs` : "All levels healthy",
-      state: data.lowStockSkuCount > 5 ? "critical" : data.lowStockSkuCount > 0 ? "warning" : "healthy",
-    },
-    {
-      id: "finance-sync",
-      label: "Finance export",
-      value: data.pendingFinancialOutboundCount > 0 ? `${data.pendingFinancialOutboundCount} pending` : "Up to date",
-      state: data.pendingFinancialOutboundCount > 0 ? "warning" : "healthy",
-    },
-    {
-      id: "expiry-monitor",
-      label: "Expiry monitor",
-      value: data.expiringBatchCount > 0 ? `${data.expiringBatchCount} near-expiry batches` : "No expiry alerts",
-      state: data.expiringBatchCount > 3 ? "critical" : data.expiringBatchCount > 0 ? "warning" : "healthy",
-    },
-  ];
-}
-
 export function createEmptyDashboardOverview(): FactoryDashboardOverview {
   return {
     metrics: toMetrics(emptyDashboardResponse, [], [], [], []),
     queue: [],
-    health: toHealthSignals(emptyDashboardResponse),
   };
 }
 
@@ -227,7 +202,6 @@ export class ApiFactoryDashboardRepository implements FactoryDashboardRepository
     return {
       metrics: toMetrics(data, queueData.items, activeBatches, attendanceRows, financialDeadLetters),
       queue: queueData.items.map(toWorkQueueItem),
-      health: toHealthSignals(data),
     };
   }
 }

@@ -300,7 +300,7 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
           <Breadcrumb className="min-w-0 overflow-hidden">
             <BreadcrumbList className="flex-nowrap text-xs">
               {breadcrumbs.map((crumb, index) => (
-                <React.Fragment key={crumb.href}>
+                <React.Fragment key={`${crumb.href}-${index}`}>
                   {index > 0 ? <BreadcrumbSeparator className="shrink-0" /> : null}
                   <BreadcrumbItem className="min-w-0">
                     {crumb.isLast ? (

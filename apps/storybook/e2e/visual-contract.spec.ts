@@ -83,36 +83,41 @@ test("visual contract inventory contains every production component", async () =
 })
 
 componentStories.forEach((story, index) => {
-  const environment = environments[index % environments.length]
-  const componentName = story.title.replace("UI/", "")
-  const snapshotName = `${componentName}-${environment.name}-${environment.width}.png`
+  const storyEnvironments = story.title === "UI/KpiCard"
+    ? environments
+    : [environments[index % environments.length]]
 
-  test(`${componentName} · ${story.name} · ${environment.name}`, async ({ page }) => {
-    const pageErrors: string[] = []
-    page.on("pageerror", (error) => pageErrors.push(error.message))
+  storyEnvironments.forEach((environment) => {
+    const componentName = story.title.replace("UI/", "")
+    const snapshotName = `${componentName}-${environment.name}-${environment.width}.png`
 
-    await page.setViewportSize({
-      width: environment.width,
-      height: environment.height,
+    test(`${componentName} · ${story.name} · ${environment.name}`, async ({ page }) => {
+      const pageErrors: string[] = []
+      page.on("pageerror", (error) => pageErrors.push(error.message))
+
+      await page.setViewportSize({
+        width: environment.width,
+        height: environment.height,
+      })
+      await page.goto(
+        `/iframe.html?id=${encodeURIComponent(story.id)}&viewMode=story&globals=${encodeURIComponent(environment.globals)}`,
+        { waitUntil: "networkidle" },
+      )
+
+      const root = page.locator("#storybook-root")
+      await expect(root).toBeVisible()
+      await page.evaluate(() => document.fonts.ready)
+
+      const horizontalOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      )
+      expect(
+        horizontalOverflow,
+        `${componentName} overflowed the ${environment.width}px viewport`,
+      ).toBeLessThanOrEqual(1)
+      expect(pageErrors).toEqual([])
+
+      await expect(root).toHaveScreenshot(snapshotName)
     })
-    await page.goto(
-      `/iframe.html?id=${encodeURIComponent(story.id)}&viewMode=story&globals=${encodeURIComponent(environment.globals)}`,
-      { waitUntil: "networkidle" },
-    )
-
-    const root = page.locator("#storybook-root")
-    await expect(root).toBeVisible()
-    await page.evaluate(() => document.fonts.ready)
-
-    const horizontalOverflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    )
-    expect(
-      horizontalOverflow,
-      `${componentName} overflowed the ${environment.width}px viewport`,
-    ).toBeLessThanOrEqual(1)
-    expect(pageErrors).toEqual([])
-
-    await expect(root).toHaveScreenshot(snapshotName)
   })
 })

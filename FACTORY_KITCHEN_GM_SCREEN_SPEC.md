@@ -96,10 +96,9 @@ The role does not receive direct inventory posting, finance export retry, or sup
 | Screen | Route | Purpose | Permission |
 | --- | --- | --- | --- |
 | General Manager Dashboard | `/dashboard/general-manager` | Cross-functional command center for approvals, risk, and operational signals. | `factory.gm.read` |
-| GM Approval Queue | `/dashboard/general-manager/approvals` | Approve, reject, or escalate governed workflows with decision notes. | `factory.gm.approve` |
+| GM Approval Queue | `/dashboard/general-manager/approvals` | Approve, reject, or escalate governed workflows with contextual decision reasons. | `factory.gm.approve` |
 | Operations Monitoring | `/dashboard/general-manager/operations` | Monitor Inventory Manager and Kitchen Manager workflows from one view. | `factory.gm.read` |
 | GM Analytics | `/dashboard/general-manager/analytics` | Read-only executive metrics for SLA, fulfillment, exceptions, and export health. | `factory.gm.read` |
-| Governance Rules | `/dashboard/general-manager/governance` | Explain permission boundaries, approval logic, and restricted finance ownership. | `factory.gm.read` |
 
 ### Navigation Structure
 
@@ -111,7 +110,6 @@ Accessible areas include:
 - Approval Queue
 - Operations Monitoring
 - Analytics
-- Governance Rules
 - Inventory workflows
 - Kitchen workflows
 - Alerts and notifications
@@ -125,7 +123,7 @@ Restricted finance actions remain outside Factory OS and belong to the standalon
 - `StatusBanner` highlights critical decisions.
 - `MiniKpiGrid` summarizes pending approvals, operational risk, inventory exposure, and resolved exceptions.
 - Approval table gives the GM direct visibility into governed records.
-- `ValidationPanel` explains governance controls and workflow boundaries.
+- Partial approvals and rejections collect their required reason only when the action is confirmed.
 
 ### Core Workflows
 
@@ -141,8 +139,6 @@ Restricted finance actions remain outside Factory OS and belong to the standalon
 - `MiniKpiGrid`, `MiniKpi`
 - `MetricGrid`, `Metric`
 - `StatusBanner`
-- `ValidationPanel`, `ValidationItem`
-- `OutcomeList`, `OutcomeRow`
 - `SummaryGrid`, `SummaryItem`
 - `DataTableScroll`, `Table`, `StickyActionsHead`, `StickyActionsCell`
 - Shared `Badge`, `Button`, `Textarea`
@@ -151,13 +147,13 @@ Restricted finance actions remain outside Factory OS and belong to the standalon
 
 - Approval statuses: Pending, Approved, Rejected, Escalated.
 - Risk levels: Critical, High, Medium, Low.
-- Critical items are visually emphasized and require decision note.
+- Critical items are visually emphasized; partial approvals and rejections require a reason.
 - GM action buttons are permission-gated through `ProtectedRoute`.
 - Linked operational signals route to their owning feature screen.
 
 ### Responsive Behavior
 
-- Content stacks in a single full-width column; governance/decision panels (`ValidationPanel`, `OutcomeList`) sit full-width beneath the table they relate to (no right-hand context panels).
+- Content stacks in a single full-width column, with approval context kept next to the table it affects.
 - Approval and signal tables use horizontal scrolling with sticky actions.
 - Metric grids adapt from three columns to compact single-column presentation.
 - Header actions remain compact and accessible on smaller screens.
@@ -167,7 +163,6 @@ Restricted finance actions remain outside Factory OS and belong to the standalon
 - Decision controls include clear text labels or icon-only `aria-label` values.
 - Approval, risk, and status labels use visible text in addition to tone color.
 - Tables use semantic headers and maintain row context.
-- Governance messages are written as direct operational rules.
 - Layout avoids dense nested cards and preserves readable spacing.
 
 ## Permission Visibility Matrix

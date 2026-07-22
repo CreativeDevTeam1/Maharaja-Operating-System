@@ -71,13 +71,13 @@ test.describe("Milestone 2 navigation regressions", () => {
   test("approval and recipe table rows expose Back-safe URL detail state", async ({ page }) => {
     await loginAs(page, "gm", /\/dashboard$/);
 
-    await page.goto("/dashboard/general-manager/approvals");
+    await page.goto("/dashboard#approval-workspace");
     await page.locator("tbody tr").first().click({ position: { x: 30, y: 20 } });
     await expect(page).toHaveURL(/\?approval=/);
     await expect(page.getByText("Complete decision context for the selected approval.")).toBeVisible();
     await expect(page.getByText("Estimated cost impact")).toBeVisible();
     await page.goBack();
-    await expect(page).toHaveURL(/\/dashboard\/general-manager\/approvals$/);
+    await expect(page).toHaveURL(/\/dashboard#approval-workspace$/);
 
     await page.goto("/dashboard/production/recipes");
     await page.locator("tbody tr").filter({ hasText: "Beef Kofta" }).first().click({ position: { x: 30, y: 20 } });

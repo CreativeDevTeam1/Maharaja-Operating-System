@@ -12,14 +12,15 @@ export type DataTableScrollProps = {
 };
 
 /**
- * Standard horizontal-scroll wrapper for tables that may exceed page width.
+ * Factory compatibility wrapper around the Design System table viewport.
  *
- * Use this around every Factory `<Table>`; pair with `StickyActionsHead`
- * and `StickyActionsCell` for the sticky right-edge action column.
+ * The shared `<Table>` owns fixed height, keyboard scrolling, and overflow.
+ * This wrapper only supplies card-divider composition; pair with
+ * `StickyActionsHead` and `StickyActionsCell` for the action column.
  */
 export function DataTableScroll({ children, className, divider }: DataTableScrollProps) {
   return (
-    <div className={cn("min-w-0 max-w-full overflow-x-auto", divider && "border-t border-border", className)}>
+    <div data-slot="data-table-frame" className={cn("min-w-0 max-w-full", divider && "border-t border-border", className)}>
       {children}
     </div>
   );

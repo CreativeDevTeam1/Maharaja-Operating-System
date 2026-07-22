@@ -433,6 +433,8 @@ export function usersApi(client: ApiClient) {
       client.put<RoleResponse>(`/api/factory/users/roles/${id}/permissions`, body, opts),
     updateStatus: (id: string, body: UserStatusUpdateRequest, opts?: RequestOptions) =>
       client.put<UserResponse>(`/api/factory/users/${id}/status`, body, opts),
+    delete: (id: string, opts?: RequestOptions) =>
+      client.delete<void>(`/api/factory/users/${id}`, opts),
   };
 }
 

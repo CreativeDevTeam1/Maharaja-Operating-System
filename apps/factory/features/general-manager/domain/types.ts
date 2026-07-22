@@ -65,11 +65,38 @@ export type GmOperationalSignal = {
   linkedRoute: string;
 };
 
+export type GmAnalyticsPoint = {
+  /** ISO date for locale-aware presentation and deterministic sorting. */
+  period: string;
+  approvalSla: number;
+  kitchenFulfillment: number;
+  deliveryClosure: number;
+  financeExportHealth: number;
+  inventoryValue: number;
+  inventoryExceptions: number;
+  productionActualKg: number;
+  productionPlanKg: number;
+  ordersCompleted: number;
+  ordersDelayed: number;
+};
+
 export type GmAnalytics = {
-  label: string;
-  value: string;
-  target: string;
-  tone: Tone;
+  currency: "EGP";
+  periods: GmAnalyticsPoint[];
+  approvalStatus: Array<{
+    status: "Approved" | "Pending" | "Rejected" | "Escalated";
+    count: number;
+  }>;
+  inventoryByLocation: Array<{
+    location: string;
+    value: number;
+    atRiskValue: number;
+  }>;
+  performanceByArea: Array<{
+    area: string;
+    actual: number;
+    target: number;
+  }>;
 };
 
 export type GmDiscrepancySource = "Kitchen" | "Branch";
@@ -90,5 +117,5 @@ export type GeneralManagerWorkspace = {
   approvals: GmApproval[];
   discrepancies: GmDiscrepancy[];
   signals: GmOperationalSignal[];
-  analytics: GmAnalytics[];
+  analytics: GmAnalytics;
 };

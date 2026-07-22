@@ -1,0 +1,49 @@
+import { Meta } from "@storybook/blocks"
+
+<Meta title="Docs/6. KPI Cards" />
+
+# KPI cards
+
+KPI cards summarize comparable operational signals. The Maharaja pattern uses a quiet surface, a stable label/context/value/footer hierarchy, and generous token-based spacing so values can be scanned before decoration.
+
+## Design rationale
+
+- Keep the icon. It provides rapid recognition, but its compact semantic surface keeps the value dominant.
+- Keep the label with the icon at the top and anchor supporting context to the bottom edge.
+- Use one high-emphasis, tabular value per card. Values wrap safely instead of clipping at high zoom.
+- Keep currency codes out of the dominant KPI value. Put the financial context in the label, supporting copy, or surrounding page context.
+- Place supporting text, trends, and optional actions in a consistent footer so card values align across a row.
+- Keep semantic color on the icon and trend. Do not color the primary value unless the card is reporting an error state.
+- Use the shared `KpiCardGrid`; it owns responsive columns and spacing for one-column mobile, two-column tablet, and bounded desktop layouts.
+
+## Trends
+
+Direction and sentiment are separate concepts. Rising revenue can be positive, while rising discrepancies are negative. Always set `direction` and `sentiment` independently, and provide `accessibleLabel` when the visible symbol and number are not self-explanatory.
+
+## Operational states
+
+Use `state="loading"` for the layout-matched skeleton, `state="empty"` when the source returned no value, and `state="error"` when the metric could not be calculated. Supply a localized `stateMessage`; add `accessibilityLabel` when the visible label does not fully announce the state.
+
+## Interaction and accessibility
+
+- Static cards do not animate or imply clickability.
+- When an action is supplied, the shared card provides hover emphasis, a visible focus ring, and a 44 px minimum action target.
+- Each card exposes an accessible group name from its visible metric label; loading and error states use live status semantics.
+- Icons are decorative because the metric label carries the meaning.
+- Loading skeleton motion uses the shared Motion System and respects reduced-motion preferences.
+- Numeric content remains isolated and tabular in both LTR and RTL layouts.
+
+## Do
+
+- Keep labels concise and move scope or explanation into `sub`.
+- Use the semantic tone that reflects operational meaning.
+- Compare like-for-like metrics in the same grid.
+- Test long labels, large currency values, Arabic, dark mode, 200% zoom, empty data, and errors.
+
+## Do not
+
+- Do not invent local padding, color, elevation, or responsive grid rules.
+- Do not remove icons merely to create whitespace; use the standard compact icon treatment.
+- Do not turn the full card into a link when a focused footer action is sufficient.
+- Do not infer positive or negative sentiment from arrow direction alone.
+- Do not truncate the primary KPI value.

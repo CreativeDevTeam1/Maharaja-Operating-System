@@ -20,7 +20,6 @@ export function useSkusList({
   classification: string | undefined;
 }) {
   const [state, setState] = React.useState<SkusListState>({ status: "loading", items: [], error: null });
-  const [version, setVersion] = React.useState(0);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -40,9 +39,7 @@ export function useSkusList({
     return () => {
       cancelled = true;
     };
-  }, [includeInactive, classification, version]);
-
-  const reload = React.useCallback(() => setVersion((current) => current + 1), []);
+  }, [includeInactive, classification]);
 
   const create = React.useCallback(async (data: SkuCreate) => {
     const created = await skuService.create(data);
@@ -75,7 +72,6 @@ export function useSkusList({
     items: state.items,
     status: state.status,
     error: state.error,
-    reload,
     create,
     update,
     activate,

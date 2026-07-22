@@ -1,12 +1,12 @@
 import type { LucideIcon } from "lucide-react";
 import {
   BadgeAlert,
+  BarChart3,
   Bell,
   Boxes,
   BookOpen,
   Building2,
   ClipboardList,
-  ClipboardCheck,
   Factory,
   FileText,
   ChefHat,
@@ -107,6 +107,13 @@ export const factoryNavGroups: FactoryNavGroup[] = [
         check: { allOf: ["inventory.post"] },
       },
       {
+        label: "Branch Distribution",
+        labelKey: "nav.branchDistribution",
+        href: factoryRoutes.branchDistribution,
+        icon: Truck,
+        check: { roles: ["general_manager", "inventory_manager"] },
+      },
+      {
         label: "Inventory Adjustment",
         labelKey: "nav.adjustments",
         href: factoryRoutes.inventoryAdjustment,
@@ -141,23 +148,13 @@ export const factoryNavGroups: FactoryNavGroup[] = [
     ],
   },
   {
-    label: "Branch Requests",
-    labelKey: "nav.group.branchRequests",
-    href: factoryRoutes.branchRequests,
-    items: [
-      { label: "Branch Requests", labelKey: "nav.branchRequests", href: factoryRoutes.branchRequests, icon: Building2, check: { roles: ["general_manager"] } },
-      { label: "Branch Distribution", labelKey: "nav.branchDistribution", href: factoryRoutes.branchDistribution, icon: Truck, check: { roles: ["general_manager", "inventory_manager"] } },
-    ],
-  },
-  {
     label: "Administration",
     labelKey: "nav.group.administration",
-    href: factoryRoutes.generalManager,
+    href: factoryRoutes.dashboard,
     items: [
       { label: "Dashboard", labelKey: "nav.dashboard", href: factoryRoutes.dashboard, icon: LayoutDashboard, check: { roles: ["general_manager", "factory_admin"] } },
-      { label: "General Manager", labelKey: "nav.generalManager", href: factoryRoutes.generalManager, icon: ShieldCheck, check: { roles: ["general_manager"] } },
-      { label: "Unified Approval Queue", labelKey: "nav.unifiedApprovalQueue", href: factoryRoutes.gmApprovals, icon: ClipboardCheck, check: { anyOf: ["adjustments.approve", "employee_consumption.approve"] } },
-      { label: "Users Management", labelKey: "nav.adminUsers", href: factoryRoutes.adminUsers, icon: ShieldCheck, check: { allOf: ["users.read"] } },
+      { label: "Executive Metrics", labelKey: "nav.executiveMetrics", href: factoryRoutes.gmAnalytics, icon: BarChart3, check: { roles: ["general_manager"] } },
+      { label: "Role Management", labelKey: "nav.adminRoles", href: factoryRoutes.adminRoles, icon: ShieldCheck, check: { allOf: ["users.read"] } },
       { label: "Admin Audit", labelKey: "nav.adminAudit", href: factoryRoutes.adminAudit, icon: ClipboardList, check: { roles: ["general_manager", "factory_admin", "inventory_manager"] } },
       { label: "HR Administration", labelKey: "nav.adminHr", href: factoryRoutes.adminHr, icon: Users, check: { roles: ["general_manager", "factory_admin"] } },
       { label: "Dead-Letter Queue", labelKey: "nav.adminDeadLetters", href: factoryRoutes.adminDeadLetters, icon: ShieldAlert, check: { roles: ["general_manager", "factory_admin"] } },

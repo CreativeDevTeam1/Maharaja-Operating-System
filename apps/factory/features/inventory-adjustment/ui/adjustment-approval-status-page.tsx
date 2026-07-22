@@ -7,14 +7,13 @@ import {
   Clock,
   FileText,
   FileUp,
-  LayoutDashboard,
   PackageCheck,
   Plus,
   ReceiptText,
   ShieldCheck,
   SlidersHorizontal,
 } from "lucide-react";
-import { Button, Separator } from "@maharaja/ui";
+import { Button, DetailsPopoverGrid, DetailsPopoverItem, Separator, ViewDetailsPopover } from "@maharaja/ui";
 import { ProtectedRoute } from "@maharaja/auth";
 import {
   ApprovalStatusBadge,
@@ -34,7 +33,7 @@ import { useAdjustmentResult } from "../application/use-adjustment-result";
 import { formatGrams, formatMoney } from "../domain/formatting";
 
 export function AdjustmentApprovalStatusPage() {
-  const { t } = useFactoryTranslation();
+  const { t, dir, isRtl } = useFactoryTranslation();
   const result = useAdjustmentResult();
 
   const state: ApprovalState =
@@ -56,20 +55,12 @@ export function AdjustmentApprovalStatusPage() {
         description={t("inventoryAdjustment.submittedInventoryAdjustmentAndGeneralManager")}
         badges={<ApprovalStatusBadge state={state}>{t(`Status: ${result.status}`, `الحالة: ${result.status}`)}</ApprovalStatusBadge>}
         actions={
-          <>
-            <Button variant="outline" size="sm" asChild>
-              <a href="/dashboard">
-                <LayoutDashboard className="size-3.5" />
-                {t("inventoryAdjustment.backToDashboard")}
-              </a>
-            </Button>
-            <Button size="sm" asChild>
-              <a href="/dashboard/inventory/inventory-adjustment">
-                <Plus className="size-3.5" />
-                {t("inventoryAdjustment.createAnotherAdjustment")}
-              </a>
-            </Button>
-          </>
+          <Button size="sm" asChild>
+            <a href="/dashboard/inventory/inventory-adjustment">
+              <Plus className="size-3.5" />
+              {t("inventoryAdjustment.createAnotherAdjustment")}
+            </a>
+          </Button>
         }
       />
 
@@ -150,15 +141,40 @@ export function AdjustmentApprovalStatusPage() {
               </a>
             </Button>
             {isApproved ? (
-              <Button variant="outline" className="w-full gap-1.5">
-                <ReceiptText className="size-3.5" />
-                {t("inventoryAdjustment.viewTransfervoucher")}
-              </Button>
+              <ViewDetailsPopover
+                trigger={<Button variant="outline" className="w-full gap-1.5"><ReceiptText className="size-3.5" />{t("inventoryAdjustment.viewTransfervoucher")}</Button>}
+                title={t("Transfer voucher details", "تفاصيل سند التحويل")}
+                description={result.transferVoucherId ?? result.adjustmentId}
+                closeLabel={t("common.closeDetails", "إغلاق التفاصيل")}
+                align={isRtl ? "start" : "end"}
+                dir={dir}
+              >
+                <DetailsPopoverGrid>
+                  <DetailsPopoverItem wide label={t("Transfer voucher", "سند التحويل")} value={<bdi>{result.transferVoucherId ?? t("Not available", "غير متاح")}</bdi>} valueClassName="font-mono text-xs" />
+                  <DetailsPopoverItem label={t("inventoryAdjustment.adjustmentId")} value={<bdi>{result.adjustmentId}</bdi>} valueClassName="font-mono text-xs" />
+                  <DetailsPopoverItem label={t("inventoryAdjustment.status")} value={result.status} />
+                  <DetailsPopoverItem label={t("inventoryAdjustment.quantityInGrams")} value={formatGrams(result.quantityGrams)} valueClassName="font-mono tabular-nums" />
+                  <DetailsPopoverItem label={t("Financial push status", "حالة الإرسال المالي")} value={result.financialPushStatus} />
+                  <DetailsPopoverItem label={t("inventoryAdjustment.estimatedCostImpact")} value={formatMoney(result.estimatedCostImpact)} valueClassName="font-mono tabular-nums" />
+                </DetailsPopoverGrid>
+              </ViewDetailsPopover>
             ) : null}
-            <Button variant="outline" className="w-full gap-1.5">
-              <FileUp className="size-3.5" />
-              {t("inventoryAdjustment.viewEvidence")}
-            </Button>
+            <ViewDetailsPopover
+              trigger={<Button variant="outline" className="w-full gap-1.5"><FileUp className="size-3.5" />{t("inventoryAdjustment.viewEvidence")}</Button>}
+              title={t("Evidence details", "تفاصيل الدليل")}
+              description={result.adjustmentId}
+              closeLabel={t("common.closeDetails", "إغلاق التفاصيل")}
+              align={isRtl ? "start" : "end"}
+              dir={dir}
+            >
+              <DetailsPopoverGrid>
+                <DetailsPopoverItem wide label={t("inventoryAdjustment.evidenceAttachment")} value={result.evidenceAttachment || t("Not provided", "غير مقدم")} />
+                <DetailsPopoverItem label={t("inventoryAdjustment.reasonCode")} value={result.reasonCode} />
+                <DetailsPopoverItem label={t("inventoryAdjustment.sku")} value={result.sku} />
+                <DetailsPopoverItem label={t("inventoryAdjustment.batch")} value={result.batchId ?? t("inventoryAdjustment.noBatchSelected")} />
+                <DetailsPopoverItem wide label={t("inventoryAdjustment.notes")} value={result.notes || t("Not available", "غير متاح")} />
+              </DetailsPopoverGrid>
+            </ViewDetailsPopover>
             <Button className="w-full gap-1.5" asChild>
               <a href="/dashboard/inventory/inventory-adjustment">
                 <Plus className="size-3.5" />

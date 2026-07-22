@@ -24,6 +24,9 @@ import { ProtectedRoute } from "@maharaja/auth";
 import {
   Badge,
   Button,
+  DetailsPopoverGrid,
+  DetailsPopoverItem,
+  DetailsPopoverSection,
   Input,
   Label,
   Select,
@@ -38,6 +41,7 @@ import {
   TableHeader,
   TableRow,
   Textarea,
+  ViewDetailsPopover,
 } from "@maharaja/ui";
 import {
   DataTableScroll,
@@ -67,6 +71,7 @@ import type {
   KitchenArea,
   KitchenAlertPriority,
   KitchenConsumption,
+  KitchenDelivery,
   KitchenDeliveryStatus,
   KitchenRequestStatus,
 } from "../domain/types";
@@ -133,6 +138,49 @@ function StatusBadge({ label, tone }: { label: string; tone: Tone }) {
     <Badge variant="outline" className={toneBadge[tone]}>
       {label}
     </Badge>
+  );
+}
+
+function KitchenDeliveryView({ row }: { row: KitchenDelivery }) {
+  const { t, dir, isRtl } = useFactoryTranslation();
+
+  return (
+    <ViewDetailsPopover
+      trigger={<TableActionButton label={t("kitchenManager.view")}><PackageCheck className="size-3" /></TableActionButton>}
+      title={t("kitchenManager.deliveryConfirmation")}
+      description={row.id}
+      closeLabel={t("Close details", "إغلاق التفاصيل")}
+      side={isRtl ? "left" : "right"}
+      align="start"
+      dir={dir}
+    >
+      <DetailsPopoverGrid>
+        <DetailsPopoverItem label={t("kitchenManager.ledger")} value={row.id} />
+        <DetailsPopoverItem label={t("kitchenManager.request")} value={row.requestId} />
+        <DetailsPopoverItem label={t("kitchenManager.area")} value={t(areaKey[row.area])} />
+        <DetailsPopoverItem label={t("kitchenManager.status")} value={t(deliveryStatusKey[row.status])} />
+        <DetailsPopoverItem label={t("kitchenManager.dispatched")} value={formatGrams(row.dispatchedGrams)} />
+        <DetailsPopoverItem label={t("kitchenManager.received")} value={formatGrams(row.receivedGrams)} />
+        <DetailsPopoverItem label={t("kitchenManager.variance")} value={formatGrams(row.varianceGrams)} />
+        <DetailsPopoverItem label={t("Last update", "آخر تحديث")} value={row.updatedAt} />
+        <DetailsPopoverItem wide label={t("kitchenManager.note")} value={row.driverNote || t("Not available", "غير متاح")} />
+      </DetailsPopoverGrid>
+      {row.lines?.length ? (
+        <DetailsPopoverSection title={t("Line details", "تفاصيل البنود")} icon={Boxes}>
+          <div className="space-y-2">
+            {row.lines.map((line) => (
+              <div key={line.id} className="rounded-lg border border-border bg-muted/20 p-3 text-xs">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-mono font-medium text-foreground">{line.itemId}</span>
+                  <span className="text-muted-foreground">{line.id}</span>
+                </div>
+                <p className="mt-1 text-muted-foreground">{t("Requested", "المطلوب")}: {formatGrams(line.requestedQtyG)} · {t("kitchenManager.dispatched")}: {formatGrams(line.approvedQtyG)}</p>
+              </div>
+            ))}
+          </div>
+        </DetailsPopoverSection>
+      ) : null}
+    </ViewDetailsPopover>
   );
 }
 
@@ -338,9 +386,13 @@ export function KitchenManagerDashboardPage() {
                       <TableCell className="font-mono text-xs">{formatGrams(row.varianceGrams)}</TableCell>
                       <TableCell><StatusBadge label={t(deliveryStatusKey[row.status])} tone={deliveryTone[row.status]} /></TableCell>
                       <StickyActionsCell>
-                        <TableActionButton label={row.status === "Confirmed" ? t("kitchenManager.view") : t("kitchenManager.confirm")} asChild>
-                          <Link href="/dashboard/kitchen/deliveries"><ExternalLink className="size-3" /></Link>
-                        </TableActionButton>
+                        {row.status === "Confirmed" ? (
+                          <KitchenDeliveryView row={row} />
+                        ) : (
+                          <TableActionButton label={t("kitchenManager.confirm")} asChild>
+                            <Link href="/dashboard/kitchen/deliveries"><ExternalLink className="size-3" /></Link>
+                          </TableActionButton>
+                        )}
                       </StickyActionsCell>
                     </TableRow>
                   ))}
@@ -785,14 +837,18 @@ export function KitchenDeliveriesPage() {
                       <TableCell><StatusBadge label={t(deliveryStatusKey[row.status])} tone={deliveryTone[row.status]} /></TableCell>
                       <TableCell className="text-xs text-muted-foreground">{row.driverNote}</TableCell>
                       <StickyActionsCell>
-                        <TableActionButton
-                          label={row.status === "Confirmed" ? t("kitchenManager.view") : t("kitchenManager.confirm")}
-                          variant={row.status === "Confirmed" ? "outline" : "default"}
-                          disabled={row.status === "Confirmed" || workspace.confirming === row.requestId}
-                          onClick={() => void workspace.confirmDelivery(row.requestId)}
-                        >
-                          <PackageCheck className="size-3" />
-                        </TableActionButton>
+                        {row.status === "Confirmed" ? (
+                          <KitchenDeliveryView row={row} />
+                        ) : (
+                          <TableActionButton
+                            label={t("kitchenManager.confirm")}
+                            variant="default"
+                            disabled={workspace.confirming === row.requestId}
+                            onClick={() => void workspace.confirmDelivery(row.requestId)}
+                          >
+                            <PackageCheck className="size-3" />
+                          </TableActionButton>
+                        )}
                       </StickyActionsCell>
                     </TableRow>
                     {row.lines?.length ? (

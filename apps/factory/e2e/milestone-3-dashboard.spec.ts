@@ -15,7 +15,7 @@ test.describe("Milestone 3 dashboard contracts", () => {
 
   test("general manager dashboard shows the full KPI set", async ({ page }) => {
     await loginAs(page, "gm@maharaja.local");
-    await page.goto("/dashboard/general-manager");
+    await page.goto("/dashboard");
 
     for (const label of [
       "Inventory value",

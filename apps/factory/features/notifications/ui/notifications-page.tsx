@@ -1,12 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
-import { ArrowLeft, Bell, CheckCheck, Settings, ShieldAlert } from "lucide-react";
+import { Bell, CheckCheck, ShieldAlert } from "lucide-react";
 import { Button, notify } from "@maharaja/ui";
 import {
-  MiniKpi,
-  MiniKpiGrid,
   PageContainer,
   PageHeader,
   StatusBanner,
@@ -15,20 +12,21 @@ import { useFactoryTranslation } from "../../../lib";
 import { filterNotifications, summarize, type NotificationTab } from "../domain/filters";
 import type { Notification, NotificationPriority, NotificationSource } from "../domain/types";
 import { useNotificationsFeed } from "../application/use-notifications-feed";
+import { NotificationDetailSheet } from "./notification-detail-sheet";
 import { NotificationsFeed } from "./notifications-feed";
 
 export function NotificationsPage() {
   const { t, language } = useFactoryTranslation();
 
-  const router = useRouter();
-  const { rows, markAsRead, markAllRead } = useNotificationsFeed();
+  const { status, rows, error, markAsRead, markAllRead, dismiss, retry } = useNotificationsFeed();
 
   const [tab, setTab] = React.useState<NotificationTab>("all");
   const [priority, setPriority] = React.useState<NotificationPriority | "all">("all");
-  const [source, setSource] = React.useState<NotificationSource | "all">("all");
-  const [unreadOnly, setUnreadOnly] = React.useState(false);
+  const [selectedNotification, setSelectedNotification] = React.useState<Notification | null>(null);
+  const [isDetailOpen, setIsDetailOpen] = React.useState(false);
+  const returnFocusRef = React.useRef<HTMLButtonElement | null>(null);
 
-  const filteredRows = React.useMemo(() => filterNotifications(rows, { tab, priority, source, unreadOnly }), [priority, rows, source, tab, unreadOnly]);
+  const filteredRows = React.useMemo(() => filterNotifications(rows, { tab, priority }), [priority, rows, tab]);
   const summary = React.useMemo(() => summarize(rows), [rows]);
 
   const handleMarkAllRead = React.useCallback(() => {
@@ -37,12 +35,41 @@ export function NotificationsPage() {
   }, [markAllRead, t]);
 
   const handleSelect = React.useCallback(
-    (notification: Notification) => {
+    (notification: Notification, trigger: HTMLButtonElement | null = null) => {
+      returnFocusRef.current = trigger;
       if (notification.unread) markAsRead(notification.id);
-      router.push(`/dashboard/notifications/${notification.id}`);
+      setSelectedNotification({ ...notification, unread: false });
+      setIsDetailOpen(true);
+      const url = new URL(window.location.href);
+      url.hash = encodeURIComponent(notification.id);
+      window.history.replaceState(window.history.state, "", url);
     },
-    [markAsRead, router],
+    [markAsRead],
   );
+
+  React.useEffect(() => {
+    if (status !== "ready" || isDetailOpen || !window.location.hash) return;
+    const frame = window.requestAnimationFrame(() => {
+      const requestedId = decodeURIComponent(window.location.hash.slice(1));
+      const notification = rows.find((row) => row.id === requestedId);
+      if (notification) handleSelect(notification);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [handleSelect, isDetailOpen, rows, status]);
+
+  const handleDetailOpenChange = React.useCallback((open: boolean) => {
+    setIsDetailOpen(open);
+    if (open) return;
+    const url = new URL(window.location.href);
+    url.hash = "";
+    window.history.replaceState(window.history.state, "", url);
+  }, []);
+
+  const handleDismiss = React.useCallback((notification: Notification) => {
+    handleDetailOpenChange(false);
+    dismiss(notification.id);
+    notify.info(t("notifications.notificationDismissed"));
+  }, [dismiss, handleDetailOpenChange, t]);
 
   const priorityLabel = React.useCallback(
     (value: NotificationPriority) => {
@@ -94,24 +121,10 @@ export function NotificationsPage() {
         title={t("notifications.notifications")}
         description={t("notifications.operationalEventsAlertsApprovalsDocumentPush")}
         actions={
-          <>
-            <Button variant="outline" size="sm" asChild>
-              <a href="/dashboard">
-                <ArrowLeft className="size-3.5" />
-                {t("notifications.backToDashboard")}
-              </a>
-            </Button>
-            <Button variant="outline" size="sm" asChild>
-              <a href="/dashboard/settings">
-                <Settings className="size-3.5" />
-                {t("notifications.notificationSettings")}
-              </a>
-            </Button>
-            <Button size="sm" onClick={handleMarkAllRead} disabled={summary.unreadCount === 0}>
-              <CheckCheck className="size-3.5" />
-              {t("notifications.markAllRead")}
-            </Button>
-          </>
+          <Button size="sm" onClick={handleMarkAllRead} disabled={summary.unreadCount === 0}>
+            <CheckCheck className="size-3.5" />
+            {t("notifications.markAllRead")}
+          </Button>
         }
       />
 
@@ -127,17 +140,10 @@ export function NotificationsPage() {
         />
       ) : null}
 
-      <MiniKpiGrid>
-        <MiniKpi label={t("notifications.unread")} value={summary.unreadCount} tone="info" />
-        <MiniKpi label={t("notifications.urgentCritical")} value={summary.urgentCount} tone="danger" />
-        <MiniKpi label={t("notifications.today")} value={summary.todayCount} />
-        <MiniKpi label={t("notifications.thisWeek")} value={summary.weekCount} />
-      </MiniKpiGrid>
-
       <NotificationsFeed
         rows={filteredRows}
         total={rows.length}
-        selectedId=""
+        selectedId={isDetailOpen ? selectedNotification?.id ?? "" : ""}
         language={language}
         onSelect={handleSelect}
         t={t}
@@ -148,10 +154,21 @@ export function NotificationsPage() {
         tabCounts={tabCounts}
         priority={priority}
         onPriorityChange={setPriority}
-        source={source}
-        onSourceChange={setSource}
-        unreadOnly={unreadOnly}
-        onUnreadOnlyChange={setUnreadOnly}
+        status={status}
+        error={error}
+        onRetry={retry}
+      />
+
+      <NotificationDetailSheet
+        notification={selectedNotification}
+        open={isDetailOpen}
+        language={language}
+        t={t}
+        priorityLabel={priorityLabel}
+        sourceLabel={sourceLabel}
+        returnFocusRef={returnFocusRef}
+        onOpenChange={handleDetailOpenChange}
+        onDismiss={handleDismiss}
       />
     </PageContainer>
   );

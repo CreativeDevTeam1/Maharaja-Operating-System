@@ -5,8 +5,11 @@ import { Dialog as SheetPrimitive } from "radix-ui"
 
 import { cn } from "#lib/utils"
 import { Button } from "#components/button"
+import { useDirection } from "#components/direction"
 import { XIcon } from "lucide-react"
 import { useAccessibilityMessages } from "#providers/app-preferences-provider"
+
+type SheetSide = "top" | "right" | "bottom" | "left" | "start" | "end"
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />
@@ -53,16 +56,28 @@ function SheetContent({
   showCloseButton = true,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
-  side?: "top" | "right" | "bottom" | "left"
+  /**
+   * Prefer the logical `start` and `end` values for direction-aware product
+   * surfaces. Physical sides remain available for intentionally fixed layouts.
+   */
+  side?: SheetSide
   showCloseButton?: boolean
 }) {
   const messages = useAccessibilityMessages()
+  const direction = useDirection()
+  const resolvedSide = side === "start"
+    ? direction === "rtl" ? "right" : "left"
+    : side === "end"
+      ? direction === "rtl" ? "left" : "right"
+      : side
+
   return (
     <SheetPortal>
       <SheetOverlay />
       <SheetPrimitive.Content
         data-slot="sheet-content"
-        data-side={side}
+        data-side={resolvedSide}
+        data-logical-side={side === "start" || side === "end" ? side : undefined}
         className={cn(
           "fixed z-50 flex flex-col gap-4 bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg transition duration-motion-panel ease-motion-standard data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:border-t data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:border-e data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:border-s data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:border-b data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm data-open:motion-enter data-closed:motion-exit data-open:animate-in data-open:fade-in-0 data-[side=bottom]:data-open:slide-in-from-bottom-10 data-[side=left]:data-open:slide-in-from-left-10 data-[side=right]:data-open:slide-in-from-right-10 data-[side=top]:data-open:slide-in-from-top-10 data-closed:animate-out data-closed:fade-out-0 data-[side=bottom]:data-closed:slide-out-to-bottom-10 data-[side=left]:data-closed:slide-out-to-left-10 data-[side=right]:data-closed:slide-out-to-right-10 data-[side=top]:data-closed:slide-out-to-top-10",
           className
@@ -98,11 +113,33 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
+function SheetBody({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="sheet-body"
+      className={cn("min-h-0 flex-1 overflow-y-auto p-4", className)}
+      {...props}
+    />
+  )
+}
+
+function SheetFooter({
+  className,
+  layout = "default",
+  ...props
+}: React.ComponentProps<"div"> & {
+  /** Use `stacked` for high-confidence drawer actions that must stay full width. */
+  layout?: "default" | "stacked"
+}) {
   return (
     <div
       data-slot="sheet-footer"
-      className={cn("mt-auto flex flex-col gap-2 p-4", className)}
+      data-layout={layout}
+      className={cn(
+        "mt-auto flex flex-col gap-2 p-4",
+        layout === "stacked" && "items-stretch [&>[data-slot=button]]:min-h-11 [&>[data-slot=button]]:w-full",
+        className,
+      )}
       {...props}
     />
   )
@@ -140,7 +177,9 @@ export {
   SheetClose,
   SheetContent,
   SheetHeader,
+  SheetBody,
   SheetFooter,
   SheetTitle,
   SheetDescription,
 }
+export type { SheetSide }

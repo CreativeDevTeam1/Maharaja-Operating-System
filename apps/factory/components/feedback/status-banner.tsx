@@ -1,9 +1,8 @@
 import * as React from "react";
 import type { LucideIcon } from "lucide-react";
 import { AlertCircle, AlertTriangle, CheckCircle2, Info } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@maharaja/ui";
-import { cn } from "@maharaja/ui/lib/utils";
-import { toneBanner, type Tone } from "../../lib/tones";
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@maharaja/ui";
+import type { Tone } from "../../lib/tones";
 
 export type StatusBannerTone = Extract<Tone, "info" | "success" | "warning" | "danger">;
 
@@ -40,11 +39,15 @@ export type StatusBannerProps = {
 export function StatusBanner({ tone, title, description, icon, actions, className }: StatusBannerProps) {
   const Icon = icon ?? defaultIcons[tone];
   return (
-    <Alert className={cn(toneBanner[tone], className)}>
+    <Alert
+      variant={tone}
+      role={tone === "info" || tone === "success" ? "status" : "alert"}
+      className={className}
+    >
       <Icon className="size-4" />
       {title ? <AlertTitle>{title}</AlertTitle> : null}
       {description ? <AlertDescription>{description}</AlertDescription> : null}
-      {actions ? <div className="mt-2 flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? <AlertAction className="justify-start">{actions}</AlertAction> : null}
     </Alert>
   );
 }

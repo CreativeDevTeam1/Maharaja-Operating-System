@@ -1,16 +1,38 @@
 "use client";
 
 import * as React from "react";
-import { CalendarClock, Fingerprint, MapPinned, UserMinus, UserPlus, Users } from "lucide-react";
+import { CalendarClock, UserMinus, UserPlus, Users } from "lucide-react";
 import { ProtectedRoute } from "@maharaja/auth";
+import type { EmployeeResponse, ShiftRequest } from "@maharaja/api/factory";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+  Badge,
   Button,
   Input,
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+  RadioGroup,
+  RadioGroupItem,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Separator,
+  Spinner,
   Table,
   TableBody,
   TableCell,
@@ -18,18 +40,118 @@ import {
   TableHeader,
   TableRow,
 } from "@maharaja/ui";
-import { DataTableScroll, FieldBlock, FormGrid, PageContainer, PageError, PageHeader, PageLoading, SectionCard, StatusBanner, StickyActionsCell, StickyActionsHead, TableActionButton, TableEmptyRow, TablePagination } from "@/components";
-import { useFactoryTranslation, usePagination } from "@/lib";
+import { cn } from "@maharaja/ui/lib/utils";
+import {
+  DataTableScroll,
+  DatePicker,
+  FieldBlock,
+  FieldError,
+  FilterBar,
+  FormGrid,
+  PageContainer,
+  PageError,
+  PageHeader,
+  PageLoading,
+  SearchInput,
+  SectionCard,
+  StatusBanner,
+  StickyActionsCell,
+  StickyActionsHead,
+  TableActionButton,
+  TableEmptyRow,
+  TablePagination,
+  formatDateValue,
+} from "@/components";
+import { toneBadge, useFactoryTranslation, usePagination } from "@/lib";
 import { useHrAdmin } from "../application/use-admin-control";
 
+const DEPARTMENTS = ["administration", "inventory", "production", "kitchen", "quality"] as const;
+
+type EmployeeDraft = {
+  code: string;
+  nameEn: string;
+  nameAr: string;
+  phone: string;
+  email: string;
+  department: string;
+  jobTitle: string;
+  hireDate: string;
+};
+
+type ShiftDraft = {
+  code: string;
+  nameEn: string;
+  nameAr: string;
+  startsAt: string;
+  endsAt: string;
+};
+
+function createEmployeeDraft(): EmployeeDraft {
+  return {
+    code: "",
+    nameEn: "",
+    nameAr: "",
+    phone: "",
+    email: "",
+    department: "",
+    jobTitle: "",
+    hireDate: formatDateValue(new Date()),
+  };
+}
+
+function createShiftDraft(): ShiftDraft {
+  return {
+    code: "",
+    nameEn: "",
+    nameAr: "",
+    startsAt: "09:00",
+    endsAt: "17:00",
+  };
+}
+
+function isEmployeeActive(employee: EmployeeResponse) {
+  const status = employee.status.trim().toUpperCase();
+  return status !== "INACTIVE" && status !== "DEACTIVATED";
+}
+
 export function HrAdminPage() {
-  const { t } = useFactoryTranslation();
+  const { t, isRtl, dir } = useFactoryTranslation();
   const hr = useHrAdmin();
-  const pagination = usePagination(hr.employees ?? []);
-  const [employee, setEmployee] = React.useState({ code: "", nameEn: "", nameAr: "", phone: "", jobTitle: "", hireDate: "" });
-  const [shift, setShift] = React.useState({ code: "", nameEn: "", nameAr: "", startsAt: "09:00:00", endsAt: "17:00:00", graceMinutes: "10", lateAfterMinutes: "15" });
-  const [processDate, setProcessDate] = React.useState(new Date().toISOString().slice(0, 10));
+  const [query, setQuery] = React.useState("");
+  const [createOpen, setCreateOpen] = React.useState(false);
+  const [creating, setCreating] = React.useState(false);
+  const [createError, setCreateError] = React.useState<string | null>(null);
+  const [employee, setEmployee] = React.useState<EmployeeDraft>(createEmployeeDraft);
+  const [shiftMode, setShiftMode] = React.useState<"existing" | "new">("existing");
+  const [shiftId, setShiftId] = React.useState("");
+  const [newShift, setNewShift] = React.useState<ShiftDraft>(createShiftDraft);
+  const [assignmentEndDate, setAssignmentEndDate] = React.useState("");
+  const [deactivationTarget, setDeactivationTarget] = React.useState<EmployeeResponse | null>(null);
+  const [deactivatingEmployeeId, setDeactivatingEmployeeId] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
+
+  const activeShifts = React.useMemo(() => hr.shifts.filter((shift) => shift.isActive), [hr.shifts]);
+  const filteredEmployees = React.useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase();
+    if (!normalizedQuery) return hr.employees;
+    return hr.employees.filter((row) => [
+      row.code,
+      row.nameEn,
+      row.nameAr,
+      row.phone,
+      row.email,
+      row.department,
+      row.jobTitle,
+      row.status,
+    ].some((value) => value?.toLowerCase().includes(normalizedQuery)));
+  }, [hr.employees, query]);
+  const pagination = usePagination(filteredEmployees);
+  const assignmentsByEmployee = React.useMemo(() => new Map(
+    hr.assignments.map((assignment) => [assignment.employeeId, assignment]),
+  ), [hr.assignments]);
+  const shiftsById = React.useMemo(() => new Map(
+    hr.shifts.map((shift) => [shift.id, shift]),
+  ), [hr.shifts]);
 
   if (hr.status === "loading") {
     return <ProtectedRoute check={{ roles: ["general_manager", "factory_admin"] }}><PageLoading variant="table" /></ProtectedRoute>;
@@ -38,101 +160,405 @@ export function HrAdminPage() {
     return <ProtectedRoute check={{ roles: ["general_manager", "factory_admin"] }}><PageError title={t("admin.hrLoadFailed")} message={hr.error ?? ""} /></ProtectedRoute>;
   }
 
-  async function run(action: () => Promise<void>) {
-    setActionError(null);
+  const employeeReady = Boolean(
+    employee.code.trim()
+    && employee.nameEn.trim()
+    && employee.nameAr.trim()
+    && employee.department
+    && employee.jobTitle.trim()
+    && employee.hireDate,
+  );
+  const shiftReady = shiftMode === "existing"
+    ? Boolean(shiftId)
+    : Boolean(
+      newShift.code.trim()
+      && newShift.nameEn.trim()
+      && newShift.nameAr.trim()
+      && newShift.startsAt
+      && newShift.endsAt,
+    );
+
+  function resetCreationFlow() {
+    const firstShiftId = activeShifts[0]?.id ?? "";
+    setEmployee(createEmployeeDraft());
+    setShiftMode(firstShiftId ? "existing" : "new");
+    setShiftId(firstShiftId);
+    setNewShift(createShiftDraft());
+    setAssignmentEndDate("");
+    setCreateError(null);
+  }
+
+  async function createEmployee(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!employeeReady || !shiftReady || creating) return;
+    setCreating(true);
+    setCreateError(null);
+    const shiftRequest: ShiftRequest = {
+      code: newShift.code.trim(),
+      nameEn: newShift.nameEn.trim(),
+      nameAr: newShift.nameAr.trim(),
+      startsAt: `${newShift.startsAt}:00`,
+      endsAt: `${newShift.endsAt}:00`,
+      graceMinutes: 10,
+      lateAfterMinutes: 15,
+    };
+
     try {
-      await action();
+      await hr.createEmployeeWithShift({
+        employee: {
+          code: employee.code.trim(),
+          nameEn: employee.nameEn.trim(),
+          nameAr: employee.nameAr.trim(),
+          phone: employee.phone.trim() || null,
+          email: employee.email.trim() || null,
+          department: employee.department,
+          jobTitle: employee.jobTitle.trim(),
+          hireDate: employee.hireDate,
+          userId: null,
+        },
+        shift: shiftMode === "existing"
+          ? { kind: "existing", id: shiftId }
+          : { kind: "new", request: shiftRequest },
+        effectiveFrom: employee.hireDate,
+        effectiveTo: assignmentEndDate || null,
+      });
+      setCreateOpen(false);
+      resetCreationFlow();
     } catch (cause) {
-      setActionError(cause instanceof Error ? cause.message : "Action failed.");
+      setCreateError(cause instanceof Error ? cause.message : t("admin.hrActionFailed"));
+    } finally {
+      setCreating(false);
     }
+  }
+
+  async function confirmDeactivation() {
+    if (!deactivationTarget || deactivatingEmployeeId) return;
+    const target = deactivationTarget;
+    setActionError(null);
+    setDeactivatingEmployeeId(target.id);
+    try {
+      await hr.deactivateEmployee(target.id);
+      setDeactivationTarget(null);
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : t("admin.hrActionFailed"));
+    } finally {
+      setDeactivatingEmployeeId(null);
+    }
+  }
+
+  function employeeName(row: EmployeeResponse) {
+    return isRtl ? row.nameAr || row.nameEn : row.nameEn || row.nameAr;
+  }
+
+  function departmentName(value?: string | null) {
+    if (!value) return "—";
+    return DEPARTMENTS.includes(value as typeof DEPARTMENTS[number])
+      ? t(`admin.department.${value}`)
+      : value;
   }
 
   return (
     <ProtectedRoute check={{ roles: ["general_manager", "factory_admin"] }}>
-      <PageContainer>
+      <PageContainer spacing="loose">
         <PageHeader icon={Users} iconTone="primary" title={t("admin.hrTitle")} description={t("admin.hrDescription")} />
 
         {actionError ? <StatusBanner tone="danger" title={t("admin.hrActionFailed")} description={actionError} /> : null}
 
-        <SectionCard icon={MapPinned} title={t("Default receiving location", "موقع الاستلام الافتراضي")} description={t("Choose which active factory location should be preselected for new goods receipts.", "اختر موقع المصنع النشط الذي يجب تحديده افتراضيًا في إذن الاستلام الجديد.")}>
-          <div className="grid gap-3 md:grid-cols-[minmax(0,20rem)_auto] md:items-end">
-            <FieldBlock label={t("Receiving location", "موقع الاستلام")}>
-              <Select value={hr.defaultReceivingLocationId} onValueChange={hr.setDefaultReceivingLocationId}>
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder={t("Select location", "اختر الموقع")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {hr.locations.map((location) => (
-                    <SelectItem key={location.id} value={location.id}>
-                      {location.code} - {location.nameEn}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FieldBlock>
-            <Button size="sm" disabled={!hr.defaultReceivingLocationId} onClick={() => void run(() => hr.setDefaultReceivingLocation(hr.defaultReceivingLocationId))}>
-              <MapPinned className="size-3.5" />
-              {t("Set default", "تعيين كافتراضي")}
-            </Button>
-          </div>
-        </SectionCard>
+        <AlertDialog open={Boolean(deactivationTarget)} onOpenChange={(open) => {
+          if (!open && !deactivatingEmployeeId) setDeactivationTarget(null);
+        }}>
+        <SectionCard
+          icon={Users}
+          title={t("admin.employees")}
+          description={t("admin.employeesDescription")}
+          contentPadding="bare"
+          headerActions={
+            <>
+              <Badge variant="outline">{t("admin.employeeCount", { count: hr.employees.length })}</Badge>
+              <Popover
+                modal
+                open={createOpen}
+                onOpenChange={(open) => {
+                  setCreateOpen(open);
+                  if (open) resetCreationFlow();
+                  else if (!creating) setCreateError(null);
+                }}
+              >
+                <PopoverTrigger asChild>
+                  <Button size="sm"><UserPlus className="size-3.5" />{t("admin.createNewEmployee")}</Button>
+                </PopoverTrigger>
+                <PopoverContent
+                  size="lg"
+                  align={isRtl ? "start" : "end"}
+                  dir={dir}
+                  sideOffset={8}
+                  aria-label={t("admin.createNewEmployee")}
+                  className="h-[min(44rem,var(--radix-popover-content-available-height))] max-h-[calc(100dvh-2rem)] overflow-hidden"
+                >
+                  <PopoverHeader className="shrink-0 items-start text-start">
+                    <PopoverTitle>{t("admin.createNewEmployee")}</PopoverTitle>
+                    <PopoverDescription>{t("admin.createNewEmployeeDescription")}</PopoverDescription>
+                  </PopoverHeader>
 
-        <SectionCard icon={UserPlus} title={t("admin.createEmployee")} description={t("admin.createEmployeeDescription")}>
-          <FormGrid columns={4}>
-            <FieldBlock label={t("admin.code")} required><Input value={employee.code} onChange={(event) => setEmployee((current) => ({ ...current, code: event.target.value }))} /></FieldBlock>
-            <FieldBlock label={t("admin.nameEn")} required><Input value={employee.nameEn} onChange={(event) => setEmployee((current) => ({ ...current, nameEn: event.target.value }))} /></FieldBlock>
-            <FieldBlock label={t("admin.nameAr")} required><Input value={employee.nameAr} onChange={(event) => setEmployee((current) => ({ ...current, nameAr: event.target.value }))} /></FieldBlock>
-            <FieldBlock label={t("admin.hireDate")}><Input type="date" value={employee.hireDate} onChange={(event) => setEmployee((current) => ({ ...current, hireDate: event.target.value }))} /></FieldBlock>
-          </FormGrid>
-          <div className="mt-4">
-            <Button size="sm" disabled={!employee.code || !employee.nameEn || !employee.nameAr} onClick={() => void run(async () => { await hr.createEmployee({ ...employee, phone: employee.phone || null, jobTitle: employee.jobTitle || null, hireDate: employee.hireDate || null }); setEmployee({ code: "", nameEn: "", nameAr: "", phone: "", jobTitle: "", hireDate: "" }); })}>
-              <UserPlus className="size-3.5" />
-              {t("admin.createEmployee")}
-            </Button>
-          </div>
-        </SectionCard>
+                  <form className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden" onSubmit={createEmployee}>
+                    <div
+                      data-slot="employee-creation-scroll"
+                      tabIndex={0}
+                      role="region"
+                      aria-label={t("admin.createNewEmployeeDescription")}
+                      className="min-h-0 flex-1 touch-pan-y space-y-5 overflow-y-auto overscroll-contain pe-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50 [scrollbar-gutter:stable]"
+                    >
+                      <fieldset className="space-y-3">
+                        <legend className="text-sm font-semibold">{t("admin.employeeInformation")}</legend>
+                        <FormGrid columns={2}>
+                          <FieldBlock label={t("admin.employeeCode")} required>
+                            <Input required autoFocus autoComplete="off" value={employee.code} onChange={(event) => setEmployee((current) => ({ ...current, code: event.target.value }))} />
+                          </FieldBlock>
+                          <FieldBlock label={t("admin.hireDate")} required>
+                            <DatePicker
+                              value={employee.hireDate}
+                              onChange={(hireDate) => setEmployee((current) => ({ ...current, hireDate }))}
+                              placeholder={t("admin.chooseHireDate")}
+                              calendarLabel={t("admin.chooseHireDate")}
+                              dir={dir}
+                            />
+                          </FieldBlock>
+                          <FieldBlock label={t("admin.nameEn")} required>
+                            <Input required dir="ltr" autoComplete="name" value={employee.nameEn} onChange={(event) => setEmployee((current) => ({ ...current, nameEn: event.target.value }))} />
+                          </FieldBlock>
+                          <FieldBlock label={t("admin.nameAr")} required>
+                            <Input required dir="rtl" autoComplete="name" value={employee.nameAr} onChange={(event) => setEmployee((current) => ({ ...current, nameAr: event.target.value }))} />
+                          </FieldBlock>
+                        </FormGrid>
+                      </fieldset>
 
-        <SectionCard icon={CalendarClock} title={t("admin.createShift")} description={t("admin.createShiftDescription")}>
-          <FormGrid columns={4}>
-            <FieldBlock label={t("admin.code")} required><Input value={shift.code} onChange={(event) => setShift((current) => ({ ...current, code: event.target.value }))} /></FieldBlock>
-            <FieldBlock label={t("admin.nameEn")} required><Input value={shift.nameEn} onChange={(event) => setShift((current) => ({ ...current, nameEn: event.target.value }))} /></FieldBlock>
-            <FieldBlock label={t("admin.startsAt")} required><Input type="time" value={shift.startsAt.slice(0, 5)} onChange={(event) => setShift((current) => ({ ...current, startsAt: `${event.target.value}:00` }))} /></FieldBlock>
-            <FieldBlock label={t("admin.endsAt")} required><Input type="time" value={shift.endsAt.slice(0, 5)} onChange={(event) => setShift((current) => ({ ...current, endsAt: `${event.target.value}:00` }))} /></FieldBlock>
-          </FormGrid>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Button size="sm" disabled={!shift.code || !shift.nameEn} onClick={() => void run(() => hr.createShift({ ...shift, graceMinutes: Number(shift.graceMinutes), lateAfterMinutes: Number(shift.lateAfterMinutes) }))}>
-              <CalendarClock className="size-3.5" />
-              {t("admin.createShift")}
-            </Button>
-            <div className="flex items-center gap-2">
-              <Input type="date" value={processDate} onChange={(event) => setProcessDate(event.target.value)} className="h-9 w-40" aria-label={t("admin.processDate")} />
-              <Button size="sm" variant="outline" onClick={() => void run(() => hr.processAttendance(processDate))}>{t("admin.processAttendance")}</Button>
-            </div>
-          </div>
-        </SectionCard>
+                      <Separator />
 
-        <SectionCard icon={Users} title={t("admin.employees")} description={t("admin.employeesDescription")} contentPadding="bare">
-          <DataTableScroll>
-            <Table>
-              <TableHeader><TableRow><TableHead className="ps-4">{t("admin.employee")}</TableHead><TableHead>{t("admin.jobTitle")}</TableHead><TableHead>{t("admin.status")}</TableHead><StickyActionsHead minWidth="4rem">{t("admin.actions")}</StickyActionsHead></TableRow></TableHeader>
+                      <fieldset className="space-y-3">
+                        <legend className="text-sm font-semibold">{t("admin.contactInformation")}</legend>
+                        <FormGrid columns={2}>
+                          <FieldBlock label={t("admin.phone")}>
+                            <Input type="tel" dir="ltr" autoComplete="tel" value={employee.phone} onChange={(event) => setEmployee((current) => ({ ...current, phone: event.target.value }))} />
+                          </FieldBlock>
+                          <FieldBlock label={t("admin.email")}>
+                            <Input type="email" dir="ltr" autoComplete="email" value={employee.email} onChange={(event) => setEmployee((current) => ({ ...current, email: event.target.value }))} />
+                          </FieldBlock>
+                        </FormGrid>
+                      </fieldset>
+
+                      <Separator />
+
+                      <fieldset className="space-y-3">
+                        <legend className="text-sm font-semibold">{t("admin.jobInformation")}</legend>
+                        <FormGrid columns={2}>
+                          <FieldBlock label={t("admin.department")} required>
+                            <Select value={employee.department} onValueChange={(department) => setEmployee((current) => ({ ...current, department }))}>
+                              <SelectTrigger className="w-full" aria-label={t("admin.department")} aria-required="true"><SelectValue placeholder={t("admin.selectDepartment")} /></SelectTrigger>
+                              <SelectContent>{DEPARTMENTS.map((department) => <SelectItem key={department} value={department}>{t(`admin.department.${department}`)}</SelectItem>)}</SelectContent>
+                            </Select>
+                          </FieldBlock>
+                          <FieldBlock label={t("admin.jobTitle")} required>
+                            <Input required value={employee.jobTitle} onChange={(event) => setEmployee((current) => ({ ...current, jobTitle: event.target.value }))} />
+                          </FieldBlock>
+                        </FormGrid>
+                      </fieldset>
+
+                      <Separator />
+
+                      <fieldset className="space-y-3">
+                        <div>
+                          <legend className="text-sm font-semibold">{t("admin.shiftAssignment")}</legend>
+                          <p className="mt-1 text-xs text-muted-foreground">{t("admin.shiftAssignmentDescription")}</p>
+                        </div>
+                        <RadioGroup
+                          value={shiftMode}
+                          aria-label={t("admin.shiftAssignment")}
+                          className="grid gap-2 sm:grid-cols-2"
+                          onValueChange={(value) => {
+                            const mode = value as "existing" | "new";
+                            setShiftMode(mode);
+                            if (mode === "existing" && !shiftId) setShiftId(activeShifts[0]?.id ?? "");
+                          }}
+                        >
+                          <label className={cn("flex items-start gap-2.5 rounded-md border p-3 text-start", shiftMode === "existing" && "border-primary bg-primary/[0.04]", activeShifts.length === 0 && "cursor-not-allowed opacity-50")}>
+                            <RadioGroupItem value="existing" disabled={activeShifts.length === 0} className="mt-0.5" />
+                            <span><span className="block text-xs font-medium">{t("admin.useExistingShift")}</span><span className="mt-0.5 block text-xs text-muted-foreground">{t("admin.useExistingShiftDescription")}</span></span>
+                          </label>
+                          <label className={cn("flex items-start gap-2.5 rounded-md border p-3 text-start", shiftMode === "new" && "border-primary bg-primary/[0.04]")}>
+                            <RadioGroupItem value="new" className="mt-0.5" />
+                            <span><span className="block text-xs font-medium">{t("admin.createNewShift")}</span><span className="mt-0.5 block text-xs text-muted-foreground">{t("admin.createNewShiftDescription")}</span></span>
+                          </label>
+                        </RadioGroup>
+
+                        {shiftMode === "existing" ? (
+                          <FieldBlock label={t("admin.shift")} required>
+                            <Select value={shiftId} onValueChange={setShiftId}>
+                              <SelectTrigger className="w-full" aria-label={t("admin.shift")} aria-required="true"><SelectValue placeholder={t("admin.selectShift")} /></SelectTrigger>
+                              <SelectContent>{activeShifts.map((shift) => <SelectItem key={shift.id} value={shift.id}>{shift.code} — {isRtl ? shift.nameAr : shift.nameEn}</SelectItem>)}</SelectContent>
+                            </Select>
+                          </FieldBlock>
+                        ) : (
+                          <FormGrid columns={2}>
+                            <FieldBlock label={t("admin.shiftCode")} required>
+                              <Input required value={newShift.code} onChange={(event) => setNewShift((current) => ({ ...current, code: event.target.value }))} />
+                            </FieldBlock>
+                            <FieldBlock label={t("admin.shiftNameEn")} required>
+                              <Input required dir="ltr" value={newShift.nameEn} onChange={(event) => setNewShift((current) => ({ ...current, nameEn: event.target.value }))} />
+                            </FieldBlock>
+                            <FieldBlock label={t("admin.shiftNameAr")} required>
+                              <Input required dir="rtl" value={newShift.nameAr} onChange={(event) => setNewShift((current) => ({ ...current, nameAr: event.target.value }))} />
+                            </FieldBlock>
+                            <FieldBlock label={t("admin.startsAt")} required>
+                              <Input required type="time" dir="ltr" value={newShift.startsAt} onChange={(event) => setNewShift((current) => ({ ...current, startsAt: event.target.value }))} />
+                            </FieldBlock>
+                            <FieldBlock label={t("admin.endsAt")} required>
+                              <Input required type="time" dir="ltr" value={newShift.endsAt} onChange={(event) => setNewShift((current) => ({ ...current, endsAt: event.target.value }))} />
+                            </FieldBlock>
+                          </FormGrid>
+                        )}
+
+                        <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
+                          <div className="rounded-md bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                            <CalendarClock className="me-1.5 inline size-3.5" />
+                            {t("admin.shiftStartsOnHireDate", { date: employee.hireDate || "—" })}
+                          </div>
+                          <FieldBlock label={t("admin.effectiveTo")}>
+                            <DatePicker
+                              value={assignmentEndDate}
+                              onChange={setAssignmentEndDate}
+                              placeholder={t("admin.noEndDate")}
+                              calendarLabel={t("admin.chooseAssignmentEndDate")}
+                              minValue={employee.hireDate}
+                              dir={dir}
+                            />
+                          </FieldBlock>
+                        </div>
+                      </fieldset>
+                    </div>
+
+                    {createError ? <FieldError message={createError} /> : null}
+                    <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
+                      <Button type="button" variant="outline" className="w-full sm:w-auto" disabled={creating} onClick={() => setCreateOpen(false)}>{t("admin.cancel")}</Button>
+                      <Button type="submit" className="w-full sm:w-auto" disabled={!employeeReady || !shiftReady || creating}>
+                        {creating ? <Spinner className="size-3.5" /> : <UserPlus className="size-3.5" />}
+                        {creating ? t("admin.creatingEmployee") : t("admin.createNewEmployee")}
+                      </Button>
+                    </div>
+                  </form>
+                </PopoverContent>
+              </Popover>
+            </>
+          }
+        >
+          <FilterBar
+            primary={
+              <SearchInput
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={t("admin.searchEmployees")}
+                ariaLabel={t("admin.searchEmployees")}
+                className="w-full sm:w-96"
+              />
+            }
+          />
+          <DataTableScroll divider>
+            <Table className="min-w-[68rem]" scrollLabel={t("admin.employees")}>
+              <TableHeader>
+                <TableRow>
+                  <TableHead sticky="start" className="w-72 min-w-72 ps-4">{t("admin.employee")}</TableHead>
+                  <TableHead className="min-w-56">{t("admin.contactInformation")}</TableHead>
+                  <TableHead className="min-w-56">{t("admin.jobInformation")}</TableHead>
+                  <TableHead className="min-w-48">{t("admin.shift")}</TableHead>
+                  <TableHead className="min-w-32">{t("admin.status")}</TableHead>
+                  <StickyActionsHead minWidth="5rem">{t("admin.actions")}</StickyActionsHead>
+                </TableRow>
+              </TableHeader>
               <TableBody>
-                {pagination.pageItems.map((row) => <TableRow key={row.id}><TableCell className="ps-4">{row.code} - {row.nameEn}</TableCell><TableCell>{row.jobTitle ?? "-"}</TableCell><TableCell>{row.status}</TableCell><StickyActionsCell><TableActionButton label={t("admin.deactivate")} variant="destructive" onClick={() => void run(() => hr.deactivateEmployee(row.id))}><UserMinus className="size-3" /></TableActionButton></StickyActionsCell></TableRow>)}
-                {hr.employees.length === 0 ? <TableEmptyRow colSpan={4} message={t("admin.noEmployees")} /> : null}
+                {pagination.pageItems.map((row) => {
+                  const assignment = assignmentsByEmployee.get(row.id);
+                  const assignedShift = assignment ? shiftsById.get(assignment.shiftId) : undefined;
+                  const active = isEmployeeActive(row);
+                  return (
+                    <TableRow key={row.id}>
+                      <TableCell sticky="start" className="w-72 min-w-72 ps-4">
+                        <div className="font-medium">{employeeName(row)}</div>
+                        <div dir="ltr" className="mt-0.5 text-start text-xs text-muted-foreground">{row.code}</div>
+                      </TableCell>
+                      <TableCell>
+                        <div dir="ltr" className="text-start">{row.email || "—"}</div>
+                        <div dir="ltr" className="mt-0.5 text-start text-xs text-muted-foreground">{row.phone || "—"}</div>
+                      </TableCell>
+                      <TableCell>
+                        <div>{row.jobTitle || "—"}</div>
+                        <div className="mt-0.5 text-xs text-muted-foreground">{departmentName(row.department)}</div>
+                      </TableCell>
+                      <TableCell>
+                        {assignedShift ? <><div>{isRtl ? assignedShift.nameAr : assignedShift.nameEn}</div><div dir="ltr" className="mt-0.5 text-start text-xs text-muted-foreground">{assignedShift.startsAt.slice(0, 5)}–{assignedShift.endsAt.slice(0, 5)}</div></> : t("admin.notAssigned")}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className={active ? toneBadge.success : toneBadge.default}>{active ? t("admin.active") : t("admin.inactive")}</Badge>
+                      </TableCell>
+                      <StickyActionsCell>
+                        {active ? (
+                          <AlertDialogTrigger asChild>
+                            <TableActionButton
+                              label={t("admin.deactivateEmployee", { name: employeeName(row) })}
+                              variant="destructive"
+                              disabled={deactivatingEmployeeId === row.id}
+                              onClick={() => setDeactivationTarget(row)}
+                            >
+                              <UserMinus className="size-3" />
+                            </TableActionButton>
+                          </AlertDialogTrigger>
+                        ) : <span aria-hidden="true">—</span>}
+                      </StickyActionsCell>
+                    </TableRow>
+                  );
+                })}
+                {filteredEmployees.length === 0 ? <TableEmptyRow colSpan={6} message={query ? t("admin.noEmployeesMatch") : t("admin.noEmployees")} /> : null}
               </TableBody>
             </Table>
           </DataTableScroll>
-          <TablePagination page={pagination.page} totalPages={pagination.totalPages} totalItems={pagination.totalItems} pageSize={pagination.pageSize} onPageChange={pagination.setPage} />
+          <TablePagination
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            totalItems={pagination.totalItems}
+            pageSize={pagination.pageSize}
+            onPageChange={pagination.setPage}
+            onPageSizeChange={pagination.setPageSize}
+          />
         </SectionCard>
 
-        <SectionCard icon={Fingerprint} title={t("admin.hrReferences")} description={t("admin.hrReferencesDescription")}>
-          <div className="grid gap-3 md:grid-cols-5">
-            <div className="rounded-md border p-3 text-sm">{t("admin.shifts")}: <span className="font-mono">{hr.shifts.length}</span></div>
-            <div className="rounded-md border p-3 text-sm">{t("admin.devices")}: <span className="font-mono">{hr.devices.length}</span></div>
-            <div className="rounded-md border p-3 text-sm">{t("admin.assignments")}: <span className="font-mono">{hr.assignments.length}</span></div>
-            <div className="rounded-md border p-3 text-sm">{t("admin.attendance")}: <span className="font-mono">{hr.attendance.length}</span></div>
-            <div className="rounded-md border p-3 text-sm">{t("Factory locations", "مواقع المصنع")}: <span className="font-mono">{hr.locations.length}</span></div>
-          </div>
-        </SectionCard>
+          <AlertDialogContent dir={dir}>
+            <AlertDialogHeader>
+              <AlertDialogMedia className="size-10 rounded-lg bg-danger/10">
+                <UserMinus className="size-5 text-danger-foreground" />
+              </AlertDialogMedia>
+              <div className="flex flex-col gap-1 text-start">
+                <AlertDialogTitle>{t("admin.deactivateEmployeeTitle")}</AlertDialogTitle>
+                <AlertDialogDescription>
+                  {t("admin.deactivateEmployeeDescription", { name: deactivationTarget ? employeeName(deactivationTarget) : "" })}
+                </AlertDialogDescription>
+                <p className="mt-2 text-xs text-muted-foreground">{t("admin.deactivateEmployeeConsequence")}</p>
+              </div>
+            </AlertDialogHeader>
+            <Separator />
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={Boolean(deactivatingEmployeeId)}>{t("admin.cancel")}</AlertDialogCancel>
+              <AlertDialogAction
+                variant="destructive"
+                disabled={Boolean(deactivatingEmployeeId)}
+                onClick={(event) => {
+                  event.preventDefault();
+                  void confirmDeactivation();
+                }}
+              >
+                {deactivatingEmployeeId ? <Spinner className="size-3.5" /> : null}
+                {deactivatingEmployeeId ? t("admin.deactivatingEmployee") : t("admin.confirmDeactivate")}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </PageContainer>
     </ProtectedRoute>
   );

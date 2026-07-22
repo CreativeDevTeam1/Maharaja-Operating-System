@@ -12,6 +12,7 @@ type FeedState =
 
 export function useNotificationsFeed() {
   const [state, setState] = React.useState<FeedState>({ status: "loading", rows: [], error: null });
+  const [reloadKey, setReloadKey] = React.useState(0);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -31,6 +32,11 @@ export function useNotificationsFeed() {
     return () => {
       cancelled = true;
     };
+  }, [reloadKey]);
+
+  const retry = React.useCallback(() => {
+    setState({ status: "loading", rows: [], error: null });
+    setReloadKey((current) => current + 1);
   }, []);
 
   const markAsRead = React.useCallback((id: string) => {
@@ -67,5 +73,6 @@ export function useNotificationsFeed() {
     markAsRead,
     markAllRead,
     dismiss,
+    retry,
   };
 }

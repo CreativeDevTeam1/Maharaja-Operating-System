@@ -4,3 +4,4 @@ export * from "./use-pagination";
 export * from "./i18n";
 export * from "./formatting";
 export * from "./tones";
+export * from "./permission-localization";

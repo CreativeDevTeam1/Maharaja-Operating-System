@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import type { KpiTone } from "@maharaja/ui";
+import type { KpiTone, KpiTrend } from "@maharaja/ui";
 
 export type DashboardMetric = {
   id: string;
@@ -8,10 +8,7 @@ export type DashboardMetric = {
   description: string;
   tone: KpiTone;
   icon: LucideIcon;
-  delta?: {
-    value: string;
-    up: boolean;
-  };
+  trend?: KpiTrend;
 };
 
 export type WorkQueueItem = {
@@ -25,15 +22,7 @@ export type WorkQueueItem = {
   href: string;
 };
 
-export type FactoryHealthSignal = {
-  id: string;
-  label: string;
-  value: string;
-  state: "healthy" | "warning" | "critical";
-};
-
 export type FactoryDashboardOverview = {
   metrics: DashboardMetric[];
   queue: WorkQueueItem[];
-  health: FactoryHealthSignal[];
 };

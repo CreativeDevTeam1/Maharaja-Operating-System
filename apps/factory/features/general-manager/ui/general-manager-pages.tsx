@@ -5,7 +5,6 @@ import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Activity,
-  AlertTriangle,
   BarChart3,
   Boxes,
   CalendarClock,
@@ -13,7 +12,6 @@ import {
   ClipboardCheck,
   ExternalLink,
   Eye,
-  Gauge,
   GitMerge,
   PackageOpen,
   Scale,
@@ -28,6 +26,9 @@ import type { PermissionCheck } from "@maharaja/auth";
 import {
   Badge,
   Button,
+  DetailsPopoverGrid,
+  DetailsPopoverItem,
+  DetailsPopoverSection,
   Input,
   Table,
   TableBody,
@@ -36,16 +37,14 @@ import {
   TableHeader,
   TableRow,
   Textarea,
+  ViewDetailsPopover,
 } from "@maharaja/ui";
 import {
+  ConfirmDialog,
   DataTableScroll,
   FieldBlock,
-  Metric,
-  MetricGrid,
   MiniKpi,
   MiniKpiGrid,
-  OutcomeList,
-  OutcomeRow,
   PageContainer,
   PageError,
   PageHeader,
@@ -58,8 +57,6 @@ import {
   SummaryItem,
   TableActionButton,
   TableEmptyRow,
-  ValidationItem,
-  ValidationPanel,
 } from "@/components";
 import { formatGrams, formatMoney, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
 import { useGeneralManagerWorkspace } from "../application/use-general-manager-workspace";
@@ -69,8 +66,10 @@ import type {
   GmApprovalType,
   GmDiscrepancy,
   GmKpiIconKey,
+  GmOperationalSignal,
   GmRisk,
 } from "../domain/types";
+import { ExecutiveMetricsDashboard } from "./executive-metrics-dashboard";
 
 const kpiIcon: Record<GmKpiIconKey, LucideIcon> = {
   approvals: ClipboardCheck,
@@ -142,15 +141,6 @@ const signalAreaKey: Record<string, string> = {
   Delivery: "generalManager.area.delivery",
 };
 
-const analyticsKey: Record<string, { label: string; target: string }> = {
-  "Approval SLA": { label: "generalManager.analytics.approvalSla.label", target: "generalManager.analytics.approvalSla.target" },
-  "Kitchen fulfillment": { label: "generalManager.analytics.kitchenFulfillment.label", target: "generalManager.analytics.kitchenFulfillment.target" },
-  "Inventory exceptions": { label: "generalManager.analytics.inventoryExceptions.label", target: "generalManager.analytics.inventoryExceptions.target" },
-  "Finance export health": { label: "generalManager.analytics.financeExportHealth.label", target: "generalManager.analytics.financeExportHealth.target" },
-  "Delivery closure": { label: "generalManager.analytics.deliveryClosure.label", target: "generalManager.analytics.deliveryClosure.target" },
-  "Governed stock impact": { label: "generalManager.analytics.governedStockImpact.label", target: "generalManager.analytics.governedStockImpact.target" },
-};
-
 const approvalTone: Record<GmApprovalStatus, Tone> = {
   Pending: "warning",
   Approved: "success",
@@ -169,11 +159,15 @@ function ToneBadge({ label, tone }: { label: string; tone: Tone }) {
   return <Badge variant="outline" className={toneBadge[tone]}>{label}</Badge>;
 }
 
-function metricTone(tone: Tone) {
-  return tone === "primary" ? "info" : tone;
-}
-
-function GmHeader({ title, description }: { title: string; description: string }) {
+function GmHeader({
+  title,
+  description,
+  showActions = true,
+}: {
+  title: string;
+  description: string;
+  showActions?: boolean;
+}) {
   const { t } = useFactoryTranslation();
   return (
     <PageHeader
@@ -181,36 +175,29 @@ function GmHeader({ title, description }: { title: string; description: string }
       iconTone="primary"
       title={title}
       description={description}
-      actions={
-        <>
-          <Button variant="outline" size="sm" asChild><Link href="/dashboard/general-manager/operations">{t("generalManager.operations")}</Link></Button>
-          <Button size="sm" asChild><Link href="/dashboard/general-manager/approvals"><ClipboardCheck className="size-3.5" />{t("generalManager.approvalQueue")}</Link></Button>
-        </>
-      }
+      actions={showActions ? (
+        <Button size="sm" asChild>
+          <Link href="/dashboard#approval-workspace"><ClipboardCheck className="size-3.5" />{t("generalManager.approvalQueue")}</Link>
+        </Button>
+      ) : undefined}
     />
   );
 }
-
 function ApprovalsTable({
   rows,
   deciding,
   onApprove,
   onApprovePartial,
   onReject,
-  onOpen,
-  decisionReason,
 }: {
   rows: GmApproval[];
   deciding?: string | null;
   onApprove?: (row: GmApproval) => void;
   onApprovePartial?: (row: GmApproval) => void;
   onReject?: (row: GmApproval) => void;
-  onOpen?: (row: GmApproval) => void;
-  decisionReason?: string;
 }) {
-  const { t } = useFactoryTranslation();
+  const { t, dir, isRtl } = useFactoryTranslation();
   const { can, user } = useSession();
-  const hasDecisionReason = Boolean(decisionReason?.trim());
   return (
     <SectionCard
       icon={ClipboardCheck}
@@ -237,18 +224,7 @@ function ApprovalsTable({
             {rows.map((row) => {
               const canDecide = canDecideApproval(row, can, user?.role);
               return (
-              <TableRow
-                key={row.id}
-                tabIndex={onOpen ? 0 : undefined}
-                className={`${toneRowBg[riskTone[row.risk]]} ${onOpen ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset" : ""}`}
-                onClick={onOpen ? () => onOpen(row) : undefined}
-                onKeyDown={onOpen ? (event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    onOpen(row);
-                  }
-                } : undefined}
-              >
+              <TableRow key={row.id} className={toneRowBg[riskTone[row.risk]]}>
                 <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
                 <TableCell>{t(typeKey[row.type])}</TableCell>
                 <TableCell>{t(departmentKey[row.department])}</TableCell>
@@ -258,21 +234,59 @@ function ApprovalsTable({
                 <TableCell><ToneBadge label={t(riskKey[row.risk])} tone={riskTone[row.risk]} /></TableCell>
                 <TableCell><ToneBadge label={t(approvalStatusKey[row.status])} tone={approvalTone[row.status]} /></TableCell>
                 <StickyActionsCell>
-                  <TableActionButton label={t(`Open ${row.id}`, `فتح ${row.id}`)} tooltip={t("generalManager.openRecord")} onClick={(event) => {
-                    event.stopPropagation();
-                    onOpen?.(row);
-                  }}><Eye className="size-3" /></TableActionButton>
+                  <ViewDetailsPopover
+                    trigger={<TableActionButton label={t(`View ${row.id}`, `عرض ${row.id}`)} tooltip={t("generalManager.openRecord")}><Eye className="size-3" /></TableActionButton>}
+                    title={t("Record details", "تفاصيل السجل")}
+                    description={row.id}
+                    closeLabel={t("Close details", "إغلاق التفاصيل")}
+                    side={isRtl ? "left" : "right"}
+                    align="start"
+                    dir={dir}
+                  >
+                    <DetailsPopoverGrid>
+                      <DetailsPopoverItem label={t("generalManager.reference")} value={row.id} />
+                      <DetailsPopoverItem label={t("generalManager.type")} value={t(typeKey[row.type])} />
+                      <DetailsPopoverItem label={t("generalManager.requester")} value={row.requester} />
+                      <DetailsPopoverItem label={t("generalManager.department")} value={t(departmentKey[row.department])} />
+                      <DetailsPopoverItem label={t("generalManager.quantity")} value={formatGrams(row.quantityGrams)} />
+                      <DetailsPopoverItem label={t("generalManager.impact")} value={formatMoney(row.amountImpact)} />
+                      <DetailsPopoverItem label={t("generalManager.risk")} value={t(riskKey[row.risk])} />
+                      <DetailsPopoverItem label={t("generalManager.status")} value={t(approvalStatusKey[row.status])} />
+                      <DetailsPopoverItem label={t("generalManager.slaAge")} value={row.age} />
+                      <DetailsPopoverItem label={t("generalManager.sourceLocation")} value={row.sourceLocationId ?? t("generalManager.notAvailable")} />
+                      <DetailsPopoverItem wide label={t("generalManager.summary")} value={row.summary} />
+                      <DetailsPopoverItem wide label={t("generalManager.evidence")} value={row.evidenceStatus ?? t("generalManager.notAvailable")} />
+                      <DetailsPopoverItem wide label={t("generalManager.notes")} value={row.notes ?? t("generalManager.noNotes")} />
+                    </DetailsPopoverGrid>
+                    {row.lines?.length ? (
+                      <DetailsPopoverSection title={t("Line details", "تفاصيل البنود")} icon={Boxes}>
+                        <div className="space-y-2">
+                          {row.lines.map((line) => (
+                            <div key={line.lineId ?? line.skuId} className="rounded-lg border border-border bg-muted/20 p-3 text-xs">
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="font-mono font-medium text-foreground">{line.skuCode}</span>
+                                <span className={line.availableStockGrams >= line.quantityGrams ? "text-success-foreground" : "text-danger-foreground"}>
+                                  {line.availableStockGrams >= line.quantityGrams ? t("generalManager.available") : t("generalManager.deficient")}
+                                </span>
+                              </div>
+                              <p className="mt-1 text-muted-foreground">{formatGrams(line.quantityGrams)} / {formatGrams(line.availableStockGrams)}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </DetailsPopoverSection>
+                    ) : null}
+                  </ViewDetailsPopover>
                   {canDecide ? (
                     <>
                       <TableActionButton label={t(`Approve ${row.id}`, `اعتماد ${row.id}`)} tooltip={t("generalManager.approve")} variant="default" disabled={!row.approvePath || deciding === row.id} onClick={(event) => { event.stopPropagation(); onApprove?.(row); }}>
                         <CheckCircle2 className="size-3" />
                       </TableActionButton>
                       {row.partialApprovePath && onApprovePartial ? (
-                        <TableActionButton label={t(`Partially approve ${row.id}`, `اعتماد جزئي ${row.id}`)} tooltip={t("Partial approval", "اعتماد جزئي")} variant="outline" disabled={deciding === row.id || !hasDecisionReason} onClick={(event) => { event.stopPropagation(); onApprovePartial(row); }}>
+                        <TableActionButton label={t(`Partially approve ${row.id}`, `اعتماد جزئي ${row.id}`)} tooltip={t("Partial approval", "اعتماد جزئي")} variant="outline" disabled={deciding === row.id} onClick={(event) => { event.stopPropagation(); onApprovePartial(row); }}>
                           <Scale className="size-3" />
                         </TableActionButton>
                       ) : null}
-                      <TableActionButton label={t(`Reject ${row.id}`, `رفض ${row.id}`)} tooltip={t("generalManager.reject")} variant="destructive" disabled={!row.rejectPath || deciding === row.id || !hasDecisionReason} onClick={(event) => { event.stopPropagation(); onReject?.(row); }}>
+                      <TableActionButton label={t(`Reject ${row.id}`, `رفض ${row.id}`)} tooltip={t("generalManager.reject")} variant="destructive" disabled={!row.rejectPath || deciding === row.id} onClick={(event) => { event.stopPropagation(); onReject?.(row); }}>
                         <XCircle className="size-3" />
                       </TableActionButton>
                     </>
@@ -288,64 +302,6 @@ function ApprovalsTable({
         </Table>
       </DataTableScroll>
     </SectionCard>
-  );
-}
-
-export function GeneralManagerDashboardPage() {
-  const { t } = useFactoryTranslation();
-  const workspace = useGeneralManagerWorkspace();
-
-  if (workspace.status === "loading") {
-    return (
-      <ProtectedRoute check={{ roles: ["general_manager"] }}>
-        <PageLoading variant="table" />
-      </ProtectedRoute>
-    );
-  }
-  if (workspace.status === "error") {
-    return (
-      <ProtectedRoute check={{ roles: ["general_manager"] }}>
-        <PageError title={t("generalManager.couldnTLoadGmWorkspace")} message={workspace.error} />
-      </ProtectedRoute>
-    );
-  }
-  const data = workspace.data;
-
-  return (
-    <ProtectedRoute check={{ roles: ["general_manager"] }}>
-      <PageContainer spacing="loose">
-        <GmHeader
-          title={t("generalManager.generalManagerDashboard")}
-          description={t("generalManager.crossFunctionalVisibilityAndApprovalControl")}
-        />
-        <StatusBanner
-          tone="danger"
-          title={t("generalManager.3CriticalDecisionsNeedReview")}
-          description={t("generalManager.highValueSpiceRequestInventoryVariance")}
-        />
-
-        <MiniKpiGrid columns={5}>
-          {data.kpis.map((item) => <MiniKpi key={item.id} icon={kpiIcon[item.iconKey]} label={item.label} value={item.value} sub={item.sub} tone={item.tone} />)}
-        </MiniKpiGrid>
-
-        <ApprovalsTable rows={data.approvals.slice(0, 5)} />
-        <ValidationPanel
-          icon={ShieldAlert}
-          title={t("generalManager.governanceControls")}
-          description={t("generalManager.gmActionsAreFinalOperationalGates")}
-          actions={
-            <>
-              <Button className="w-full gap-1.5" asChild><Link href="/dashboard/general-manager/approvals"><ClipboardCheck className="size-3.5" />{t("generalManager.reviewApprovals")}</Link></Button>
-              <Button variant="outline" className="w-full gap-1.5" asChild><Link href="/dashboard/general-manager/analytics"><BarChart3 className="size-3.5" />{t("generalManager.viewAnalytics")}</Link></Button>
-            </>
-          }
-        >
-          <ValidationItem label={t("generalManager.inventoryAndKitchenChangesStayBlocked")} ok detail={t("generalManager.pendingRecordsDoNotDeductStock")} />
-          <ValidationItem label={t("generalManager.criticalItemsRequireReasonedDecision")} ok={false} detail={t("generalManager.threeCriticalRecordsNeedGmReview")} />
-          <ValidationItem label={t("generalManager.financeAppRemainsOwnerOfAccounting")} ok detail={t("generalManager.factoryOsOnlyExportsOperationalTruth")} />
-        </ValidationPanel>
-      </PageContainer>
-    </ProtectedRoute>
   );
 }
 
@@ -411,15 +367,16 @@ function DiscrepanciesTable({
   );
 }
 
-export function GmApprovalsPage() {
+export function GeneralManagerDashboardPage() {
   const { t } = useFactoryTranslation();
   const workspace = useGeneralManagerWorkspace();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [decisionNote, setDecisionNote] = React.useState("");
   const [partialFor, setPartialFor] = React.useState<string | null>(null);
   const [partialQty, setPartialQty] = React.useState<Record<string, string>>({});
+  const [reasonPrompt, setReasonPrompt] = React.useState<{ kind: "partial" | "reject"; approval: GmApproval } | null>(null);
+  const [decisionReason, setDecisionReason] = React.useState("");
 
   if (workspace.status === "loading") {
     return (
@@ -431,19 +388,25 @@ export function GmApprovalsPage() {
   if (workspace.status === "error") {
     return (
       <ProtectedRoute check={{ roles: ["general_manager"] }}>
-        <PageError title={t("generalManager.couldnTLoadApprovalQueue")} message={workspace.error} />
+        <PageError title={t("generalManager.couldnTLoadGmWorkspace")} message={workspace.error} />
       </ProtectedRoute>
     );
   }
   const data = workspace.data;
   const selectedApproval = data.approvals.find((row) => row.id === searchParams.get("approval")) ?? null;
   const partialMode = Boolean(selectedApproval && partialFor === selectedApproval.id && selectedApproval.partialApprovePath);
-  const decisionReason = decisionNote.trim();
 
   function openApproval(row: GmApproval) {
     const next = new URLSearchParams(searchParams.toString());
     next.set("approval", row.id);
     router.push(`${pathname}?${next.toString()}`, { scroll: false });
+  }
+
+  function closeApproval() {
+    const next = new URLSearchParams(searchParams.toString());
+    next.delete("approval");
+    const href = next.size > 0 ? `${pathname}?${next.toString()}` : pathname;
+    router.push(`${href}#approval-workspace`, { scroll: false });
   }
 
   function openPartialApproval(row: GmApproval) {
@@ -461,13 +424,8 @@ export function GmApprovalsPage() {
 
   function submitPartialApproval() {
     if (!selectedApproval?.partialApprovePath) return;
-    if (!decisionReason) return;
-    const approvedQtyByLineId = Object.fromEntries(
-      Object.entries(partialQty).map(([lineId, value]) => [lineId, Math.max(0, Number(value) || 0)]),
-    );
-    void workspace
-      .approvePartial(selectedApproval.partialApprovePath, selectedApproval.id, approvedQtyByLineId, decisionReason)
-      .then(() => setPartialFor(null));
+    setDecisionReason("");
+    setReasonPrompt({ kind: "partial", approval: selectedApproval });
   }
 
   function handleApprove(row: GmApproval) {
@@ -477,8 +435,33 @@ export function GmApprovalsPage() {
 
   function handleReject(row: GmApproval) {
     if (!row.rejectPath) return;
-    if (!decisionReason) return;
-    void workspace.reject(row.rejectPath, row.id, decisionReason);
+    setDecisionReason("");
+    setReasonPrompt({ kind: "reject", approval: row });
+  }
+
+  async function confirmReasonedDecision() {
+    const reason = decisionReason.trim();
+    if (!reasonPrompt || !reason) {
+      throw new Error(t("A reason is required.", "السبب مطلوب."));
+    }
+
+    if (reasonPrompt.kind === "reject") {
+      if (!reasonPrompt.approval.rejectPath) return;
+      await workspace.reject(reasonPrompt.approval.rejectPath, reasonPrompt.approval.id, reason);
+      return;
+    }
+
+    if (!reasonPrompt.approval.partialApprovePath) return;
+    const approvedQtyByLineId = Object.fromEntries(
+      Object.entries(partialQty).map(([lineId, value]) => [lineId, Math.max(0, Number(value) || 0)]),
+    );
+    await workspace.approvePartial(
+      reasonPrompt.approval.partialApprovePath,
+      reasonPrompt.approval.id,
+      approvedQtyByLineId,
+      reason,
+    );
+    setPartialFor(null);
   }
 
   function handleCloseDiscrepancy(row: GmDiscrepancy) {
@@ -487,15 +470,45 @@ export function GmApprovalsPage() {
 
   return (
     <ProtectedRoute check={{ roles: ["general_manager"] }}>
-      <PageContainer>
-        <GmHeader
-          title={t("generalManager.gmApprovalQueue")}
-          description={t("generalManager.approveRejectOrEscalateGovernedWorkflows")}
+      <PageContainer spacing="loose">
+        <PageHeader
+          icon={ShieldCheck}
+          iconTone="primary"
+          title={t("dashboard.title")}
+          description={t("generalManager.crossFunctionalVisibilityAndApprovalControl")}
+          badges={
+            <Badge variant="outline" className={toneBadge[data.approvals.length > 0 ? "warning" : "success"]}>
+              {t("generalManager.approvalQueue_2")}: {data.approvals.length}
+            </Badge>
+          }
+          actions={
+            <>
+              <Button variant="outline" size="sm" asChild>
+                <Link href="/dashboard/general-manager/analytics">
+                  <BarChart3 className="size-3.5" />
+                  {t("generalManager.executiveMetrics")}
+                </Link>
+              </Button>
+              {data.approvals.length > 0 ? (
+                <Button size="sm" asChild>
+                  <Link href="#approval-workspace">
+                    <ClipboardCheck className="size-3.5" />
+                    {t("generalManager.reviewApprovals")}
+                  </Link>
+                </Button>
+              ) : null}
+            </>
+          }
         />
         <StatusBanner
-          tone="warning"
-          title={t("generalManager.decisionNotesRequired")}
-          description={t("generalManager.criticalApprovalsRequireAGmReason")}
+          tone={data.approvals.length > 0 ? (data.approvals.some((row) => row.risk === "Critical") ? "danger" : "warning") : "success"}
+          title={`${t("generalManager.approvalQueue_2")}: ${data.approvals.length}`}
+          description={data.approvals.length > 0 ? t("generalManager.governedRequestsThatControlStockCost") : t("generalManager.noApprovals")}
+          actions={data.approvals.length > 0 ? (
+            <Button variant="outline" size="sm" asChild>
+              <Link href="#approval-workspace">{t("generalManager.reviewApprovals")}</Link>
+            </Button>
+          ) : undefined}
         />
         {workspace.decideError ? (
           <StatusBanner
@@ -504,22 +517,46 @@ export function GmApprovalsPage() {
             description={workspace.decideError}
           />
         ) : null}
-        <ApprovalsTable
-          rows={data.approvals}
-          deciding={workspace.deciding}
-          onApprove={handleApprove}
-          onApprovePartial={openPartialApproval}
-          onReject={handleReject}
-          onOpen={openApproval}
-          decisionReason={decisionReason}
-        />
-        {selectedApproval ? (
+
+        <MiniKpiGrid columns={5}>
+          {[...data.kpis]
+            .sort((left, right) => {
+              const priority = ["pending-approvals", "sla-breaches", "discrepancies", "expiry-alerts", "financial-push-log"];
+              const leftPriority = priority.indexOf(left.id);
+              const rightPriority = priority.indexOf(right.id);
+              if (leftPriority === -1 && rightPriority === -1) return 0;
+              if (leftPriority === -1) return 1;
+              if (rightPriority === -1) return -1;
+              return leftPriority - rightPriority;
+            })
+            .map((item) => (
+              <MiniKpi
+                key={item.id}
+                icon={kpiIcon[item.iconKey]}
+                label={item.label}
+                value={item.value}
+                sub={item.sub}
+                tone={item.tone}
+              />
+            ))}
+        </MiniKpiGrid>
+
+        <section id="approval-workspace" className="scroll-mt-20 space-y-4 sm:space-y-5">
+          <ApprovalsTable
+            rows={data.approvals}
+            deciding={workspace.deciding}
+            onApprove={handleApprove}
+            onApprovePartial={openPartialApproval}
+            onReject={handleReject}
+          />
+
+          {partialMode && selectedApproval ? (
           <SectionCard
             icon={Eye}
             title={selectedApproval.summary}
             description={t("generalManager.inlineDecisionContext")}
             headerActions={
-              <Button variant="outline" size="sm" onClick={() => router.back()}>
+              <Button variant="outline" size="sm" onClick={closeApproval}>
                 {t("generalManager.backToApprovalQueue")}
               </Button>
             }
@@ -595,38 +632,111 @@ export function GmApprovalsPage() {
                   <Scale className="size-3.5" />
                   {t("Confirm partial approval", "تأكيد الاعتماد الجزئي")}
                 </Button>
-                <Button variant="outline" size="sm" onClick={() => setPartialFor(null)}>
+                <Button variant="outline" size="sm" onClick={() => { setPartialFor(null); closeApproval(); }}>
                   {t("Cancel partial decision", "إلغاء القرار الجزئي")}
                 </Button>
                 <p className="text-xs text-muted-foreground">
                   {t(
-                    "Approved quantities default to the available Main Inventory stock per line. Record the reason in the GM decision note below.",
-                    "الكميات المعتمدة تفترض المخزون المتاح لكل بند. سجّل السبب في ملاحظة قرار المدير العام أدناه.",
+                    "Approved quantities default to the available Main Inventory stock per line. You will provide the reason when confirming.",
+                    "تفترض الكميات المعتمدة المخزون المتاح لكل بند. ستقدم السبب عند التأكيد.",
                   )}
                 </p>
               </div>
             ) : null}
           </SectionCard>
-        ) : null}
+          ) : null}
+        </section>
+
         <DiscrepanciesTable
           rows={data.discrepancies}
           deciding={workspace.deciding}
           onClose={handleCloseDiscrepancy}
         />
-        <OutcomeList
-          icon={Scale}
-          title={t("generalManager.decisionPanel")}
-          description={t("generalManager.previewOfTheDecisionRulesShown")}
+
+        <section id="operational-insights" className="scroll-mt-20 space-y-4 sm:space-y-5">
+          <OperationalSignalsSection rows={data.signals} />
+        </section>
+
+        <ConfirmDialog
+          open={reasonPrompt !== null}
+          onOpenChange={(open) => {
+            if (!open) {
+              setReasonPrompt(null);
+              setDecisionReason("");
+            }
+          }}
+          title={reasonPrompt?.kind === "reject"
+            ? t("Reject approval", "رفض الاعتماد")
+            : t("Confirm partial approval", "تأكيد الاعتماد الجزئي")}
+          description={reasonPrompt?.kind === "reject"
+            ? t("Provide the rejection reason recorded with this decision.", "أدخل سبب الرفض الذي سيُسجل مع هذا القرار.")
+            : t("Provide the reason for approving a reduced quantity.", "أدخل سبب اعتماد كمية مخفضة.")}
+          confirmLabel={reasonPrompt?.kind === "reject" ? t("generalManager.reject") : t("Confirm", "تأكيد")}
+          cancelLabel={t("Cancel", "إلغاء")}
+          variant={reasonPrompt?.kind === "reject" ? "destructive" : "default"}
+          onConfirm={confirmReasonedDecision}
         >
-          <OutcomeRow icon={ClipboardCheck} label={t("generalManager.workflowEffect")} value={t("generalManager.approvalReleasesTheRecordToInventory")} />
-          <OutcomeRow icon={AlertTriangle} label={t("generalManager.riskEffect")} value={t("generalManager.rejectionKeepsStockUnchangedAndRecords")} />
-          <FieldBlock label={t("generalManager.gmDecisionNote")} required><Textarea className="min-h-24" value={decisionNote} onChange={(event) => setDecisionNote(event.target.value)} placeholder={t("generalManager.reasonConditionOrEscalationNote")} /></FieldBlock>
-        </OutcomeList>
+          <FieldBlock
+            label={reasonPrompt?.kind === "reject"
+              ? t("Rejection reason", "سبب الرفض")
+              : t("Partial approval reason", "سبب الاعتماد الجزئي")}
+            required
+          >
+            <Textarea
+              className="min-h-24"
+              value={decisionReason}
+              onChange={(event) => setDecisionReason(event.target.value)}
+            />
+          </FieldBlock>
+        </ConfirmDialog>
+
       </PageContainer>
     </ProtectedRoute>
   );
 }
 
+function OperationalSignalsSection({ rows }: { rows: GmOperationalSignal[] }) {
+  const { t } = useFactoryTranslation();
+  return (
+    <SectionCard
+      icon={Activity}
+      title={t("generalManager.operationalSignals")}
+      description={t("generalManager.actionableSignalsFromInventoryKitchensDelivery")}
+      contentPadding="bare"
+    >
+      <DataTableScroll>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="ps-4">{t("generalManager.signal")}</TableHead>
+              <TableHead>{t("generalManager.area")}</TableHead>
+              <TableHead>{t("generalManager.title")}</TableHead>
+              <TableHead>{t("generalManager.owner")}</TableHead>
+              <TableHead>{t("generalManager.status")}</TableHead>
+              <StickyActionsHead minWidth="8rem">{t("generalManager.actions")}</StickyActionsHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((row) => (
+              <TableRow key={row.id} className={toneRowBg[row.tone]}>
+                <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
+                <TableCell>{t(signalAreaKey[row.area] ?? row.area)}</TableCell>
+                <TableCell>{row.title}</TableCell>
+                <TableCell>{row.owner}</TableCell>
+                <TableCell><ToneBadge label={row.status} tone={row.tone} /></TableCell>
+                <StickyActionsCell>
+                  <TableActionButton label={`${t("generalManager.openSignal")} ${row.id}`} tooltip={t("generalManager.openSignal")} asChild>
+                    <Link href={row.linkedRoute}><ExternalLink className="size-3" /></Link>
+                  </TableActionButton>
+                </StickyActionsCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </DataTableScroll>
+    </SectionCard>
+  );
+}
 export function GmOperationsPage() {
   const { t } = useFactoryTranslation();
   const workspace = useGeneralManagerWorkspace();
@@ -695,7 +805,6 @@ export function GmOperationsPage() {
     </ProtectedRoute>
   );
 }
-
 export function GmAnalyticsPage() {
   const { t } = useFactoryTranslation();
   const workspace = useGeneralManagerWorkspace();
@@ -718,52 +827,13 @@ export function GmAnalyticsPage() {
 
   return (
     <ProtectedRoute check={{ roles: ["general_manager"] }}>
-      <PageContainer>
+      <PageContainer spacing="loose">
         <GmHeader
-          title={t("generalManager.gmAnalytics")}
-          description={t("generalManager.readOnlyPerformanceIndicatorsForApproval")}
-        />
-        <SectionCard
-          icon={BarChart3}
           title={t("generalManager.executiveMetrics")}
-          description={t("generalManager.highLevelSignalsForDailyOperating")}
-        >
-          <MetricGrid columns={3}>
-            {data.analytics.map((item) => {
-              const copy = analyticsKey[item.label];
-              const label = copy ? `${t(copy.label)} - ${t(copy.target)}` : `${item.label} - ${item.target}`;
-              return <Metric key={item.label} icon={Gauge} label={label} value={item.value} tone={metricTone(item.tone)} />;
-            })}
-          </MetricGrid>
-        </SectionCard>
-      </PageContainer>
-    </ProtectedRoute>
-  );
-}
-
-export function GmGovernancePage() {
-  const { t } = useFactoryTranslation();
-  return (
-    <ProtectedRoute check={{ allOf: ["roles.manage"] }}>
-      <PageContainer>
-        <GmHeader
-          title={t("generalManager.governanceRules")}
-          description={t("generalManager.permissionBasedVisibilityApprovalLogicAnd")}
+          description={t("executiveMetrics.pageDescription")}
+          showActions={false}
         />
-        <SectionCard
-          icon={ShieldAlert}
-          title={t("generalManager.permissionAndWorkflowBoundaries")}
-          description={t("generalManager.generalManagerControlsFactoryGovernanceBut")}
-        >
-          <SummaryGrid columns={3}>
-            <SummaryItem label={t("generalManager.canApprove")} value={t("generalManager.kitchenAdjustmentConsumptionBranchDistribution")} tone="success" />
-            <SummaryItem label={t("generalManager.canMonitor")} value={t("generalManager.inventoryManagerAndKitchenManagerWorkflows")} tone="info" />
-            <SummaryItem label={t("generalManager.cannotDo")} value={t("generalManager.markInvoicesPaidOrReconcileAccounting")} tone="warning" />
-            <SummaryItem label={t("generalManager.sharedSections")} value={t("generalManager.dashboardAlertsNotificationsExportStatus")} tone="info" />
-            <SummaryItem label={t("generalManager.restrictedSections")} value={t("generalManager.accountingActionsInFinanceApp")} tone="warning" />
-            <SummaryItem label={t("generalManager.auditBehavior")} value={t("generalManager.everyDecisionCreatesAnAuditTrail")} tone="success" />
-          </SummaryGrid>
-        </SectionCard>
+        <ExecutiveMetricsDashboard analytics={data.analytics} generatedAt={data.generatedAt} />
       </PageContainer>
     </ProtectedRoute>
   );

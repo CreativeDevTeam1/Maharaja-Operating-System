@@ -1,5 +1,5 @@
-import { UsersAdminPage } from "@/features/admin-control/ui/users-admin-page";
+import { redirect } from "next/navigation";
 
-export default function UsersAdminRoute() {
-  return <UsersAdminPage />;
+export default function LegacyUsersAdminRoute() {
+  redirect("/dashboard/admin/roles");
 }

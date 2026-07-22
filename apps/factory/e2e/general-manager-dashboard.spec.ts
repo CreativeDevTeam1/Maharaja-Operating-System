@@ -1,0 +1,161 @@
+import { expect, test, type Page } from "@playwright/test";
+import { checkA11y, injectAxe } from "axe-playwright";
+
+const password = process.env.FACTORY_E2E_PASSWORD ?? "";
+
+async function loginAsGeneralManager(page: Page) {
+  await page.goto("/login");
+  await page.locator("#email").fill("gm");
+  await page.locator("#password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+}
+
+async function expectNoPageHorizontalOverflow(page: Page) {
+  await expect.poll(() => page.evaluate(() => (
+    Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - document.documentElement.clientWidth
+  ))).toBeLessThanOrEqual(1);
+}
+
+test.describe("General Manager consolidated dashboard", () => {
+  test.describe.configure({ mode: "serial" });
+  test.skip(!password, "Set FACTORY_E2E_PASSWORD for the General Manager account.");
+
+  test.beforeEach(async ({ page }) => {
+    await loginAsGeneralManager(page);
+  });
+
+  test("keeps one Dashboard navigation entry and the complete approval workspace", async ({ page }) => {
+    const primaryNav = page.getByRole("navigation", { name: "Primary navigation" });
+    await expect(primaryNav.getByRole("link", { name: "Dashboard", exact: true })).toHaveCount(1);
+    await expect(primaryNav.getByRole("link", { name: "General Manager", exact: true })).toHaveCount(0);
+    await expect(primaryNav.getByRole("link", { name: "Unified Approval Queue", exact: true })).toHaveCount(0);
+    await expect(primaryNav.getByRole("link", { name: "Executive Metrics", exact: true })).toBeVisible();
+
+    await expect(page.getByRole("heading", { name: "Operations Dashboard" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Approval Queue", exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Operational Signals", exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Executive Metrics", exact: true })).toHaveCount(0);
+    await expect(page.getByText("Governance Controls", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Decision Panel", { exact: true })).toHaveCount(0);
+
+    await expect(page.locator("#approval-workspace textarea")).toHaveCount(0);
+    const reject = page.getByRole("region", { name: "Approval Queue", exact: true })
+      .getByRole("button", { name: /^Reject / })
+      .first();
+    await expect(reject).toBeEnabled();
+    await reject.click();
+    await expect(page.getByRole("dialog").getByRole("textbox", { name: "Rejection reason" })).toBeVisible();
+  });
+
+  test("loads Executive Metrics and keeps reporting windows local to each analytics card", async ({ page }) => {
+    await page.getByRole("navigation", { name: "Primary navigation" })
+      .getByRole("link", { name: "Executive Metrics", exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/dashboard\/general-manager\/analytics$/);
+    await expect(page.getByRole("heading", { name: "Executive Metrics" })).toBeVisible();
+
+    for (const testId of [
+      "operational-trend-chart",
+      "production-chart",
+      "inventory-chart",
+      "approval-chart",
+      "finance-chart",
+      "performance-radar-chart",
+      "orders-chart",
+    ]) {
+      await expect(page.getByTestId(testId)).toBeVisible();
+    }
+
+    for (const chartId of [
+      "operational",
+      "production",
+      "inventory",
+      "approvals",
+      "finance",
+      "performance",
+      "orders",
+    ]) {
+      await expect(page.getByTestId(`${chartId}-reporting-window`)).toBeVisible();
+    }
+
+    const sourceTable = page.getByRole("table", { name: "Operational performance source data" });
+    const productionTable = page.getByRole("table", { name: "Production output vs plan" });
+    await expect(sourceTable.getByRole("row")).toHaveCount(9);
+    await expect(productionTable.getByRole("row")).toHaveCount(9);
+    await page.getByTestId("operational-reporting-window").click();
+    await page.getByRole("option", { name: "Last 4 weeks" }).click();
+    await expect(sourceTable.getByRole("row")).toHaveCount(5);
+    await expect(productionTable.getByRole("row")).toHaveCount(9);
+
+    await page.getByTestId("production-reporting-window").click();
+    await page.getByRole("option", { name: "Last 4 weeks" }).click();
+    await expect(productionTable.getByRole("row")).toHaveCount(5);
+    await expect(page.getByTestId("orders-chart")).toBeVisible();
+
+    for (const viewport of [
+      { width: 360, height: 800 },
+      { width: 768, height: 1024 },
+      { width: 1440, height: 900 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await expectNoPageHorizontalOverflow(page);
+    }
+  });
+
+  test("preserves legacy links, keyboard discovery, responsive LTR, and responsive RTL", async ({ page }, testInfo) => {
+    await page.goto("/dashboard/general-manager");
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await page.goto("/dashboard/general-manager/approvals");
+    await expect(page).toHaveURL(/\/dashboard#approval-workspace$/);
+
+    const reviewApprovals = page.getByRole("link", { name: "Review approvals" }).first();
+    await reviewApprovals.focus();
+    await expect(reviewApprovals).toBeFocused();
+    await reviewApprovals.press("Enter");
+    await expect(page).toHaveURL(/#approval-workspace$/);
+
+    for (const viewport of [
+      { width: 360, height: 800 },
+      { width: 768, height: 1024 },
+      { width: 1440, height: 900 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await expectNoPageHorizontalOverflow(page);
+    }
+
+    await testInfo.attach("dashboard-desktop-ltr", {
+      body: await page.screenshot(),
+      contentType: "image/png",
+    });
+
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.evaluate(() => {
+      window.localStorage.setItem("maharaja-language", "ar");
+      document.cookie = "maharaja-language=ar; path=/; max-age=31536000; samesite=lax";
+    });
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await expect(page.locator("#approval-workspace")).toBeVisible();
+    await expectNoPageHorizontalOverflow(page);
+    await testInfo.attach("dashboard-tablet-rtl", {
+      body: await page.screenshot(),
+      contentType: "image/png",
+    });
+  });
+
+  test("has no detectable serious or critical WCAG AA violations", async ({ page }) => {
+    await injectAxe(page);
+    await checkA11y(page, undefined, {
+      axeOptions: {
+        runOnly: {
+          type: "tag",
+          values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
+        },
+      },
+      includedImpacts: ["serious", "critical"],
+      detailedReport: true,
+      detailedReportOptions: { html: false },
+    });
+  });
+});

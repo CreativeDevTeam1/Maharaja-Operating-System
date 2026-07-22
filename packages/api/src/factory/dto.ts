@@ -650,6 +650,8 @@ export type EmployeeResponse = {
   nameEn: string;
   nameAr: string;
   phone?: string | null;
+  email?: string | null;
+  department?: string | null;
   jobTitle?: string | null;
   userId?: string | null;
   status: string;
@@ -661,6 +663,8 @@ export type EmployeeRequest = {
   nameEn: string;
   nameAr: string;
   phone?: string | null;
+  email?: string | null;
+  department?: string | null;
   jobTitle?: string | null;
   userId?: string | null;
   hireDate?: string | null;

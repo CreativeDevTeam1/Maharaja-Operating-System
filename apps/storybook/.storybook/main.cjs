@@ -27,6 +27,15 @@ const config = {
       plugins: [tailwindcss()],
       server: {
         fs: { allow: [monorepoRoot] },
+        watch: {
+          ignored: [
+            "**/.next/**",
+            "**/.tmp/**",
+            "**/playwright-report/**",
+            "**/storybook-static/**",
+            "**/test-results/**",
+          ],
+        },
       },
       resolve: {
         alias: [

@@ -2,6 +2,80 @@ import * as React from "react"
 
 import { cn } from "#lib/utils"
 
+type DetailCardProps = React.ComponentProps<"div">
+
+/**
+ * Shared surface for compact record details in drawers, sheets, and popovers.
+ * Keep feature-specific content outside this primitive so all detail views use
+ * the same surface, border, radius, and elevation contract.
+ */
+function DetailCard({ className, ...props }: DetailCardProps) {
+  return (
+    <div
+      data-slot="detail-card"
+      data-detail-card
+      className={cn(
+        "rounded-xl border border-border/70 bg-card shadow-xs",
+        className,
+      )}
+      {...props}
+    />
+  )
+}
+
+type DetailCardItemProps = Omit<React.ComponentProps<"div">, "title"> & {
+  icon?: React.ElementType
+  iconClassName?: string
+  label: React.ReactNode
+  value: React.ReactNode
+  valueClassName?: string
+}
+
+/** Semantic name/value card used as a direct child of a description list. */
+function DetailCardItem({
+  icon: Icon,
+  iconClassName,
+  label,
+  value,
+  className,
+  valueClassName,
+  ...props
+}: DetailCardItemProps) {
+  return (
+    <DetailCard
+      data-detail-card-item
+      className={cn(
+        "group/detail-card relative min-w-0 p-3.5 transition-colors duration-motion-interactive hover:bg-muted/30",
+        Icon && "min-h-16 ps-15",
+        className,
+      )}
+      {...props}
+    >
+      <dt className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+        {Icon ? (
+          <span
+            className={cn(
+              "absolute start-3.5 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-lg bg-muted/70 text-foreground shadow-xs ring-1 ring-border/60 transition-colors group-hover/detail-card:bg-background",
+              iconClassName,
+            )}
+          >
+            <Icon className="size-4" aria-hidden="true" />
+          </span>
+        ) : null}
+        {label}
+      </dt>
+      <dd
+        className={cn(
+          "mt-0.5 min-w-0 break-words text-sm font-medium text-foreground",
+          valueClassName,
+        )}
+      >
+        {value}
+      </dd>
+    </DetailCard>
+  )
+}
+
 function Card({
   className,
   size = "default",
@@ -100,4 +174,7 @@ export {
   CardAction,
   CardDescription,
   CardContent,
+  DetailCard,
+  DetailCardItem,
 }
+export type { DetailCardItemProps, DetailCardProps }

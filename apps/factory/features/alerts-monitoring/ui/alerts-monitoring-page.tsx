@@ -6,7 +6,6 @@ import {
   ArrowUpRight,
   BadgeAlert,
   CheckCircle2,
-  ExternalLink,
   Flag,
   MapPin,
   PackageSearch,
@@ -15,18 +14,21 @@ import {
 import {
   Badge,
   Button,
+  DetailsPopoverGrid,
+  DetailsPopoverItem,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Skeleton,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
+  TableStateRow,
+  ViewDetailsPopover,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import {
@@ -61,7 +63,7 @@ import {
 } from "./styles";
 
 export function AlertsMonitoringPage() {
-  const { t, isRtl } = useFactoryTranslation();
+  const { t, isRtl, dir } = useFactoryTranslation();
 
   const queue = useAlertsQueue();
   const [filters, setFilters] = React.useState<AlertsQueueFilters>({
@@ -195,14 +197,6 @@ export function AlertsMonitoringPage() {
           }
         />
 
-        {queue.status === "loading" ? (
-          <div className="space-y-3 p-4">
-            {Array.from({ length: 5 }).map((_, index) => (
-              <Skeleton key={index} className="h-12 rounded-md" />
-            ))}
-          </div>
-        ) : (
-          <>
           <DataTableScroll divider>
             <Table>
               <TableHeader>
@@ -219,10 +213,16 @@ export function AlertsMonitoringPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredRows.length === 0 ? (
+                {queue.status === "loading" ? (
+                  <TableStateRow colSpan={9} state="loading">{t("common.loadingRows")}</TableStateRow>
+                ) : null}
+                {queue.status === "error" ? (
+                  <TableStateRow colSpan={9} state="error">{queue.error}</TableStateRow>
+                ) : null}
+                {queue.status === "ready" && filteredRows.length === 0 ? (
                   <TableEmptyRow colSpan={9} message={t("alertsMonitoring.noAlertsMatchTheCurrentFilters")} />
                 ) : null}
-                {pagination.pageItems.map((row) => {
+                {queue.status === "ready" ? pagination.pageItems.map((row) => {
                   const meta = categoryMeta[row.category];
                   const Icon = meta.icon;
                   const isSelected = selectedId === row.alertId;
@@ -285,25 +285,40 @@ export function AlertsMonitoringPage() {
                         <TableActionButton label={t("alertsMonitoring.acknowledge")} disabled={row.status === "resolved"} onClick={() => queue.updateRowStatus(row.alertId, "active")}>
                           <CheckCircle2 className="size-3" />
                         </TableActionButton>
-                        <TableActionButton label={t("alertsMonitoring.viewLinkedRecord")} variant="outline" asChild>
-                          <a href={row.linkedHref}>
-                            <ExternalLink className="size-3" />
-                          </a>
-                        </TableActionButton>
+                        <ViewDetailsPopover
+                          trigger={<TableActionButton label={t("alertsMonitoring.viewLinkedRecord")} variant="outline"><ArrowUpRight className="size-3" /></TableActionButton>}
+                          title={t("alertsMonitoring.linkedRecord")}
+                          description={row.linkedRecord}
+                          closeLabel={t("Close details", "إغلاق التفاصيل")}
+                          side={isRtl ? "left" : "right"}
+                          align="start"
+                          dir={dir}
+                        >
+                          <DetailsPopoverGrid>
+                            <DetailsPopoverItem label={t("alertsMonitoring.linkedRecord")} value={row.linkedRecord} />
+                            <DetailsPopoverItem label={t("alertsMonitoring.linkedModule")} value={row.linkedModule} />
+                            <DetailsPopoverItem label={t("alertsMonitoring.alertType")} value={categoryLabel(row.category, isRtl)} />
+                            <DetailsPopoverItem label={t("alertsMonitoring.priority")} value={priorityLabel(row.priority, t)} />
+                            <DetailsPopoverItem label={t("alertsMonitoring.status")} value={statusLabel(row.status, t)} />
+                            <DetailsPopoverItem label={t("alertsMonitoring.location")} value={row.location} />
+                            <DetailsPopoverItem label={t("alertsMonitoring.relatedEntity")} value={row.affectedEntity} />
+                            <DetailsPopoverItem label={t("alertsMonitoring.createdTime")} value={row.createdAt} />
+                            <DetailsPopoverItem wide label={t("alertsMonitoring.triggerReason")} value={row.triggerReason} />
+                            <DetailsPopoverItem wide label={t("alertsMonitoring.businessImpact")} value={row.businessImpact} />
+                          </DetailsPopoverGrid>
+                        </ViewDetailsPopover>
                         <Button variant="outline" size="sm" className="h-11 gap-1" onClick={() => queue.openDetail(row)}>
                           <ArrowUpRight className="size-3" />
-                          {t("alertsMonitoring.viewDetail")}
+                          {t("Open alert workspace", "فتح مساحة عمل التنبيه")}
                         </Button>
                       </StickyActionsCell>
                     </TableRow>
                   );
-                })}
+                }) : null}
               </TableBody>
             </Table>
           </DataTableScroll>
-          <TablePagination page={pagination.page} totalPages={pagination.totalPages} totalItems={pagination.totalItems} pageSize={pagination.pageSize} onPageChange={pagination.setPage} />
-          </>
-        )}
+          <TablePagination page={pagination.page} totalPages={pagination.totalPages} totalItems={pagination.totalItems} pageSize={pagination.pageSize} onPageChange={pagination.setPage} onPageSizeChange={pagination.setPageSize} disabled={queue.status !== "ready"} />
       </SectionCard>
     </PageContainer>
   );

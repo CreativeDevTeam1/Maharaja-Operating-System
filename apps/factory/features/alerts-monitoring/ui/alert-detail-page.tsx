@@ -23,7 +23,7 @@ import {
   TrendingUp,
   Truck,
 } from "lucide-react";
-import { Badge, Button } from "@maharaja/ui";
+import { Badge, Button, DetailsPopoverGrid, DetailsPopoverItem, ViewDetailsPopover } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import {
   ActionGroup,
@@ -49,7 +49,7 @@ import {
 } from "./styles";
 
 export function AlertDetailPage() {
-  const { t, isRtl } = useFactoryTranslation();
+  const { t, isRtl, dir } = useFactoryTranslation();
   const { alert, setStatus } = useAlertDetail();
 
   const meta = categoryMeta[alert.category];
@@ -265,12 +265,25 @@ export function AlertDetailPage() {
             <Metric icon={TrendingUp} label={t("alertsMonitoring.retryCount")} value={alert.retryCount ?? 0} tone="danger" />
           </MetricGrid>
           <OutcomeRow icon={AlertCircle} label={t("alertsMonitoring.errorMessage")} value={alert.errorMessage ?? t("alertsMonitoring.noErrorMessageCaptured")} />
-          <Button className="w-full gap-1.5 sm:w-auto" asChild>
-            <a href={alert.linkedHref}>
-              <ExternalLink className="size-3.5" />
-              {t("alertsMonitoring.viewDocument")}
-            </a>
-          </Button>
+          <ViewDetailsPopover
+            trigger={<Button className="w-full gap-1.5 sm:w-auto"><ExternalLink className="size-3.5" />{t("alertsMonitoring.viewDocument")}</Button>}
+            title={t("alertsMonitoring.viewDocument")}
+            description={alert.failedRecord ?? alert.linkedRecord}
+            closeLabel={t("Close details", "إغلاق التفاصيل")}
+            side={isRtl ? "left" : "right"}
+            align="start"
+            dir={dir}
+          >
+            <DetailsPopoverGrid>
+              <DetailsPopoverItem label={t("alertsMonitoring.failedRecordType")} value={alert.failedRecordType ?? t("Not available", "غير متاح")} />
+              <DetailsPopoverItem label={t("alertsMonitoring.recordId")} value={alert.failedRecord ?? t("Not available", "غير متاح")} />
+              <DetailsPopoverItem label={t("alertsMonitoring.linkedModule")} value={moduleLabel(alert.linkedModule)} />
+              <DetailsPopoverItem label={t("alertsMonitoring.status")} value={statusLabel(alert.status, t)} />
+              <DetailsPopoverItem label={t("alertsMonitoring.retryCount")} value={String(alert.retryCount ?? 0)} />
+              <DetailsPopoverItem label={t("alertsMonitoring.createdTime")} value={alert.createdAt} />
+              <DetailsPopoverItem wide label={t("alertsMonitoring.errorMessage")} value={alert.errorMessage ?? t("alertsMonitoring.noErrorMessageCaptured")} />
+            </DetailsPopoverGrid>
+          </ViewDetailsPopover>
         </SectionCard>
       ) : null}
 

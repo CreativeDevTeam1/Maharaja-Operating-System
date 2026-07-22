@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, ShieldCheck } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import {
   Badge,
   Button,
   KpiCard,
+  KpiCardGrid,
   Table,
   TableBody,
   TableCell,
@@ -30,6 +31,7 @@ import type { PermissionCheck } from "@maharaja/auth";
 import { useFactoryTranslation } from "@/lib";
 import { useDashboardOverview } from "../application/use-dashboard-overview";
 import type { WorkQueueItem } from "../domain/types";
+import { GeneralManagerDashboardPage } from "../../general-manager/ui/general-manager-pages";
 import { InventoryManagerDashboardPage } from "../../inventory/ui/inventory-manager-dashboard";
 import { KitchenManagerDashboardPage } from "../../kitchen-manager/ui/kitchen-manager-pages";
 
@@ -45,12 +47,6 @@ const statusClass = {
   exception: "border-danger/20 bg-danger/10 text-danger-foreground dark:text-danger-foreground",
 };
 
-const healthClass = {
-  healthy: "bg-success",
-  warning: "bg-warning",
-  critical: "bg-danger",
-};
-
 const priorityKey: Record<WorkQueueItem["priority"], string> = {
   high: "dashboard.priority.high",
   medium: "dashboard.priority.medium",
@@ -63,10 +59,14 @@ const statusKey: Record<WorkQueueItem["status"], string> = {
   exception: "dashboard.status.exception",
 };
 
-const dashboardAccess: PermissionCheck = { roles: ["general_manager", "inventory_manager", "kitchen_manager"] };
+const dashboardAccess: PermissionCheck = { roles: ["general_manager", "inventory_manager", "kitchen_manager", "factory_admin"] };
 
 export function FactoryDashboard() {
   const { user, status } = useSession();
+
+  if (status === "authenticated" && user?.role === "general_manager") {
+    return <GeneralManagerDashboardPage />;
+  }
 
   if (status === "authenticated" && user?.role === "inventory_manager") {
     return <InventoryManagerDashboardPage />;
@@ -106,7 +106,7 @@ function GeneralFactoryDashboard() {
         ) : undefined}
       />
 
-      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+      <KpiCardGrid columns={5}>
         {state.data.metrics.map((metric) => (
           <KpiCard
             key={metric.id}
@@ -115,14 +115,13 @@ function GeneralFactoryDashboard() {
             value={metric.value}
             sub={metric.description}
             tone={metric.tone}
-            delta={metric.delta}
+            trend={metric.trend}
           />
         ))}
-      </section>
+      </KpiCardGrid>
 
-      <section className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
+      <section>
         <SectionCard
-          className="md:col-span-2 2xl:col-span-3"
           title={t("dashboard.priorityWorkQueue")}
           description={t("dashboard.priorityWorkQueueDesc")}
           contentPadding="bare"
@@ -168,24 +167,6 @@ function GeneralFactoryDashboard() {
               </TableBody>
             </Table>
           </DataTableScroll>
-        </SectionCard>
-
-        <SectionCard
-          icon={ShieldCheck}
-          className="md:col-span-2 2xl:col-span-1"
-          title={t("dashboard.systemReadiness")}
-          description={t("dashboard.systemReadinessDesc")}
-          contentClassName="space-y-4"
-        >
-          {state.data.health.map((signal) => (
-            <div key={signal.id} className="flex items-center justify-between gap-4">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium">{signal.label}</p>
-                <p className="truncate text-xs text-muted-foreground">{signal.value}</p>
-              </div>
-              <span className={cn("size-2.5 shrink-0 rounded-full", healthClass[signal.state])} />
-            </div>
-          ))}
         </SectionCard>
       </section>
     </PageContainer>

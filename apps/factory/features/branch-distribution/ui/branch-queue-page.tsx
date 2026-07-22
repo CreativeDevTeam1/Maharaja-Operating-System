@@ -16,13 +16,14 @@ import {
 import {
   Badge,
   Button,
+  DetailsPopoverGrid,
+  DetailsPopoverItem,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
   Separator,
-  Skeleton,
   Progress,
   Table,
   TableBody,
@@ -30,6 +31,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableStateRow,
+  ViewDetailsPopover,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import {
@@ -60,7 +63,7 @@ function fulfillmentPercent(approved: number, dispatched: number) {
 }
 
 export function BranchQueuePage() {
-  const { t } = useFactoryTranslation();
+  const { t, dir, isRtl } = useFactoryTranslation();
   const queue = useBranchQueue();
   const [filters, setFilters] = React.useState<BranchQueueFilters>({
     branch: "all",
@@ -183,13 +186,6 @@ export function BranchQueuePage() {
         description={t(`${summary.discrepancyCount} discrepancy line(s) require review.`, `${summary.discrepancyCount} سطر اختلاف يحتاج إلى مراجعة.`)}
         contentPadding="bare"
       >
-        {queue.status === "loading" ? (
-          <div className="space-y-3 p-4">
-            {Array.from({ length: 4 }).map((_, index) => (
-              <Skeleton key={index} className="h-10 rounded-md" />
-            ))}
-          </div>
-        ) : (
           <DataTableScroll>
             <Table>
               <TableHeader>
@@ -209,7 +205,16 @@ export function BranchQueuePage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filtered.map((line) => {
+                {queue.status === "loading" ? (
+                  <TableStateRow colSpan={12} state="loading">{t("common.loadingRows")}</TableStateRow>
+                ) : null}
+                {queue.status === "error" ? (
+                  <TableStateRow colSpan={12} state="error">{queue.error}</TableStateRow>
+                ) : null}
+                {queue.status === "ready" && filtered.length === 0 ? (
+                  <TableStateRow colSpan={12}>{t("branchDistribution.noLinesMatchTheCurrentFilters")}</TableStateRow>
+                ) : null}
+                {queue.status === "ready" ? filtered.map((line) => {
                   const remaining = Math.max(line.approvedQuantityGrams - line.dispatchedQuantityGrams, 0);
                   const isPartial = line.status === "PARTIALLY_DISPATCHED";
                   const isDelayed = line.branchConfirmationStatus === "DELAYED";
@@ -275,9 +280,28 @@ export function BranchQueuePage() {
                         </Badge>
                       </TableCell>
                       <StickyActionsCell>
-                        <TableActionButton label={t("branchDistribution.viewLineDetails")}>
-                          <Eye className="size-3" />
-                        </TableActionButton>
+                        <ViewDetailsPopover
+                          trigger={<TableActionButton label={t("branchDistribution.viewLineDetails")}><Eye className="size-3" /></TableActionButton>}
+                          title={t("branchDistribution.viewLineDetails")}
+                          description={line.branchRequestId}
+                          closeLabel={t("common.closeDetails", "إغلاق التفاصيل")}
+                          align={isRtl ? "start" : "end"}
+                          dir={dir}
+                        >
+                          <DetailsPopoverGrid>
+                            <DetailsPopoverItem label={t("branchDistribution.branchRequestId")} value={<bdi>{line.branchRequestId}</bdi>} valueClassName="font-mono text-xs" />
+                            <DetailsPopoverItem label={t("branchDistribution.branchName")} value={line.branchName} />
+                            <DetailsPopoverItem wide label={t("branchDistribution.sku")} value={line.sku} />
+                            <DetailsPopoverItem label={t("branchDistribution.classification")} value={line.classification} />
+                            <DetailsPopoverItem label={t("branchDistribution.sourceLocation")} value={line.sourceLocation} />
+                            <DetailsPopoverItem label={t("branchDistribution.approvedQuantityInGrams")} value={formatGrams(line.approvedQuantityGrams)} valueClassName="font-mono tabular-nums" />
+                            <DetailsPopoverItem label={t("branchDistribution.dispatchedQuantity")} value={formatGrams(line.dispatchedQuantityGrams)} valueClassName="font-mono tabular-nums" />
+                            <DetailsPopoverItem label={t("branchDistribution.remainingQuantity")} value={formatGrams(remaining)} valueClassName="font-mono tabular-nums" />
+                            <DetailsPopoverItem label={t("branchDistribution.status")} value={statusLabel(line.status, t)} />
+                            <DetailsPopoverItem label={t("branchDistribution.prioritySla")} value={`${priorityLabel(line.priority, t)} · ${line.waitingHours}/${line.slaHours} h`} />
+                            <DetailsPopoverItem wide label={t("branchDistribution.branchConfirmationStatus")} value={confirmationLabel(line.branchConfirmationStatus, t)} />
+                          </DetailsPopoverGrid>
+                        </ViewDetailsPopover>
                         {hasDiscrepancy ? (
                           <TableActionButton
                             label={t("Close discrepancy", "إغلاق الاختلاف")}
@@ -294,20 +318,43 @@ export function BranchQueuePage() {
                             </a>
                           </TableActionButton>
                         )}
-                        <TableActionButton label={t("branchDistribution.viewTransfervoucher")}>
-                          <ReceiptText className="size-3" />
-                        </TableActionButton>
-                        <TableActionButton label={t("branchDistribution.viewDeliveryRecord_2")}>
-                          <FileWarning className="size-3" />
-                        </TableActionButton>
+                        <ViewDetailsPopover
+                          trigger={<TableActionButton label={t("branchDistribution.viewTransfervoucher")}><ReceiptText className="size-3" /></TableActionButton>}
+                          title={t("branchDistribution.viewTransfervoucher")}
+                          description={line.transferVoucherId}
+                          closeLabel={t("common.closeDetails", "إغلاق التفاصيل")}
+                          align={isRtl ? "start" : "end"}
+                          dir={dir}
+                        >
+                          <DetailsPopoverGrid>
+                            <DetailsPopoverItem wide label={t("Transfer voucher", "سند التحويل")} value={<bdi>{line.transferVoucherId}</bdi>} valueClassName="font-mono text-xs" />
+                            <DetailsPopoverItem label={t("branchDistribution.branchRequestId")} value={<bdi>{line.branchRequestId}</bdi>} valueClassName="font-mono text-xs" />
+                            <DetailsPopoverItem label={t("branchDistribution.sourceLocation")} value={line.sourceLocation} />
+                            <DetailsPopoverItem label={t("branchDistribution.dispatchedQuantity")} value={formatGrams(line.dispatchedQuantityGrams)} valueClassName="font-mono tabular-nums" />
+                          </DetailsPopoverGrid>
+                        </ViewDetailsPopover>
+                        <ViewDetailsPopover
+                          trigger={<TableActionButton label={t("branchDistribution.viewDeliveryRecord_2")}><FileWarning className="size-3" /></TableActionButton>}
+                          title={t("branchDistribution.viewDeliveryRecord")}
+                          description={line.deliveryRecordId}
+                          closeLabel={t("common.closeDetails", "إغلاق التفاصيل")}
+                          align={isRtl ? "start" : "end"}
+                          dir={dir}
+                        >
+                          <DetailsPopoverGrid>
+                            <DetailsPopoverItem wide label={t("Delivery record", "سجل التسليم")} value={<bdi>{line.deliveryRecordId}</bdi>} valueClassName="font-mono text-xs" />
+                            <DetailsPopoverItem label={t("branchDistribution.branchName")} value={line.branchName} />
+                            <DetailsPopoverItem label={t("branchDistribution.branchConfirmationStatus")} value={confirmationLabel(line.branchConfirmationStatus, t)} />
+                            <DetailsPopoverItem label={t("branchDistribution.lastUpdate")} value={line.lastUpdate} />
+                          </DetailsPopoverGrid>
+                        </ViewDetailsPopover>
                       </StickyActionsCell>
                     </TableRow>
                   );
-                })}
+                }) : null}
               </TableBody>
             </Table>
           </DataTableScroll>
-        )}
       </SectionCard>
     </PageContainer>
   );

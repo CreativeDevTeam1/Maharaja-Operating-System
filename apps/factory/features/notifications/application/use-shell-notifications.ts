@@ -43,7 +43,7 @@ function toItem(n: FactoryNotification): NotificationItem {
     time: formatRelativeTime(n.createdAt),
     unread: !n.isRead,
     priority: toPriority(n.priority),
-    href: `/dashboard/notifications/${n.id}`,
+    href: `/dashboard/notifications#${encodeURIComponent(n.id)}`,
   };
 }
 

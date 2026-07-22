@@ -474,7 +474,7 @@ When you log in, you land directly on the **Kitchen Manager Dashboard**.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│  Kitchen Stock                                           [↻ Refresh] │
+│  Kitchen Stock                                                       │
 │  Current ingredients and produced goods held in kitchen storage.     │
 │                                                                      │
 │  ┌──────────────────────┐  ┌──────────────────────────────────────┐  │
@@ -559,13 +559,9 @@ Click **View** on any recipe to see its full version history and BOM ingredient 
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│  Notifications                                   [Notification settings]│
+│  Notifications                                      [Mark all read] │
 │                                                                      │
-│  ┌────────────┐  ┌──────────────────┐  ┌───────┐  ┌────────────┐   │
-│  │ Unread: 1  │  │ Urgent/critical:0│  │Today:0│  │This week:0 │   │
-│  └────────────┘  └──────────────────┘  └───────┘  └────────────┘   │
-│                                                                      │
-│  Notification feed (1)                                               │
+│  Notification feed (1)                    [View: All] [Priority: All] │
 │  ┌──────────────────────────────────────────────────────────────┐   │
 │  │ 🔵 Notification  Normal  System  · production.finalized      │   │
 │  │    4 days ago  02/06/2026 15:00  9fed6cfb-6fe2-...           │   │

@@ -3,6 +3,7 @@
 import * as React from "react"
 import * as RechartsPrimitive from "recharts"
 import type { TooltipValueType } from "recharts"
+import { chartColorPreset } from "@maharaja/design-system"
 
 import { cn } from "#lib/utils"
 
@@ -64,16 +65,15 @@ function ChartContainer({
       <div
         data-slot="chart"
         data-chart={chartId}
+        role={props["aria-label"] || props["aria-labelledby"] ? "region" : undefined}
         className={cn(
-          "flex aspect-video justify-center text-xs [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-surface]:outline-hidden",
+          "flex aspect-video min-h-48 min-w-0 justify-center bg-[var(--chart-background)] text-xs text-[var(--chart-label)] [&_.recharts-cartesian-axis-tick_text]:fill-[var(--chart-axis)] [&_.recharts-cartesian-grid_line]:stroke-[var(--chart-grid)] [&_.recharts-curve.recharts-tooltip-cursor]:stroke-[var(--chart-border)] [&_.recharts-dot[stroke]]:stroke-[var(--chart-background)] [&_.recharts-layer]:outline-hidden [&_.recharts-polar-angle-axis-tick_text]:fill-[var(--chart-axis)] [&_.recharts-polar-grid_[stroke]]:stroke-[var(--chart-grid)] [&_.recharts-radial-bar-background-sector]:fill-[var(--chart-background-muted)] [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-[var(--chart-background-muted)] [&_.recharts-reference-line_[stroke]]:stroke-[var(--chart-border)] [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke]]:stroke-[var(--chart-background)] [&_.recharts-surface]:outline-hidden",
           className
         )}
         {...props}
       >
         <ChartStyle id={chartId} config={config} />
-        <RechartsPrimitive.ResponsiveContainer
-          initialDimension={initialDimension}
-        >
+        <RechartsPrimitive.ResponsiveContainer initialDimension={initialDimension}>
           {children}
         </RechartsPrimitive.ResponsiveContainer>
       </div>
@@ -190,8 +190,9 @@ function ChartTooltipContent({
 
   return (
     <div
+      role="status"
       className={cn(
-        "grid min-w-32 items-start gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl",
+        "pointer-events-none z-50 grid min-w-32 items-start gap-1.5 rounded-lg border border-[var(--chart-tooltip-border)] bg-[var(--chart-tooltip-background)] px-2.5 py-1.5 text-xs text-[var(--chart-tooltip-foreground)] shadow-xl",
         className
       )}
     >
@@ -208,7 +209,7 @@ function ChartTooltipContent({
               <div
                 key={index}
                 className={cn(
-                  "flex w-full flex-wrap items-stretch gap-2 [&>svg]:h-2.5 [&>svg]:w-2.5 [&>svg]:text-muted-foreground",
+                  "flex w-full flex-wrap items-stretch gap-2 [&>svg]:h-2.5 [&>svg]:w-2.5 [&>svg]:text-[var(--chart-axis)]",
                   indicator === "dot" && "items-center"
                 )}
               >
@@ -248,12 +249,12 @@ function ChartTooltipContent({
                     >
                       <div className="grid gap-1.5">
                         {nestLabel ? tooltipLabel : null}
-                        <span className="text-muted-foreground">
+                        <span className="text-[var(--chart-axis)]">
                           {itemConfig?.label ?? item.name}
                         </span>
                       </div>
                       {item.value != null && (
-                        <span className="font-mono font-medium text-foreground tabular-nums">
+                        <span className="font-mono font-medium text-[var(--chart-tooltip-foreground)] tabular-nums">
                           {typeof item.value === "number"
                             ? item.value.toLocaleString()
                             : String(item.value)}
@@ -290,8 +291,9 @@ function ChartLegendContent({
 
   return (
     <div
+      aria-label="Chart legend"
       className={cn(
-        "flex items-center justify-center gap-4",
+        "flex items-center justify-center gap-4 text-[var(--chart-legend)]",
         verticalAlign === "top" ? "pb-3" : "pt-3",
         className
       )}
@@ -306,7 +308,7 @@ function ChartLegendContent({
             <div
               key={index}
               className={cn(
-                "flex items-center gap-1.5 [&>svg]:h-3 [&>svg]:w-3 [&>svg]:text-muted-foreground"
+                "flex items-center gap-1.5 [&>svg]:h-3 [&>svg]:w-3 [&>svg]:text-[var(--chart-legend)]"
               )}
             >
               {itemConfig?.icon && !hideIcon ? (
@@ -370,4 +372,5 @@ export {
   ChartLegend,
   ChartLegendContent,
   ChartStyle,
+  chartColorPreset,
 }

@@ -1,6 +1,13 @@
+import * as React from "react"
 import type { Meta, StoryObj } from "@storybook/react"
-import { Table, TableHeader, TableBody, TableFooter, TableHead, TableRow, TableCell, TableCaption } from "./table"
+import { Table, TableHeader, TableBody, TableFooter, TableHead, TableRow, TableCell, TableCaption, TableStateRow } from "./table"
 import { Badge } from "./badge"
+import { Button } from "./button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./card"
+import { Checkbox } from "./checkbox"
+import { DataTablePagination } from "./data-table-pagination"
+import { Input } from "./input"
+import { NativeSelect, NativeSelectOption } from "./native-select"
 
 const meta: Meta<typeof Table> = {
   title: "UI/Table",
@@ -19,6 +26,153 @@ const statusConfig: Record<string, { en: string; ar: string; variant: StatusVari
   dispatched:   { en: "Dispatched",   ar: "مُصرَّف",    variant: "success"     },
   critical:     { en: "Critical",     ar: "حرج",         variant: "destructive" },
   cancelled:    { en: "Cancelled",    ar: "ملغى",        variant: "outline"     },
+}
+
+const stableRows = Array.from({ length: 23 }, (_, index) => ({
+  id: index + 1,
+  reference: `PO-${String(index + 1).padStart(4, "0")}`,
+  supplier: `Supplier ${String.fromCharCode(65 + (index % 8))}`,
+  quantity: `${(index + 1) * 125} kg`,
+  status: index % 3 === 0 ? "Pending" : index % 3 === 1 ? "Approved" : "Review",
+}))
+
+type DemoState = "ready" | "loading" | "empty" | "error"
+
+function FixedTableCardDemo() {
+  const [page, setPage] = React.useState(1)
+  const [pageSize, setPageSize] = React.useState(10)
+  const [query, setQuery] = React.useState("")
+  const [ascending, setAscending] = React.useState(true)
+  const [state, setState] = React.useState<DemoState>("ready")
+  const [selected, setSelected] = React.useState<Set<number>>(() => new Set())
+
+  const filteredRows = React.useMemo(() => {
+    if (state === "empty") return []
+    const normalizedQuery = query.trim().toLowerCase()
+    const matchingRows = normalizedQuery
+      ? stableRows.filter((row) => `${row.reference} ${row.supplier} ${row.status}`.toLowerCase().includes(normalizedQuery))
+      : stableRows
+    return [...matchingRows].sort((left, right) =>
+      ascending ? left.reference.localeCompare(right.reference) : right.reference.localeCompare(left.reference),
+    )
+  }, [ascending, query, state])
+
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize))
+  const safePage = Math.min(page, totalPages)
+  const visibleRows = filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize)
+  const stateMessage =
+    state === "loading" ? "Loading purchase orders…"
+    : state === "error" ? "Purchase orders could not be loaded."
+    : "No purchase orders match the current filters."
+
+  function changePageSize(nextPageSize: number) {
+    setPageSize(nextPageSize)
+    setPage(1)
+  }
+
+  function toggleRow(id: number, checked: boolean) {
+    setSelected((current) => {
+      const next = new Set(current)
+      if (checked) next.add(id)
+      else next.delete(id)
+      return next
+    })
+  }
+
+  return (
+    <Card data-testid="fixed-table-card" className="mx-auto w-full max-w-5xl">
+      <CardHeader>
+        <CardTitle>Purchase orders</CardTitle>
+        <CardDescription>Stable table-card reference implementation</CardDescription>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Input
+            aria-label="Search purchase orders"
+            placeholder="Search purchase orders"
+            value={query}
+            className="max-w-xs"
+            onChange={(event) => {
+              setQuery(event.currentTarget.value)
+              setPage(1)
+            }}
+          />
+          <NativeSelect
+            aria-label="Table state"
+            value={state}
+            onChange={(event) => {
+              setState(event.currentTarget.value as DemoState)
+              setPage(1)
+            }}
+          >
+            <NativeSelectOption value="ready">Ready</NativeSelectOption>
+            <NativeSelectOption value="loading">Loading</NativeSelectOption>
+            <NativeSelectOption value="empty">Empty</NativeSelectOption>
+            <NativeSelectOption value="error">Error</NativeSelectOption>
+          </NativeSelect>
+        </div>
+      </CardHeader>
+      <CardContent className="p-0">
+        <Table id="purchase-orders-table" aria-busy={state === "loading"} scrollLabel="Purchase orders data table">
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-12">
+                <span className="sr-only">Select</span>
+              </TableHead>
+              <TableHead aria-sort={ascending ? "ascending" : "descending"}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label="Sort by reference"
+                  onClick={() => setAscending((current) => !current)}
+                >
+                  Reference {ascending ? "↑" : "↓"}
+                </Button>
+              </TableHead>
+              <TableHead>Supplier</TableHead>
+              <TableHead>Quantity</TableHead>
+              <TableHead>Status</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {state !== "ready" || visibleRows.length === 0 ? (
+              <TableStateRow
+                colSpan={5}
+                state={state === "ready" ? "empty" : state}
+              >
+                {stateMessage}
+              </TableStateRow>
+            ) : (
+              visibleRows.map((row) => (
+                <TableRow key={row.id} data-state={selected.has(row.id) ? "selected" : undefined}>
+                  <TableCell>
+                    <Checkbox
+                      aria-label={`Select ${row.reference}`}
+                      checked={selected.has(row.id)}
+                      onCheckedChange={(checked) => toggleRow(row.id, checked === true)}
+                    />
+                  </TableCell>
+                  <TableCell className="font-mono text-xs">{row.reference}</TableCell>
+                  <TableCell>{row.supplier}</TableCell>
+                  <TableCell className="font-mono text-xs tabular-nums">{row.quantity}</TableCell>
+                  <TableCell>{row.status}</TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+        <DataTablePagination
+          controls="purchase-orders-table"
+          page={safePage}
+          totalPages={totalPages}
+          totalItems={filteredRows.length}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={changePageSize}
+          disabled={state === "loading" || state === "error"}
+        />
+      </CardContent>
+    </Card>
+  )
 }
 
 export const Default: Story = {
@@ -69,4 +223,52 @@ export const Default: Story = {
       </Table>
     )
   },
+}
+
+export const FixedCard: Story = {
+  render: () => <FixedTableCardDemo />,
+  parameters: {
+    layout: "padded",
+  },
+}
+
+export const StickyIdentityColumn: Story = {
+  render: (_, context) => {
+    const isRtl = context.globals.direction === "rtl"
+    const t = (en: string, ar: string) => isRtl ? ar : en
+    const rows = [
+      { user: t("Mona Hassan", "منى حسن"), email: "mona@example.com", role: t("Inventory Manager", "مدير المخزون"), status: t("Active", "نشط") },
+      { user: t("Omar Ali", "عمر علي"), email: "omar@example.com", role: t("Kitchen Manager", "مدير المطبخ"), status: t("Active", "نشط") },
+      { user: t("Nour Adel", "نور عادل"), email: "nour@example.com", role: t("Factory Operator", "مشغل المصنع"), status: t("Inactive", "غير نشط") },
+    ]
+
+    return (
+      <Table className="min-w-[64rem]" containerClassName="h-80" scrollLabel={t("User directory", "دليل المستخدمين")}>
+        <TableHeader>
+          <TableRow>
+            <TableHead sticky="start" className="w-72 min-w-72 ps-4">{t("User", "المستخدم")}</TableHead>
+            <TableHead className="min-w-52">{t("Role", "الدور")}</TableHead>
+            <TableHead className="min-w-40">{t("Status", "الحالة")}</TableHead>
+            <TableHead className="min-w-56">{t("Permissions", "الصلاحيات")}</TableHead>
+            <TableHead className="min-w-56">{t("Last updated", "آخر تحديث")}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((row) => (
+            <TableRow key={row.email}>
+              <TableCell sticky="start" className="w-72 min-w-72 ps-4">
+                <div className="font-medium">{row.user}</div>
+                <div className="text-xs text-muted-foreground">{row.email}</div>
+              </TableCell>
+              <TableCell>{row.role}</TableCell>
+              <TableCell>{row.status}</TableCell>
+              <TableCell>{t("3 direct permissions", "٣ صلاحيات مباشرة")}</TableCell>
+              <TableCell>{t("Today", "اليوم")}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    )
+  },
+  parameters: { layout: "padded" },
 }

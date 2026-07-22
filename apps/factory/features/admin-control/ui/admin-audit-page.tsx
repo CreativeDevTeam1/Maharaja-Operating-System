@@ -4,7 +4,7 @@ import { Activity, AlertTriangle, ClipboardList, Gauge, ShieldCheck } from "luci
 import { ProtectedRoute } from "@maharaja/auth";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@maharaja/ui";
 import { DataTableScroll, Metric, MetricGrid, PageContainer, PageError, PageHeader, PageLoading, SectionCard, TableEmptyRow } from "@/components";
-import { formatGrams, formatMoney, formatNumber, useFactoryTranslation } from "@/lib";
+import { formatGrams, formatNumber, useFactoryTranslation } from "@/lib";
 import { useAdminAudit } from "../application/use-admin-control";
 
 export function AdminAuditPage() {
@@ -31,7 +31,7 @@ export function AdminAuditPage() {
         {admin.dashboard ? (
           <SectionCard icon={Gauge} title={t("admin.kpis")} description={t("admin.kpisDescription")}>
             <MetricGrid columns={4}>
-              <Metric icon={ShieldCheck} label={t("admin.inventoryValue")} value={formatMoney(admin.dashboard.inventoryValue)} />
+              <Metric icon={ShieldCheck} label={t("admin.inventoryValue")} value={formatNumber(admin.dashboard.inventoryValue)} />
               <Metric icon={Activity} label={t("admin.currentStock")} value={formatGrams(admin.dashboard.currentStockG)} />
               <Metric icon={ClipboardList} label={t("admin.pendingApprovals")} value={formatNumber(admin.dashboard.pendingApprovalCount)} tone={admin.dashboard.pendingApprovalCount ? "warning" : "success"} />
               <Metric icon={AlertTriangle} label={t("admin.discrepancies")} value={formatNumber(admin.dashboard.discrepancyCount)} tone={admin.dashboard.discrepancyCount ? "danger" : "success"} />

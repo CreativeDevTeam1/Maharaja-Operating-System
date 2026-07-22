@@ -109,7 +109,7 @@ export function EmployeeConsumptionSection({ slice, language }: { slice: Employe
                 ))}
               </TableBody>
             </Table>
-            <TablePagination page={todaysPagination.page} totalPages={todaysPagination.totalPages} totalItems={todaysPagination.totalItems} pageSize={todaysPagination.pageSize} onPageChange={todaysPagination.setPage} />
+            <TablePagination page={todaysPagination.page} totalPages={todaysPagination.totalPages} totalItems={todaysPagination.totalItems} pageSize={todaysPagination.pageSize} onPageChange={todaysPagination.setPage} onPageSizeChange={todaysPagination.setPageSize} />
           </TabsContent>
 
           <TabsContent value="pending-gm" className="mt-0">
@@ -133,7 +133,7 @@ export function EmployeeConsumptionSection({ slice, language }: { slice: Employe
                 ))}
               </TableBody>
             </Table>
-            <TablePagination page={pendingPagination.page} totalPages={pendingPagination.totalPages} totalItems={pendingPagination.totalItems} pageSize={pendingPagination.pageSize} onPageChange={pendingPagination.setPage} />
+            <TablePagination page={pendingPagination.page} totalPages={pendingPagination.totalPages} totalItems={pendingPagination.totalItems} pageSize={pendingPagination.pageSize} onPageChange={pendingPagination.setPage} onPageSizeChange={pendingPagination.setPageSize} />
           </TabsContent>
 
           <TabsContent value="approved-today" className="mt-0">
@@ -155,7 +155,7 @@ export function EmployeeConsumptionSection({ slice, language }: { slice: Employe
                 ))}
               </TableBody>
             </Table>
-            <TablePagination page={approvedPagination.page} totalPages={approvedPagination.totalPages} totalItems={approvedPagination.totalItems} pageSize={approvedPagination.pageSize} onPageChange={approvedPagination.setPage} />
+            <TablePagination page={approvedPagination.page} totalPages={approvedPagination.totalPages} totalItems={approvedPagination.totalItems} pageSize={approvedPagination.pageSize} onPageChange={approvedPagination.setPage} onPageSizeChange={approvedPagination.setPageSize} />
           </TabsContent>
 
           <TabsContent value="total-grams" className="mt-0">

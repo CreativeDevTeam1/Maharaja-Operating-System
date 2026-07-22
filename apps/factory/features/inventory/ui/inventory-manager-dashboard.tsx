@@ -43,7 +43,7 @@ import {
   ValidationItem,
   ValidationPanel,
 } from "@/components";
-import { formatMoney, formatNumber, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
+import { formatNumber, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
 import { useInventoryWorkspace } from "../application/use-inventory-workspace";
 import { pickLanguage, type InventoryWorkspaceOverview, type LanguageCode } from "../domain/types";
 
@@ -110,7 +110,7 @@ function buildKpis(data: InventoryWorkspaceOverview): InventoryDashboardKpi[] {
       id: "stockValue",
       icon: Boxes,
       labelKey: "inventoryDashboard.kpi.stockValue",
-      value: formatMoney(stockValue),
+      value: formatNumber(stockValue),
       sub: "inventoryDashboard.kpi.stockValueSub",
       tone: "info",
     },

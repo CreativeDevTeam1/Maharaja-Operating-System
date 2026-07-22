@@ -10,6 +10,7 @@
     "test:visual:chromium": "playwright test --config=playwright.config.ts --project=chromium --workers=2",
     "test:visual:firefox": "playwright test --config=playwright.config.ts --project=firefox --workers=2",
     "test:visual:webkit": "playwright test --config=playwright.config.ts --project=webkit --shard=1/4 --workers=1 && playwright test --config=playwright.config.ts --project=webkit --shard=2/4 --workers=1 && playwright test --config=playwright.config.ts --project=webkit --shard=3/4 --workers=1 && playwright test --config=playwright.config.ts --project=webkit --shard=4/4 --workers=1",
+    "test:table-layout": "node scripts/run-table-layout-tests.mjs",
     "test:visual:update": "npm run test:visual:update:chromium && npm run test:visual:update:firefox && npm run test:visual:update:webkit",
     "test:visual:update:chromium": "playwright test --config=playwright.config.ts --project=chromium --workers=2 --update-snapshots",
     "test:visual:update:firefox": "playwright test --config=playwright.config.ts --project=firefox --workers=2 --update-snapshots",

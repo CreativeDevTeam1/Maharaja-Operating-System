@@ -38,18 +38,25 @@ export function SectionCard({
   contentClassName,
   contentPadding = "default",
 }: SectionCardProps) {
+  const titleId = React.useId();
   return (
-    <Card className={className}>
+    <Card className={className} role="region" aria-labelledby={titleId}>
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
-              {Icon ? <Icon className="size-4 text-muted-foreground" /> : null}
-              {title}
+            <CardTitle className="text-sm sm:text-base">
+              <h2 id={titleId} className="flex items-center gap-2">
+                {Icon ? <Icon aria-hidden="true" className="size-4 text-muted-foreground" /> : null}
+                {title}
+              </h2>
             </CardTitle>
             {description ? <CardDescription className="mt-1 text-xs">{description}</CardDescription> : null}
           </div>
-          {headerActions ? <div className="flex flex-wrap items-center gap-2">{headerActions}</div> : null}
+          {headerActions ? (
+            <div data-slot="section-card-header-actions" className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+              {headerActions}
+            </div>
+          ) : null}
         </div>
       </CardHeader>
       <CardContent className={cn(contentPadding === "bare" && "p-0", contentClassName)}>{children}</CardContent>

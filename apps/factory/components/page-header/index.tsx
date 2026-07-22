@@ -46,7 +46,7 @@ export function PageHeader({
   className,
 }: PageHeaderProps) {
   return (
-    <section className={cn("flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between", className)}>
+    <section data-slot="page-header" className={cn("flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between", className)}>
       <div className="flex items-start gap-2.5">
         {Icon ? (
           <div className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg ring-1", toneSurface[iconTone])}>

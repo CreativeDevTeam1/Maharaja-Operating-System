@@ -7,11 +7,11 @@ const overview: FactoryDashboardOverview = {
     {
       id: "inventory-value",
       label: "Inventory value",
-      value: "EGP 1.84M",
+      value: "1.84M",
       description: "2,418 SKUs in stock",
       tone: "default",
       icon: Boxes,
-      delta: { value: "2.3%", up: false },
+      trend: { value: "2.3%", direction: "up", sentiment: "success", label: "vs last month", accessibleLabel: "Up 2.3 percent" },
     },
     {
       id: "pending-approvals",
@@ -20,7 +20,7 @@ const overview: FactoryDashboardOverview = {
       description: "23 queue items",
       tone: "warning",
       icon: Truck,
-      delta: { value: "6", up: true },
+      trend: { value: "6", direction: "up", sentiment: "warning", label: "this week", accessibleLabel: "Up 6 this week" },
     },
     {
       id: "active-batches",
@@ -45,7 +45,7 @@ const overview: FactoryDashboardOverview = {
       description: "12 open exceptions",
       tone: "danger",
       icon: FileWarning,
-      delta: { value: "4", up: true },
+      trend: { value: "4", direction: "up", sentiment: "danger", label: "this week", accessibleLabel: "Up 4 this week" },
     },
     {
       id: "sla-breaches",
@@ -119,11 +119,6 @@ const overview: FactoryDashboardOverview = {
       status: "exception",
       href: "/dashboard/inventory/alerts-monitoring/alert-detail",
     },
-  ],
-  health: [
-    { id: "inventory-api", label: "Inventory API", value: "Mock adapter", state: "healthy" },
-    { id: "finance-sync", label: "Finance export", value: "Gateway pending", state: "warning" },
-    { id: "expiry-monitor", label: "Expiry monitor", value: "7 active alerts", state: "critical" },
   ],
 };
 

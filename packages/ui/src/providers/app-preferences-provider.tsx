@@ -18,6 +18,11 @@ type AccessibilityMessages = {
   close: string;
   dismiss: string;
   pagination: string;
+  scrollableDataTable: string;
+  rowsPerPage: string;
+  showingRows: (from: number, to: number, total: number) => string;
+  pageOf: (page: number, totalPages: number) => string;
+  goToPage: (page: number) => string;
   notifications: string;
   unreadNotifications: (count: number) => string;
   caughtUp: string;
@@ -57,6 +62,11 @@ const ACCESSIBILITY_MESSAGES: Record<Language, AccessibilityMessages> = {
     close: "Close",
     dismiss: "Dismiss",
     pagination: "Pagination",
+    scrollableDataTable: "Scrollable data table",
+    rowsPerPage: "Rows per page",
+    showingRows: (from, to, total) => `Showing ${from}\u2013${to} of ${total}`,
+    pageOf: (page, totalPages) => `Page ${page} of ${totalPages}`,
+    goToPage: (page) => `Go to page ${page}`,
     notifications: "Notifications",
     unreadNotifications: (count) =>
       `${count} unread notification${count === 1 ? "" : "s"}`,
@@ -91,6 +101,11 @@ const ACCESSIBILITY_MESSAGES: Record<Language, AccessibilityMessages> = {
     close: "إغلاق",
     dismiss: "تجاهل",
     pagination: "ترقيم الصفحات",
+    scrollableDataTable: "جدول بيانات قابل للتمرير",
+    rowsPerPage: "صفوف لكل صفحة",
+    showingRows: (from, to, total) => `عرض ${from}\u2013${to} من ${total}`,
+    pageOf: (page, totalPages) => `الصفحة ${page} من ${totalPages}`,
+    goToPage: (page) => `الانتقال إلى الصفحة ${page}`,
     notifications: "الإشعارات",
     unreadNotifications: (count) => `${count} من الإشعارات غير المقروءة`,
     caughtUp: "لا توجد إشعارات جديدة.",

@@ -99,6 +99,12 @@
 }
 
 :root {
+  /* Stable data-table geometry. Components use these semantic dimensions so
+     row count, loading, empty, and error states share one fixed viewport. */
+  --table-card-viewport-height: 32rem;
+  --table-header-height: 3rem;
+  --table-pagination-height: 4rem;
+  --table-card-shell-height: 44rem;
   --motion-duration-instant: 0ms;
   --motion-duration-fast: 100ms;
   --motion-duration-interactive: 150ms;
@@ -145,11 +151,55 @@
   --border: oklch(0.922 0.005 34.3);
   --input: oklch(0.922 0.005 34.3);
   --ring: oklch(0.714 0.014 41.2);
-  --chart-1: oklch(0.577 0.245 27.325);
-  --chart-2: oklch(0.623 0.214 259.815);
-  --chart-3: oklch(0.795 0.184 86.047);
-  --chart-4: oklch(0.627 0.194 149.214);
-  --chart-5: oklch(0.488 0.243 264.376);
+  /* Shared chart preset. Every value is derived from a semantic Design System
+     token, so charts adapt with the active theme and never fall back to a
+     Recharts or one-off application palette. */
+  --chart-primary: color-mix(in oklab, var(--primary) 88%, var(--foreground));
+  --chart-secondary: color-mix(in oklab, var(--info) 88%, var(--info-foreground));
+  --chart-success: color-mix(in oklab, var(--success) 82%, var(--success-foreground));
+  --chart-warning: color-mix(in oklab, var(--warning) 74%, var(--warning-foreground));
+  --chart-destructive: color-mix(in oklab, var(--destructive) 86%, var(--danger-foreground));
+  --chart-info: color-mix(in oklab, var(--info) 82%, var(--info-foreground));
+  --chart-neutral: color-mix(in oklab, var(--muted-foreground) 88%, var(--foreground));
+  --chart-categorical-1: var(--chart-primary);
+  --chart-categorical-2: var(--chart-info);
+  --chart-categorical-3: var(--chart-success);
+  --chart-categorical-4: var(--chart-warning);
+  --chart-categorical-5: var(--chart-destructive);
+  --chart-categorical-6: var(--chart-neutral);
+  --chart-sequential-1: color-mix(in oklab, var(--chart-primary) 24%, var(--card));
+  --chart-sequential-2: color-mix(in oklab, var(--chart-primary) 42%, var(--card));
+  --chart-sequential-3: color-mix(in oklab, var(--chart-primary) 60%, var(--card));
+  --chart-sequential-4: color-mix(in oklab, var(--chart-primary) 78%, var(--card));
+  --chart-sequential-5: var(--chart-primary);
+  --chart-background: var(--card);
+  --chart-background-muted: color-mix(in oklab, var(--muted) 62%, transparent);
+  --chart-border: var(--border);
+  --chart-grid: color-mix(in oklab, var(--border) 82%, transparent);
+  --chart-axis: var(--muted-foreground);
+  --chart-label: var(--foreground);
+  --chart-legend: var(--muted-foreground);
+  --chart-tooltip-background: var(--popover);
+  --chart-tooltip-foreground: var(--popover-foreground);
+  --chart-tooltip-border: var(--border);
+  --chart-categorical-1-hover: color-mix(in oklab, var(--chart-categorical-1) 84%, var(--foreground));
+  --chart-categorical-2-hover: color-mix(in oklab, var(--chart-categorical-2) 84%, var(--foreground));
+  --chart-categorical-3-hover: color-mix(in oklab, var(--chart-categorical-3) 84%, var(--foreground));
+  --chart-categorical-4-hover: color-mix(in oklab, var(--chart-categorical-4) 84%, var(--foreground));
+  --chart-categorical-5-hover: color-mix(in oklab, var(--chart-categorical-5) 84%, var(--foreground));
+  --chart-categorical-6-hover: color-mix(in oklab, var(--chart-categorical-6) 84%, var(--foreground));
+  --chart-categorical-1-active: color-mix(in oklab, var(--chart-categorical-1) 70%, var(--foreground));
+  --chart-categorical-2-active: color-mix(in oklab, var(--chart-categorical-2) 70%, var(--foreground));
+  --chart-categorical-3-active: color-mix(in oklab, var(--chart-categorical-3) 70%, var(--foreground));
+  --chart-categorical-4-active: color-mix(in oklab, var(--chart-categorical-4) 70%, var(--foreground));
+  --chart-categorical-5-active: color-mix(in oklab, var(--chart-categorical-5) 70%, var(--foreground));
+  --chart-categorical-6-active: color-mix(in oklab, var(--chart-categorical-6) 70%, var(--foreground));
+  /* Backward-compatible aliases. New chart consumers use the named preset. */
+  --chart-1: var(--chart-categorical-1);
+  --chart-2: var(--chart-categorical-2);
+  --chart-3: var(--chart-categorical-4);
+  --chart-4: var(--chart-categorical-3);
+  --chart-5: var(--chart-categorical-5);
   --radius: 0.625rem;
   --sidebar: oklch(0.986 0.002 67.8);
   --sidebar-foreground: oklch(0.147 0.004 49.3);
@@ -196,11 +246,6 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.547 0.021 43.1);
-  --chart-1: oklch(0.704 0.191 22.216);
-  --chart-2: oklch(0.809 0.105 251.813);
-  --chart-3: oklch(0.852 0.199 91.936);
-  --chart-4: oklch(0.723 0.219 149.579);
-  --chart-5: oklch(0.623 0.214 259.815);
   --sidebar: oklch(0.214 0.009 43.1);
   --sidebar-foreground: oklch(0.986 0.002 67.8);
   --sidebar-primary: oklch(0.809 0.105 251.813);

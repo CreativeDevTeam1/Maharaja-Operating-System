@@ -1,3 +1,5 @@
-import { GeneralManagerDashboardPage } from "@/features/general-manager/ui/general-manager-pages";
+import { redirect } from "next/navigation";
 
-export default GeneralManagerDashboardPage;
+export default function Page() {
+  redirect("/dashboard");
+}

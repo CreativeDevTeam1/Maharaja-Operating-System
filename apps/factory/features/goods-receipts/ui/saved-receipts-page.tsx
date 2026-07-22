@@ -3,16 +3,17 @@
 import Link from "next/link";
 import { ArrowLeft, Eye, PackageCheck, Plus, ReceiptText } from "lucide-react";
 import {
-  Alert,
-  AlertDescription,
   Button,
-  Spinner,
+  DetailsPopoverGrid,
+  DetailsPopoverItem,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
+  TableStateRow,
+  ViewDetailsPopover,
 } from "@maharaja/ui";
 import {
   DataTableScroll,
@@ -34,7 +35,7 @@ function formatDate(value: string) {
 }
 
 export function SavedReceiptsPage() {
-  const { t } = useFactoryTranslation();
+  const { t, dir, isRtl } = useFactoryTranslation();
   const state = useSavedReceipts();
   const pagination = usePagination(state.status === "ready" ? state.receipts : []);
 
@@ -68,29 +69,6 @@ export function SavedReceiptsPage() {
         description={t("goodsReceipts.openPreviousReceiptDetails")}
         contentPadding="bare"
       >
-        {state.status === "loading" ? (
-          <div className="flex items-center justify-center gap-2 p-8 text-sm text-muted-foreground">
-            <Spinner className="size-4" />
-            {t("goodsReceipts.loadingSavedReceipts")}
-          </div>
-        ) : null}
-
-        {state.status === "error" ? (
-          <div className="p-4">
-            <Alert variant="destructive">
-              <AlertDescription>{state.error}</AlertDescription>
-            </Alert>
-          </div>
-        ) : null}
-
-        {state.status === "ready" && state.receipts.length === 0 ? (
-          <div className="p-8 text-center text-sm text-muted-foreground">
-            {t("goodsReceipts.noSavedReceipts")}
-          </div>
-        ) : null}
-
-        {state.status === "ready" && state.receipts.length > 0 ? (
-          <>
           <DataTableScroll>
             <Table>
               <TableHeader>
@@ -106,7 +84,16 @@ export function SavedReceiptsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {pagination.pageItems.map((receipt) => (
+                {state.status === "loading" ? (
+                  <TableStateRow colSpan={8} state="loading">{t("goodsReceipts.loadingSavedReceipts")}</TableStateRow>
+                ) : null}
+                {state.status === "error" ? (
+                  <TableStateRow colSpan={8} state="error">{state.error}</TableStateRow>
+                ) : null}
+                {state.status === "ready" && state.receipts.length === 0 ? (
+                  <TableStateRow colSpan={8}>{t("goodsReceipts.noSavedReceipts")}</TableStateRow>
+                ) : null}
+                {state.status === "ready" ? pagination.pageItems.map((receipt) => (
                   <TableRow key={receipt.purchaseInvoiceId}>
                     <TableCell className="ps-4 font-mono text-xs">{receipt.invoiceNumber}</TableCell>
                     <TableCell className="font-medium">{receipt.supplier}</TableCell>
@@ -116,20 +103,31 @@ export function SavedReceiptsPage() {
                     <TableCell className="font-mono text-xs tabular-nums">{formatNumber(receipt.totalQuantity)} g</TableCell>
                     <TableCell className="font-mono text-xs font-semibold tabular-nums">{formatMoney(receipt.totalValue)}</TableCell>
                     <StickyActionsCell>
-                      <TableActionButton label={t("goodsReceipts.view")} asChild>
-                        <Link href={`/dashboard/inventory/goods-receipts/saved?id=${receipt.purchaseInvoiceId}`}>
-                          <Eye className="size-3" />
-                        </Link>
-                      </TableActionButton>
+                      <ViewDetailsPopover
+                        trigger={<TableActionButton label={t("goodsReceipts.view")}><Eye className="size-3" /></TableActionButton>}
+                        title={t("goodsReceipts.receiptDetail")}
+                        description={receipt.invoiceNumber}
+                        closeLabel={t("common.closeDetails", "إغلاق التفاصيل")}
+                        align={isRtl ? "start" : "end"}
+                        dir={dir}
+                      >
+                        <DetailsPopoverGrid>
+                          <DetailsPopoverItem label={t("goodsReceipts.purchaseinvoiceId")} value={<bdi>{receipt.purchaseInvoiceId}</bdi>} valueClassName="font-mono text-xs" />
+                          <DetailsPopoverItem label={t("goodsReceipts.supplier")} value={receipt.supplier} />
+                          <DetailsPopoverItem label={t("goodsReceipts.invoiceDate")} value={formatDate(receipt.invoiceDate)} />
+                          <DetailsPopoverItem label={t("goodsReceipts.receiptStatus")} value={receipt.status} />
+                          <DetailsPopoverItem label={t("goodsReceipts.receiptLines")} value={receipt.lineCount} valueClassName="font-mono tabular-nums" />
+                          <DetailsPopoverItem label={t("goodsReceipts.totalReceivedQuantity")} value={`${formatNumber(receipt.totalQuantity)} g`} valueClassName="font-mono tabular-nums" />
+                          <DetailsPopoverItem wide label={t("goodsReceipts.totalReceiptValue")} value={formatMoney(receipt.totalValue)} valueClassName="font-mono font-semibold tabular-nums" />
+                        </DetailsPopoverGrid>
+                      </ViewDetailsPopover>
                     </StickyActionsCell>
                   </TableRow>
-                ))}
+                )) : null}
               </TableBody>
             </Table>
           </DataTableScroll>
-          <TablePagination page={pagination.page} totalPages={pagination.totalPages} totalItems={pagination.totalItems} pageSize={pagination.pageSize} onPageChange={pagination.setPage} />
-          </>
-        ) : null}
+          <TablePagination page={pagination.page} totalPages={pagination.totalPages} totalItems={pagination.totalItems} pageSize={pagination.pageSize} onPageChange={pagination.setPage} onPageSizeChange={pagination.setPageSize} disabled={state.status !== "ready"} />
       </SectionCard>
     </PageContainer>
   );

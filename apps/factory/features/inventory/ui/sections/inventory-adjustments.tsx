@@ -107,7 +107,7 @@ export function InventoryAdjustmentsSection({ slice, language }: { slice: Invent
                 ))}
               </TableBody>
             </Table>
-            <TablePagination page={pendingPagination.page} totalPages={pendingPagination.totalPages} totalItems={pendingPagination.totalItems} pageSize={pendingPagination.pageSize} onPageChange={pendingPagination.setPage} />
+            <TablePagination page={pendingPagination.page} totalPages={pendingPagination.totalPages} totalItems={pendingPagination.totalItems} pageSize={pendingPagination.pageSize} onPageChange={pendingPagination.setPage} onPageSizeChange={pendingPagination.setPageSize} />
           </TabsContent>
 
           <TabsContent value="approved-week" className="mt-0">
@@ -137,7 +137,7 @@ export function InventoryAdjustmentsSection({ slice, language }: { slice: Invent
                 ))}
               </TableBody>
             </Table>
-            <TablePagination page={approvedPagination.page} totalPages={approvedPagination.totalPages} totalItems={approvedPagination.totalItems} pageSize={approvedPagination.pageSize} onPageChange={approvedPagination.setPage} />
+            <TablePagination page={approvedPagination.page} totalPages={approvedPagination.totalPages} totalItems={approvedPagination.totalItems} pageSize={approvedPagination.pageSize} onPageChange={approvedPagination.setPage} onPageSizeChange={approvedPagination.setPageSize} />
           </TabsContent>
 
           <TabsContent value="rejected-week" className="mt-0">
@@ -169,7 +169,7 @@ export function InventoryAdjustmentsSection({ slice, language }: { slice: Invent
                 ))}
               </TableBody>
             </Table>
-            <TablePagination page={rejectedPagination.page} totalPages={rejectedPagination.totalPages} totalItems={rejectedPagination.totalItems} pageSize={rejectedPagination.pageSize} onPageChange={rejectedPagination.setPage} />
+            <TablePagination page={rejectedPagination.page} totalPages={rejectedPagination.totalPages} totalItems={rejectedPagination.totalItems} pageSize={rejectedPagination.pageSize} onPageChange={rejectedPagination.setPage} onPageSizeChange={rejectedPagination.setPageSize} />
           </TabsContent>
         </Tabs>
       </CardContent>

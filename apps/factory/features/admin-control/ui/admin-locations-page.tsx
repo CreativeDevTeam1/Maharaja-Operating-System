@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Edit, MapPin, Plus, RefreshCw, Save } from "lucide-react";
+import { Edit, MapPin, Plus, Save } from "lucide-react";
 import type { LocationCreate, LocationResponse, LocationUpdate } from "@maharaja/api/factory";
 import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
@@ -112,8 +112,9 @@ function changedFields(target: LocationResponse, form: LocationForm): LocationUp
   const next: LocationUpdate = {};
   if (form.nameEn.trim() !== target.nameEn) next.nameEn = form.nameEn.trim();
   if (form.nameAr.trim() !== target.nameAr) next.nameAr = form.nameAr.trim();
-  const address = form.address.trim() || null;
-  if (address !== target.address) next.address = address;
+  // Always included: the API applies `address` unconditionally on update (it
+  // has no way to tell "omitted" from "explicitly cleared" for a nullable field).
+  next.address = form.address.trim() || null;
   if (form.isActive !== target.isActive) next.isActive = form.isActive;
   return next;
 }
@@ -125,7 +126,6 @@ export function AdminLocationsPage() {
   const [state, setState] = React.useState<PageState>({ status: "loading", rows: [], error: null });
   const [typeFilter, setTypeFilter] = React.useState<LocationType | "all">("all");
   const [activeFilter, setActiveFilter] = React.useState<ActiveFilter>("all");
-  const [refreshing, setRefreshing] = React.useState(false);
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [dialogMode, setDialogMode] = React.useState<DialogMode>("create");
   const [target, setTarget] = React.useState<LocationResponse | null>(null);
@@ -134,7 +134,6 @@ export function AdminLocationsPage() {
   const [formError, setFormError] = React.useState<string | null>(null);
 
   const load = React.useCallback(async () => {
-    setRefreshing(true);
     try {
       const rows = await locationsApi.list({
         type: typeFilter === "all" ? undefined : typeFilter,
@@ -147,8 +146,6 @@ export function AdminLocationsPage() {
         rows: [],
         error: cause instanceof Error ? cause.message : "Failed to load locations.",
       });
-    } finally {
-      setRefreshing(false);
     }
   }, [activeFilter, typeFilter]);
 
@@ -251,26 +248,12 @@ export function AdminLocationsPage() {
           iconTone="default"
           title={t("adminLocations.title")}
           description={t("adminLocations.description")}
-          actions={
-            <>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={refreshing}
-                onClick={() => void load()}
-                aria-label={t("adminLocations.refresh")}
-              >
-                <RefreshCw className="size-3.5" />
-                {t("adminLocations.refresh")}
-              </Button>
-              {canManage ? (
-                <Button size="sm" onClick={openCreate}>
-                  <Plus className="size-3.5" />
-                  {t("adminLocations.newLocation")}
-                </Button>
-              ) : null}
-            </>
-          }
+          actions={canManage ? (
+            <Button size="sm" onClick={openCreate}>
+              <Plus className="size-3.5" />
+              {t("adminLocations.newLocation")}
+            </Button>
+          ) : undefined}
         />
 
         {!canManage ? (

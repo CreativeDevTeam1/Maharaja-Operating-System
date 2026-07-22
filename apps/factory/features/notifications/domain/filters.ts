@@ -5,8 +5,6 @@ export type NotificationTab = "all" | "unread" | "alerts" | "operations" | "appr
 export type NotificationFilters = {
   tab: NotificationTab;
   priority: NotificationPriority | "all";
-  source: NotificationSource | "all";
-  unreadOnly: boolean;
 };
 
 const TAB_TO_SOURCE: Record<Exclude<NotificationTab, "all" | "unread">, NotificationSource> = {
@@ -24,8 +22,6 @@ export function filterNotifications(rows: Notification[], filters: NotificationF
       if (row.source !== TAB_TO_SOURCE[filters.tab]) return false;
     }
     if (filters.priority !== "all" && row.priority !== filters.priority) return false;
-    if (filters.source !== "all" && row.source !== filters.source) return false;
-    if (filters.unreadOnly && !row.unread) return false;
     return true;
   });
 }

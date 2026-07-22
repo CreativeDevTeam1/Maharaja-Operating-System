@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react"
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter, CardAction } from "./card"
+import { Clock3, PackageSearch } from "lucide-react"
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter, CardAction, DetailCard, DetailCardItem } from "./card"
 import { Button } from "./button"
 
 const meta: Meta<typeof Card> = {
@@ -70,6 +71,32 @@ export const Small: Story = {
           <p className="text-sm text-muted-foreground">{t("Last dispatch: 2 hours ago", "آخر صرف: منذ ساعتين")}</p>
         </CardContent>
       </Card>
+    )
+  },
+}
+
+export const DetailSurface: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story: "The canonical compact card treatment shared by notification drawers and contextual record-detail popovers.",
+      },
+    },
+  },
+  render: (_, context) => {
+    const isRtl = context.globals.direction === "rtl"
+    const t = (en: string, ar: string) => isRtl ? ar : en
+
+    return (
+      <DetailCard className="w-full max-w-md overflow-hidden border-border">
+        <div className="border-b border-border bg-muted/30 px-4 py-3 text-sm font-semibold">
+          {t("Delivery context", "سياق التسليم")}
+        </div>
+        <dl className="space-y-3 p-4">
+          <DetailCardItem icon={PackageSearch} label={t("Destination", "الوجهة")} value="Financial" />
+          <DetailCardItem icon={Clock3} label={t("Failed at", "وقت الفشل")} value="2026-07-22 09:14" valueClassName="font-mono text-xs" />
+        </dl>
+      </DetailCard>
     )
   },
 }

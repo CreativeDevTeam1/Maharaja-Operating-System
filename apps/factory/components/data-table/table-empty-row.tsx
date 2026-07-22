@@ -1,4 +1,4 @@
-import { TableCell, TableRow } from "@maharaja/ui";
+import { TableStateRow } from "@maharaja/ui";
 
 export type TableEmptyRowProps = {
   /** Total number of columns in the parent table. */
@@ -13,11 +13,5 @@ export type TableEmptyRowProps = {
  * `@maharaja/ui` instead.
  */
 export function TableEmptyRow({ colSpan, message }: TableEmptyRowProps) {
-  return (
-    <TableRow>
-      <TableCell colSpan={colSpan} className="py-10 text-center text-xs text-muted-foreground">
-        {message}
-      </TableCell>
-    </TableRow>
-  );
+  return <TableStateRow colSpan={colSpan}>{message}</TableStateRow>;
 }

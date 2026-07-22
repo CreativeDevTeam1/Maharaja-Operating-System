@@ -7,6 +7,8 @@ import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
   Badge,
   Button,
+  DetailsPopoverGrid,
+  DetailsPopoverItem,
   Input,
   Select,
   SelectContent,
@@ -20,6 +22,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  ViewDetailsPopover,
 } from "@maharaja/ui";
 import {
   ConfirmDialog,
@@ -59,7 +62,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 }
 
 export function RecipesPage() {
-  const { t, language } = useFactoryTranslation();
+  const { t, language, dir, isRtl } = useFactoryTranslation();
   const { user } = useSession();
   const workspace = useRecipesWorkspace();
   const router = useRouter();
@@ -281,18 +284,7 @@ export function RecipesPage() {
               </TableHeader>
               <TableBody>
                 {pagination.pageItems.map((row) => (
-                  <TableRow
-                    key={row.id}
-                    tabIndex={0}
-                    className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                    onClick={() => openRecipe(row.id)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        openRecipe(row.id);
-                      }
-                    }}
-                  >
+                  <TableRow key={row.id}>
                     <TableCell className="ps-4 font-medium">{row.name}</TableCell>
                     <TableCell>{row.category}</TableCell>
                     <TableCell className="font-mono text-xs">{row.versionCount}</TableCell>
@@ -303,11 +295,27 @@ export function RecipesPage() {
                     </TableCell>
                     <TableCell>{row.primaryRecipeFlag ? <CheckCircle2 className="size-4 text-success" /> : "-"}</TableCell>
                     <StickyActionsCell>
-                      <TableActionButton label={t("recipes.view")} onClick={(event) => {
-                        event.stopPropagation();
-                        openRecipe(row.id);
-                      }}>
-                        <Eye className="size-3" />
+                      <ViewDetailsPopover
+                        trigger={<TableActionButton label={t("recipes.view")}><Eye className="size-3" /></TableActionButton>}
+                        title={t("recipes.view")}
+                        description={row.name}
+                        closeLabel={t("Close details", "إغلاق التفاصيل")}
+                        side={isRtl ? "left" : "right"}
+                        align="start"
+                        dir={dir}
+                      >
+                        <DetailsPopoverGrid>
+                          <DetailsPopoverItem label={t("recipes.name")} value={row.name} />
+                          <DetailsPopoverItem label={t("recipes.category")} value={row.category} />
+                          <DetailsPopoverItem label={t("recipes.versionCount")} value={String(row.versionCount)} />
+                          <DetailsPopoverItem label={t("recipes.visibility")} value={row.isPublic ? t("recipes.publicYes") : t("recipes.publicNo")} />
+                          <DetailsPopoverItem label={t("recipes.primary")} value={row.primaryRecipeFlag ? t("recipes.yes") : t("recipes.no")} />
+                          <DetailsPopoverItem label={t("Current version", "الإصدار الحالي")} value={row.currentVersionId ?? t("Not available", "غير متاح")} />
+                          <DetailsPopoverItem wide label={t("Recipe ID", "معرّف الوصفة")} value={row.id} />
+                        </DetailsPopoverGrid>
+                      </ViewDetailsPopover>
+                      <TableActionButton label={t("Manage recipe versions", "إدارة إصدارات الوصفة")} onClick={() => openRecipe(row.id)}>
+                        <Archive className="size-3" />
                       </TableActionButton>
                     </StickyActionsCell>
                   </TableRow>
@@ -316,7 +324,7 @@ export function RecipesPage() {
               </TableBody>
             </Table>
           </DataTableScroll>
-          <TablePagination page={pagination.page} totalPages={pagination.totalPages} totalItems={pagination.totalItems} pageSize={pagination.pageSize} onPageChange={pagination.setPage} />
+          <TablePagination page={pagination.page} totalPages={pagination.totalPages} totalItems={pagination.totalItems} pageSize={pagination.pageSize} onPageChange={pagination.setPage} onPageSizeChange={pagination.setPageSize} />
         </SectionCard>
 
         {workspace.selected ? (

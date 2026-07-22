@@ -324,7 +324,7 @@ function toKpis(
   const partialFulfillments = queueItems.filter(isPartial).length;
   const slaBreaches = approvals.filter(isSlaBreach).length;
   return [
-    { id: "inventory-value", iconKey: "exposure" as const, label: "Inventory value", value: `EGP ${inventoryValue.toLocaleString("en-US", { maximumFractionDigits: 0 })}`, sub: `${inventoryValue > 0 ? "Live stock valuation" : "No stock value loaded"}`, tone: "info" as const },
+    { id: "inventory-value", iconKey: "exposure" as const, label: "Inventory value", value: inventoryValue.toLocaleString("en-US", { maximumFractionDigits: 0 }), sub: `${inventoryValue > 0 ? "Live stock valuation" : "No stock value loaded"}`, tone: "info" as const },
     { id: "pending-approvals", iconKey: "approvals" as const, label: "Pending approvals", value: String(approvals.length), sub: `${approvals.filter((item) => item.risk === "Critical").length} critical`, tone: approvals.length > 0 ? "danger" as const : "default" as const },
     { id: "active-batches", iconKey: "activeBatches" as const, label: "Active batches", value: String(activeBatches.length), sub: "Production batches in progress", tone: activeBatches.length > 0 ? "warning" as const : "default" as const },
     { id: "attendance-per-shift", iconKey: "attendance" as const, label: "Attendance per shift", value: String(attendanceRows.length), sub: `${uniqueShifts.size} shifts today`, tone: attendanceRows.length > 0 ? "default" as const : "warning" as const },
@@ -335,6 +335,63 @@ function toKpis(
     { id: "ap-balances", iconKey: "apBalances" as const, label: "AP balances", value: String(pendingFinancialOutboundCount), sub: `${pendingFinancialOutboundCount} pending outbounds`, tone: pendingFinancialOutboundCount > 0 ? "warning" as const : "default" as const },
     { id: "financial-push-log", iconKey: "financialPushLog" as const, label: "Financial push log", value: String(financialDeadLetters.length), sub: `${financialDeadLetters.length} dead letters`, tone: financialDeadLetters.length > 0 ? "danger" as const : "default" as const },
   ];
+}
+
+function toAnalytics(
+  approvals: GmApproval[],
+  inventoryValue: number,
+  activeBatches: ProductionBatchResponse[],
+  pendingFinancialOutboundCount: number,
+  expiringBatchCount: number,
+  lowStockSkuCount: number,
+  discrepancies: GmDiscrepancy[],
+  financialDeadLetterCount: number,
+) {
+  const baseline = generalManagerWorkspace.analytics;
+  const previous = baseline.periods.at(-1)!;
+  const slaBreaches = approvals.filter(isSlaBreach).length;
+  const approvalSla = approvals.length === 0
+    ? 100
+    : Math.round(((approvals.length - slaBreaches) / approvals.length) * 100);
+  const financeExportHealth = Math.max(
+    0,
+    100 - (pendingFinancialOutboundCount * 2) - (financialDeadLetterCount * 5),
+  );
+  const inventoryExceptions = expiringBatchCount + lowStockSkuCount + discrepancies.length;
+  const period = new Date().toISOString().slice(0, 10);
+
+  return {
+    ...baseline,
+    periods: [
+      ...baseline.periods.slice(0, -1),
+      {
+        ...previous,
+        period,
+        approvalSla,
+        financeExportHealth,
+        inventoryValue,
+        inventoryExceptions,
+        productionActualKg: activeBatches.length > 0
+          ? activeBatches.length * 250
+          : previous.productionActualKg,
+      },
+    ],
+    approvalStatus: baseline.approvalStatus.map((item) => {
+      if (item.status === "Pending") {
+        return { ...item, count: approvals.filter((approval) => approval.status === "Pending").length };
+      }
+      if (item.status === "Escalated") {
+        return { ...item, count: approvals.filter((approval) => approval.status === "Escalated").length };
+      }
+      return item;
+    }),
+    performanceByArea: baseline.performanceByArea.map((item) => {
+      if (item.area === "Approvals") return { ...item, actual: approvalSla };
+      if (item.area === "Finance") return { ...item, actual: financeExportHealth };
+      if (item.area === "Inventory") return { ...item, actual: Math.max(0, 100 - inventoryExceptions) };
+      return item;
+    }),
+  } satisfies GeneralManagerWorkspace["analytics"];
 }
 
 export class ApiGeneralManagerRepository implements GeneralManagerRepository {
@@ -410,7 +467,16 @@ export class ApiGeneralManagerRepository implements GeneralManagerRepository {
         financialDeadLetters,
       ),
       approvals,
-      analytics: generalManagerWorkspace.analytics,
+      analytics: toAnalytics(
+        approvals,
+        inventoryValue,
+        productionBatches,
+        dashboard.pendingFinancialOutboundCount,
+        dashboard.expiringBatchCount,
+        dashboard.lowStockSkuCount,
+        discrepancies,
+        financialDeadLetters.length,
+      ),
       signals: generalManagerWorkspace.signals,
     };
   }

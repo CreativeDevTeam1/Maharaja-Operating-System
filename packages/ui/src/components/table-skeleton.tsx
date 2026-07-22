@@ -10,6 +10,8 @@ type TableSkeletonProps = React.ComponentProps<"div"> & {
   columns?: number
   showHeader?: boolean
   loadingLabel?: string
+  /** Matches the fixed Table viewport by default. */
+  layout?: "fixed" | "content"
 }
 
 function TableSkeleton({
@@ -17,6 +19,7 @@ function TableSkeleton({
   columns = 6,
   showHeader = true,
   loadingLabel,
+  layout = "fixed",
   className,
   ...props
 }: TableSkeletonProps) {
@@ -24,9 +27,14 @@ function TableSkeleton({
   return (
     <div
       data-slot="table-skeleton"
+      data-layout={layout}
       role="status"
       aria-label={loadingLabel ?? messages.loadingRows}
-      className={cn("w-full overflow-hidden", className)}
+      className={cn(
+        "w-full overflow-hidden",
+        layout === "fixed" && "h-[var(--table-card-viewport-height)]",
+        className,
+      )}
       {...props}
     >
       {showHeader && (

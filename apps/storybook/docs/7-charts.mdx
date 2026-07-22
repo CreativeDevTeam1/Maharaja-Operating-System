@@ -1,0 +1,69 @@
+import { Meta } from "@storybook/blocks";
+
+<Meta title="Guidelines/Charts" />
+
+# Charts
+
+Charts are a shared platform capability in `@maharaja/ui`. The implementation follows shadcn/ui's compositional model: `ChartContainer`, `ChartTooltip`, `ChartTooltipContent`, `ChartLegend`, `ChartLegendContent`, and `ChartStyle` provide design-system behavior while Recharts provides plot primitives. `ChartCard`, `ChartDataTable`, `ChartReportingWindowSelect`, `chartColorPreset`, `useChartDirection`, and `useChartMotion` add the Maharaja state, color, filtering, accessibility, RTL, and motion contracts.
+
+## Choosing a chart
+
+| Type | Use for | Avoid when |
+| --- | --- | --- |
+| Area | Continuous trend where magnitude matters | Overlapping many series or sparse categories |
+| Bar | Ranking, comparison, actual versus plan, composition | A long continuous time series |
+| Line | Trend, rate, and change over ordered intervals | Categories have no inherent order |
+| Pie / donut | A small part-to-whole distribution | Precise comparison or more than five segments |
+| Radar | A profile across dimensions sharing one scale | Values use different units or must be ranked precisely |
+| Radial | One bounded progress measure with a meaningful maximum | Multiple measures or an unbounded value |
+
+Anti-patterns include decorative charts without a decision question, truncated axes that exaggerate small changes, dual axes with unrelated units, rainbow palettes without semantic meaning, and pie segments too similar to compare.
+
+## Required composition
+
+Every production chart must:
+
+1. Use `ChartContainer` with a fixed height or minimum height and an accessible label.
+2. Set Recharts' `accessibilityLayer` on the chart primitive.
+3. Assign every series from `chartColorPreset` through `ChartConfig`, then render it with `var(--color-KEY)`. Do not reference legacy numbered colors, raw values, or Recharts defaults.
+4. Use `useChartDirection()` to reverse chronological/category axes and move the value axis in RTL.
+5. Use `useChartMotion()` for Recharts animation props so reduced-motion is respected.
+6. Provide a concise title, a units-aware description, and decision guidance in `ChartCard`.
+7. Provide the source values with `ChartDataTable` when the SVG alone cannot communicate them reliably.
+
+## Shared color preset
+
+`chartColorPreset` is the only supported chart palette. Its named semantic mappings cover primary, secondary, success, warning, destructive, information, and neutral data; its categorical and sequential arrays support unordered groups and ordered intensity. Surface mappings cover chart backgrounds, borders, grids, axes, labels, legends, and tooltips. Hover and active arrays provide interaction colors aligned by categorical index.
+
+All preset values resolve through semantic CSS variables. They therefore adapt automatically to light, dark, and forced-color themes. Keep meaning redundant: pair success/destructive colors with labels, values, and solid/dashed shapes so users do not need color perception to distinguish a result.
+
+```tsx
+const config = {
+  completed: { label: "Completed", color: chartColorPreset.semantic.success },
+  delayed: { label: "Delayed", color: chartColorPreset.semantic.destructive },
+} satisfies ChartConfig
+```
+
+## Responsive behavior
+
+Give the container an explicit height (`h-64`, `h-72`, or `h-80`) plus `w-full aspect-auto`. Cards stack at narrow widths and form two-column layouts only when labels and legends remain readable. Prefer fewer x-axis ticks on mobile; never make the page horizontally scroll to preserve a plot.
+
+## RTL and localization
+
+Use logical spacing and `useChartDirection()`. Dates, currency, compact numbers, and percentages must be formatted with the active locale. Do not reverse pie or radial semantics; reverse ordered Cartesian axes. Test every story with the global RTL toolbar and with Arabic copy.
+
+## Accessibility
+
+Color is supplementary: distinguish related lines with dots or dash patterns and always retain labels, values, legends, or source tables. Tooltips are supplemental and must not contain the only copy of a value. Recharts' accessibility layer enables keyboard traversal and screen-reader output. Keep focus indicators intact, provide text equivalents, and verify WCAG AA contrast in light, dark, and forced-color modes.
+
+## States and interaction
+
+Use `ChartCard`'s `loading`, `empty`, and `error` states. Loading keeps chart geometry stable; empty state explains why no records match; errors offer a keyboard-accessible retry when recovery is possible. Filters must use real controls with visible focus, update the accessible data table with the plot, and never reset unexpectedly during live refresh.
+
+Use `ChartReportingWindowSelect` in the `ChartCard` action slot for reporting periods. Its value belongs to that card by default; only lift the value to page scope when the interface explicitly communicates one global reporting filter. Supply localized, metric-appropriate options and an accessible label that includes the chart title. Do not use segmented controls for reporting windows.
+
+Animations use the shared 300 ms emphasis duration and are disabled for `prefers-reduced-motion` and the Storybook reduced-motion preview. Hover, focus, tooltip, legend, resizing, theme changes, and filter state changes are covered by the component stories and visual test matrix.
+
+## Story catalog
+
+The `Charts` Storybook group contains Area, Bar, Line, Pie and Donut, Radar, Radial, Platform states, and the Reporting window control. Each story uses representative Factory data and can be inspected under light/dark, LTR/RTL, forced-colors, coarse-pointer, reduced-motion, and responsive viewport globals.

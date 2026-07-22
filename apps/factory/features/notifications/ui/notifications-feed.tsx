@@ -9,13 +9,14 @@ import {
   CardHeader,
   CardTitle,
   EmptyState,
+  ErrorState,
   Label,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Switch,
+  Skeleton,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import type { Notification, NotificationPriority, NotificationSource } from "../domain/types";
@@ -25,6 +26,7 @@ import type { FactoryTranslator } from "@/lib";
 
 type LanguageCode = "en" | "ar";
 type TabCounts = Record<NotificationTab, number>;
+type FeedStatus = "loading" | "ready" | "error";
 
 export function NotificationsFeed({
   rows,
@@ -40,16 +42,15 @@ export function NotificationsFeed({
   tabCounts,
   priority,
   onPriorityChange,
-  source,
-  onSourceChange,
-  unreadOnly,
-  onUnreadOnlyChange,
+  status,
+  error,
+  onRetry,
 }: {
   rows: Notification[];
   total: number;
   selectedId: string;
   language: LanguageCode;
-  onSelect(notification: Notification): void;
+  onSelect(notification: Notification, trigger: HTMLButtonElement): void;
   t: FactoryTranslator;
   priorityLabel(value: NotificationPriority): string;
   sourceLabel(value: NotificationSource): string;
@@ -58,10 +59,9 @@ export function NotificationsFeed({
   tabCounts: TabCounts;
   priority: NotificationPriority | "all";
   onPriorityChange(value: NotificationPriority | "all"): void;
-  source: NotificationSource | "all";
-  onSourceChange(value: NotificationSource | "all"): void;
-  unreadOnly: boolean;
-  onUnreadOnlyChange(value: boolean): void;
+  status: FeedStatus;
+  error: string | null;
+  onRetry(): void;
 }) {
   const tabOptions: Array<{ value: NotificationTab; label: string }> = [
     { value: "all", label: t("notifications.all") },
@@ -73,26 +73,30 @@ export function NotificationsFeed({
     { value: "system", label: t("notifications.system") },
   ];
 
+  const description = status === "loading"
+    ? t("Loading notifications…", "جارٍ تحميل الإشعارات…")
+    : t(`Showing ${rows.length} of ${total} notifications.`, `عرض ${rows.length} من ${total} إشعارًا.`);
+
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
-              <Inbox className="size-4 text-muted-foreground" />
-              {t("notifications.notificationFeed")}
-            </CardTitle>
-            <CardDescription className="mt-1 text-xs">
-              {t(`Showing ${rows.length} of ${total} notifications.`, `عرض ${rows.length} من ${total} إشعارًا.`)}
-            </CardDescription>
-          </div>
-          <label className="flex h-8 cursor-pointer items-center gap-2 text-sm text-muted-foreground">
-            <Switch checked={unreadOnly} onCheckedChange={onUnreadOnlyChange} />
-            {t("notifications.unreadOnly")}
-          </label>
+    <Card data-slot="notification-center-card">
+      <CardHeader className="gap-4 pb-3 sm:flex sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0" data-slot="notification-feed-heading">
+          <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
+            <Inbox className="size-4 text-muted-foreground" />
+            {t("notifications.notificationFeed")}
+          </CardTitle>
+          <CardDescription className="mt-1 text-xs" aria-live="polite">
+            {description}
+          </CardDescription>
         </div>
-        <div className="mt-3 flex flex-wrap items-end justify-between gap-3 border-t border-border pt-3">
-          <div className="w-full space-y-1.5 sm:w-56">
+
+        <div
+          className="grid w-full shrink-0 grid-cols-1 items-end gap-3 min-[480px]:grid-cols-2 sm:w-auto"
+          role="group"
+          aria-label={t("Notification filters", "فلاتر الإشعارات")}
+          data-slot="notification-feed-filters"
+        >
+          <div className="space-y-1.5 sm:w-48">
             <Label className="text-xs">{t("notifications.view")}</Label>
             <Select value={tab} onValueChange={(value) => onTabChange(value as NotificationTab)}>
               <SelectTrigger className="w-full" aria-label={t("notifications.notificationView")}>
@@ -107,44 +111,53 @@ export function NotificationsFeed({
               </SelectContent>
             </Select>
           </div>
-          <div className="flex w-full flex-wrap items-end justify-start gap-3 sm:w-auto sm:justify-end">
-            <div className="w-full space-y-1.5 sm:w-52">
-              <Label className="text-xs">{t("notifications.source")}</Label>
-              <Select value={source} onValueChange={(value) => onSourceChange(value as NotificationSource | "all")}>
-                <SelectTrigger className="w-full" aria-label={t("notifications.sourceFilter")}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t("notifications.allSources")}</SelectItem>
-                  <SelectItem value="Inventory">{t("notifications.inventory")}</SelectItem>
-                  <SelectItem value="Alerts">{t("notifications.alerts")}</SelectItem>
-                  <SelectItem value="Documents">{t("notifications.documents")}</SelectItem>
-                  <SelectItem value="Approvals">{t("notifications.approvals")}</SelectItem>
-                  <SelectItem value="System">{t("notifications.system")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="w-full space-y-1.5 sm:w-44">
-              <Label className="text-xs">{t("notifications.priority")}</Label>
-              <Select value={priority} onValueChange={(value) => onPriorityChange(value as NotificationPriority | "all")}>
-                <SelectTrigger className="w-full" aria-label={t("notifications.priorityFilter")}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t("notifications.allPriorities")}</SelectItem>
-                  <SelectItem value="Critical">{t("notifications.critical")}</SelectItem>
-                  <SelectItem value="High">{t("notifications.high")}</SelectItem>
-                  <SelectItem value="Normal">{t("notifications.normal")}</SelectItem>
-                  <SelectItem value="Low">{t("notifications.low")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+
+          <div className="space-y-1.5 sm:w-44">
+            <Label className="text-xs">{t("notifications.priority")}</Label>
+            <Select value={priority} onValueChange={(value) => onPriorityChange(value as NotificationPriority | "all")}>
+              <SelectTrigger className="w-full" aria-label={t("notifications.priorityFilter")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("notifications.allPriorities")}</SelectItem>
+                <SelectItem value="Critical">{t("notifications.critical")}</SelectItem>
+                <SelectItem value="High">{t("notifications.high")}</SelectItem>
+                <SelectItem value="Normal">{t("notifications.normal")}</SelectItem>
+                <SelectItem value="Low">{t("notifications.low")}</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
       </CardHeader>
-      <CardContent className="p-0">
-        {rows.length === 0 ? (
+
+      <CardContent className="min-h-80 p-0" data-slot="notification-feed-content">
+        {status === "loading" ? (
+          <div role="status" aria-label={t("Loading notifications", "جارٍ تحميل الإشعارات")} className="divide-y divide-border">
+            {Array.from({ length: 5 }).map((_, index) => (
+              <div key={index} className="flex items-start gap-3 px-3 py-3 sm:px-4">
+                <Skeleton className="size-9 shrink-0 rounded-lg" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <Skeleton className="h-4 w-2/5" />
+                  <Skeleton className="h-3 w-4/5" />
+                  <Skeleton className="h-3 w-1/3" />
+                </div>
+              </div>
+            ))}
+            <span className="sr-only">{t("Loading notifications", "جارٍ تحميل الإشعارات")}</span>
+          </div>
+        ) : status === "error" ? (
           <div className="p-6">
+            <ErrorState
+              className="min-h-64"
+              title={t("Unable to load notifications", "تعذر تحميل الإشعارات")}
+              description={t("Check your connection and try again.", "تحقق من اتصالك ثم أعد المحاولة.")}
+              error={error}
+              onRetry={onRetry}
+              retryLabel={t("Try again", "إعادة المحاولة")}
+            />
+          </div>
+        ) : rows.length === 0 ? (
+          <div className="flex min-h-80 items-center justify-center p-6">
             <EmptyState
               icon={Bell}
               title={t("notifications.youReAllCaughtUp")}
@@ -164,12 +177,15 @@ export function NotificationsFeed({
                 <li key={row.id}>
                   <button
                     type="button"
-                    onClick={() => onSelect(row)}
+                    onClick={(event) => onSelect(row, event.currentTarget)}
                     className={cn(
-                      "group flex w-full items-start gap-3 px-3 py-3 text-start transition-colors hover:bg-muted/40 sm:px-4",
+                      "group flex min-h-11 w-full items-start gap-3 px-3 py-3 text-start transition-colors hover:bg-muted/40 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-4",
                       row.unread && "bg-info/[0.04]",
                       isSelected && "ring-1 ring-inset ring-info/40",
                     )}
+                    aria-haspopup="dialog"
+                    aria-expanded={isSelected}
+                    data-notification-id={row.id}
                   >
                     <span className={cn("mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg ring-1", kindRingClass(row.kind))}>
                       <Icon className="size-4" />
@@ -189,7 +205,7 @@ export function NotificationsFeed({
                         {row.category ? <span className="text-[11px] text-muted-foreground">· {row.category}</span> : null}
                       </div>
                       <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{message}</p>
-                      <div className="mt-1.5 flex items-center gap-2 font-mono text-[11px] text-muted-foreground">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted-foreground">
                         <Clock className="size-3" />
                         <span>{row.time}</span>
                         <span className="text-border">·</span>
