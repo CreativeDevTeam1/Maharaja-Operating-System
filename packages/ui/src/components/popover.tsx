@@ -25,7 +25,7 @@ function PopoverContent({
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Content> & {
   /** Standard responsive widths for compact menus and multi-field workflows. */
-  size?: "sm" | "md" | "lg"
+  size?: "sm" | "md" | "lg" | "xl"
 }) {
   return (
     <PopoverPrimitive.Portal>
@@ -38,6 +38,7 @@ function PopoverContent({
           size === "sm" && "w-72",
           size === "md" && "w-96",
           size === "lg" && "w-[36rem]",
+          size === "xl" && "w-[56rem]",
           className
         )}
         {...props}

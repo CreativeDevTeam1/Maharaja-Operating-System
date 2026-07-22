@@ -134,7 +134,7 @@ export function BranchQueuePage() {
         <div className="grid min-w-0 gap-3 md:grid-cols-3">
           <FilterField label={t("branchDistribution.branch")} width="auto">
             <Select value={filters.branch} onValueChange={(value) => patch("branch", value)}>
-              <SelectTrigger className="w-full" aria-label={t("branchDistribution.branchFilter")}>
+              <SelectTrigger aria-label={t("branchDistribution.branchFilter")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -157,7 +157,7 @@ export function BranchQueuePage() {
           </FilterField>
           <FilterField label={t("branchDistribution.status")} width="auto">
             <Select value={filters.status} onValueChange={(value) => patch("status", value as DirectLineStatus | "all")}>
-              <SelectTrigger className="w-full" aria-label={t("branchDistribution.statusFilter")}>
+              <SelectTrigger aria-label={t("branchDistribution.statusFilter")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

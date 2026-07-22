@@ -244,7 +244,7 @@ export function NewGoodsReceiptPage() {
 
           <FieldBlock label={t("goodsReceipts.receivingLocation")} required>
             <Select value={controller.draft.locationId} onValueChange={controller.setLocationId}>
-              <SelectTrigger className="w-full">
+              <SelectTrigger>
                 <SelectValue placeholder={t("goodsReceipts.selectReceivingLocation")} />
               </SelectTrigger>
               <SelectContent>
@@ -268,7 +268,7 @@ export function NewGoodsReceiptPage() {
 
           <FieldBlock label={t("goodsReceipts.invoiceType")} required>
             <Select value={controller.draft.invoiceType} onValueChange={(value) => controller.setInvoiceType(value as typeof controller.draft.invoiceType)}>
-              <SelectTrigger className="w-full">
+              <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -283,7 +283,7 @@ export function NewGoodsReceiptPage() {
 
           <FieldBlock label={t("goodsReceipts.paymentTerms")}>
             <Select value={controller.draft.paymentTerms} onValueChange={(value) => controller.setPaymentTerms(value as typeof controller.draft.paymentTerms)}>
-              <SelectTrigger className="w-full">
+              <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

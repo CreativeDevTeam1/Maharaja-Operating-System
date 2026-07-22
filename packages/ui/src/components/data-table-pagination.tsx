@@ -82,6 +82,7 @@ function DataTablePagination({
             <NativeSelect
               id={selectId}
               size="sm"
+              width="content"
               value={String(safePageSize)}
               disabled={disabled}
               aria-controls={controls}

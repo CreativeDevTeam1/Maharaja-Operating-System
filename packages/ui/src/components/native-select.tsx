@@ -5,21 +5,26 @@ import { ChevronDownIcon } from "lucide-react"
 
 type NativeSelectProps = Omit<React.ComponentProps<"select">, "size"> & {
   size?: "sm" | "default"
+  /** Full width for fields and filters; content width only for compact controls. */
+  width?: "full" | "content"
 }
 
 function NativeSelect({
   className,
   size = "default",
+  width = "full",
   ...props
 }: NativeSelectProps) {
   return (
     <div
       className={cn(
-        "group/native-select relative w-fit has-[select:disabled]:opacity-50",
+        "group/native-select relative min-w-0 has-[select:disabled]:opacity-50",
+        width === "full" ? "w-full" : "w-fit",
         className
       )}
       data-slot="native-select-wrapper"
       data-size={size}
+      data-width={width}
     >
       <select
         data-slot="native-select"

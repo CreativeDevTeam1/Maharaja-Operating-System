@@ -97,7 +97,7 @@ export function DocumentsFinancePage() {
     <div className="w-full min-w-0 space-y-1.5 text-start sm:w-56" dir={isRtl ? "rtl" : "ltr"}>
       <Label className="block text-start text-xs">{t("documentsFinance.view")}</Label>
       <Select dir={isRtl ? "rtl" : "ltr"} value={state.tab} onValueChange={(value) => state.setTab(value as DocumentFinanceTab)}>
-        <SelectTrigger aria-label={t("documentsFinance.view")} className="w-full bg-background text-start *:data-[slot=select-value]:justify-start *:data-[slot=select-value]:text-start">
+        <SelectTrigger aria-label={t("documentsFinance.view")} className="bg-background text-start *:data-[slot=select-value]:justify-start *:data-[slot=select-value]:text-start">
           <SelectValue />
         </SelectTrigger>
         <SelectContent align="start">
@@ -229,7 +229,7 @@ export function DocumentsFinancePage() {
               <div className="min-w-0 space-y-1.5">
                 <Label className="block text-start text-xs">{t("Payment status", "حالة السداد")}</Label>
                 <Select dir={isRtl ? "rtl" : "ltr"} value={state.paymentStatusFilter} onValueChange={state.setPaymentStatusFilter}>
-                  <SelectTrigger aria-label={t("Payment status", "حالة السداد")} className="w-full text-start *:data-[slot=select-value]:justify-start *:data-[slot=select-value]:text-start"><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label={t("Payment status", "حالة السداد")} className="text-start *:data-[slot=select-value]:justify-start *:data-[slot=select-value]:text-start"><SelectValue /></SelectTrigger>
                   <SelectContent align="start">
                     <SelectItem value="all">{t("documentsFinance.all")}</SelectItem>
                     <SelectItem value="Unpaid">{t("Unpaid", "غير مسدد")}</SelectItem>
@@ -276,7 +276,7 @@ export function DocumentsFinancePage() {
                       <div className="w-full min-w-0 space-y-1.5">
                         <Label className="block text-start text-xs">{t("documentsFinance.type")}</Label>
                         <Select dir={isRtl ? "rtl" : "ltr"} value={state.docTypeFilter} onValueChange={state.setDocTypeFilter}>
-                          <SelectTrigger aria-label={t("documentsFinance.type")} className="w-full text-start *:data-[slot=select-value]:justify-start *:data-[slot=select-value]:text-start"><SelectValue /></SelectTrigger>
+                          <SelectTrigger aria-label={t("documentsFinance.type")} className="text-start *:data-[slot=select-value]:justify-start *:data-[slot=select-value]:text-start"><SelectValue /></SelectTrigger>
                           <SelectContent align="start">
                             <SelectItem value="all">{t("documentsFinance.allTypes")}</SelectItem>
                             <SelectItem value="Standard">{t("documentsFinance.standard")}</SelectItem>
@@ -288,7 +288,7 @@ export function DocumentsFinancePage() {
                       <div className="w-full min-w-0 space-y-1.5">
                         <Label className="block text-start text-xs">{t("documentsFinance.status")}</Label>
                         <Select dir={isRtl ? "rtl" : "ltr"} value={state.statusFilter} onValueChange={state.setStatusFilter}>
-                          <SelectTrigger aria-label={t("documentsFinance.status")} className="w-full text-start *:data-[slot=select-value]:justify-start *:data-[slot=select-value]:text-start"><SelectValue /></SelectTrigger>
+                          <SelectTrigger aria-label={t("documentsFinance.status")} className="text-start *:data-[slot=select-value]:justify-start *:data-[slot=select-value]:text-start"><SelectValue /></SelectTrigger>
                           <SelectContent align="start">
                             <SelectItem value="all">{t("documentsFinance.allStatuses")}</SelectItem>
                             <SelectItem value="Paid">{t("documentsFinance.paid")}</SelectItem>
@@ -301,7 +301,7 @@ export function DocumentsFinancePage() {
                       <div className="w-full min-w-0 space-y-1.5">
                         <Label className="block text-start text-xs">{t("documentsFinance.financeExport")}</Label>
                         <Select dir={isRtl ? "rtl" : "ltr"} value={state.pushFilter} onValueChange={(value) => state.setPushFilter(value as FinancePushStatus | "all")}>
-                          <SelectTrigger aria-label={t("documentsFinance.financeExport")} className="w-full text-start *:data-[slot=select-value]:justify-start *:data-[slot=select-value]:text-start"><SelectValue /></SelectTrigger>
+                          <SelectTrigger aria-label={t("documentsFinance.financeExport")} className="text-start *:data-[slot=select-value]:justify-start *:data-[slot=select-value]:text-start"><SelectValue /></SelectTrigger>
                           <SelectContent align="start">
                             <SelectItem value="all">{t("documentsFinance.all")}</SelectItem>
                             <SelectItem value="Pushed">{t("documentsFinance.pushed")}</SelectItem>
@@ -420,7 +420,7 @@ export function DocumentsFinancePage() {
                       <div className="w-full space-y-1.5 sm:w-40">
                         <Label className="text-xs">{t("documentsFinance.reason")}</Label>
                         <Select value={state.docTypeFilter} onValueChange={state.setDocTypeFilter}>
-                          <SelectTrigger aria-label={t("documentsFinance.reason")} className="w-full"><SelectValue /></SelectTrigger>
+                          <SelectTrigger aria-label={t("documentsFinance.reason")}><SelectValue /></SelectTrigger>
                           <SelectContent>
                             <SelectItem value="all">{t("documentsFinance.allReasons")}</SelectItem>
                             <SelectItem value="Kitchen Dispatch">{t("documentsFinance.kitchenDispatch")}</SelectItem>
@@ -433,7 +433,7 @@ export function DocumentsFinancePage() {
                       <div className="w-full space-y-1.5 sm:w-40">
                         <Label className="text-xs">{t("documentsFinance.status")}</Label>
                         <Select value={state.statusFilter} onValueChange={state.setStatusFilter}>
-                          <SelectTrigger aria-label={t("documentsFinance.status")} className="w-full"><SelectValue /></SelectTrigger>
+                          <SelectTrigger aria-label={t("documentsFinance.status")}><SelectValue /></SelectTrigger>
                           <SelectContent>
                             <SelectItem value="all">{t("documentsFinance.allStatuses")}</SelectItem>
                             <SelectItem value="Posted">{t("documentsFinance.posted")}</SelectItem>
@@ -445,7 +445,7 @@ export function DocumentsFinancePage() {
                       <div className="w-full space-y-1.5 sm:w-40">
                         <Label className="text-xs">{t("documentsFinance.financeExport")}</Label>
                         <Select value={state.pushFilter} onValueChange={(value) => state.setPushFilter(value as FinancePushStatus | "all")}>
-                          <SelectTrigger aria-label={t("documentsFinance.financeExport")} className="w-full"><SelectValue /></SelectTrigger>
+                          <SelectTrigger aria-label={t("documentsFinance.financeExport")}><SelectValue /></SelectTrigger>
                           <SelectContent>
                             <SelectItem value="all">{t("documentsFinance.all")}</SelectItem>
                             <SelectItem value="Pushed">{t("documentsFinance.pushed")}</SelectItem>
@@ -551,7 +551,7 @@ export function DocumentsFinancePage() {
                       <div className="w-full space-y-1.5 sm:w-40">
                         <Label className="text-xs">{t("documentsFinance.type")}</Label>
                         <Select value={state.docTypeFilter} onValueChange={state.setDocTypeFilter}>
-                          <SelectTrigger aria-label={t("documentsFinance.type")} className="w-full"><SelectValue /></SelectTrigger>
+                          <SelectTrigger aria-label={t("documentsFinance.type")}><SelectValue /></SelectTrigger>
                           <SelectContent>
                             <SelectItem value="all">{t("documentsFinance.allTypes")}</SelectItem>
                             <SelectItem value="GOODS_RECEIPT">{t("documentsFinance.goodsReceipt")}</SelectItem>
@@ -565,7 +565,7 @@ export function DocumentsFinancePage() {
                       <div className="w-full space-y-1.5 sm:w-40">
                         <Label className="text-xs">{t("documentsFinance.status")}</Label>
                         <Select value={state.statusFilter} onValueChange={state.setStatusFilter}>
-                          <SelectTrigger aria-label={t("documentsFinance.status")} className="w-full"><SelectValue /></SelectTrigger>
+                          <SelectTrigger aria-label={t("documentsFinance.status")}><SelectValue /></SelectTrigger>
                           <SelectContent>
                             <SelectItem value="all">{t("documentsFinance.allStatuses")}</SelectItem>
                             <SelectItem value="Posted">{t("documentsFinance.posted")}</SelectItem>
@@ -672,7 +672,7 @@ export function DocumentsFinancePage() {
                       <div className="w-full space-y-1.5 sm:w-40">
                         <Label className="text-xs">{t("documentsFinance.type")}</Label>
                         <Select value={state.docTypeFilter} onValueChange={state.setDocTypeFilter}>
-                          <SelectTrigger aria-label={t("documentsFinance.type")} className="w-full"><SelectValue /></SelectTrigger>
+                          <SelectTrigger aria-label={t("documentsFinance.type")}><SelectValue /></SelectTrigger>
                           <SelectContent>
                             <SelectItem value="all">{t("documentsFinance.allTypes")}</SelectItem>
                             <SelectItem value="Kitchen">{t("documentsFinance.kitchen")}</SelectItem>
@@ -683,7 +683,7 @@ export function DocumentsFinancePage() {
                       <div className="w-full space-y-1.5 sm:w-40">
                         <Label className="text-xs">{t("documentsFinance.status")}</Label>
                         <Select value={state.statusFilter} onValueChange={state.setStatusFilter}>
-                          <SelectTrigger aria-label={t("documentsFinance.status")} className="w-full"><SelectValue /></SelectTrigger>
+                          <SelectTrigger aria-label={t("documentsFinance.status")}><SelectValue /></SelectTrigger>
                           <SelectContent>
                             <SelectItem value="all">{t("documentsFinance.allStatuses")}</SelectItem>
                             <SelectItem value="Open balance">{t("documentsFinance.openBalance")}</SelectItem>
@@ -792,7 +792,7 @@ export function DocumentsFinancePage() {
                       <div className="w-full space-y-1.5 sm:w-40">
                         <Label className="text-xs">{t("documentsFinance.recordType")}</Label>
                         <Select value={state.docTypeFilter} onValueChange={state.setDocTypeFilter}>
-                          <SelectTrigger aria-label={t("documentsFinance.recordType")} className="w-full"><SelectValue /></SelectTrigger>
+                          <SelectTrigger aria-label={t("documentsFinance.recordType")}><SelectValue /></SelectTrigger>
                           <SelectContent>
                             <SelectItem value="all">{t("documentsFinance.allTypes")}</SelectItem>
                             <SelectItem value="PurchaseInvoice">{t("documentsFinance.purchaseinvoice")}</SelectItem>
@@ -804,7 +804,7 @@ export function DocumentsFinancePage() {
                       <div className="w-full space-y-1.5 sm:w-40">
                         <Label className="text-xs">{t("documentsFinance.sendStatus")}</Label>
                         <Select value={state.pushFilter} onValueChange={(value) => state.setPushFilter(value as FinancePushStatus | "all")}>
-                          <SelectTrigger aria-label={t("documentsFinance.sendStatus")} className="w-full"><SelectValue /></SelectTrigger>
+                          <SelectTrigger aria-label={t("documentsFinance.sendStatus")}><SelectValue /></SelectTrigger>
                           <SelectContent>
                             <SelectItem value="all">{t("documentsFinance.all")}</SelectItem>
                             <SelectItem value="Pushed">{t("documentsFinance.success")}</SelectItem>

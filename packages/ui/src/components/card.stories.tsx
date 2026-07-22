@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react"
 import { Clock3, PackageSearch } from "lucide-react"
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter, CardAction, DetailCard, DetailCardItem } from "./card"
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter, CardAction, CardHeaderFilters, DetailCard, DetailCardItem } from "./card"
 import { Button } from "./button"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select"
 
 const meta: Meta<typeof Card> = {
   title: "UI/Card",
@@ -70,6 +71,45 @@ export const Small: Story = {
         <CardContent>
           <p className="text-sm text-muted-foreground">{t("Last dispatch: 2 hours ago", "آخر صرف: منذ ساعتين")}</p>
         </CardContent>
+      </Card>
+    )
+  },
+}
+
+export const WithHeaderFilters: Story = {
+  render: (_, context) => {
+    const isRtl = context.globals.direction === "rtl"
+    const t = (en: string, ar: string) => isRtl ? ar : en
+
+    return (
+      <Card className="w-full">
+        <CardHeader className="gap-3 min-[640px]:grid-cols-[1fr_auto]">
+          <div>
+            <CardTitle>{t("Current Stock", "المخزون الحالي")}</CardTitle>
+            <CardDescription>{t("Inventory available by location and status.", "المخزون المتاح حسب الموقع والحالة.")}</CardDescription>
+          </div>
+          <CardHeaderFilters aria-label={t("Stock filters", "عوامل تصفية المخزون")}>
+            <Select defaultValue="all-locations">
+              <SelectTrigger className="bg-background" aria-label={t("Location", "الموقع")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all-locations">{t("All locations", "جميع المواقع")}</SelectItem>
+                <SelectItem value="main-kitchen">{t("Main Kitchen", "المطبخ الرئيسي")}</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select defaultValue="all-statuses">
+              <SelectTrigger className="bg-background" aria-label={t("Status", "الحالة")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all-statuses">{t("All statuses", "جميع الحالات")}</SelectItem>
+                <SelectItem value="low-stock">{t("Low Stock", "مخزون منخفض")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </CardHeaderFilters>
+        </CardHeader>
+        <CardContent>{t("Table content", "محتوى الجدول")}</CardContent>
       </Card>
     )
   },

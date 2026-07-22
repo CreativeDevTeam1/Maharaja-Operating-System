@@ -211,7 +211,7 @@ export function DispatchQueuePage() {
         <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-4">
           <FilterField label={t("kitchenDispatch.kitchen")} width="auto">
             <Select value={filters.kitchen} onValueChange={(value) => patchFilter("kitchen", value as Kitchen | "all")}>
-              <SelectTrigger className="w-full" aria-label={t("kitchenDispatch.kitchenFilter")}>
+              <SelectTrigger aria-label={t("kitchenDispatch.kitchenFilter")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -225,7 +225,7 @@ export function DispatchQueuePage() {
 
           <FilterField label={t("kitchenDispatch.status")} width="auto">
             <Select value={filters.status} onValueChange={(value) => patchFilter("status", value as RequestStatus | "all")}>
-              <SelectTrigger className="w-full" aria-label={t("kitchenDispatch.statusFilter")}>
+              <SelectTrigger aria-label={t("kitchenDispatch.statusFilter")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -247,7 +247,7 @@ export function DispatchQueuePage() {
 
           <FilterField label={t("kitchenDispatch.priority")} width="auto">
             <Select value={filters.priority} onValueChange={(value) => patchFilter("priority", value as Priority | "all")}>
-              <SelectTrigger className="w-full" aria-label={t("kitchenDispatch.priorityFilter")}>
+              <SelectTrigger aria-label={t("kitchenDispatch.priorityFilter")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

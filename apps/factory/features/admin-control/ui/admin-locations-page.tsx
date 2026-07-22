@@ -279,9 +279,9 @@ export function AdminLocationsPage() {
           <FilterBar
             primary={
               <>
-                <FilterField label={t("adminLocations.filterType")} width="auto">
+                <FilterField label={t("adminLocations.filterType")} width="md">
                   <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as LocationType | "all")}>
-                    <SelectTrigger className="w-full sm:w-44" aria-label={t("adminLocations.filterType")}>
+                    <SelectTrigger aria-label={t("adminLocations.filterType")}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -292,9 +292,9 @@ export function AdminLocationsPage() {
                     </SelectContent>
                   </Select>
                 </FilterField>
-                <FilterField label={t("adminLocations.filterActive")} width="auto">
+                <FilterField label={t("adminLocations.filterActive")} width="md">
                   <Select value={activeFilter} onValueChange={(v) => setActiveFilter(v as ActiveFilter)}>
-                    <SelectTrigger className="w-full sm:w-44" aria-label={t("adminLocations.filterActive")}>
+                    <SelectTrigger aria-label={t("adminLocations.filterActive")}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -391,7 +391,7 @@ export function AdminLocationsPage() {
                 <div className="space-y-1.5">
                   <Label htmlFor="location-type">{t("adminLocations.type")}</Label>
                   <Select value={form.type} onValueChange={(value) => setField("type", value as LocationType)} disabled={dialogMode === "edit"}>
-                    <SelectTrigger id="location-type" className="w-full">
+                    <SelectTrigger id="location-type">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Boxes, Utensils } from "lucide-react";
+import type { CurrentStockResponse, LocationResponse } from "@maharaja/api/factory";
 import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
   Badge,
+  CardHeaderFilters,
   Select,
   SelectContent,
   SelectItem,
@@ -19,10 +21,6 @@ import {
 } from "@maharaja/ui";
 import {
   DataTableScroll,
-  FilterBar,
-  FilterField,
-  MiniKpi,
-  MiniKpiGrid,
   PageContainer,
   PageError,
   PageHeader,
@@ -32,71 +30,93 @@ import {
   TableEmptyRow,
 } from "@/components";
 import { formatGrams, toneBadge, useFactoryTranslation } from "@/lib";
-import { factoryApiClient, locationsApi } from "@/lib/api";
-
-type CurrentStockRow = {
-  skuId: string;
-  skuCode: string;
-  skuNameEn: string;
-  locationId: string;
-  locationNameEn: string;
-  quantityG: number;
-};
+import { inventoryApi, locationsApi } from "@/lib/api";
 
 type PageState =
-  | { status: "loading"; rows: CurrentStockRow[] }
-  | { status: "ready"; rows: CurrentStockRow[] }
-  | { status: "error"; rows: CurrentStockRow[]; error: string };
+  | { status: "loading"; rows: CurrentStockResponse[]; locations: LocationResponse[] }
+  | { status: "ready"; rows: CurrentStockResponse[]; locations: LocationResponse[] }
+  | { status: "error"; rows: CurrentStockResponse[]; locations: LocationResponse[]; error: string };
+
+type KitchenStockLevel = "in_stock" | "low_stock" | "out_of_stock" | "expiring_soon";
+type KitchenStockStatusFilter = "all" | KitchenStockLevel;
 
 const LOW_STOCK_THRESHOLD_G = 1000;
+const EXPIRING_SOON_WINDOW_DAYS = 7;
+const MILLISECONDS_PER_DAY = 86_400_000;
+const STOCK_STATUS_TONE = {
+  in_stock: "success",
+  low_stock: "warning",
+  out_of_stock: "danger",
+  expiring_soon: "warning",
+} as const satisfies Record<KitchenStockLevel, keyof typeof toneBadge>;
+
+function utcDay(value: Date) {
+  return Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate());
+}
+
+function isExpiringSoon(expiry: string | null | undefined, now = new Date()) {
+  if (!expiry) return false;
+  const expiryDate = new Date(expiry);
+  if (Number.isNaN(expiryDate.getTime())) return false;
+
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const expiryDay = utcDay(expiryDate);
+  return expiryDay >= today && expiryDay <= today + EXPIRING_SOON_WINDOW_DAYS * MILLISECONDS_PER_DAY;
+}
+
+/** Highest-priority current business status for a stock row. */
+export function getKitchenStockLevel(row: Pick<CurrentStockResponse, "quantityG" | "earliestExpiry">): KitchenStockLevel {
+  if (row.quantityG <= 0) return "out_of_stock";
+  if (isExpiringSoon(row.earliestExpiry)) return "expiring_soon";
+  if (row.quantityG < LOW_STOCK_THRESHOLD_G) return "low_stock";
+  return "in_stock";
+}
 
 export function KitchenStockPage() {
-  const { t } = useFactoryTranslation();
+  const { language, t } = useFactoryTranslation();
   const { user } = useSession();
   const myKitchenLocationId = user?.role === "kitchen_manager" ? user.kitchenLocationId ?? null : null;
-  const [state, setState] = useState<PageState>({ status: "loading", rows: [] });
+  const [state, setState] = useState<PageState>({ status: "loading", rows: [], locations: [] });
   const [locationFilter, setLocationFilter] = useState("all");
-
-  const load = useCallback(async () => {
-    try {
-      const allLocations = await locationsApi.list({ type: "Kitchen", isActive: true }).catch(() => []);
-      // Kitchen Manager is scoped 1:1 to a kitchen; the current-stock endpoint already
-      // silently confines results to that kitchen regardless of locationId requested, so
-      // querying every kitchen location here would just return the same rows N times.
-      const locations = myKitchenLocationId
-        ? allLocations.filter((loc) => loc.id === myKitchenLocationId)
-        : allLocations;
-      const stockResults = await Promise.all(
-        locations.map((loc) =>
-          factoryApiClient
-            .get<CurrentStockRow[]>(`/api/factory/inventory/current-stock?locationId=${loc.id}`)
-            .then((rows) =>
-              rows.map((row) => ({
-                ...row,
-                locationNameEn: loc.nameEn,
-              }))
-            )
-            .catch(() => [] as CurrentStockRow[])
-        )
-      );
-      setState({ status: "ready", rows: stockResults.flat() });
-    } catch (cause) {
-      setState({
-        status: "error",
-        rows: [],
-        error: cause instanceof Error ? cause.message : "Failed to load kitchen stock.",
-      });
-    }
-  }, [myKitchenLocationId]);
+  const [statusFilter, setStatusFilter] = useState<KitchenStockStatusFilter>("all");
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let active = true;
+
+    async function loadStock() {
+      try {
+        const allLocations = await locationsApi.list({ type: "Kitchen", isActive: true });
+        // Kitchen Manager is scoped 1:1 to a kitchen; the current-stock endpoint already
+        // silently confines results to that kitchen regardless of locationId requested, so
+        // querying every kitchen location here would just return the same rows N times.
+        const locations = myKitchenLocationId
+          ? allLocations.filter((loc) => loc.id === myKitchenLocationId)
+          : allLocations;
+        const stockResults = await Promise.all(
+          locations.map((loc) => inventoryApi.currentStock({ locationId: loc.id }))
+        );
+        if (active) setState({ status: "ready", rows: stockResults.flat(), locations });
+      } catch (cause) {
+        if (!active) return;
+        setState({
+          status: "error",
+          rows: [],
+          locations: [],
+          error: cause instanceof Error ? cause.message : "Failed to load kitchen stock.",
+        });
+      }
+    }
+
+    void loadStock();
+    return () => {
+      active = false;
+    };
+  }, [myKitchenLocationId]);
 
   if (state.status === "loading") {
     return (
       <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
-        <PageLoading variant="table" />
+        <PageLoading variant="data-table" />
       </ProtectedRoute>
     );
   }
@@ -112,15 +132,18 @@ export function KitchenStockPage() {
     );
   }
 
-  const locationIds = Array.from(new Set(state.rows.map((r) => r.locationId)));
-  const locationNames = new Map(state.rows.map((r) => [r.locationId, r.locationNameEn]));
-  const filtered =
-    locationFilter === "all"
-      ? state.rows
-      : state.rows.filter((r) => r.locationId === locationFilter);
+  const locationNames = new Map(
+    state.locations.map((location) => [location.id, language === "ar" ? location.nameAr : location.nameEn]),
+  );
+  const activeLocationFilter = myKitchenLocationId ?? locationFilter;
+  const filtered = state.rows.filter((row) => {
+    const matchesLocation = activeLocationFilter === "all" || row.locationId === activeLocationFilter;
+    const matchesStatus = statusFilter === "all" || getKitchenStockLevel(row) === statusFilter;
+    return matchesLocation && matchesStatus;
+  });
 
-  const totalSkus = state.rows.length;
   const lowStockCount = state.rows.filter((r) => r.quantityG < LOW_STOCK_THRESHOLD_G).length;
+  const stockStatusLabel = (status: KitchenStockLevel) => t(`kitchenStock.${status}`);
 
   return (
     <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
@@ -140,48 +163,57 @@ export function KitchenStockPage() {
           />
         ) : null}
 
-        <MiniKpiGrid>
-          <MiniKpi
-            icon={Boxes}
-            label={t("kitchenStock.totalSkus")}
-            value={String(totalSkus)}
-            tone="default"
-          />
-          <MiniKpi
-            icon={Utensils}
-            label={t("kitchenStock.lowStock")}
-            value={String(lowStockCount)}
-            tone={lowStockCount > 0 ? "warning" : "success"}
-          />
-        </MiniKpiGrid>
-
         <SectionCard
           icon={Boxes}
           title={t("kitchenStock.currentStock")}
           description={t("kitchenStock.currentStockDesc")}
+          headerActions={
+            <CardHeaderFilters aria-label={t("kitchenStock.filters")}>
+              <Select value={activeLocationFilter} onValueChange={setLocationFilter}>
+                <SelectTrigger
+                  className="bg-background"
+                  aria-label={t("kitchenStock.filterLocation")}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {!myKitchenLocationId ? (
+                    <SelectItem value="all">{t("kitchenStock.allLocations")}</SelectItem>
+                  ) : null}
+                  {state.locations.map((location) => (
+                    <SelectItem key={location.id} value={location.id}>
+                      {locationNames.get(location.id) ?? location.code}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select
+                value={statusFilter}
+                onValueChange={(value) => setStatusFilter(value as KitchenStockStatusFilter)}
+              >
+                <SelectTrigger
+                  className="bg-background"
+                  aria-label={t("kitchenStock.statusFilter")}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t("kitchenStock.allStatuses")}</SelectItem>
+                  <SelectItem value="in_stock">{t("kitchenStock.in_stock")}</SelectItem>
+                  <SelectItem value="low_stock">{t("kitchenStock.low_stock")}</SelectItem>
+                  <SelectItem value="out_of_stock">{t("kitchenStock.out_of_stock")}</SelectItem>
+                  <SelectItem value="expiring_soon">{t("kitchenStock.expiring_soon")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </CardHeaderFilters>
+          }
           contentPadding="bare"
         >
-          <FilterBar
-            primary={
-              <FilterField label={t("kitchenStock.filterLocation")}>
-                <Select value={locationFilter} onValueChange={setLocationFilter}>
-                  <SelectTrigger aria-label={t("kitchenStock.filterLocation")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{t("kitchenStock.allLocations")}</SelectItem>
-                    {locationIds.map((id) => (
-                      <SelectItem key={id} value={id}>
-                        {locationNames.get(id) ?? id}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FilterField>
-            }
-          />
-
-          <DataTableScroll>
+          <p className="sr-only" role="status" aria-live="polite">
+            {t("kitchenStock.resultsCount", { count: filtered.length })}
+          </p>
+          <DataTableScroll className="border-t border-border">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -189,24 +221,26 @@ export function KitchenStockPage() {
                   <TableHead>{t("kitchenStock.skuName")}</TableHead>
                   <TableHead>{t("kitchenStock.location")}</TableHead>
                   <TableHead>{t("kitchenStock.quantity")}</TableHead>
-                  <TableHead>{t("kitchenStock.level")}</TableHead>
+                  <TableHead>{t("kitchenStock.status")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filtered.map((row) => {
-                  const isLow = row.quantityG < LOW_STOCK_THRESHOLD_G;
+                  const stockStatus = getKitchenStockLevel(row);
                   return (
-                    <TableRow key={`${row.skuId}-${row.locationId}`}>
+                    <TableRow key={`${row.skuId}-${row.locationId}`} data-stock-status={stockStatus}>
                       <TableCell className="ps-4 font-mono text-xs font-semibold">{row.skuCode}</TableCell>
                       <TableCell>{row.skuNameEn}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{row.locationNameEn}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {locationNames.get(row.locationId) ?? row.locationCode}
+                      </TableCell>
                       <TableCell className="font-mono text-sm">{formatGrams(row.quantityG)}</TableCell>
                       <TableCell>
                         <Badge
                           variant="outline"
-                          className={toneBadge[isLow ? "warning" : "success"]}
+                          className={toneBadge[STOCK_STATUS_TONE[stockStatus]]}
                         >
-                          {isLow ? t("kitchenStock.low") : t("kitchenStock.ok")}
+                          {stockStatusLabel(stockStatus)}
                         </Badge>
                       </TableCell>
                     </TableRow>

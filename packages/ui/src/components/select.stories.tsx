@@ -14,7 +14,22 @@ import {
 const meta: Meta<typeof Select> = {
   title: "UI/Select",
   component: Select,
-  tags: ["autodocs"],
+  tags: ["autodocs", "dropdown-width"],
+  decorators: [
+    (Story) => (
+      <div className="w-full max-w-sm">
+        <Story />
+      </div>
+    ),
+  ],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          "Select triggers fill their parent by default. Set `width=\"content\"` only for intentional compact toolbar, inline, or utility controls.",
+      },
+    },
+  },
 }
 
 export default meta
@@ -26,7 +41,7 @@ export const Default: Story = {
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <Select>
-        <SelectTrigger className="w-48" aria-label={t("Branch", "الفرع")}>
+        <SelectTrigger aria-label={t("Branch", "الفرع")}>
           <SelectValue placeholder={t("Select branch", "اختر الفرع")} />
         </SelectTrigger>
         <SelectContent>
@@ -39,9 +54,13 @@ export const Default: Story = {
   },
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement)
+    const trigger = canvas.getByRole("combobox")
+    const field = trigger.parentElement
 
     await step("opens on trigger click", async () => {
-      const trigger = canvas.getByRole("combobox")
+      await expect(trigger).toHaveAttribute("data-width", "full")
+      await expect(field).not.toBeNull()
+      await expect(Math.abs(trigger.getBoundingClientRect().width - field!.getBoundingClientRect().width)).toBeLessThanOrEqual(1)
       await userEvent.click(trigger)
       const listbox = await screen.findByRole("listbox")
       await expect(listbox).toBeInTheDocument()
@@ -50,6 +69,18 @@ export const Default: Story = {
     await step("at least 3 options are listed", async () => {
       const options = screen.getAllByRole("option")
       await expect(options.length).toBe(3)
+    })
+
+    await step("supports keyboard selection and restores focus", async () => {
+      await userEvent.keyboard("{ArrowDown}{Enter}")
+      await expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
+      await expect(trigger).toHaveFocus()
+
+      await userEvent.keyboard("{Enter}")
+      await expect(await screen.findByRole("listbox")).toBeInTheDocument()
+      await userEvent.keyboard("{Escape}")
+      await expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
+      await expect(trigger).toHaveFocus()
     })
   },
 }
@@ -60,7 +91,7 @@ export const WithGroups: Story = {
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <Select>
-        <SelectTrigger className="w-52" aria-label={t("Category", "الفئة")}>
+        <SelectTrigger aria-label={t("Category", "الفئة")}>
           <SelectValue placeholder={t("Select category", "اختر الفئة")} />
         </SelectTrigger>
         <SelectContent>
@@ -87,7 +118,7 @@ export const Small: Story = {
     const t = (en: string, ar: string) => isRtl ? ar : en
     return (
       <Select>
-        <SelectTrigger size="sm" className="w-40" aria-label={t("Priority", "الأولوية")}>
+        <SelectTrigger size="sm" aria-label={t("Priority", "الأولوية")}>
           <SelectValue placeholder={t("Priority", "الأولوية")} />
         </SelectTrigger>
         <SelectContent>
@@ -105,7 +136,7 @@ export const Disabled: Story = {
     const isRtl = context.globals.direction === "rtl"
     return (
       <Select disabled>
-        <SelectTrigger className="w-48" aria-label={isRtl ? "معطّل" : "Disabled"}>
+        <SelectTrigger aria-label={isRtl ? "معطّل" : "Disabled"}>
           <SelectValue placeholder={isRtl ? "معطّل" : "Disabled"} />
         </SelectTrigger>
         <SelectContent>
@@ -121,7 +152,7 @@ export const Invalid: Story = {
     const isRtl = context.globals.direction === "rtl"
     return (
       <Select>
-        <SelectTrigger className="w-48" aria-invalid aria-label={isRtl ? "حقل مطلوب" : "Required field"}>
+        <SelectTrigger aria-invalid aria-label={isRtl ? "حقل مطلوب" : "Required field"}>
           <SelectValue placeholder={isRtl ? "مطلوب" : "Required"} />
         </SelectTrigger>
         <SelectContent>
@@ -129,5 +160,22 @@ export const Invalid: Story = {
         </SelectContent>
       </Select>
     )
+  },
+}
+
+export const ContentWidth: Story = {
+  render: () => (
+    <Select defaultValue="compact">
+      <SelectTrigger width="content" aria-label="Compact utility filter">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="compact">Compact</SelectItem>
+        <SelectItem value="another">Another option</SelectItem>
+      </SelectContent>
+    </Select>
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole("combobox")).toHaveAttribute("data-width", "content")
   },
 }

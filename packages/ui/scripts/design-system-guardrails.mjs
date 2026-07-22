@@ -105,6 +105,17 @@ for (const file of productionApplicationViews) {
   const source = fs.readFileSync(file, "utf8")
   const approvedRecoverySurface = relative === "apps/factory/app/not-found.tsx"
 
+  for (const match of source.matchAll(/<(?:SelectTrigger|NativeSelect)\b[\s\S]*?>/g)) {
+    const localWidth = match[0].match(/\b(?:w|min-w|max-w|basis)-(?:full|fit|min|max|auto|\d+|\[[^\]]+\])/)
+    if (localWidth) {
+      report(
+        file,
+        "dropdown width utilities are forbidden on the control; use the shared width API and size its parent layout",
+        localWidth[0],
+      )
+    }
+  }
+
   if (!approvedRecoverySurface) {
     for (const [pattern, message] of [
       [/(?:back|return|go)ToDashboard|notifications\.notificationSettings/i, "redundant dashboard/settings navigation CTA is forbidden"],
@@ -149,6 +160,26 @@ for (const contract of [
 ]) {
   if (!detailsPopoverSource.includes(contract)) {
     report(detailsPopoverFile, `shared record View abstraction is missing required contract: ${contract}`)
+  }
+}
+
+const selectFile = path.join(componentRoot, "select.tsx")
+const selectSource = fs.readFileSync(selectFile, "utf8")
+for (const contract of [
+  'type SelectTriggerWidth = "full" | "content"',
+  'width = "full"',
+  'width === "full" ? "w-full" : "w-fit"',
+]) {
+  if (!selectSource.includes(contract)) {
+    report(selectFile, `shared Select width contract is missing: ${contract}`)
+  }
+}
+
+const nativeSelectFile = path.join(componentRoot, "native-select.tsx")
+const nativeSelectSource = fs.readFileSync(nativeSelectFile, "utf8")
+for (const contract of ['width = "full"', 'width === "full" ? "w-full" : "w-fit"']) {
+  if (!nativeSelectSource.includes(contract)) {
+    report(nativeSelectFile, `shared NativeSelect width contract is missing: ${contract}`)
   }
 }
 

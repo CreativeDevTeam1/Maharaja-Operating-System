@@ -342,7 +342,7 @@ export function HrAdminPage() {
                         <FormGrid columns={2}>
                           <FieldBlock label={t("admin.department")} required>
                             <Select value={employee.department} onValueChange={(department) => setEmployee((current) => ({ ...current, department }))}>
-                              <SelectTrigger className="w-full" aria-label={t("admin.department")} aria-required="true"><SelectValue placeholder={t("admin.selectDepartment")} /></SelectTrigger>
+                              <SelectTrigger aria-label={t("admin.department")} aria-required="true"><SelectValue placeholder={t("admin.selectDepartment")} /></SelectTrigger>
                               <SelectContent>{DEPARTMENTS.map((department) => <SelectItem key={department} value={department}>{t(`admin.department.${department}`)}</SelectItem>)}</SelectContent>
                             </Select>
                           </FieldBlock>
@@ -382,7 +382,7 @@ export function HrAdminPage() {
                         {shiftMode === "existing" ? (
                           <FieldBlock label={t("admin.shift")} required>
                             <Select value={shiftId} onValueChange={setShiftId}>
-                              <SelectTrigger className="w-full" aria-label={t("admin.shift")} aria-required="true"><SelectValue placeholder={t("admin.selectShift")} /></SelectTrigger>
+                              <SelectTrigger aria-label={t("admin.shift")} aria-required="true"><SelectValue placeholder={t("admin.selectShift")} /></SelectTrigger>
                               <SelectContent>{activeShifts.map((shift) => <SelectItem key={shift.id} value={shift.id}>{shift.code} — {isRtl ? shift.nameAr : shift.nameEn}</SelectItem>)}</SelectContent>
                             </Select>
                           </FieldBlock>

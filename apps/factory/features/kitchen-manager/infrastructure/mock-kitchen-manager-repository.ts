@@ -10,10 +10,49 @@ export const kitchenManagerWorkspace: KitchenManagerWorkspace = {
     { id: "sla", iconKey: "sla", label: "Request SLA risk", value: "3", sub: "Needed within 2 hours", tone: "danger" },
   ],
   requestQueue: [
-    { id: "KR-2038", area: "Main Kitchen", station: "Bakery line", skuSummary: "Flour Type 55, Butter, Heavy Cream", requestedGrams: 86000, approvedGrams: 74000, status: "Approved", priority: "High", neededBy: "Today 13:00", owner: "Main Kitchen Manager" },
-    { id: "KR-2037", area: "Spices", station: "Spice prep", skuSummary: "Saffron, Cardamom, Cinnamon", requestedGrams: 4200, approvedGrams: 0, status: "Pending GM Approval", priority: "Critical", neededBy: "Today 12:00", owner: "Spices Kitchen Manager" },
-    { id: "KR-2036", area: "Main Kitchen", station: "Cold desserts", skuSummary: "Cream Cheese, Yogurt, Pistachios", requestedGrams: 39000, approvedGrams: 18000, status: "Partially Fulfilled", priority: "Medium", neededBy: "Today 15:00", owner: "Main Kitchen Manager" },
-    { id: "KR-2035", area: "Spices", station: "Masala batch", skuSummary: "Cumin, Turmeric, Black Pepper", requestedGrams: 12000, approvedGrams: 12000, status: "Fulfilled", priority: "Medium", neededBy: "Today 09:00", owner: "Spices Kitchen Manager" },
+    {
+      id: "KR-2038", area: "Main Kitchen", station: "Bakery line", skuSummary: "Flour Type 55, Butter, Heavy Cream",
+      requestedGrams: 86000, approvedGrams: 74000, status: "Approved", priority: "High", neededBy: "Today 13:00",
+      owner: "Main Kitchen Manager", assignedStaff: "Omar Hassan", createdAt: "Today 08:05", updatedAt: "Today 10:12",
+      operationalNote: "Bakery service-window replenishment.",
+      requestedItems: [
+        { id: "KRL-2038-1", name: "Flour Type 55", requestedGrams: 60000, approvedGrams: 60000 },
+        { id: "KRL-2038-2", name: "Butter", requestedGrams: 16000, approvedGrams: 10000 },
+        { id: "KRL-2038-3", name: "Heavy Cream", requestedGrams: 10000, approvedGrams: 4000 },
+      ],
+    },
+    {
+      id: "KR-2037", area: "Spices", station: "Spice prep", skuSummary: "Saffron, Cardamom, Cinnamon",
+      requestedGrams: 4200, approvedGrams: 0, status: "Pending GM Approval", priority: "Critical", neededBy: "Today 12:00",
+      owner: "Spices Kitchen Manager", createdAt: "Today 09:18", updatedAt: "Today 09:18",
+      operationalNote: "High-value spices require GM approval.",
+      requestedItems: [
+        { id: "KRL-2037-1", name: "Saffron", requestedGrams: 200 },
+        { id: "KRL-2037-2", name: "Cardamom", requestedGrams: 2000 },
+        { id: "KRL-2037-3", name: "Cinnamon", requestedGrams: 2000 },
+      ],
+    },
+    {
+      id: "KR-2036", area: "Main Kitchen", station: "Cold desserts", skuSummary: "Cream Cheese, Yogurt, Pistachios",
+      requestedGrams: 39000, approvedGrams: 18000, status: "Partially Fulfilled", priority: "Medium", neededBy: "Today 15:00",
+      owner: "Main Kitchen Manager", assignedStaff: "Mariam Adel", createdAt: "Today 07:42", updatedAt: "Today 09:55",
+      operationalNote: "Cream Cheese carton short by 1.5 kg.",
+      requestedItems: [
+        { id: "KRL-2036-1", name: "Cream Cheese", requestedGrams: 18000, approvedGrams: 9000 },
+        { id: "KRL-2036-2", name: "Yogurt", requestedGrams: 15000, approvedGrams: 9000 },
+        { id: "KRL-2036-3", name: "Pistachios", requestedGrams: 6000, approvedGrams: 0 },
+      ],
+    },
+    {
+      id: "KR-2035", area: "Spices", station: "Masala batch", skuSummary: "Cumin, Turmeric, Black Pepper",
+      requestedGrams: 12000, approvedGrams: 12000, status: "Fulfilled", priority: "Medium", neededBy: "Today 09:00",
+      owner: "Spices Kitchen Manager", assignedStaff: "Youssef Ali", createdAt: "Yesterday 16:20", updatedAt: "Today 08:44",
+      requestedItems: [
+        { id: "KRL-2035-1", name: "Cumin", requestedGrams: 5000, approvedGrams: 5000 },
+        { id: "KRL-2035-2", name: "Turmeric", requestedGrams: 4000, approvedGrams: 4000 },
+        { id: "KRL-2035-3", name: "Black Pepper", requestedGrams: 3000, approvedGrams: 3000 },
+      ],
+    },
   ],
   deliveries: [
     { id: "DL-KR-2038", requestId: "KR-2038", area: "Main Kitchen", dispatchedGrams: 74000, receivedGrams: 74000, varianceGrams: 0, status: "Confirmed", driverNote: "Delivered to bakery cold room", updatedAt: "10:20" },

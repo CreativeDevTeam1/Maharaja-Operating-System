@@ -33,6 +33,16 @@ function toRequest(request: KitchenRequestResponse): KitchenRequest {
     priority: "Medium",
     neededBy,
     owner: request.requestedByUserId,
+    assignedStaff: request.approvedByUserId ?? undefined,
+    createdAt: request.submittedAt,
+    updatedAt: request.receivedAt ?? request.dispatchedAt ?? request.approvedAt ?? request.submittedAt,
+    operationalNote: request.decisionReason ?? request.rejectionReason ?? undefined,
+    requestedItems: request.lines.map((line) => ({
+      id: line.id,
+      name: line.itemId,
+      requestedGrams: line.requestedQtyG,
+      approvedGrams: line.approvedQtyG ?? undefined,
+    })),
   };
 }
 

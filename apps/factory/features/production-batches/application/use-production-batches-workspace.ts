@@ -225,6 +225,16 @@ export function useProductionBatchesWorkspace() {
     return refreshed;
   }, [consumeDraft.consumeLocationId, finalizeDraft.actualOutputQtyG, load, selectBatch, state.selected]);
 
+  const resetWorkflow = React.useCallback(() => {
+    setDraft(myKitchenLocationId ? { ...emptyDraft, outputLocationId: myKitchenLocationId } : emptyDraft);
+    setStageDraft(emptyStage);
+    setConsumeDraft(emptyConsume);
+    setFinalizeDraft(emptyFinalize);
+    setActionError(null);
+    setActionMessage(null);
+    setState((current) => ({ ...current, selected: null, cost: null, deviations: [] }));
+  }, [myKitchenLocationId]);
+
   return {
     ...state,
     draft,
@@ -243,6 +253,7 @@ export function useProductionBatchesWorkspace() {
     addStage,
     selectBatch,
     runBatchAction,
+    resetWorkflow,
     reload: load,
   };
 }

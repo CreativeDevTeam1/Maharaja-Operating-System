@@ -73,19 +73,21 @@ export function CurrentStockSection({
       description={t("inventory.currentStockDescription")}
       headerActions={
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-          <Select value={activeLocationId} onValueChange={handleLocationChange}>
-            <SelectTrigger className="h-9 w-full bg-background sm:w-48" aria-label={t("inventory.currentStockLocationFilter")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL_LOCATIONS}>{t("inventory.allLocations")}</SelectItem>
-              {locationOptions.map((location) => (
-                <SelectItem key={location.id} value={location.id}>
-                  {location.code}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="w-full sm:w-48">
+            <Select value={activeLocationId} onValueChange={handleLocationChange}>
+              <SelectTrigger className="h-9 bg-background" aria-label={t("inventory.currentStockLocationFilter")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_LOCATIONS}>{t("inventory.allLocations")}</SelectItem>
+                {locationOptions.map((location) => (
+                  <SelectItem key={location.id} value={location.id}>
+                    {location.code}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <SearchInput
             value={search}
             onChange={(event) => handleSearchChange(event.target.value)}

@@ -5,7 +5,8 @@ import { NativeSelect, NativeSelectOption, NativeSelectOptGroup } from "./native
 const meta: Meta<typeof NativeSelect> = {
   title: "UI/NativeSelect",
   component: NativeSelect,
-  tags: ["autodocs"],
+  tags: ["autodocs", "dropdown-width"],
+  decorators: [(Story) => <div className="w-full max-w-sm"><Story /></div>],
 }
 
 export default meta
@@ -32,9 +33,9 @@ export const Default: Story = {
   },
 }
 
-export const Small: Story = {
+export const SmallCompact: Story = {
   render: () => (
-    <NativeSelect size="sm" defaultValue="kg" aria-label="Unit of measure">
+    <NativeSelect size="sm" width="content" defaultValue="kg" aria-label="Unit of measure">
       <NativeSelectOption value="kg">kg</NativeSelectOption>
       <NativeSelectOption value="pcs">pcs</NativeSelectOption>
       <NativeSelectOption value="ltr">ltr</NativeSelectOption>

@@ -135,7 +135,7 @@ export function InventoryAdjustmentPage() {
         <FormGrid columns={2}>
           <FieldBlock label={t("inventoryAdjustment.sku")}>
             <Select value={draft.skuId} onValueChange={controller.setSku}>
-              <SelectTrigger className="w-full" aria-label={t("inventoryAdjustment.sku")}>
+              <SelectTrigger aria-label={t("inventoryAdjustment.sku")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -150,7 +150,7 @@ export function InventoryAdjustmentPage() {
 
           <FieldBlock label={t("inventoryAdjustment.batchOptionalButPreferred")}>
             <Select value={draft.batchId || "none"} onValueChange={(value) => controller.setBatch(value === "none" ? "" : value)}>
-              <SelectTrigger className="w-full" aria-label={t("inventoryAdjustment.batch")}>
+              <SelectTrigger aria-label={t("inventoryAdjustment.batch")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -170,7 +170,7 @@ export function InventoryAdjustmentPage() {
 
           <FieldBlock label={t("inventoryAdjustment.reasonCode")}>
             <Select value={draft.reasonCode} onValueChange={(value) => controller.setReason(value as ReturnedReasonCode)}>
-              <SelectTrigger className="w-full" aria-label={t("inventoryAdjustment.reasonCode")}>
+              <SelectTrigger aria-label={t("inventoryAdjustment.reasonCode")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

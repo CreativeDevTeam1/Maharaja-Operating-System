@@ -149,7 +149,7 @@ export function AlertsMonitoringPage() {
           primary={
             <FilterField label={t("alertsMonitoring.location")} width="lg">
               <Select value={filters.location} onValueChange={(value) => patch("location", value)}>
-                <SelectTrigger className="w-full" aria-label={t("alertsMonitoring.locationFilter")}>
+                <SelectTrigger aria-label={t("alertsMonitoring.locationFilter")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -167,7 +167,7 @@ export function AlertsMonitoringPage() {
             <>
               <FilterField label={t("alertsMonitoring.priority")} width="md">
                 <Select value={filters.priority} onValueChange={(value) => patch("priority", value as AlertPriority | "all")}>
-                  <SelectTrigger className="w-full" aria-label={t("alertsMonitoring.priorityFilter")}>
+                  <SelectTrigger aria-label={t("alertsMonitoring.priorityFilter")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -181,7 +181,7 @@ export function AlertsMonitoringPage() {
               </FilterField>
               <FilterField label={t("alertsMonitoring.status")} width="md">
                 <Select value={filters.status} onValueChange={(value) => patch("status", value as AlertStatus | "all")}>
-                  <SelectTrigger className="w-full" aria-label={t("alertsMonitoring.statusFilter")}>
+                  <SelectTrigger aria-label={t("alertsMonitoring.statusFilter")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

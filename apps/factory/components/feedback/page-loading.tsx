@@ -10,11 +10,12 @@ export type PageLoadingProps = {
    * Visual scaffold to render.
    *
    * - `form`     — page header + tall body skeleton (form/result pages)
-   * - `table`    — page header + KPI grid + table body (queue/list pages)
-   * - `detail`   — page header + 2-column metric grid + body
-   * - `simple`   — single short skeleton
+   * - `table`      — page header + KPI grid + table body (dashboard-backed lists)
+   * - `data-table` — page header + table body (inventory and management lists)
+   * - `detail`     — page header + 2-column metric grid + body
+   * - `simple`     — single short skeleton
    */
-  variant?: "form" | "table" | "detail" | "simple";
+  variant?: "form" | "table" | "data-table" | "detail" | "simple";
   className?: string;
 };
 
@@ -47,6 +48,7 @@ export function PageLoading({ variant = "form", className }: PageLoadingProps) {
           <Skeleton className="h-[var(--table-card-shell-height)] rounded-lg" />
         </>
       ) : null}
+      {variant === "data-table" ? <Skeleton className="h-[var(--table-card-shell-height)] rounded-lg" /> : null}
       {variant === "detail" ? (
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

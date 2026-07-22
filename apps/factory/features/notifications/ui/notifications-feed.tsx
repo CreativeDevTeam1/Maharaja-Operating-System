@@ -99,7 +99,7 @@ export function NotificationsFeed({
           <div className="space-y-1.5 sm:w-48">
             <Label className="text-xs">{t("notifications.view")}</Label>
             <Select value={tab} onValueChange={(value) => onTabChange(value as NotificationTab)}>
-              <SelectTrigger className="w-full" aria-label={t("notifications.notificationView")}>
+              <SelectTrigger aria-label={t("notifications.notificationView")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -115,7 +115,7 @@ export function NotificationsFeed({
           <div className="space-y-1.5 sm:w-44">
             <Label className="text-xs">{t("notifications.priority")}</Label>
             <Select value={priority} onValueChange={(value) => onPriorityChange(value as NotificationPriority | "all")}>
-              <SelectTrigger className="w-full" aria-label={t("notifications.priorityFilter")}>
+              <SelectTrigger aria-label={t("notifications.priorityFilter")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

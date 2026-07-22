@@ -5,7 +5,6 @@ import { Fragment } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
-  BellRing,
   CheckCircle2,
   Boxes,
   ChefHat,
@@ -13,9 +12,7 @@ import {
   ExternalLink,
   FileWarning,
   PackageCheck,
-  Plus,
   Send,
-  ShieldCheck,
   Timer,
   Truck,
   XCircle,
@@ -28,7 +25,6 @@ import {
   DetailsPopoverItem,
   DetailsPopoverSection,
   Input,
-  Label,
   Select,
   SelectContent,
   SelectItem,
@@ -48,7 +44,6 @@ import {
   FieldBlock,
   FilterBar,
   FilterField,
-  FormGrid,
   MiniKpi,
   MiniKpiGrid,
   PageContainer,
@@ -61,18 +56,18 @@ import {
   StickyActionsHead,
   TableActionButton,
   TableEmptyRow,
-  ValidationItem,
-  ValidationPanel,
 } from "@/components";
 import { formatGrams, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
 import { useKitchenManagerWorkspace } from "../application/use-kitchen-manager-workspace";
-import { useNewKitchenRequest } from "../application/use-new-kitchen-request";
+import { CreateKitchenRequestPopover } from "./create-kitchen-request-popover";
 import type {
   KitchenArea,
   KitchenAlertPriority,
   KitchenConsumption,
   KitchenDelivery,
   KitchenDeliveryStatus,
+  KitchenRequest,
+  KitchenRequestItem,
   KitchenRequestStatus,
 } from "../domain/types";
 
@@ -184,7 +179,75 @@ function KitchenDeliveryView({ row }: { row: KitchenDelivery }) {
   );
 }
 
-function KitchenHeader({ title, description }: { title: string; description: string }) {
+function KitchenRequestView({ row }: { row: KitchenRequest }) {
+  const { t, dir, isRtl } = useFactoryTranslation();
+  const requestedItems: KitchenRequestItem[] = row.requestedItems?.length
+    ? row.requestedItems
+    : row.skuSummary.split(",").map((name) => ({ name: name.trim(), requestedGrams: 0 }));
+
+  return (
+    <ViewDetailsPopover
+      trigger={<TableActionButton label={t(`View ${row.id}`, `عرض ${row.id}`)} tooltip={t("kitchenManager.view")}><ClipboardList className="size-3" /></TableActionButton>}
+      title={t("kitchenManager.requestDetails")}
+      description={row.id}
+      closeLabel={t("Close request details", "إغلاق تفاصيل الطلب")}
+      side={isRtl ? "left" : "right"}
+      align="start"
+      dir={dir}
+    >
+      <DetailsPopoverGrid>
+        <DetailsPopoverItem label={t("kitchenManager.status")} value={<StatusBadge label={t(requestStatusKey[row.status])} tone={requestTone[row.status]} />} />
+        <DetailsPopoverItem label={t("kitchenManager.priority")} value={<StatusBadge label={t(priorityKey[row.priority])} tone={priorityTone[row.priority]} />} />
+        <DetailsPopoverItem label={t("kitchenManager.area")} value={t(areaKey[row.area])} />
+        <DetailsPopoverItem label={t("kitchenManager.station")} value={row.station} />
+        <DetailsPopoverItem label={t("kitchenManager.owner")} value={row.owner} />
+        <DetailsPopoverItem label={t("Assigned staff", "الموظف المكلّف")} value={row.assignedStaff ?? t("Not assigned", "غير مكلّف")} />
+        <DetailsPopoverItem label={t("kitchenManager.requested")} value={formatGrams(row.requestedGrams)} />
+        <DetailsPopoverItem label={t("kitchenManager.approved")} value={row.approvedGrams ? formatGrams(row.approvedGrams) : "—"} />
+        <DetailsPopoverItem label={t("Created at", "تاريخ الإنشاء")} value={row.createdAt ?? "—"} />
+        <DetailsPopoverItem label={t("Last updated", "آخر تحديث")} value={row.updatedAt ?? "—"} />
+        <DetailsPopoverItem wide label={t("kitchenManager.neededBy")} value={row.neededBy} />
+      </DetailsPopoverGrid>
+
+      <DetailsPopoverSection title={t("Requested items", "الأصناف المطلوبة")} icon={Boxes}>
+        <div className="space-y-2">
+          {requestedItems.map((item, index) => (
+            <div key={item.id ?? `${row.id}-${index}`} className="rounded-lg border border-border bg-muted/20 p-3 text-xs">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-medium text-foreground">{item.name}</p>
+                  {item.id ? <p className="mt-0.5 font-mono text-muted-foreground">{item.id}</p> : null}
+                </div>
+                {item.requestedGrams > 0 ? (
+                  <div className="text-end text-muted-foreground">
+                    <p>{t("kitchenManager.requested")}: <span className="font-mono text-foreground">{formatGrams(item.requestedGrams)}</span></p>
+                    {item.approvedGrams !== undefined ? <p>{t("kitchenManager.approved")}: <span className="font-mono text-foreground">{formatGrams(item.approvedGrams)}</span></p> : null}
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          ))}
+        </div>
+      </DetailsPopoverSection>
+
+      {row.operationalNote ? (
+        <DetailsPopoverSection title={t("Operational context", "السياق التشغيلي")} icon={FileWarning}>
+          <p className="rounded-lg border border-border bg-muted/20 p-3 text-xs text-muted-foreground">{row.operationalNote}</p>
+        </DetailsPopoverSection>
+      ) : null}
+    </ViewDetailsPopover>
+  );
+}
+
+function KitchenHeader({
+  title,
+  description,
+  onRequestCreated,
+}: {
+  title: string;
+  description: string;
+  onRequestCreated?: (requestId: string) => void | Promise<void>;
+}) {
   const { t } = useFactoryTranslation();
   return (
     <PageHeader
@@ -197,12 +260,7 @@ function KitchenHeader({ title, description }: { title: string; description: str
           <Button variant="outline" size="sm" asChild>
             <Link href="/dashboard/kitchen/requests">{t("kitchenManager.requestQueue")}</Link>
           </Button>
-          <Button size="sm" asChild>
-            <Link href="/dashboard/kitchen/new-request">
-              <Plus className="size-3.5" />
-              {t("kitchenManager.newRequest")}
-            </Link>
-          </Button>
+          <CreateKitchenRequestPopover onCreated={onRequestCreated} />
         </>
       }
     />
@@ -230,7 +288,6 @@ export function KitchenManagerDashboardPage() {
   const data = workspace.data;
   const mainKitchenRequests = data.requestQueue.filter((row) => row.area === "Main Kitchen");
   const mainKitchenDeliveries = data.deliveries.filter((row) => row.area === "Main Kitchen");
-  const mainKitchenConsumption = data.consumption.filter((row) => row.area === "Main Kitchen");
   const mainKitchenAlerts = data.alerts.filter((row) => row.area === "Main Kitchen");
   const dashboardKpis = [
     {
@@ -265,30 +322,6 @@ export function KitchenManagerDashboardPage() {
       sub: "Time-sensitive issues",
       tone: "danger" as Tone,
     },
-    {
-      id: "stock",
-      icon: Boxes,
-      label: "Main kitchen stock on hand",
-      value: formatGrams(mainKitchenConsumption.reduce((sum, row) => sum + row.actualGrams, 0)),
-      sub: "Kitchen-scoped consumption footprint",
-      tone: "default" as Tone,
-    },
-    {
-      id: "batches",
-      icon: ChefHat,
-      label: "Active production batches",
-      value: String(new Set(mainKitchenConsumption.map((row) => row.batch)).size),
-      sub: "Production work in progress",
-      tone: mainKitchenConsumption.length ? "warning" as Tone : "default" as Tone,
-    },
-    {
-      id: "bom",
-      icon: AlertTriangle,
-      label: "BOM deviation flags",
-      value: String(mainKitchenConsumption.filter((row) => row.status !== "On plan").length),
-      sub: "Consumption variance review",
-      tone: mainKitchenConsumption.some((row) => row.status !== "On plan") ? "warning" as Tone : "success" as Tone,
-    },
   ];
 
   return (
@@ -297,6 +330,7 @@ export function KitchenManagerDashboardPage() {
         <KitchenHeader
           title={t("kitchenManager.kitchenManagerDashboard")}
           description={t("kitchenManager.dailyControlSurfaceForMainKitchen")}
+          onRequestCreated={() => workspace.reload()}
         />
 
         <StatusBanner
@@ -305,7 +339,7 @@ export function KitchenManagerDashboardPage() {
           description={t("kitchenManager.prioritiseGmApprovalFollowUpPartial")}
         />
 
-        <MiniKpiGrid columns={5}>
+        <MiniKpiGrid columns={4}>
           {dashboardKpis.map((item) => (
             <MiniKpi key={item.id} icon={item.icon} label={item.label} value={item.value} sub={item.sub} tone={item.tone} />
           ))}
@@ -346,9 +380,7 @@ export function KitchenManagerDashboardPage() {
                     <TableCell className="text-xs">{row.neededBy}</TableCell>
                     <TableCell><StatusBadge label={t(requestStatusKey[row.status])} tone={requestTone[row.status]} /></TableCell>
                     <StickyActionsCell>
-                      <TableActionButton label={t(`Open ${row.id}`, `فتح ${row.id}`)} tooltip={t("kitchenManager.openRequest")} asChild>
-                        <Link href="/dashboard/kitchen/requests"><ExternalLink className="size-3" /></Link>
-                      </TableActionButton>
+                      <KitchenRequestView row={row} />
                     </StickyActionsCell>
                   </TableRow>
                 ))}
@@ -357,98 +389,48 @@ export function KitchenManagerDashboardPage() {
           </DataTableScroll>
         </SectionCard>
 
-        <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-          <SectionCard
-            icon={Truck}
-            title={t("kitchenManager.deliveryReadiness")}
-            description={t("Main Kitchen dispatches awaiting confirmation.", "تسليمات المطبخ الرئيسي بانتظار التأكيد.")}
-            contentPadding="bare"
-          >
-            <DataTableScroll>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="ps-4">{t("kitchenManager.ledger")}</TableHead>
-                    <TableHead>{t("kitchenManager.request")}</TableHead>
-                    <TableHead>{t("kitchenManager.dispatched")}</TableHead>
-                    <TableHead>{t("kitchenManager.variance")}</TableHead>
-                    <TableHead>{t("kitchenManager.status")}</TableHead>
-                    <StickyActionsHead minWidth="7rem">{t("kitchenManager.actions")}</StickyActionsHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {mainKitchenDeliveries.length === 0 ? <TableEmptyRow colSpan={6} message={t("kitchenManager.noDeliveriesNeedConfirmation")} /> : null}
-                  {mainKitchenDeliveries.slice(0, 4).map((row) => (
-                    <TableRow key={row.id} className={toneRowBg[deliveryTone[row.status]]}>
-                      <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
-                      <TableCell className="font-mono text-xs">{row.requestId}</TableCell>
-                      <TableCell className="font-mono text-xs">{formatGrams(row.dispatchedGrams)}</TableCell>
-                      <TableCell className="font-mono text-xs">{formatGrams(row.varianceGrams)}</TableCell>
-                      <TableCell><StatusBadge label={t(deliveryStatusKey[row.status])} tone={deliveryTone[row.status]} /></TableCell>
-                      <StickyActionsCell>
-                        {row.status === "Confirmed" ? (
-                          <KitchenDeliveryView row={row} />
-                        ) : (
-                          <TableActionButton label={t("kitchenManager.confirm")} asChild>
-                            <Link href="/dashboard/kitchen/deliveries"><ExternalLink className="size-3" /></Link>
-                          </TableActionButton>
-                        )}
-                      </StickyActionsCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </DataTableScroll>
-          </SectionCard>
-
-          <SectionCard
-            icon={AlertTriangle}
-            title={t("kitchenManager.serviceWindowRisks")}
-            description={t("Main Kitchen exceptions, variance notes, and SLA risk.", "استثناءات المطبخ الرئيسي ومخاطر SLA وملاحظات الانحراف.")}
-            contentClassName="space-y-3"
-          >
-            {mainKitchenAlerts.slice(0, 4).map((row) => (
-              <div key={row.id} className="rounded-md border border-border/60 p-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{row.title}</p>
-                    <p className="text-xs text-muted-foreground">{row.linkedRecord} / {row.age}</p>
-                  </div>
-                  <StatusBadge label={t(priorityKey[row.priority])} tone={priorityTone[row.priority]} />
-                </div>
-              </div>
-            ))}
-            {mainKitchenAlerts.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t("kitchenManager.noKitchenAlertsNeedReview")}</p>
-            ) : null}
-            <Button variant="outline" size="sm" className="w-full" asChild>
-              <Link href="/dashboard/kitchen/alerts">
-                <BellRing className="size-3.5" />
-                {t("kitchenManager.reviewAlerts")}
-              </Link>
-            </Button>
-          </SectionCard>
-        </section>
-
-        <ValidationPanel
-          icon={ShieldCheck}
-          title={t("kitchenManager.operationalChecks")}
-          description={t("kitchenManager.requiredControlsBeforeKitchenWorkCan")}
-          actions={
-            <>
-              <Button className="w-full gap-1.5" asChild>
-                <Link href="/dashboard/kitchen/deliveries"><Truck className="size-3.5" />{t("kitchenManager.confirmDeliveries")}</Link>
-              </Button>
-              <Button className="w-full gap-1.5" variant="outline" asChild>
-                <Link href="/dashboard/kitchen/alerts"><BellRing className="size-3.5" />{t("kitchenManager.reviewAlerts")}</Link>
-              </Button>
-            </>
-          }
+        <SectionCard
+          icon={Truck}
+          title={t("kitchenManager.deliveryReadiness")}
+          description={t("Main Kitchen dispatches awaiting confirmation.", "تسليمات المطبخ الرئيسي بانتظار التأكيد.")}
+          contentPadding="bare"
         >
-          <ValidationItem label={t("kitchenManager.approvedRequestsOnlyReachInventoryDispatch")} ok detail={t("kitchenManager.pendingGmApprovalStaysBlocked")} />
-          <ValidationItem label={t("kitchenManager.partialDeliveriesRequireReceiverNote")} ok={false} detail={t("kitchenManager.kr2036HasA1500")} />
-          <ValidationItem label={t("kitchenManager.expiredStockNeverAppearsInFefo")} ok detail={t("kitchenManager.inventoryDispatchUsesUnexpiredBatches")} />
-        </ValidationPanel>
+          <DataTableScroll>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="ps-4">{t("kitchenManager.ledger")}</TableHead>
+                  <TableHead>{t("kitchenManager.request")}</TableHead>
+                  <TableHead>{t("kitchenManager.dispatched")}</TableHead>
+                  <TableHead>{t("kitchenManager.variance")}</TableHead>
+                  <TableHead>{t("kitchenManager.status")}</TableHead>
+                  <StickyActionsHead minWidth="7rem">{t("kitchenManager.actions")}</StickyActionsHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {mainKitchenDeliveries.length === 0 ? <TableEmptyRow colSpan={6} message={t("kitchenManager.noDeliveriesNeedConfirmation")} /> : null}
+                {mainKitchenDeliveries.slice(0, 4).map((row) => (
+                  <TableRow key={row.id} className={toneRowBg[deliveryTone[row.status]]}>
+                    <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
+                    <TableCell className="font-mono text-xs">{row.requestId}</TableCell>
+                    <TableCell className="font-mono text-xs">{formatGrams(row.dispatchedGrams)}</TableCell>
+                    <TableCell className="font-mono text-xs">{formatGrams(row.varianceGrams)}</TableCell>
+                    <TableCell><StatusBadge label={t(deliveryStatusKey[row.status])} tone={deliveryTone[row.status]} /></TableCell>
+                    <StickyActionsCell>
+                      {row.status === "Confirmed" ? (
+                        <KitchenDeliveryView row={row} />
+                      ) : (
+                        <TableActionButton label={t("kitchenManager.confirm")} asChild>
+                          <Link href="/dashboard/kitchen/deliveries"><ExternalLink className="size-3" /></Link>
+                        </TableActionButton>
+                      )}
+                    </StickyActionsCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </DataTableScroll>
+        </SectionCard>
       </PageContainer>
     </ProtectedRoute>
   );
@@ -482,6 +464,7 @@ export function KitchenRequestsPage() {
         <KitchenHeader
           title={t("kitchenManager.kitchenRequestQueue")}
           description={t("kitchenManager.trackRequestLifecycleFromDraftTo")}
+          onRequestCreated={() => workspace.reload()}
         />
         {workspace.actionError ? (
           <StatusBanner tone="danger" title={t("Decision failed", "فشل القرار")} description={workspace.actionError} />
@@ -580,6 +563,7 @@ export function KitchenRequestsPage() {
                     <TableCell><StatusBadge label={t(priorityKey[row.priority])} tone={priorityTone[row.priority]} /></TableCell>
                     <TableCell><StatusBadge label={t(requestStatusKey[row.status])} tone={requestTone[row.status]} /></TableCell>
                     <StickyActionsCell>
+                      <KitchenRequestView row={row} />
                       {row.status === "Pending GM Approval" ? (
                         <>
                           <TableActionButton
@@ -602,7 +586,6 @@ export function KitchenRequestsPage() {
                           </TableActionButton>
                         </>
                       ) : null}
-                      <TableActionButton label={t("kitchenManager.duplicate")} asChild><Link href="/dashboard/kitchen/new-request"><Plus className="size-3" /></Link></TableActionButton>
                     </StickyActionsCell>
                   </TableRow>
                 ))}
@@ -610,150 +593,6 @@ export function KitchenRequestsPage() {
             </Table>
           </DataTableScroll>
         </SectionCard>
-      </PageContainer>
-    </ProtectedRoute>
-  );
-}
-
-export function NewKitchenRequestPage() {
-  const { t } = useFactoryTranslation();
-  const request = useNewKitchenRequest();
-
-  return (
-    <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
-      <PageContainer>
-        <KitchenHeader
-          title={t("kitchenManager.newKitchenRequest")}
-          description={t("kitchenManager.createAGovernedIngredientRequestFor")}
-        />
-        <SectionCard
-          icon={Plus}
-          title={t("kitchenManager.requestDetails")}
-          description={t("kitchenManager.allQuantitiesAreCapturedInGrams")}
-        >
-          {request.error ? (
-            <StatusBanner tone="danger" title={t("kitchenManager.requestSubmitFailed")} description={request.error} />
-          ) : null}
-          {request.status === "saved" && request.createdId ? (
-            <StatusBanner tone="success" title={t("kitchenManager.requestSubmitted")} description={request.createdId} />
-          ) : null}
-          {request.draftRestored ? (
-            <StatusBanner
-              tone="info"
-              title={t("Draft restored", "تمت استعادة المسودة")}
-              description={t(
-                "Your in-progress request was recovered after the interruption. Review the values, then submit or discard the draft.",
-                "تمت استعادة طلبك غير المكتمل بعد الانقطاع. راجع القيم ثم أرسل الطلب أو تجاهل المسودة.",
-              )}
-            />
-          ) : null}
-          <FormGrid columns={3}>
-            <FieldBlock label={t("kitchenManager.kitchenArea")} required>
-              <Select value={request.area} onValueChange={request.setArea}>
-                <SelectTrigger aria-label={t("kitchenManager.kitchenArea")}><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="main">{t("kitchenManager.mainKitchen")}</SelectItem>
-                  <SelectItem value="spices">{t("kitchenManager.spices")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </FieldBlock>
-            <FieldBlock label={t("kitchenManager.station")} required>
-              <Input placeholder={t("kitchenManager.bakeryLine")} value={request.station} onChange={(event) => request.setStation(event.target.value)} />
-            </FieldBlock>
-            <FieldBlock label={t("kitchenManager.destinationKitchen")}>
-              <Select value={request.destinationLocationId || "__default__"} onValueChange={(value) => request.setDestinationLocationId(value === "__default__" ? "" : value)}>
-                <SelectTrigger aria-label={t("kitchenManager.destinationKitchen")}><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__default__">{t("kitchenManager.defaultKitchenDestination")}</SelectItem>
-                  {request.kitchenLocations.map((location) => (
-                    <SelectItem key={location.id} value={location.id}>
-                      {location.code} - {location.nameEn}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FieldBlock>
-            <FieldBlock label={t("kitchenManager.neededBy")} required>
-              <Input type="datetime-local" dir="ltr" value={request.needByDate} onChange={(event) => request.setNeedByDate(event.target.value)} />
-            </FieldBlock>
-            <FieldBlock label={t("kitchenManager.sku")} required>
-              <Select value={request.itemId} onValueChange={request.setItemId}>
-                <SelectTrigger aria-label={t("kitchenManager.sku")}><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {request.skus.map((sku) => (
-                    <SelectItem key={sku.id} value={sku.id}>{sku.code} - {sku.nameEn}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FieldBlock>
-            <FieldBlock label={t("kitchenManager.quantityInGrams")} required>
-              <Input type="number" min="1" step="1" value={request.requestedQtyG} onChange={(event) => request.setRequestedQtyG(event.target.value)} dir="ltr" />
-            </FieldBlock>
-            <FieldBlock label={t("kitchenManager.priority")} required>
-              <Select value={request.priority} onValueChange={request.setPriority}>
-                <SelectTrigger aria-label={t("kitchenManager.priority")}><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="medium">{t("kitchenManager.medium")}</SelectItem>
-                  <SelectItem value="high">{t("kitchenManager.high")}</SelectItem>
-                  <SelectItem value="critical">{t("kitchenManager.critical")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </FieldBlock>
-          </FormGrid>
-          <div className="mt-4 rounded-md border border-border/60 bg-muted/20 p-3" role="status">
-            <p className="text-xs font-medium">{t("Main Inventory availability", "توفر المخزون الرئيسي")}</p>
-            {request.stockStatus === "loading" ? (
-              <p className="mt-1 text-xs text-muted-foreground">{t("Checking Main Inventory stock…", "جارٍ فحص المخزون الرئيسي…")}</p>
-            ) : request.stockStatus === "error" ? (
-              <p className="mt-1 text-xs text-muted-foreground">{t("Could not load Main Inventory stock for this SKU.", "تعذر تحميل المخزون الرئيسي لهذا الصنف.")}</p>
-            ) : request.mainStock ? (
-              <div className="mt-1 flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted-foreground">
-                <span dir="ltr">
-                  {t("On hand", "المتوفر")}: <strong className="font-mono">{formatGrams(request.mainStock.quantityG)}</strong>
-                </span>
-                <span dir="ltr">
-                  {t("Earliest expiry", "أقرب انتهاء صلاحية")}: <strong className="font-mono">{request.mainStock.earliestExpiry ?? t("Not available", "غير متاح")}</strong>
-                </span>
-                {Number(request.requestedQtyG) > request.mainStock.quantityG ? (
-                  <span className="font-medium text-destructive">
-                    {t("Requested quantity exceeds Main Inventory stock.", "الكمية المطلوبة تتجاوز المخزون الرئيسي.")}
-                  </span>
-                ) : null}
-              </div>
-            ) : (
-              <p className="mt-1 text-xs text-muted-foreground">{t("No Main Inventory stock on hand for this SKU.", "لا يوجد مخزون رئيسي متاح لهذا الصنف.")}</p>
-            )}
-          </div>
-          <div className="mt-4">
-            <Label className="text-xs">{t("kitchenManager.operationalReason")}</Label>
-            <Textarea className="mt-1 min-h-24" placeholder={t("kitchenManager.productionBatchShortageMenuNeedOr")} value={request.reason} onChange={(event) => request.setReason(event.target.value)} />
-          </div>
-        </SectionCard>
-
-        <ValidationPanel
-          title={t("kitchenManager.submissionRules")}
-          description={t("kitchenManager.theSystemDecidesWhetherThisCan")}
-          banner={
-            <StatusBanner
-              tone="warning"
-              title={t("kitchenManager.gmApprovalMayBeRequired")}
-              description={t("kitchenManager.criticalPriorityHighValueSpicesAnd")}
-            />
-          }
-          actions={
-            <>
-              <Button className="w-full gap-1.5" disabled={!request.canSubmit || request.status === "saving"} onClick={() => void request.submit()}><Send className="size-3.5" />{t("kitchenManager.submitRequest")}</Button>
-              {request.draftRestored ? (
-                <Button variant="outline" className="w-full gap-1.5" onClick={request.discardDraft}>{t("Discard recovered draft", "تجاهل المسودة المستعادة")}</Button>
-              ) : null}
-              <Button variant="outline" className="w-full gap-1.5" asChild><Link href="/dashboard/kitchen/requests">{t("kitchenManager.cancel")}</Link></Button>
-            </>
-          }
-        >
-          <ValidationItem label={t("kitchenManager.quantityMustBeGreaterThanZero")} ok detail={t("kitchenManager.requestWillBeStoredInGrams")} />
-          <ValidationItem label={t("kitchenManager.skuMustBeActiveAndRequestable")} ok detail={t("kitchenManager.supplierOnlyOrInactiveSkusAre")} />
-          <ValidationItem label={t("kitchenManager.approvalLogicAppliedBeforeDispatch")} ok detail={t("kitchenManager.inventorySeesOnlyApprovedRequests")} />
-        </ValidationPanel>
       </PageContainer>
     </ProtectedRoute>
   );

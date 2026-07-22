@@ -108,19 +108,21 @@ export function SkusPage() {
           />
         </div>
 
-        <Select value={classFilter} onValueChange={setClassFilter}>
-          <SelectTrigger className="h-9 w-40 shrink-0" aria-label={t("skus.classificationFilter")}>
-            <SelectValue placeholder={t("skus.allTypes")} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t("skus.allTypes")}</SelectItem>
-            {classifications.map((cls) => (
-              <SelectItem key={cls} value={cls}>
-                {classificationLabel(cls, language)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="w-full sm:w-40 sm:shrink-0">
+          <Select value={classFilter} onValueChange={setClassFilter}>
+            <SelectTrigger className="h-9" aria-label={t("skus.classificationFilter")}>
+              <SelectValue placeholder={t("skus.allTypes")} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t("skus.allTypes")}</SelectItem>
+              {classifications.map((cls) => (
+                <SelectItem key={cls} value={cls}>
+                  {classificationLabel(cls, language)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
 
         <TogglePill
           label={t("skus.showInactive")}

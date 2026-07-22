@@ -97,6 +97,7 @@ function FixedTableCardDemo() {
           />
           <NativeSelect
             aria-label="Table state"
+            width="content"
             value={state}
             onChange={(event) => {
               setState(event.currentTarget.value as DemoState)

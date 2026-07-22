@@ -165,7 +165,7 @@ export function EmployeeConsumptionPage() {
               <div className="space-y-1.5">
                 <Label className="text-xs">{t("employeeConsumption.employeeOrEmployeeGroup")}</Label>
                 <Select value={line.employeeGroup} onValueChange={(value) => controller.updateLine(line.id, { employeeGroup: value })}>
-                  <SelectTrigger className="w-full bg-background" aria-label={t("employeeConsumption.employee")}>
+                  <SelectTrigger className="bg-background" aria-label={t("employeeConsumption.employee")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -180,7 +180,7 @@ export function EmployeeConsumptionPage() {
               <div className="space-y-1.5">
                 <Label className="text-xs">{t("employeeConsumption.sku")}</Label>
                 <Select value={line.skuId} onValueChange={(value) => controller.updateLine(line.id, { skuId: value })}>
-                  <SelectTrigger className="w-full bg-background" aria-label={t("employeeConsumption.sku")}>
+                  <SelectTrigger className="bg-background" aria-label={t("employeeConsumption.sku")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

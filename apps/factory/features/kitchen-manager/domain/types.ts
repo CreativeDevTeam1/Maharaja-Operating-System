@@ -15,6 +15,13 @@ export type KitchenKpi = {
   tone: Tone;
 };
 
+export type KitchenRequestItem = {
+  id?: string;
+  name: string;
+  requestedGrams: number;
+  approvedGrams?: number;
+};
+
 export type KitchenRequest = {
   id: string;
   area: KitchenArea;
@@ -26,6 +33,11 @@ export type KitchenRequest = {
   priority: KitchenAlertPriority;
   neededBy: string;
   owner: string;
+  assignedStaff?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  operationalNote?: string;
+  requestedItems?: KitchenRequestItem[];
 };
 
 export type KitchenDelivery = {

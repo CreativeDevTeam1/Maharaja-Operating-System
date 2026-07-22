@@ -176,7 +176,7 @@ function SkuFormBody({
             {t("skus.classification")} <span className="text-destructive">*</span>
           </Label>
           <Select value={form.classification} onValueChange={(value) => setField("classification", value)}>
-            <SelectTrigger id="sku-class" className="w-full">
+            <SelectTrigger id="sku-class">
               <SelectValue placeholder={t("skus.selectClassification")} />
             </SelectTrigger>
             <SelectContent>
@@ -192,7 +192,7 @@ function SkuFormBody({
         <div className="space-y-1.5">
           <Label htmlFor="sku-supplier">{t("skus.supplier")}</Label>
           <Select value={form.supplierId ?? "none"} onValueChange={(value) => setField("supplierId", value === "none" ? null : value)}>
-            <SelectTrigger id="sku-supplier" className="w-full">
+            <SelectTrigger id="sku-supplier">
               <SelectValue placeholder={t("skus.noSupplier")} />
             </SelectTrigger>
             <SelectContent>

@@ -12,10 +12,6 @@ type Draft = {
   destinationLocationId: string;
   requestedQtyG: string;
   needByDate: string;
-  area: string;
-  station: string;
-  priority: string;
-  reason: string;
 };
 
 function readDraft(): Draft | null {
@@ -27,17 +23,15 @@ function readDraft(): Draft | null {
   }
 }
 
-export function useNewKitchenRequest() {
+export function useNewKitchenRequest({ enabled = true }: { enabled?: boolean } = {}) {
+  const initialized = React.useRef(false);
+  const [loadAttempt, setLoadAttempt] = React.useState(0);
   const [skus, setSkus] = React.useState<Sku[]>([]);
   const [kitchenLocations, setKitchenLocations] = React.useState<LocationResponse[]>([]);
   const [itemId, setItemId] = React.useState("");
   const [destinationLocationId, setDestinationLocationId] = React.useState("");
   const [requestedQtyG, setRequestedQtyG] = React.useState("24000");
   const [needByDate, setNeedByDate] = React.useState("");
-  const [area, setArea] = React.useState("main");
-  const [station, setStation] = React.useState("");
-  const [priority, setPriority] = React.useState("high");
-  const [reason, setReason] = React.useState("");
   const [status, setStatus] = React.useState<"loading" | "ready" | "saving" | "saved" | "error">("loading");
   const [error, setError] = React.useState<string | null>(null);
   const [createdId, setCreatedId] = React.useState<string | null>(null);
@@ -47,17 +41,18 @@ export function useNewKitchenRequest() {
   const [stockStatus, setStockStatus] = React.useState<"idle" | "loading" | "ready" | "error">("idle");
 
   React.useEffect(() => {
+    if (!enabled || initialized.current) return;
+    initialized.current = true;
+
     const draft = readDraft();
     if (draft) {
-      setItemId(draft.itemId ?? "");
-      setDestinationLocationId(draft.destinationLocationId ?? "");
-      setRequestedQtyG(draft.requestedQtyG ?? "24000");
-      setNeedByDate(draft.needByDate ?? "");
-      setArea(draft.area ?? "main");
-      setStation(draft.station ?? "");
-      setPriority(draft.priority ?? "high");
-      setReason(draft.reason ?? "");
-      setDraftRestored(true);
+      void Promise.resolve().then(() => {
+        setItemId(draft.itemId ?? "");
+        setDestinationLocationId(draft.destinationLocationId ?? "");
+        setRequestedQtyG(draft.requestedQtyG ?? "24000");
+        setNeedByDate(draft.needByDate ?? "");
+        setDraftRestored(true);
+      });
     }
 
     Promise.all([
@@ -74,28 +69,26 @@ export function useNewKitchenRequest() {
         setError(cause instanceof Error ? cause.message : "Failed to load SKUs.");
         setStatus("error");
       });
-  }, []);
+  }, [enabled, loadAttempt]);
 
   // Persist the in-progress draft so a session interruption can be recovered.
   React.useEffect(() => {
-    if (status === "loading" || status === "saved") return;
-    const draft: Draft = { itemId, destinationLocationId, requestedQtyG, needByDate, area, station, priority, reason };
+    if (!enabled || status === "loading" || status === "saved") return;
+    const draft: Draft = { itemId, destinationLocationId, requestedQtyG, needByDate };
     try {
       window.localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
     } catch {
       // Storage unavailable (private mode/quota) — draft recovery silently degrades.
     }
-  }, [area, destinationLocationId, itemId, needByDate, priority, reason, requestedQtyG, station, status]);
+  }, [destinationLocationId, enabled, itemId, needByDate, requestedQtyG, status]);
 
   // Real-time Main Inventory availability + earliest expiry for the selected SKU.
   React.useEffect(() => {
-    if (!itemId) {
-      setMainStock(null);
-      setStockStatus("idle");
-      return;
-    }
+    if (!enabled || !itemId) return;
     let cancelled = false;
-    setStockStatus("loading");
+    void Promise.resolve().then(() => {
+      if (!cancelled) setStockStatus("loading");
+    });
     inventoryApi
       .currentStock({ skuId: itemId })
       .then((rows) => {
@@ -111,7 +104,7 @@ export function useNewKitchenRequest() {
     return () => {
       cancelled = true;
     };
-  }, [itemId]);
+  }, [enabled, itemId]);
 
   const submit = React.useCallback(async () => {
     setStatus("saving");
@@ -129,9 +122,11 @@ export function useNewKitchenRequest() {
       } catch {
         // ignore
       }
+      return response.id;
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Failed to submit kitchen request.");
       setStatus("ready");
+      return null;
     }
   }, [destinationLocationId, itemId, needByDate, requestedQtyG]);
 
@@ -146,11 +141,17 @@ export function useNewKitchenRequest() {
     setDestinationLocationId("");
     setRequestedQtyG("24000");
     setNeedByDate("");
-    setArea("main");
-    setStation("");
-    setPriority("high");
-    setReason("");
+    setCreatedId(null);
+    setError(null);
+    setStatus("ready");
   }, [skus]);
+
+  const retryLoad = React.useCallback(() => {
+    initialized.current = false;
+    setError(null);
+    setStatus("loading");
+    setLoadAttempt((attempt) => attempt + 1);
+  }, []);
 
   return {
     skus,
@@ -159,10 +160,6 @@ export function useNewKitchenRequest() {
     destinationLocationId,
     requestedQtyG,
     needByDate,
-    area,
-    station,
-    priority,
-    reason,
     status,
     error,
     createdId,
@@ -174,11 +171,8 @@ export function useNewKitchenRequest() {
     setDestinationLocationId,
     setRequestedQtyG,
     setNeedByDate,
-    setArea,
-    setStation,
-    setPriority,
-    setReason,
     submit,
     discardDraft,
+    retryLoad,
   };
 }

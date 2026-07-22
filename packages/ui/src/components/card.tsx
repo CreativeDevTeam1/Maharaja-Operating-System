@@ -143,6 +143,28 @@ function CardAction({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+/**
+ * Responsive cluster for controls placed opposite a card title.
+ *
+ * Use this inside a card header action slot when a data table has filters.
+ * Controls stack at narrow widths and receive equal tracks from 480px,
+ * while logical layout in the parent keeps the pattern direction-neutral.
+ * Select triggers remain full-width inside each allocated track.
+ */
+function CardHeaderFilters({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="card-header-filters"
+      role="group"
+      className={cn(
+        "grid w-full min-w-0 grid-cols-1 gap-2 min-[480px]:grid-cols-2 min-[480px]:items-center sm:w-auto sm:min-w-88",
+        className,
+      )}
+      {...props}
+    />
+  )
+}
+
 function CardContent({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -172,6 +194,7 @@ export {
   CardFooter,
   CardTitle,
   CardAction,
+  CardHeaderFilters,
   CardDescription,
   CardContent,
   DetailCard,

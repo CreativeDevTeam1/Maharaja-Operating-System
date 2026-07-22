@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -14,12 +14,19 @@ import {
   Plus,
   Scale,
   ShieldCheck,
+  X,
 } from "lucide-react";
 import { ProtectedRoute } from "@maharaja/auth";
 import {
   Badge,
   Button,
   Input,
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
   Select,
   SelectContent,
   SelectItem,
@@ -32,6 +39,7 @@ import {
   TableHeader,
   TableRow,
   Textarea,
+  WorkflowStepper,
 } from "@maharaja/ui";
 import {
   ConfirmDialog,
@@ -72,69 +80,39 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 type WizardStep = "create" | "stages" | "consume" | "deviations" | "finalize";
 
-function stepLabel(step: WizardStep): string {
-  const map: Record<WizardStep, string> = {
-    create: "1. Create Batch",
-    stages: "2. Record Stages",
-    consume: "3. Consume Ingredients",
-    deviations: "4. Deviations",
-    finalize: "5. Finalize",
-  };
-  return map[step];
-}
-
-const allSteps: WizardStep[] = ["create", "stages", "consume", "deviations", "finalize"];
-
 function StepIndicator({ current }: { current: WizardStep }) {
+  const { t } = useFactoryTranslation();
+
   return (
-    <div className="flex items-center gap-1 overflow-x-auto py-1">
-      {allSteps.map((step, i) => {
-        const idx = allSteps.indexOf(current);
-        const done = i < idx;
-        const active = i === idx;
-        return (
-          <div key={step} className="flex items-center gap-1">
-            <div
-              className={[
-                "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-                done
-                  ? "bg-success text-success-foreground"
-                  : active
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-muted-foreground",
-              ].join(" ")}
-            >
-              {done ? <CheckCircle2 className="size-3.5" /> : i + 1}
-            </div>
-            <span
-              className={[
-                "whitespace-nowrap text-xs",
-                active ? "font-semibold text-foreground" : "text-muted-foreground",
-              ].join(" ")}
-            >
-              {stepLabel(step).replace(/^\d+\. /, "")}
-            </span>
-            {i < allSteps.length - 1 ? (
-              <div className={["h-px w-4 shrink-0", done ? "bg-success" : "bg-border"].join(" ")} />
-            ) : null}
-          </div>
-        );
-      })}
-    </div>
+    <WorkflowStepper
+      aria-label={t("Production batch workflow progress", "تقدم سير عمل دفعة الإنتاج")}
+      currentStep={current}
+      steps={[
+        { id: "create", label: t("Create Batch", "إنشاء الدفعة") },
+        { id: "stages", label: t("Record Stages", "تسجيل المراحل") },
+        { id: "consume", label: t("Consume Ingredients", "استهلاك المكونات") },
+        { id: "deviations", label: t("Deviations", "الانحرافات") },
+        { id: "finalize", label: t("Finalize", "الإنهاء") },
+      ]}
+    />
   );
 }
 
 export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: string }) {
-  const { t } = useFactoryTranslation();
+  const { t, dir, isRtl } = useFactoryTranslation();
   const workspace = useProductionBatchesWorkspace();
   const router = useRouter();
   const pagination = usePagination(workspace.rows ?? []);
   const [step, setStep] = useState<WizardStep>("create");
   const [finalizeOpen, setFinalizeOpen] = useState(false);
   const [duplicateConfirmOpen, setDuplicateConfirmOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const markTouched = (key: string) => setTouched((current) => ({ ...current, [key]: true }));
   const initialBatchLoaded = useRef(false);
+  const popoverTitleId = useId();
+  const popoverDescriptionId = useId();
 
   useEffect(() => {
     if (!initialBatchId || workspace.status !== "ready" || initialBatchLoaded.current) return;
@@ -249,17 +227,29 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
     setStep("consume");
   }
 
-  return (
-    <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
-      <PageContainer>
-        <PageHeader
-          icon={Factory}
-          iconTone="primary"
-          title={t("production.title")}
-          description={t("production.description")}
-        />
+  function resetCreationWorkflow() {
+    setCreateOpen(false);
+    setStep("create");
+    setTouched({});
+    workspace.resetWorkflow();
+  }
 
-        <StepIndicator current={step} />
+  function changeCreateOpen(nextOpen: boolean) {
+    if (nextOpen) {
+      setCreateOpen(true);
+      return;
+    }
+    if (workspace.saving) return;
+    if (draftDirty) {
+      setDiscardConfirmOpen(true);
+      return;
+    }
+    resetCreationWorkflow();
+  }
+
+  const workflow = (
+    <div data-slot="production-batch-workflow" className="space-y-4">
+      <StepIndicator current={step} />
 
         {workspace.actionError ? (
           <StatusBanner tone="danger" title={t("production.actionFailed")} description={workspace.actionError} />
@@ -377,68 +367,6 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                 {t("production.create")}
               </Button>
             </div>
-
-            {/* Recent batches for reference */}
-            {workspace.rows.length > 0 ? (
-              <div className="mt-6">
-                <p className="mb-2 text-xs font-medium text-muted-foreground">
-                  {t("production.recentBatches")}
-                </p>
-                <>
-                <DataTableScroll className="max-h-48">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="ps-4">{t("production.batch")}</TableHead>
-                        <TableHead>{t("production.status")}</TableHead>
-                        <TableHead>{t("production.plannedOutput")}</TableHead>
-                        <StickyActionsHead minWidth="7rem">{t("production.actions")}</StickyActionsHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {pagination.pageItems.map((row) => (
-                        <TableRow
-                          key={row.id}
-                          tabIndex={0}
-                          className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                          onClick={() => openBatch(row.id)}
-                          onKeyDown={(event) => {
-                            if (event.key === "Enter" || event.key === " ") {
-                              event.preventDefault();
-                              openBatch(row.id);
-                            }
-                          }}
-                        >
-                          <TableCell className="ps-4 font-mono text-xs">{row.id.slice(0, 12)}</TableCell>
-                          <TableCell>
-                            <Badge
-                              variant="outline"
-                              className={toneBadge[row.status === "FINALIZED" ? "success" : "info"]}
-                            >
-                              {statusLabel(row.status)}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="font-mono text-xs">{formatGrams(row.plannedOutputQtyG)}</TableCell>
-                          <StickyActionsCell>
-                            <TableActionButton
-                              label={t("production.resume")}
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                openBatch(row.id);
-                              }}
-                            >
-                              <Play className="size-3" />
-                            </TableActionButton>
-                          </StickyActionsCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </DataTableScroll>
-                <TablePagination page={pagination.page} totalPages={pagination.totalPages} totalItems={pagination.totalItems} pageSize={pagination.pageSize} onPageChange={pagination.setPage} onPageSizeChange={pagination.setPageSize} />
-                </>
-              </div>
-            ) : null}
           </SectionCard>
         ) : null}
 
@@ -834,9 +762,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
           confirmLabel={t("Create anyway", "إنشاء على أي حال")}
           cancelLabel={t("goodsReceipts.cancel")}
           variant="destructive"
-          onConfirm={() => {
-            void doCreate();
-          }}
+          onConfirm={doCreate}
         />
 
         <ConfirmDialog
@@ -846,20 +772,162 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
           description={t("production.finalizeDescription")}
           confirmLabel={t("production.finalize")}
           cancelLabel={t("goodsReceipts.cancel")}
-          onConfirm={() => {
-            void workspace.runBatchAction("finalize").then(() => {
+          onConfirm={async () => {
+            await workspace.runBatchAction("finalize");
+            if (initialBatchId) {
               setStep("create");
-            });
+            } else {
+              resetCreationWorkflow();
+            }
           }}
         />
+    </div>
+  );
+
+  const batchDirectory = (
+    <SectionCard
+      icon={Factory}
+      title={t("production.recentBatches")}
+      description={t("Review active and completed production batches, or resume an in-progress workflow.", "راجع دفعات الإنتاج النشطة والمكتملة أو استأنف سير عمل قيد التنفيذ.")}
+      contentPadding="bare"
+    >
+      <DataTableScroll>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="ps-4">{t("production.batch")}</TableHead>
+              <TableHead>{t("production.status")}</TableHead>
+              <TableHead>{t("production.plannedOutput")}</TableHead>
+              <StickyActionsHead minWidth="7rem">{t("production.actions")}</StickyActionsHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {pagination.pageItems.map((row) => (
+              <TableRow
+                key={row.id}
+                tabIndex={0}
+                className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                onClick={() => openBatch(row.id)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    openBatch(row.id);
+                  }
+                }}
+              >
+                <TableCell className="ps-4 font-mono text-xs">{row.id.slice(0, 12)}</TableCell>
+                <TableCell>
+                  <Badge variant="outline" className={toneBadge[row.status === "FINALIZED" ? "success" : "info"]}>
+                    {statusLabel(row.status)}
+                  </Badge>
+                </TableCell>
+                <TableCell className="font-mono text-xs">{formatGrams(row.plannedOutputQtyG)}</TableCell>
+                <StickyActionsCell>
+                  <TableActionButton
+                    label={t("production.resume")}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      openBatch(row.id);
+                    }}
+                  >
+                    <Play className="size-3" />
+                  </TableActionButton>
+                </StickyActionsCell>
+              </TableRow>
+            ))}
+            {workspace.rows.length === 0 ? <TableEmptyRow colSpan={4} message={t("production.empty")} /> : null}
+          </TableBody>
+        </Table>
+      </DataTableScroll>
+      {workspace.rows.length > 0 ? (
+        <TablePagination
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          totalItems={pagination.totalItems}
+          pageSize={pagination.pageSize}
+          onPageChange={pagination.setPage}
+          onPageSizeChange={pagination.setPageSize}
+        />
+      ) : null}
+    </SectionCard>
+  );
+
+  return (
+    <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+      <PageContainer>
+        <PageHeader
+          icon={Factory}
+          iconTone="primary"
+          title={t("production.title")}
+          description={t("production.description")}
+          actions={!initialBatchId ? (
+            <Popover modal open={createOpen} onOpenChange={changeCreateOpen}>
+              <PopoverTrigger asChild>
+                <Button>
+                  <Plus className="size-3.5" aria-hidden="true" />
+                  {t("Create New Batch", "إنشاء دفعة جديدة")}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                size="xl"
+                role="dialog"
+                aria-labelledby={popoverTitleId}
+                aria-describedby={popoverDescriptionId}
+                align={isRtl ? "start" : "end"}
+                sideOffset={8}
+                dir={dir}
+                className="relative max-h-[var(--radix-popover-content-available-height)] gap-0 overflow-hidden rounded-xl p-0"
+                onInteractOutside={(event) => {
+                  if (duplicateConfirmOpen || finalizeOpen || discardConfirmOpen) event.preventDefault();
+                }}
+              >
+                <PopoverHeader className="shrink-0 items-start gap-1.5 border-b border-border bg-muted/20 px-4 py-3.5 pe-14 text-start">
+                  <PopoverTitle id={popoverTitleId} className="text-base font-semibold leading-tight">
+                    {t("Create New Batch", "إنشاء دفعة جديدة")}
+                  </PopoverTitle>
+                  <PopoverDescription id={popoverDescriptionId} className="text-xs">
+                    {t("production.description")}
+                  </PopoverDescription>
+                </PopoverHeader>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="absolute end-3 top-2.5 z-10"
+                  disabled={workspace.saving}
+                  aria-label={t("Close batch workflow", "إغلاق سير عمل الدفعة")}
+                  onClick={() => changeCreateOpen(false)}
+                >
+                  <X aria-hidden="true" />
+                </Button>
+                <div data-slot="production-batch-popover-body" className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4" tabIndex={0}>
+                  {workflow}
+                </div>
+              </PopoverContent>
+            </Popover>
+          ) : undefined}
+        />
+
+        {initialBatchId ? workflow : batchDirectory}
 
         <UnsavedChangesGuard
-          dirty={draftDirty}
+          dirty={draftDirty && (Boolean(initialBatchId) || createOpen)}
           title={t("goodsReceipts.unsavedChanges")}
           description={t("Your batch creation form has not been saved. Leave this page and discard it?", "لم يتم حفظ نموذج إنشاء الدفعة. هل تريد مغادرة هذه الصفحة والتخلي عنه؟")}
           leaveLabel={t("goodsReceipts.leaveWithoutSaving")}
           stayLabel={t("goodsReceipts.keepEditing")}
           backHref="/dashboard/production/batches"
+        />
+
+        <ConfirmDialog
+          open={discardConfirmOpen}
+          onOpenChange={setDiscardConfirmOpen}
+          title={t("Discard batch draft?", "هل تريد تجاهل مسودة الدفعة؟")}
+          description={t("The values entered in this batch workflow will be discarded.", "سيتم تجاهل القيم المدخلة في سير عمل الدفعة.")}
+          confirmLabel={t("Discard draft", "تجاهل المسودة")}
+          cancelLabel={t("goodsReceipts.keepEditing")}
+          variant="destructive"
+          onConfirm={resetCreationWorkflow}
         />
       </PageContainer>
     </ProtectedRoute>

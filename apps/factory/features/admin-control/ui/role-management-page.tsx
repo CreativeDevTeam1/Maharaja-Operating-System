@@ -427,7 +427,7 @@ export function RoleManagementPage() {
                     </TableCell>
                     <TableCell>
                       <Select value={row.roleId} disabled={!canManageRoles} onValueChange={(roleId) => void run(() => access.updateRole(row.id, roleId))}>
-                        <SelectTrigger className="w-48" aria-label={t("admin.roleForUser", { name: row.fullName })}><SelectValue /></SelectTrigger>
+                        <SelectTrigger width="content" aria-label={t("admin.roleForUser", { name: row.fullName })}><SelectValue /></SelectTrigger>
                         <SelectContent>{access.roles.map((role) => <SelectItem key={role.id} value={role.id}>{role.name}</SelectItem>)}</SelectContent>
                       </Select>
                     </TableCell>
