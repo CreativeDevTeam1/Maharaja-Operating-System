@@ -45,6 +45,21 @@ export type FactoryNavGroup = {
 
 export const factoryNavGroups: FactoryNavGroup[] = [
   {
+    label: "Administration",
+    labelKey: "nav.group.administration",
+    href: factoryRoutes.dashboard,
+    items: [
+      { label: "Dashboard", labelKey: "nav.dashboard", href: factoryRoutes.dashboard, icon: LayoutDashboard, check: { roles: ["general_manager", "factory_admin"] } },
+      { label: "Executive Metrics", labelKey: "nav.executiveMetrics", href: factoryRoutes.gmAnalytics, icon: BarChart3, check: { roles: ["general_manager"] } },
+      { label: "Role Management", labelKey: "nav.adminRoles", href: factoryRoutes.adminRoles, icon: ShieldCheck, check: { allOf: ["users.read"] } },
+      { label: "Admin Audit", labelKey: "nav.adminAudit", href: factoryRoutes.adminAudit, icon: ClipboardList, check: { roles: ["general_manager", "factory_admin", "inventory_manager"] } },
+      { label: "HR Administration", labelKey: "nav.adminHr", href: factoryRoutes.adminHr, icon: Users, check: { roles: ["general_manager", "factory_admin"] } },
+      { label: "Dead-Letter Queue", labelKey: "nav.adminDeadLetters", href: factoryRoutes.adminDeadLetters, icon: ShieldAlert, check: { roles: ["general_manager", "factory_admin"] } },
+      { label: "Locations", labelKey: "nav.adminLocations", href: factoryRoutes.adminLocations, icon: MapPin, check: { roles: ["general_manager", "factory_admin"] } },
+      { label: "Notifications", labelKey: "nav.notifications", href: factoryRoutes.notifications, icon: Bell, badgeKind: "notifications", check: { roles: ["general_manager", "factory_admin"] } },
+    ],
+  },
+  {
     label: "Main Inventory",
     labelKey: "nav.group.mainInventory",
     href: factoryRoutes.inventory,
@@ -145,21 +160,6 @@ export const factoryNavGroups: FactoryNavGroup[] = [
       { label: "Production Batches", labelKey: "nav.productionBatches", href: factoryRoutes.productionBatches, icon: Factory, check: { roles: ["general_manager", "kitchen_manager"] } },
       { label: "Recipes", labelKey: "nav.recipes", href: factoryRoutes.recipes, icon: BookOpen, check: { roles: ["general_manager", "kitchen_manager"] } },
       { label: "Notifications", labelKey: "nav.notifications", href: factoryRoutes.notifications, icon: Bell, badgeKind: "notifications", check: { roles: ["kitchen_manager"] } },
-    ],
-  },
-  {
-    label: "Administration",
-    labelKey: "nav.group.administration",
-    href: factoryRoutes.dashboard,
-    items: [
-      { label: "Dashboard", labelKey: "nav.dashboard", href: factoryRoutes.dashboard, icon: LayoutDashboard, check: { roles: ["general_manager", "factory_admin"] } },
-      { label: "Executive Metrics", labelKey: "nav.executiveMetrics", href: factoryRoutes.gmAnalytics, icon: BarChart3, check: { roles: ["general_manager"] } },
-      { label: "Role Management", labelKey: "nav.adminRoles", href: factoryRoutes.adminRoles, icon: ShieldCheck, check: { allOf: ["users.read"] } },
-      { label: "Admin Audit", labelKey: "nav.adminAudit", href: factoryRoutes.adminAudit, icon: ClipboardList, check: { roles: ["general_manager", "factory_admin", "inventory_manager"] } },
-      { label: "HR Administration", labelKey: "nav.adminHr", href: factoryRoutes.adminHr, icon: Users, check: { roles: ["general_manager", "factory_admin"] } },
-      { label: "Dead-Letter Queue", labelKey: "nav.adminDeadLetters", href: factoryRoutes.adminDeadLetters, icon: ShieldAlert, check: { roles: ["general_manager", "factory_admin"] } },
-      { label: "Locations", labelKey: "nav.adminLocations", href: factoryRoutes.adminLocations, icon: MapPin, check: { roles: ["general_manager", "factory_admin"] } },
-      { label: "Notifications", labelKey: "nav.notifications", href: factoryRoutes.notifications, icon: Bell, badgeKind: "notifications", check: { roles: ["general_manager", "factory_admin"] } },
     ],
   },
 ];

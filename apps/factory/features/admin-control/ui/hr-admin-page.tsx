@@ -15,7 +15,6 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
   AlertDialogTrigger,
-  Badge,
   Button,
   Input,
   Popover,
@@ -46,7 +45,6 @@ import {
   DatePicker,
   FieldBlock,
   FieldError,
-  FilterBar,
   FormGrid,
   PageContainer,
   PageError,
@@ -62,7 +60,7 @@ import {
   TablePagination,
   formatDateValue,
 } from "@/components";
-import { toneBadge, useFactoryTranslation, usePagination } from "@/lib";
+import { useFactoryTranslation, usePagination } from "@/lib";
 import { useHrAdmin } from "../application/use-admin-control";
 
 const DEPARTMENTS = ["administration", "inventory", "production", "kitchen", "quality"] as const;
@@ -260,22 +258,13 @@ export function HrAdminPage() {
   return (
     <ProtectedRoute check={{ roles: ["general_manager", "factory_admin"] }}>
       <PageContainer spacing="loose">
-        <PageHeader icon={Users} iconTone="primary" title={t("admin.hrTitle")} description={t("admin.hrDescription")} />
-
-        {actionError ? <StatusBanner tone="danger" title={t("admin.hrActionFailed")} description={actionError} /> : null}
-
-        <AlertDialog open={Boolean(deactivationTarget)} onOpenChange={(open) => {
-          if (!open && !deactivatingEmployeeId) setDeactivationTarget(null);
-        }}>
-        <SectionCard
+        <PageHeader
           icon={Users}
-          title={t("admin.employees")}
-          description={t("admin.employeesDescription")}
-          contentPadding="bare"
-          headerActions={
-            <>
-              <Badge variant="outline">{t("admin.employeeCount", { count: hr.employees.length })}</Badge>
-              <Popover
+          iconTone="primary"
+          title={t("admin.hrTitle")}
+          description={t("admin.hrDescription")}
+          actions={
+            <Popover
                 modal
                 open={createOpen}
                 onOpenChange={(open) => {
@@ -446,30 +435,45 @@ export function HrAdminPage() {
                     </div>
                   </form>
                 </PopoverContent>
-              </Popover>
-            </>
+            </Popover>
+          }
+        />
+
+        {actionError ? <StatusBanner tone="danger" title={t("admin.hrActionFailed")} description={actionError} /> : null}
+
+        <AlertDialog open={Boolean(deactivationTarget)} onOpenChange={(open) => {
+          if (!open && !deactivatingEmployeeId) setDeactivationTarget(null);
+        }}>
+        <SectionCard
+          icon={Users}
+          title={t("admin.employees")}
+          description={t("admin.employeesDescription")}
+          contentPadding="bare"
+          headerActions={
+            <SearchInput
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={t("admin.searchEmployees")}
+              ariaLabel={t("admin.searchEmployees")}
+              className="w-full sm:w-96"
+            />
           }
         >
-          <FilterBar
-            primary={
-              <SearchInput
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder={t("admin.searchEmployees")}
-                ariaLabel={t("admin.searchEmployees")}
-                className="w-full sm:w-96"
-              />
-            }
-          />
           <DataTableScroll divider>
-            <Table className="min-w-[68rem]" scrollLabel={t("admin.employees")}>
+            <Table className="min-w-[64rem] table-fixed" scrollLabel={t("admin.employees")}>
+              <colgroup>
+                <col className="w-[24%]" />
+                <col className="w-[27%]" />
+                <col className="w-[23%]" />
+                <col className="w-[18%]" />
+                <col className="w-[8%]" />
+              </colgroup>
               <TableHeader>
                 <TableRow>
-                  <TableHead sticky="start" className="w-72 min-w-72 ps-4">{t("admin.employee")}</TableHead>
-                  <TableHead className="min-w-56">{t("admin.contactInformation")}</TableHead>
-                  <TableHead className="min-w-56">{t("admin.jobInformation")}</TableHead>
-                  <TableHead className="min-w-48">{t("admin.shift")}</TableHead>
-                  <TableHead className="min-w-32">{t("admin.status")}</TableHead>
+                  <TableHead sticky="start" className="ps-4">{t("admin.employee")}</TableHead>
+                  <TableHead>{t("admin.contactInformation")}</TableHead>
+                  <TableHead>{t("admin.jobInformation")}</TableHead>
+                  <TableHead>{t("admin.shift")}</TableHead>
                   <StickyActionsHead minWidth="5rem">{t("admin.actions")}</StickyActionsHead>
                 </TableRow>
               </TableHeader>
@@ -480,23 +484,20 @@ export function HrAdminPage() {
                   const active = isEmployeeActive(row);
                   return (
                     <TableRow key={row.id}>
-                      <TableCell sticky="start" className="w-72 min-w-72 ps-4">
-                        <div className="font-medium">{employeeName(row)}</div>
+                      <TableCell sticky="start" className="ps-4">
+                        <div className="truncate font-medium" title={employeeName(row)}>{employeeName(row)}</div>
                         <div dir="ltr" className="mt-0.5 text-start text-xs text-muted-foreground">{row.code}</div>
                       </TableCell>
                       <TableCell>
-                        <div dir="ltr" className="text-start">{row.email || "—"}</div>
+                        <div dir="ltr" className="truncate text-start" title={row.email ?? undefined}>{row.email || "—"}</div>
                         <div dir="ltr" className="mt-0.5 text-start text-xs text-muted-foreground">{row.phone || "—"}</div>
                       </TableCell>
                       <TableCell>
-                        <div>{row.jobTitle || "—"}</div>
-                        <div className="mt-0.5 text-xs text-muted-foreground">{departmentName(row.department)}</div>
+                        <div className="truncate" title={row.jobTitle ?? undefined}>{row.jobTitle || "—"}</div>
+                        <div className="mt-0.5 truncate text-xs text-muted-foreground">{departmentName(row.department)}</div>
                       </TableCell>
-                      <TableCell>
-                        {assignedShift ? <><div>{isRtl ? assignedShift.nameAr : assignedShift.nameEn}</div><div dir="ltr" className="mt-0.5 text-start text-xs text-muted-foreground">{assignedShift.startsAt.slice(0, 5)}–{assignedShift.endsAt.slice(0, 5)}</div></> : t("admin.notAssigned")}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className={active ? toneBadge.success : toneBadge.default}>{active ? t("admin.active") : t("admin.inactive")}</Badge>
+                      <TableCell className="overflow-hidden">
+                        {assignedShift ? <><div className="truncate" title={isRtl ? assignedShift.nameAr : assignedShift.nameEn}>{isRtl ? assignedShift.nameAr : assignedShift.nameEn}</div><div dir="ltr" className="mt-0.5 text-start text-xs text-muted-foreground">{assignedShift.startsAt.slice(0, 5)}–{assignedShift.endsAt.slice(0, 5)}</div></> : t("admin.notAssigned")}
                       </TableCell>
                       <StickyActionsCell>
                         {active ? (
@@ -515,7 +516,7 @@ export function HrAdminPage() {
                     </TableRow>
                   );
                 })}
-                {filteredEmployees.length === 0 ? <TableEmptyRow colSpan={6} message={query ? t("admin.noEmployeesMatch") : t("admin.noEmployees")} /> : null}
+                {filteredEmployees.length === 0 ? <TableEmptyRow colSpan={5} message={query ? t("admin.noEmployeesMatch") : t("admin.noEmployees")} /> : null}
               </TableBody>
             </Table>
           </DataTableScroll>

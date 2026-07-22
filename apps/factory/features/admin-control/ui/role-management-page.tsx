@@ -58,7 +58,6 @@ import { useRoleManagement } from "../application/use-admin-control";
 
 const EMPTY_USER_DRAFT = {
   username: "",
-  email: "",
   fullName: "",
   password: "",
   roleId: "",
@@ -84,6 +83,10 @@ function samePermissions(left: string[], right: string[]) {
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   return (parts.length > 1 ? `${parts[0]?.[0] ?? ""}${parts.at(-1)?.[0] ?? ""}` : name.slice(0, 2)).toUpperCase();
+}
+
+function accountEmail(username: string) {
+  return `${username.trim().toLowerCase()}@maharaja.local`;
 }
 
 export function RoleManagementPage() {
@@ -139,7 +142,6 @@ export function RoleManagementPage() {
   const effectiveRoleId = draft.roleId || access.roles[0]?.id || "";
   const canCreate = Boolean(
     draft.username.trim()
-    && draft.email.trim()
     && draft.fullName.trim()
     && draft.password
     && effectiveRoleId,
@@ -171,7 +173,7 @@ export function RoleManagementPage() {
         ...draft,
         roleId: effectiveRoleId,
         username: draft.username.trim(),
-        email: draft.email.trim(),
+        email: accountEmail(draft.username),
         fullName: draft.fullName.trim(),
       });
       resetCreateFlow();
@@ -310,20 +312,17 @@ export function RoleManagementPage() {
                     <FieldBlock label={t("admin.fullName")} required>
                       <Input required autoFocus autoComplete="name" value={draft.fullName} onChange={(event) => setDraft((current) => ({ ...current, fullName: event.target.value }))} />
                     </FieldBlock>
+                    <FieldBlock label={t("admin.role")} required>
+                      <Select value={effectiveRoleId} disabled={!canManageRoles} onValueChange={(roleId) => setDraft((current) => ({ ...current, roleId }))}>
+                        <SelectTrigger className="w-full" aria-label={t("admin.role")} aria-required="true"><SelectValue /></SelectTrigger>
+                        <SelectContent>{access.roles.map((role) => <SelectItem key={role.id} value={role.id}>{role.name}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </FieldBlock>
                     <FieldBlock label={t("admin.username")} required>
                       <Input required autoComplete="username" value={draft.username} onChange={(event) => setDraft((current) => ({ ...current, username: event.target.value }))} />
                     </FieldBlock>
-                    <FieldBlock label={t("admin.email")} required>
-                      <Input required type="email" autoComplete="email" value={draft.email} onChange={(event) => setDraft((current) => ({ ...current, email: event.target.value }))} />
-                    </FieldBlock>
                     <FieldBlock label={t("admin.password")} required>
                       <Input required type="password" autoComplete="new-password" value={draft.password} onChange={(event) => setDraft((current) => ({ ...current, password: event.target.value }))} />
-                    </FieldBlock>
-                    <FieldBlock label={t("admin.role")} required>
-                      <Select value={effectiveRoleId} disabled={!canManageRoles} onValueChange={(roleId) => setDraft((current) => ({ ...current, roleId }))}>
-                        <SelectTrigger aria-label={t("admin.role")} aria-required="true"><SelectValue /></SelectTrigger>
-                        <SelectContent>{access.roles.map((role) => <SelectItem key={role.id} value={role.id}>{role.name}</SelectItem>)}</SelectContent>
-                      </Select>
                     </FieldBlock>
                   </FormGrid>
                   {createError ? <FieldError message={createError} /> : null}

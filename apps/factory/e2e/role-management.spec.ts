@@ -271,9 +271,15 @@ test.describe("Role Management", () => {
 
     await trigger.click();
     popover = page.getByRole("dialog", { name: "Create New User" });
+    await expect(popover.getByRole("textbox", { name: "Email" })).toHaveCount(0);
+    const [fullNameBox, roleBox] = await Promise.all([
+      popover.getByRole("textbox", { name: "Full name" }).boundingBox(),
+      popover.getByRole("combobox", { name: "Role" }).boundingBox(),
+    ]);
+    expect(roleBox?.width).toBeCloseTo(fullNameBox?.width ?? 0, 0);
+    expect(roleBox?.height).toBeCloseTo(fullNameBox?.height ?? 0, 0);
     await popover.getByRole("textbox", { name: "Full name" }).fill("New Operator");
     await popover.getByRole("textbox", { name: "Username" }).fill("new.operator");
-    await popover.getByRole("textbox", { name: "Email" }).fill("new.operator@maharaja.test");
     await popover.getByLabel("Password").fill("Test-password-123!");
     await popover.getByRole("combobox", { name: "Role" }).click();
     await page.getByRole("option", { name: "Inventory Manager" }).click();
@@ -282,7 +288,7 @@ test.describe("Role Management", () => {
     await expect(popover).toHaveCount(0);
     await expect.poll(() => state.createdUser).toMatchObject({
       username: "new.operator",
-      email: "new.operator@maharaja.test",
+      email: "new.operator@maharaja.local",
       fullName: "New Operator",
       roleId: "role-inventory",
     });

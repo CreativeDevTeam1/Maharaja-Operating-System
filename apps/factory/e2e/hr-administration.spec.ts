@@ -187,27 +187,40 @@ test.describe("HR Administration", () => {
     await stubAuthenticatedSession(page, baseURL ?? "http://localhost:3000");
   });
 
-  test("renders Employees as the only management card with its header CTA", async ({ page }) => {
+  test("places employee creation in the page header and search in the Employees header", async ({ page }) => {
     await stubHrApi(page);
     await openHrAdministration(page);
 
+    const pageHeader = page.locator('[data-slot="page-header"]');
     const managementCards = page.locator('[data-slot="card"][role="region"]');
     await expect(managementCards).toHaveCount(1);
     const employeesCard = managementCards.first();
+    const employeesHeader = employeesCard.locator('[data-slot="card-header"]');
     await expect(employeesCard.getByRole("heading", { name: enCatalog["admin.employees"] })).toBeVisible();
-    await expect(employeesCard.locator('[data-slot="card-header"]').getByRole("button", { name: enCatalog["admin.createNewEmployee"] })).toBeVisible();
+    await expect(pageHeader.getByRole("button", { name: enCatalog["admin.createNewEmployee"] })).toBeVisible();
+    await expect(employeesHeader.getByRole("searchbox", { name: enCatalog["admin.searchEmployees"] })).toBeVisible();
+    await expect(employeesHeader.getByRole("button", { name: enCatalog["admin.createNewEmployee"] })).toHaveCount(0);
+    await expect(employeesCard.getByRole("columnheader", { name: enCatalog["admin.status"] })).toHaveCount(0);
+    await expect(page.getByText(enCatalog["admin.employeeCount"].replace("{count}", String(initialEmployees.length)), { exact: true })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: enCatalog["admin.createShift"] })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: enCatalog["admin.hrReferences"] })).toHaveCount(0);
 
     await page.setViewportSize({ width: 1440, height: 900 });
     const [titleBox, ctaBox] = await Promise.all([
-      employeesCard.getByRole("heading", { name: enCatalog["admin.employees"] }).boundingBox(),
-      employeesCard.getByRole("button", { name: enCatalog["admin.createNewEmployee"] }).boundingBox(),
+      pageHeader.getByRole("heading", { name: enCatalog["admin.hrTitle"] }).boundingBox(),
+      pageHeader.getByRole("button", { name: enCatalog["admin.createNewEmployee"] }).boundingBox(),
     ]);
     expect(titleBox).not.toBeNull();
     expect(ctaBox).not.toBeNull();
     expect(Math.abs(titleBox!.y - ctaBox!.y)).toBeLessThan(16);
     expect(ctaBox!.x).toBeGreaterThan(titleBox!.x);
+
+    const columnWidths = await employeesCard.getByRole("columnheader").evaluateAll((headers) => (
+      headers.map((header) => header.getBoundingClientRect().width)
+    ));
+    expect(columnWidths).toHaveLength(5);
+    for (const width of columnWidths.slice(0, 4)) expect(width).toBeGreaterThan(175);
+    expect(columnWidths[4]).toBeGreaterThanOrEqual(80);
   });
 
   test("creates an employee and new shift in one focus-managed Calendar workflow", async ({ page }) => {
@@ -292,7 +305,6 @@ test.describe("HR Administration", () => {
     expect(state.employeeListRequests).toBe(employeeListRequestsBeforeCreate);
     const createdRow = page.getByRole("row").filter({ hasText: "Mona Adel" });
     await expect(createdRow).toContainText("Evening Shift");
-    await expect(createdRow).toContainText(enCatalog["admin.active"]);
   });
 
   test("requires confirmation and updates deactivation optimistically", async ({ page }) => {
@@ -310,17 +322,15 @@ test.describe("HR Administration", () => {
     await expect(confirmation).toHaveCount(0);
     await expect(deactivate).toBeFocused();
     expect(state.deactivationCalls).toEqual([]);
-    await expect(employeeRow).toContainText(enCatalog["admin.active"]);
 
     await deactivate.click();
     confirmation = page.getByRole("alertdialog");
     await confirmation.getByRole("button", { name: enCatalog["admin.confirmDeactivate"] }).click();
-    await expect(employeeRow.getByText(enCatalog["admin.inactive"], { exact: true })).toBeVisible({ timeout: 500 });
+    await expect(employeeRow.getByRole("button", { name: /Deactivate/ })).toHaveCount(0, { timeout: 500 });
     await expect(confirmation.getByRole("button", { name: enCatalog["admin.deactivatingEmployee"] })).toBeDisabled();
     await expect.poll(() => state.deactivationCalls).toEqual(["employee-1"]);
     await expect(confirmation).toHaveCount(0);
     expect(state.employeeListRequests).toBe(listRequestsBeforeDeactivate);
-    await expect(employeeRow.getByRole("button", { name: /Deactivate/ })).toHaveCount(0);
   });
 
   test("keeps the workflow responsive, localized, and accessible in RTL", async ({ page, baseURL }) => {
@@ -340,7 +350,7 @@ test.describe("HR Administration", () => {
       await expectNoPageHorizontalOverflow(page);
     }
 
-    const createTrigger = page.locator('[data-slot="card-header"]').getByRole("button", { name: arCatalog["admin.createNewEmployee"] });
+    const createTrigger = page.locator('[data-slot="page-header"]').getByRole("button", { name: arCatalog["admin.createNewEmployee"] });
     await createTrigger.click();
     const creation = page.getByRole("dialog", { name: arCatalog["admin.createNewEmployee"] });
     await expect(creation).toHaveAttribute("dir", "rtl");

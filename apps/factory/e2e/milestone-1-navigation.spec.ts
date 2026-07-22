@@ -54,6 +54,7 @@ test.describe("Milestone 1 navigation contracts", () => {
 
     const primaryNav = page.getByRole("navigation", { name: "Primary navigation" });
     const groupLabels = primaryNav.locator('[data-sidebar="group-label"]');
+    await expect(groupLabels.first()).toHaveText("Administration");
     for (const moduleName of ["Main Inventory", "Kitchen Operations", "Administration"]) {
       await expect(groupLabels.getByText(moduleName, { exact: true })).toBeVisible();
     }
