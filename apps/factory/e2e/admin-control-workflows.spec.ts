@@ -58,6 +58,12 @@ test.describe("admin control workflows", () => {
     const details = page.getByRole("dialog", { name: /dead-letter detail/i });
     await expect(details).toBeVisible();
     await expect(details).toHaveAttribute("dir", "ltr");
+    const detailsBounds = await details.boundingBox();
+    const viewport = page.viewportSize();
+    expect(detailsBounds).not.toBeNull();
+    expect(viewport).not.toBeNull();
+    expect(detailsBounds!.x + detailsBounds!.width / 2).toBeCloseTo(viewport!.width / 2, 0);
+    expect(detailsBounds!.y + detailsBounds!.height / 2).toBeCloseTo(viewport!.height / 2, 0);
     await expect(details.getByText(/Message ID/i)).toBeVisible();
     await expect(details.getByText(/Queue name/i)).toBeVisible();
     await expect(details.getByText(/Error reason/i)).toBeVisible();
@@ -83,7 +89,7 @@ test.describe("admin control workflows", () => {
     await expect(viewButton).toBeFocused();
 
     await viewButton.click();
-    await page.getByRole("heading", { name: /dead-letter queue/i }).click({ force: true });
+    await page.locator('[data-slot="dialog-overlay"]').click({ position: { x: 8, y: 8 } });
     await expect(details).toBeHidden();
 
     await viewButton.click();
@@ -108,18 +114,26 @@ test.describe("admin control workflows", () => {
       getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length
     ));
     expect(mobileGridColumns).toBe(1);
+    await expect(page.getByRole("button", { name: /Retry|إعادة المحاولة/i })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(rtlDetails).toBeHidden();
     await expect(page.getByRole("button", { name: /Retry|إعادة المحاولة/i }).first()).toBeVisible();
   });
 
-  test("shows admin dashboard and audit events", async ({ page }) => {
+  test("shows admin audit events without dashboard KPIs", async ({ page }) => {
     await login(page);
+    const dashboardRequests: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname.endsWith("/api/factory/admin/dashboard")) dashboardRequests.push(request.url());
+    });
 
     await page.goto("/dashboard/admin/audit");
 
-    await expect(page.getByRole("heading", { name: /admin dashboard/i })).toBeVisible();
-    await expect(page.getByText(/Inventory value/i)).toBeVisible();
-    await expect(page.getByText(/Current stock/i)).toBeVisible();
-    await expect(page.getByText(/Pending approvals/i)).toBeVisible();
+    await expect(page.getByRole("heading", { name: /admin audit/i })).toBeVisible();
+    await expect(page.getByText(/Inventory value/i)).toHaveCount(0);
+    await expect(page.getByText(/Current stock/i)).toHaveCount(0);
+    await expect(page.getByText(/Pending approvals/i)).toHaveCount(0);
     await expect(page.getByText(/Audit Log/i)).toBeVisible();
+    expect(dashboardRequests).toEqual([]);
   });
 });

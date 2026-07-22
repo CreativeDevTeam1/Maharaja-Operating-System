@@ -1,10 +1,10 @@
 "use client";
 
-import { Activity, AlertTriangle, ClipboardList, Gauge, ShieldCheck } from "lucide-react";
+import { ClipboardList } from "lucide-react";
 import { ProtectedRoute } from "@maharaja/auth";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@maharaja/ui";
-import { DataTableScroll, Metric, MetricGrid, PageContainer, PageError, PageHeader, PageLoading, SectionCard, TableEmptyRow } from "@/components";
-import { formatGrams, formatNumber, useFactoryTranslation } from "@/lib";
+import { DataTableScroll, PageContainer, PageError, PageHeader, PageLoading, SectionCard, TableEmptyRow } from "@/components";
+import { useFactoryTranslation } from "@/lib";
 import { useAdminAudit } from "../application/use-admin-control";
 
 export function AdminAuditPage() {
@@ -22,22 +22,11 @@ export function AdminAuditPage() {
     <ProtectedRoute check={{ roles: ["general_manager", "factory_admin", "inventory_manager"] }}>
       <PageContainer>
         <PageHeader
-          icon={Gauge}
+          icon={ClipboardList}
           iconTone="primary"
           title={t("admin.auditTitle")}
           description={t("admin.auditDescription")}
         />
-
-        {admin.dashboard ? (
-          <SectionCard icon={Gauge} title={t("admin.kpis")} description={t("admin.kpisDescription")}>
-            <MetricGrid columns={4}>
-              <Metric icon={ShieldCheck} label={t("admin.inventoryValue")} value={formatNumber(admin.dashboard.inventoryValue)} />
-              <Metric icon={Activity} label={t("admin.currentStock")} value={formatGrams(admin.dashboard.currentStockG)} />
-              <Metric icon={ClipboardList} label={t("admin.pendingApprovals")} value={formatNumber(admin.dashboard.pendingApprovalCount)} tone={admin.dashboard.pendingApprovalCount ? "warning" : "success"} />
-              <Metric icon={AlertTriangle} label={t("admin.discrepancies")} value={formatNumber(admin.dashboard.discrepancyCount)} tone={admin.dashboard.discrepancyCount ? "danger" : "success"} />
-            </MetricGrid>
-          </SectionCard>
-        ) : null}
 
         <SectionCard icon={ClipboardList} title={t("admin.auditLog")} description={t("admin.auditLogDescription")} contentPadding="bare">
           <DataTableScroll>

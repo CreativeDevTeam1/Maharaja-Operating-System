@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import type {
-  AdminDashboardResponse,
   AuditLogResponse,
   DeadLetterDetail,
   DeadLetterSummary,
@@ -18,14 +17,11 @@ import type {
 import {
   deadLettersApi,
   employeesApi,
-  employeeConsumptionsApi,
   factoryAdminApi,
-  inventoryAdjustmentsApi,
   shiftAssignmentsApi,
   shiftsApi,
   usersApi,
 } from "@/lib/api";
-import { useSession } from "@maharaja/auth";
 
 export function useRoleManagement() {
   const [rows, setRows] = React.useState<UserResponse[]>([]);
@@ -114,9 +110,6 @@ export function useRoleManagement() {
 }
 
 export function useAdminAudit() {
-  const { user } = useSession();
-  const isAdminRole = user?.role === "general_manager" || user?.role === "factory_admin";
-  const [dashboard, setDashboard] = React.useState<AdminDashboardResponse | null>(null);
   const [audit, setAudit] = React.useState<AuditLogResponse | null>(null);
   const [status, setStatus] = React.useState<"loading" | "ready" | "error">("loading");
   const [error, setError] = React.useState<string | null>(null);
@@ -125,36 +118,19 @@ export function useAdminAudit() {
     setStatus("loading");
     setError(null);
     try {
-      // Dashboard KPIs are GM/admin-only; other roles (Inventory Manager
-      // self-audit) only get their server-scoped audit trail.
-      const [dashboardResponse, auditResponse, submittedAdjustments, submittedConsumptions] = await Promise.all([
-        isAdminRole ? factoryAdminApi.dashboard().catch(() => null) : Promise.resolve(null),
-        factoryAdminApi.audit({ limit: 100 }),
-        inventoryAdjustmentsApi.list({ status: "Submitted", limit: 100 }).catch(() => []),
-        employeeConsumptionsApi.list({ status: "Submitted", limit: 100 }).catch(() => []),
-      ]);
-      const fallbackPendingApprovalCount = submittedAdjustments.length + submittedConsumptions.length;
-      setDashboard(
-        dashboardResponse
-          ? {
-              ...dashboardResponse,
-              pendingApprovalCount: Math.max(dashboardResponse.pendingApprovalCount, fallbackPendingApprovalCount),
-            }
-          : null,
-      );
-      setAudit(auditResponse);
+      setAudit(await factoryAdminApi.audit({ limit: 100 }));
       setStatus("ready");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Failed to load admin dashboard.");
+      setError(cause instanceof Error ? cause.message : "Failed to load the audit log.");
       setStatus("error");
     }
-  }, [isAdminRole]);
+  }, []);
 
   React.useEffect(() => {
     void load();
   }, [load]);
 
-  return { dashboard, audit, status, error, reload: load };
+  return { audit, status, error, reload: load };
 }
 
 export function useDeadLettersAdmin() {
