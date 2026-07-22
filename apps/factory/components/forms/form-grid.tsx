@@ -23,5 +23,5 @@ const xlCols: Record<2 | 3 | 4, string> = {
  * to lay out `FieldBlock`s without re-deriving the responsive column logic.
  */
 export function FormGrid({ children, columns = 3, className }: FormGridProps) {
-  return <div className={cn("grid gap-3", xlCols[columns], className)}>{children}</div>;
+  return <div className={cn("grid items-start gap-x-4 gap-y-4 *:min-w-0", xlCols[columns], className)}>{children}</div>;
 }

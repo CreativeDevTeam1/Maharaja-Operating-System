@@ -321,6 +321,7 @@ test.describe("Production batch Popover interactions", () => {
       notes: "Resumed after quality check",
     }));
 
+    await expect(workflow.getByRole("button", { name: "Close batch workflow" })).toBeEnabled();
     await page.keyboard.press("Escape");
     await expect(workflow).toHaveCount(0);
     await expect(resumeTrigger).toBeFocused();
@@ -446,6 +447,29 @@ test.describe("Production batch Popover interactions", () => {
         await page.keyboard.press("Escape");
         await expect(popover).toHaveCount(0);
         await expect(trigger).toBeFocused();
+
+        const resumeTrigger = page.locator('tbody [data-slot="popover-trigger"]').first();
+        await resumeTrigger.click();
+        const resumePopover = page.locator('[data-workflow-mode="resume"]');
+        await expect(resumePopover).toBeVisible();
+        await expect(resumePopover).toHaveAttribute("dir", direction);
+        await expectNoHorizontalOverflow(page);
+        const resumeBox = await resumePopover.boundingBox();
+        expect(resumeBox).not.toBeNull();
+        expect(resumeBox!.x).toBeGreaterThanOrEqual(0);
+        expect(resumeBox!.x + resumeBox!.width).toBeLessThanOrEqual(viewport.width);
+        await expect(resumePopover.getByRole("button", { name: direction === "rtl" ? "إغلاق سير عمل الدفعة" : "Close batch workflow" })).toBeEnabled();
+        if (viewport.width === 390) {
+          await checkA11y(page, '[data-workflow-mode="resume"]', {
+            axeOptions: { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } },
+            includedImpacts: ["serious", "critical"],
+            detailedReport: true,
+            detailedReportOptions: { html: false },
+          });
+        }
+        await page.keyboard.press("Escape");
+        await expect(resumePopover).toHaveCount(0);
+        await expect(resumeTrigger).toBeFocused();
       }
     }
   });

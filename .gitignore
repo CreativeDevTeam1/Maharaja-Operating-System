@@ -6,6 +6,7 @@ dist
 coverage
 playwright-report
 test-results
+test-results-resume*
 .env
 .env*.local
 *.tsbuildinfo
@@ -15,3 +16,4 @@ storybook-static
 chromatic.log
 chromatic-build-*.xml
 build-storybook.log
+factory-dev.stdout.log

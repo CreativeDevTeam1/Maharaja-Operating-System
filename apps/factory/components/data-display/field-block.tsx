@@ -1,14 +1,17 @@
 import * as React from "react";
 import { Label, FieldControlProvider } from "@maharaja/ui";
+import { cn } from "@maharaja/ui/lib/utils";
 
 export function FieldBlock({
   label,
   children,
   required,
+  className,
 }: {
   label: string;
   children: React.ReactNode;
   required?: boolean;
+  className?: string;
 }) {
   const controlId = React.useId();
   const labelId = `${controlId}-label`;
@@ -36,7 +39,7 @@ export function FieldBlock({
   });
 
   return (
-    <div className="space-y-1.5">
+    <div className={cn("min-w-0 space-y-1.5", className)}>
       <Label id={labelId} htmlFor={controlId} className="text-xs font-medium">
         {label}
         {required ? <span className="text-destructive"> *</span> : null}

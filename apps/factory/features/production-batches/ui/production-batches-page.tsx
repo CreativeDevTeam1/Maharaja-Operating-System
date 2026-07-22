@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import type { ProductionBatchResponse } from "@maharaja/api/factory";
 import {
   AlertTriangle,
   Boxes,
@@ -14,18 +14,14 @@ import {
   Plus,
   Scale,
   ShieldCheck,
-  X,
 } from "lucide-react";
 import { ProtectedRoute } from "@maharaja/auth";
 import {
   Badge,
   Button,
+  InlineLoading,
   Input,
   Popover,
-  PopoverContent,
-  PopoverDescription,
-  PopoverHeader,
-  PopoverTitle,
   PopoverTrigger,
   Select,
   SelectContent,
@@ -39,6 +35,7 @@ import {
   TableHeader,
   TableRow,
   Textarea,
+  WorkflowPopoverContent,
   WorkflowStepper,
 } from "@maharaja/ui";
 import {
@@ -80,6 +77,14 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 type WizardStep = "create" | "stages" | "consume" | "deviations" | "finalize";
 
+function continuationStep(batch: ProductionBatchResponse, deviationCount: number): WizardStep {
+  if (batch.status === "FINALIZED") return "finalize";
+  const ingredientsConsumed = batch.ingredients.some((ingredient) => ingredient.consumedQuantityG != null);
+  if (!ingredientsConsumed) return "stages";
+  if (deviationCount > 0 && !batch.deviationAcknowledgedAt) return "deviations";
+  return "finalize";
+}
+
 function StepIndicator({ current }: { current: WizardStep }) {
   const { t } = useFactoryTranslation();
 
@@ -101,29 +106,40 @@ function StepIndicator({ current }: { current: WizardStep }) {
 export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: string }) {
   const { t, dir, isRtl } = useFactoryTranslation();
   const workspace = useProductionBatchesWorkspace();
-  const router = useRouter();
   const pagination = usePagination(workspace.rows ?? []);
   const [step, setStep] = useState<WizardStep>("create");
   const [finalizeOpen, setFinalizeOpen] = useState(false);
   const [duplicateConfirmOpen, setDuplicateConfirmOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const [resumeBatchId, setResumeBatchId] = useState<string | null>(null);
+  const [resumeLoadingId, setResumeLoadingId] = useState<string | null>(null);
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const markTouched = (key: string) => setTouched((current) => ({ ...current, [key]: true }));
   const initialBatchLoaded = useRef(false);
-  const popoverTitleId = useId();
-  const popoverDescriptionId = useId();
+  const resumeRequestId = useRef(0);
 
   useEffect(() => {
     if (!initialBatchId || workspace.status !== "ready" || initialBatchLoaded.current) return;
     initialBatchLoaded.current = true;
     void workspace.selectBatch(initialBatchId).then((result) => {
-      if (result) setStep("stages");
+      if (result) setStep(continuationStep(result.selected, result.deviations.length));
     });
   }, [initialBatchId, workspace]);
 
-  function openBatch(id: string) {
-    router.push(`/dashboard/production/batches/${encodeURIComponent(id)}`);
+  async function openBatch(id: string) {
+    if (workspace.saving) return;
+    const requestId = ++resumeRequestId.current;
+    setCreateOpen(false);
+    setResumeBatchId(id);
+    setResumeLoadingId(id);
+    setStep("stages");
+    setTouched({});
+    workspace.resetWorkflow();
+    const result = await workspace.selectBatch(id);
+    if (requestId !== resumeRequestId.current) return;
+    if (result) setStep(continuationStep(result.selected, result.deviations.length));
+    setResumeLoadingId(null);
   }
 
   if (workspace.status === "loading") {
@@ -227,8 +243,11 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
     setStep("consume");
   }
 
-  function resetCreationWorkflow() {
+  function resetPopoverWorkflow() {
+    resumeRequestId.current += 1;
     setCreateOpen(false);
+    setResumeBatchId(null);
+    setResumeLoadingId(null);
     setStep("create");
     setTouched({});
     workspace.resetWorkflow();
@@ -236,6 +255,12 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
 
   function changeCreateOpen(nextOpen: boolean) {
     if (nextOpen) {
+      resumeRequestId.current += 1;
+      setResumeBatchId(null);
+      setResumeLoadingId(null);
+      setStep("create");
+      setTouched({});
+      workspace.resetWorkflow();
       setCreateOpen(true);
       return;
     }
@@ -244,12 +269,23 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
       setDiscardConfirmOpen(true);
       return;
     }
-    resetCreationWorkflow();
+    resetPopoverWorkflow();
+  }
+
+  function changeResumeOpen(id: string, nextOpen: boolean) {
+    if (nextOpen) {
+      if (resumeBatchId !== id || resumeLoadingId === null) void openBatch(id);
+      return;
+    }
+    if (workspace.saving || duplicateConfirmOpen || finalizeOpen) return;
+    resetPopoverWorkflow();
   }
 
   const workflow = (
-    <div data-slot="production-batch-workflow" className="space-y-4">
-      <StepIndicator current={step} />
+    <div data-slot="production-batch-workflow" className="space-y-3 sm:space-y-4">
+      <div className="rounded-lg border border-border bg-muted/20 px-3 py-2.5 sm:px-4">
+        <StepIndicator current={step} />
+      </div>
 
         {workspace.actionError ? (
           <StatusBanner tone="danger" title={t("production.actionFailed")} description={workspace.actionError} />
@@ -358,7 +394,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                 <FieldError id="batch-planned-output-error" message={showError("plannedOutputQtyG", draftErrors.plannedOutputQtyG)} />
               </FieldBlock>
             </FormGrid>
-            <div className="mt-6 flex gap-2">
+            <div className="mt-6 flex flex-wrap items-center justify-end gap-2">
               <Button
                 disabled={!validDraft || workspace.saving}
                 onClick={() => void handleCreate()}
@@ -448,7 +484,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
               </div>
             ) : null}
 
-            <FormGrid columns={2} className="mt-4">
+            <FormGrid columns={3} className="mt-4">
               <FieldBlock label={t("production.stage")} required>
                 <Select
                   value={workspace.stageDraft.stageName}
@@ -493,15 +529,17 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                   onChange={(event) => workspace.updateStageDraft({ inputWeightG: event.target.value })}
                 />
               </FieldBlock>
-              <FieldBlock label={t("production.notes")}>
+              <FieldBlock label={t("production.notes")} className="md:col-span-2 xl:col-span-3">
                 <Textarea
+                  rows={3}
+                  className="min-h-20 resize-y"
                   value={workspace.stageDraft.notes}
                   onChange={(event) => workspace.updateStageDraft({ notes: event.target.value })}
                 />
               </FieldBlock>
             </FormGrid>
 
-            <div className="mt-4 flex gap-2">
+            <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
               <Button
                 variant="outline"
                 disabled={!validStage || workspace.saving}
@@ -524,7 +562,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
             title={t("production.consume")}
             description={t("production.consumeDescription")}
           >
-            <MetricGrid columns={3}>
+            <MetricGrid columns={4}>
               <Metric
                 icon={Scale}
                 label={t("production.plannedOutput")}
@@ -553,7 +591,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
             </MetricGrid>
 
             <FormGrid columns={2} className="mt-4">
-              <FieldBlock label={t("production.consumeLocation")} required>
+              <FieldBlock label={t("production.consumeLocation")} required className="lg:col-span-2">
                 <Select
                   value={workspace.consumeDraft.consumeLocationId}
                   onValueChange={(consumeLocationId) => { workspace.updateConsumeDraft({ consumeLocationId }); markTouched("consumeLocationId"); }}
@@ -584,7 +622,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
               description={t("production.consumeLocationHint")}
             />
 
-            <div className="mt-6 flex gap-2">
+            <div className="mt-6 flex flex-wrap items-center justify-end gap-2">
               <Button variant="outline" onClick={() => setStep("stages")}>
                 {t("production.back")}
               </Button>
@@ -661,7 +699,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
               </DataTableScroll>
             </div>
 
-            <div className="mt-4 flex gap-2">
+            <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
               <Button
                 variant="outline"
                 disabled={!selected.hasDeviation}
@@ -724,7 +762,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
             </MetricGrid>
 
             <FormGrid columns={2} className="mt-4">
-              <FieldBlock label={`${t("production.actualOutput")} (g)`} required>
+              <FieldBlock label={`${t("production.actualOutput")} (g)`} required className="lg:col-span-2">
                 <Input
                   type="number"
                   min="1"
@@ -739,7 +777,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
               </FieldBlock>
             </FormGrid>
 
-            <div className="mt-6 flex gap-2">
+            <div className="mt-6 flex flex-wrap items-center justify-end gap-2">
               <Button variant="outline" onClick={() => setStep(hasDeviations ? "deviations" : "consume")}>
                 {t("production.back")}
               </Button>
@@ -777,7 +815,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
             if (initialBatchId) {
               setStep("create");
             } else {
-              resetCreationWorkflow();
+              resetPopoverWorkflow();
             }
           }}
         />
@@ -807,11 +845,11 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                 key={row.id}
                 tabIndex={0}
                 className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                onClick={() => openBatch(row.id)}
+                onClick={() => void openBatch(row.id)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
-                    openBatch(row.id);
+                    void openBatch(row.id);
                   }
                 }}
               >
@@ -823,15 +861,40 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                 </TableCell>
                 <TableCell className="font-mono text-xs">{formatGrams(row.plannedOutputQtyG)}</TableCell>
                 <StickyActionsCell>
-                  <TableActionButton
-                    label={t("production.resume")}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      openBatch(row.id);
-                    }}
-                  >
-                    <Play className="size-3" />
-                  </TableActionButton>
+                  <Popover modal open={resumeBatchId === row.id} onOpenChange={(open) => changeResumeOpen(row.id, open)}>
+                    <PopoverTrigger asChild>
+                      <TableActionButton
+                        label={t("production.resume")}
+                        aria-busy={resumeLoadingId === row.id}
+                        onClick={(event) => event.stopPropagation()}
+                      >
+                        <Play className="size-3" aria-hidden="true" />
+                      </TableActionButton>
+                    </PopoverTrigger>
+                    <WorkflowPopoverContent
+                      data-workflow-mode="resume"
+                      title={t("Resume Production Batch", "استئناف دفعة الإنتاج")}
+                      description={t(
+                        `Continue batch ${row.id.slice(0, 12)} from its latest completed step.`,
+                        `تابع الدفعة ${row.id.slice(0, 12)} من آخر خطوة مكتملة.`,
+                      )}
+                      closeLabel={t("Close batch workflow", "إغلاق سير عمل الدفعة")}
+                      closeDisabled={workspace.saving}
+                      onClose={() => changeResumeOpen(row.id, false)}
+                      align={isRtl ? "start" : "end"}
+                      sideOffset={8}
+                      dir={dir}
+                      onInteractOutside={(event) => {
+                        if (duplicateConfirmOpen || finalizeOpen || discardConfirmOpen) event.preventDefault();
+                      }}
+                    >
+                      {resumeLoadingId === row.id ? (
+                        <div className="flex min-h-48 items-center justify-center rounded-lg border border-border bg-muted/20 p-6">
+                          <InlineLoading label={t("Loading production batch…", "جارٍ تحميل دفعة الإنتاج…")} />
+                        </div>
+                      ) : workflow}
+                    </WorkflowPopoverContent>
+                  </Popover>
                 </StickyActionsCell>
               </TableRow>
             ))}
@@ -868,42 +931,22 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                   {t("Create New Batch", "إنشاء دفعة جديدة")}
                 </Button>
               </PopoverTrigger>
-              <PopoverContent
-                size="xl"
-                role="dialog"
-                aria-labelledby={popoverTitleId}
-                aria-describedby={popoverDescriptionId}
+              <WorkflowPopoverContent
+                data-workflow-mode="create"
+                title={t("Create New Batch", "إنشاء دفعة جديدة")}
+                description={t("production.description")}
+                closeLabel={t("Close batch workflow", "إغلاق سير عمل الدفعة")}
+                closeDisabled={workspace.saving}
+                onClose={() => changeCreateOpen(false)}
                 align={isRtl ? "start" : "end"}
                 sideOffset={8}
                 dir={dir}
-                className="relative max-h-[var(--radix-popover-content-available-height)] gap-0 overflow-hidden rounded-xl p-0"
                 onInteractOutside={(event) => {
                   if (duplicateConfirmOpen || finalizeOpen || discardConfirmOpen) event.preventDefault();
                 }}
               >
-                <PopoverHeader className="shrink-0 items-start gap-1.5 border-b border-border bg-muted/20 px-4 py-3.5 pe-14 text-start">
-                  <PopoverTitle id={popoverTitleId} className="text-base font-semibold leading-tight">
-                    {t("Create New Batch", "إنشاء دفعة جديدة")}
-                  </PopoverTitle>
-                  <PopoverDescription id={popoverDescriptionId} className="text-xs">
-                    {t("production.description")}
-                  </PopoverDescription>
-                </PopoverHeader>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  className="absolute end-3 top-2.5 z-10"
-                  disabled={workspace.saving}
-                  aria-label={t("Close batch workflow", "إغلاق سير عمل الدفعة")}
-                  onClick={() => changeCreateOpen(false)}
-                >
-                  <X aria-hidden="true" />
-                </Button>
-                <div data-slot="production-batch-popover-body" className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4" tabIndex={0}>
-                  {workflow}
-                </div>
-              </PopoverContent>
+                {workflow}
+              </WorkflowPopoverContent>
             </Popover>
           ) : undefined}
         />
@@ -927,7 +970,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
           confirmLabel={t("Discard draft", "تجاهل المسودة")}
           cancelLabel={t("goodsReceipts.keepEditing")}
           variant="destructive"
-          onConfirm={resetCreationWorkflow}
+          onConfirm={resetPopoverWorkflow}
         />
       </PageContainer>
     </ProtectedRoute>
