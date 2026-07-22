@@ -31,6 +31,7 @@ for (const scenario of scenarios) {
       `/iframe.html?id=${storyId}&viewMode=story&globals=${encodeURIComponent(`theme:light;direction:${scenario.direction};contrast:normal;pointer:fine;motion:reduced`)}`,
       { waitUntil: "domcontentloaded" },
     )
+    await expect(page.locator('[data-play-complete="true"]')).toBeAttached()
 
     const trigger = page.getByRole("button", { name: scenario.trigger })
     await expect(trigger).toBeVisible()

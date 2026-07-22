@@ -112,6 +112,7 @@ export const Default: Story = {
     await userEvent.click(within(reopenedDialog).getByRole("button", { name: closeName }))
     await waitFor(() => expect(reopenedDialog).not.toBeVisible())
     await waitFor(() => expect(trigger).toHaveFocus())
+    canvasElement.setAttribute("data-play-complete", "true")
   },
 }
 
@@ -165,7 +166,7 @@ export const LongContent: Story = {
   },
   render: (args) => (
     <div className="flex min-h-[42rem] items-start justify-center p-4 sm:p-12">
-      <ViewDetailsPopover {...args} defaultOpen trigger={<Button variant="outline">View message</Button>}>
+      <ViewDetailsPopover {...args} open onOpenChange={() => undefined} trigger={<Button variant="outline">View message</Button>}>
           <DetailsPopoverSection className="mt-0" title="Delivery overview" icon={Database}>
             <DetailsPopoverGrid>
               <DetailsPopoverItem icon={Mail} label="Message ID" value="msg_01J8NQ2Y8A_WITH_A_LONG_IDENTIFIER" valueClassName="font-mono text-xs" />
