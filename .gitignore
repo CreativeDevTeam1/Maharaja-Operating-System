@@ -16,4 +16,4 @@ storybook-static
 chromatic.log
 chromatic-build-*.xml
 build-storybook.log
-factory-dev.stdout.log
+*.log

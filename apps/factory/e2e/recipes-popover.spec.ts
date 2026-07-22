@@ -215,7 +215,7 @@ test.describe("Recipes Popover workflows", () => {
 
     await trigger.click();
     dialog = page.getByRole("dialog", { name: "Create Recipe" });
-    await dialog.getByRole("button", { name: "Create Recipe" }).click();
+    await dialog.getByRole("button", { name: "Create Recipe", exact: true }).click();
     await expect(dialog.getByText("Recipe name is required.")).toBeVisible();
     await expect(dialog.getByText("Category is required.")).toBeVisible();
 
@@ -224,7 +224,7 @@ test.describe("Recipes Popover workflows", () => {
     await dialog.getByRole("combobox", { name: "Ingredient SKU 1" }).click();
     await page.getByRole("option", { name: "RM-FLOUR - Flour" }).click();
     await dialog.getByRole("spinbutton", { name: "Quantity per unit" }).fill("2.5");
-    await dialog.getByRole("button", { name: "Create Recipe" }).click();
+    await dialog.getByRole("button", { name: "Create Recipe", exact: true }).click();
 
     await expect(dialog).toBeHidden();
     await expect(page.getByText('Recipe "Tomato Soup" created successfully.')).toBeVisible();
@@ -247,7 +247,7 @@ test.describe("Recipes Popover workflows", () => {
     await trigger.click();
     const dialog = page.getByRole("dialog", { name: "Manage recipe versions" });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByText("Chocolate Cake", { exact: true })).toBeVisible();
+    await expect(dialog.locator('[data-slot="popover-description"]')).toHaveText("Chocolate Cake");
     const quantity = dialog.getByRole("spinbutton", { name: "Quantity per unit" });
     await expect(quantity).toHaveValue("1.25");
     await quantity.fill("1.75");
@@ -260,7 +260,7 @@ test.describe("Recipes Popover workflows", () => {
     });
 
     await dialog.getByRole("button", { name: "Save as new version" }).click();
-    await expect(dialog.getByText("v2", { exact: true })).toBeVisible();
+    await expect(dialog.getByRole("cell", { name: "v2", exact: true })).toBeVisible();
     expect(state.versionBody).toMatchObject({
       bomLines: [{ ingredientItemId: "sku-flour", quantityPerUnit: 1.75 }],
     });
