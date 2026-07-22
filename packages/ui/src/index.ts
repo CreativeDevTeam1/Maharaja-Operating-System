@@ -80,6 +80,7 @@ export * from "./components/toggle";
 export * from "./components/toggle-group";
 export * from "./components/tooltip";
 export * from "./components/unread-badge";
+export * from "./components/workflow-popover";
 export * from "./components/workflow-stepper";
 export * from "./lib/tone";
 export * from "./hooks/use-chart-direction";

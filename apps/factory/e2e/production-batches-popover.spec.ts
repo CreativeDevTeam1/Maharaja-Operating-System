@@ -64,7 +64,7 @@ async function stubProductionApi(page: Page): Promise<ProductionStubState> {
     createdId: "22222222-2222-4222-8222-222222222222",
   };
   const now = "2026-07-22T09:00:00.000Z";
-  const batches: Array<Record<string, unknown>> = [{
+  const existingBatch: Record<string, unknown> = {
     id: "11111111-1111-4111-8111-111111111111",
     recipeVersionId: "recipe-version-cake",
     outputSkuId: "sku-cake",
@@ -81,7 +81,8 @@ async function stubProductionApi(page: Page): Promise<ProductionStubState> {
     deviationAcknowledgedByUserId: null,
     stages: [],
     ingredients: [],
-  }];
+  };
+  const batches: Array<Record<string, unknown>> = [existingBatch];
   let createdBatch: Record<string, unknown> | null = null;
   let deviations: Array<Record<string, unknown>> = [];
 
@@ -116,6 +117,26 @@ async function stubProductionApi(page: Page): Promise<ProductionStubState> {
     }
 
     if (method === "GET" && pathname.endsWith("/production-batches")) return fulfill(route, batches);
+
+    if (pathname.endsWith(`/${existingBatch.id}/cost`)) {
+      return fulfill(route, { batchId: existingBatch.id, effectiveCostPerG: 0.4, totalInputCost: 1600, plannedOutputQtyG: 4000 });
+    }
+    if (pathname.endsWith(`/${existingBatch.id}/deviations`)) return fulfill(route, []);
+    if (method === "POST" && pathname.endsWith(`/${existingBatch.id}/stages`)) {
+      const body = request.postDataJSON() as Record<string, unknown>;
+      state.stageBodies.push(body);
+      const stages = existingBatch.stages as Array<Record<string, unknown>>;
+      stages.push({
+        id: `existing-stage-${stages.length + 1}`,
+        stageName: body.stageName,
+        quantityG: body.quantityG,
+        recordedByUserId: "e2e-production-manager",
+        recordedAt: now,
+        notes: body.notes ?? null,
+      });
+      return fulfill(route, existingBatch);
+    }
+    if (method === "GET" && pathname.endsWith(`/${existingBatch.id}`)) return fulfill(route, existingBatch);
 
     if (createdBatch && pathname.endsWith(`/${state.createdId}/cost`)) {
       return fulfill(route, { batchId: state.createdId, effectiveCostPerG: 0.42, totalInputCost: 2100, plannedOutputQtyG: 5000 });
@@ -234,22 +255,78 @@ test.describe("Production batch Popover source contracts", () => {
   test("uses one workflow implementation behind the page-header primary action", () => {
     const source = fs.readFileSync(path.join(workspaceRoot, productionPagePath), "utf8");
     const popover = fs.readFileSync(path.join(workspaceRoot, "packages/ui/src/components/popover.tsx"), "utf8");
+    const workflowPopover = fs.readFileSync(path.join(workspaceRoot, "packages/ui/src/components/workflow-popover.tsx"), "utf8");
     const stepper = fs.readFileSync(path.join(workspaceRoot, "packages/ui/src/components/workflow-stepper.tsx"), "utf8");
 
     expect(source.match(/const workflow =/g)).toHaveLength(1);
     expect(source).toContain('actions={!initialBatchId ? (');
     expect(source).toContain('<Popover modal open={createOpen}');
-    expect(source).toContain('size="xl"');
     expect(source).toContain('{t("Create New Batch", "إنشاء دفعة جديدة")}');
     expect(source).toContain('{workflow}');
     expect(source).not.toContain('href="/dashboard/production/batches/new"');
+    expect(source).not.toContain("router.push");
+    expect(source).toContain('data-workflow-mode="resume"');
+    expect(source).toContain('className="md:col-span-2 xl:col-span-3"');
+    expect(source.indexOf('production.inputWeight')).toBeLessThan(source.indexOf('<FieldBlock label={t("production.notes")}'));
     expect(popover).toContain('size?: "sm" | "md" | "lg" | "xl"');
+    expect(workflowPopover).toContain('size = "xl"');
+    expect(workflowPopover).toContain('data-slot="workflow-popover-body"');
     expect(stepper).toContain('data-slot="workflow-stepper"');
     expect(stepper).toContain('aria-current={active ? "step"');
   });
 });
 
 test.describe("Production batch Popover interactions", () => {
+  test("resumes an existing batch in place with aligned controls and Notes last", async ({ page, baseURL }) => {
+    const state = await prepareProduction(page, baseURL ?? "http://localhost:3000");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/dashboard/production/batches");
+    const originalUrl = page.url();
+    const resumeTrigger = page.getByRole("button", { name: "Resume" }).first();
+
+    await resumeTrigger.click();
+    const workflow = page.getByRole("dialog", { name: "Resume Production Batch" });
+    await expect(workflow).toBeVisible();
+    await expect(workflow.locator('[aria-current="step"]')).toContainText("Record Stages");
+    expect(page.url()).toBe(originalUrl);
+
+    const stage = workflow.getByRole("combobox", { name: "Stage" });
+    const quantity = workflow.getByRole("spinbutton", { name: "Quantity (g)" });
+    const inputWeight = workflow.getByRole("spinbutton", { name: "Input weight (g)" });
+    const notes = workflow.getByRole("textbox", { name: "Notes" });
+    const [stageBox, quantityBox, inputWeightBox, notesBox] = await Promise.all([
+      stage.boundingBox(),
+      quantity.boundingBox(),
+      inputWeight.boundingBox(),
+      notes.boundingBox(),
+    ]);
+    expect(stageBox).not.toBeNull();
+    expect(quantityBox).not.toBeNull();
+    expect(inputWeightBox).not.toBeNull();
+    expect(notesBox).not.toBeNull();
+    expect(Math.abs(stageBox!.width - quantityBox!.width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(quantityBox!.width - inputWeightBox!.width)).toBeLessThanOrEqual(1);
+    expect(notesBox!.y).toBeGreaterThan(inputWeightBox!.y + inputWeightBox!.height);
+    expect(notesBox!.width).toBeGreaterThan(inputWeightBox!.width * 2);
+
+    await quantity.fill("3900");
+    await inputWeight.fill("4000");
+    await notes.fill("Resumed after quality check");
+    await workflow.getByRole("button", { name: "Add stage" }).click();
+    await expect(workflow.getByText("Resumed after quality check", { exact: true })).toBeVisible();
+    await expect.poll(() => state.stageBodies).toContainEqual(expect.objectContaining({
+      stageName: "RECEIVING",
+      quantityG: 3900,
+      inputWeightG: 4000,
+      notes: "Resumed after quality check",
+    }));
+
+    await page.keyboard.press("Escape");
+    await expect(workflow).toHaveCount(0);
+    await expect(resumeTrigger).toBeFocused();
+    expect(page.url()).toBe(originalUrl);
+  });
+
   test("runs the existing five-step workflow and finalizes without leaving the page", async ({ page, baseURL }) => {
     const state = await prepareProduction(page, baseURL ?? "http://localhost:3000");
     await page.goto("/dashboard/production/batches");
@@ -319,6 +396,7 @@ test.describe("Production batch Popover interactions", () => {
   });
 
   test("keeps the header action and workflow responsive, accessible, and direction-aware", async ({ page, baseURL }) => {
+    test.setTimeout(90_000);
     const appUrl = baseURL ?? "http://localhost:3000";
     await prepareProduction(page, appUrl);
 

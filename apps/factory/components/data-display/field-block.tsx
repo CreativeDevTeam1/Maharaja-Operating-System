@@ -18,10 +18,10 @@ export function FieldBlock({
   // not a plain `id`. We clone onto the FIRST element child so the common
   // `<Control/> + <FieldError/>` pattern (children is an array) still associates,
   // and never clobber an aria-label the control already sets.
-  let associated = false;
-  const child = React.Children.map(children, (node) => {
-    if (associated || !React.isValidElement(node)) return node;
-    associated = true;
+  const childNodes = React.Children.toArray(children);
+  const controlIndex = childNodes.findIndex((node) => React.isValidElement(node));
+  const child = childNodes.map((node, index) => {
+    if (index !== controlIndex || !React.isValidElement(node)) return node;
     const el = node as React.ReactElement<{
       id?: string;
       "aria-labelledby"?: string;

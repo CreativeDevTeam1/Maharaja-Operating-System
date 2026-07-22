@@ -28,12 +28,12 @@ export type RecipeDraft = {
   bomLines: RecipeDraftLine[];
 };
 
-const emptyDraft: RecipeDraft = {
+const createEmptyDraft = (): RecipeDraft => ({
   name: "",
   category: "",
   isPublic: false,
   bomLines: [emptyLine()],
-};
+});
 
 export type RecipeDraftErrors = {
   name?: string;
@@ -94,7 +94,7 @@ function toCreateRequest(draft: RecipeDraft): RecipeCreateRequest {
 
 export function useRecipesWorkspace() {
   const [state, setState] = React.useState<RecipesState>({ status: "loading", rows: [], selected: null, skus: [], error: null });
-  const [draft, setDraft] = React.useState<RecipeDraft>(emptyDraft);
+  const [draft, setDraft] = React.useState<RecipeDraft>(createEmptyDraft);
   const [touched, setTouched] = React.useState<Record<string, boolean>>({});
   const [versionDraft, setVersionDraft] = React.useState<RecipeVersionDraft | null>(null);
   const [saving, setSaving] = React.useState(false);
@@ -122,13 +122,21 @@ export function useRecipesWorkspace() {
     try {
       const selected = await repository.get(id);
       setState((current) => ({ ...current, selected }));
+      return selected;
     } catch (cause) {
       setActionError(cause instanceof Error ? cause.message : "Failed to load recipe detail.");
+      return null;
     }
   }, []);
 
   const clearSelection = React.useCallback(() => {
     setState((current) => ({ ...current, selected: null }));
+    setVersionDraft(null);
+  }, []);
+
+  const resetDraft = React.useCallback(() => {
+    setDraft(createEmptyDraft());
+    setTouched({});
   }, []);
 
   const updateDraft = React.useCallback((patch: Partial<RecipeDraft>) => {
@@ -164,20 +172,21 @@ export function useRecipesWorkspace() {
     setActionMessage(null);
     try {
       const created = await repository.create(toCreateRequest(draft));
-      setDraft(emptyDraft);
+      setDraft(createEmptyDraft());
       setTouched({});
       await load();
-      await selectRecipe(created.id);
-      setActionMessage(`Recipe "${created.name}" created (${created.id}) and opened below.`);
+      setActionMessage(`Recipe "${created.name}" created successfully.`);
+      return created;
     } catch (cause) {
       setActionError(cause instanceof Error ? cause.message : "Failed to create recipe.");
+      return null;
     } finally {
       setSaving(false);
     }
-  }, [draft, load, selectRecipe]);
+  }, [draft, load]);
 
-  const startNewVersion = React.useCallback(() => {
-    const selected = state.selected;
+  const startNewVersion = React.useCallback((recipe?: RecipeResponse) => {
+    const selected = recipe ?? state.selected;
     if (!selected) return;
     const currentVersion =
       selected.versions.find((version) => version.id === selected.currentVersionId) ?? selected.versions[0] ?? null;
@@ -235,8 +244,10 @@ export function useRecipesWorkspace() {
       await selectRecipe(selected.id);
       await load();
       setActionMessage(`Version v${version.versionNumber} created for recipe "${selected.name}"; the previous version remains in history.`);
+      return version;
     } catch (cause) {
       setActionError(cause instanceof Error ? cause.message : "Failed to create recipe version.");
+      return null;
     } finally {
       setSaving(false);
     }
@@ -290,6 +301,7 @@ export function useRecipesWorkspace() {
     updateLine,
     addLine,
     removeLine,
+    resetDraft,
     createRecipe,
     startNewVersion,
     cancelNewVersion,
