@@ -12,8 +12,8 @@ export class ApiSupplierRepository implements SupplierRepository {
   }
 
   async update(id: string, data: SupplierUpdate): Promise<Supplier> {
-    const updated = await suppliersApi.update(id, data);
-    return updated?.id ? updated : suppliersApi.get(id);
+    await suppliersApi.update(id, data);
+    return suppliersApi.get(id);
   }
 
   async updateStatus(id: string, isActive: boolean): Promise<Supplier> {

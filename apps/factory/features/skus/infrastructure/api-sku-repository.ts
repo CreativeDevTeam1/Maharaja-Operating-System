@@ -13,8 +13,8 @@ export class ApiSkuRepository implements SkuRepository {
   }
 
   async update(id: string, data: SkuUpdate): Promise<Sku> {
-    const updated = await skusApi.update(id, data);
-    return updated?.id ? updated : skusApi.get(id);
+    await skusApi.update(id, data);
+    return skusApi.get(id);
   }
 
   async updateStatus(id: string, isActive: boolean): Promise<Sku> {

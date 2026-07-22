@@ -19,7 +19,7 @@ import {
 // NEXT_PUBLIC_FACTORY_API_URL must be inlined at build time by Next.
 // Falls back to localhost for the dev workflow only — production builds
 // should always have the env var set.
-const BASE = process.env.NEXT_PUBLIC_FACTORY_API_URL ?? "http://localhost:5087"
+export const FACTORY_API_BASE = process.env.NEXT_PUBLIC_FACTORY_API_URL ?? "http://localhost:5087"
 const AUTH_SESSION_STORAGE_KEY = "maharaja_auth_session_payload"
 
 function getStoredToken() {
@@ -51,13 +51,13 @@ function handleUnauthorized() {
 }
 
 const factoryApi = createFactoryApi({
-  baseUrl: BASE,
+  baseUrl: FACTORY_API_BASE,
   getToken: getStoredToken,
   onUnauthorized: handleUnauthorized,
 })
 
 const loginClient = new ApiClient({
-  baseUrl: BASE,
+  baseUrl: FACTORY_API_BASE,
   onUnauthorized: () => {},
 })
 

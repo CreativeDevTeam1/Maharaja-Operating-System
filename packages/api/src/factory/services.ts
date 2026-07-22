@@ -143,7 +143,7 @@ export function suppliersApi(client: ApiClient) {
     create: (body: SupplierCreate, opts?: RequestOptions) =>
       client.post<Supplier>("/api/factory/suppliers", body, opts),
     update: (id: string, body: SupplierUpdate, opts?: RequestOptions) =>
-      client.put<Supplier>(`/api/factory/suppliers/${id}`, body, opts),
+      client.put<void>(`/api/factory/suppliers/${id}`, body, opts),
     updateStatus: (id: string, body: SupplierStatusUpdate, opts?: RequestOptions) =>
       client.put<Supplier>(`/api/factory/suppliers/${id}/status`, body, opts),
     deactivate: (id: string, opts?: RequestOptions) =>
@@ -171,7 +171,7 @@ export function skusApi(client: ApiClient) {
     create: (body: SkuCreate, opts?: RequestOptions) =>
       client.post<Sku>("/api/factory/skus", body, opts),
     update: (id: string, body: SkuUpdate, opts?: RequestOptions) =>
-      client.put<Sku>(`/api/factory/skus/${id}`, body, opts),
+      client.put<void>(`/api/factory/skus/${id}`, body, opts),
     updateStatus: (id: string, body: SkuStatusUpdate, opts?: RequestOptions) =>
       client.put<Sku>(`/api/factory/skus/${id}/status`, body, opts),
     deactivate: (id: string, opts?: RequestOptions) =>
