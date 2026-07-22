@@ -171,9 +171,6 @@ export function RecipesPage() {
     setManageLoading(false);
     if (!recipe) return;
     workspace.startNewVersion(recipe);
-    window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => document.getElementById("manage-recipe-0-sku")?.focus());
-    });
   }
 
   function closeRecipeManagement() {
@@ -424,11 +421,17 @@ export function RecipesPage() {
                             if (archiveOpen || discardTarget) event.preventDefault();
                           }}
                         >
-                          {manageLoading || !selected ? (
+                          {manageLoading ? (
                             <div className="flex min-h-56 items-center justify-center gap-2 text-sm text-muted-foreground" role="status">
                               <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                               {t("Loading recipe…", "جارٍ تحميل الوصفة…")}
                             </div>
+                          ) : !selected ? (
+                            <StatusBanner
+                              tone="danger"
+                              title={t("recipes.loadFailed")}
+                              description={workspace.actionError ?? t("The selected recipe could not be loaded.", "تعذر تحميل الوصفة المحددة.")}
+                            />
                           ) : (
                             <div className="space-y-5">
                               <DetailsPopoverGrid>

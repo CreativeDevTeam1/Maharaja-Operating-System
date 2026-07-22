@@ -5,8 +5,7 @@ node_modules
 dist
 coverage
 playwright-report
-test-results
-test-results-resume*
+test-results*
 .env
 .env*.local
 *.tsbuildinfo

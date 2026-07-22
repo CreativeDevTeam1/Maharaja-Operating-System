@@ -189,7 +189,7 @@ test.describe("Recipes Popover source contracts", () => {
     expect(source).toContain("actions={(");
     expect(source).not.toContain("router.push");
     expect(source).not.toContain("selectedRecipeId");
-    expect(source).not.toContain('title={t("recipes.createTitle")}\n          description=');
+    expect(source).not.toMatch(/<SectionCard[\s\S]*?title=\{t\("recipes\.createTitle"\)\}[\s\S]*?>/);
   });
 });
 
@@ -209,6 +209,8 @@ test.describe("Recipes Popover workflows", () => {
     let dialog = page.getByRole("dialog", { name: "Create Recipe" });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole("textbox", { name: "Name" })).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
