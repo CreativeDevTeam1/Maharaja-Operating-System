@@ -226,6 +226,9 @@ test("Dashboard prioritizes four executive KPIs followed by the shared operation
 
 test("Executive Metrics uses the shared chart and reporting-window contracts", async ({ page, baseURL }, testInfo) => {
   test.skip(!baseURL, "A Factory base URL is required.");
+  // Seven charts, each hover-scanned for its tooltip, plus an axe pass, a reload,
+  // and two full-page screenshots: too much for the default budget under load.
+  test.slow();
   await prepareAnalyticsFixture(page, baseURL!);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/dashboard/general-manager/analytics");

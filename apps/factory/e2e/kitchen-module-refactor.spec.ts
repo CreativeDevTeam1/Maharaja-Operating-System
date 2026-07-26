@@ -145,6 +145,21 @@ async function stubKitchenApi(page: Page): Promise<KitchenStubState> {
   return state;
 }
 
+/**
+ * Radix re-focuses the selected item once the item-aligned listbox finishes
+ * positioning, which can swallow the first navigation key after it opens.
+ * Repeat End until focus actually lands on the last option.
+ */
+async function pressEndUntilLastOptionFocused(page: Page) {
+  await expect.poll(async () => {
+    await page.keyboard.press("End");
+    return page.evaluate(() => {
+      const options = Array.from(document.querySelectorAll('[role="option"]'));
+      return options.length > 0 && options[options.length - 1] === document.activeElement;
+    });
+  }).toBe(true);
+}
+
 async function expectNoHorizontalOverflow(page: Page) {
   await expect.poll(() => page.evaluate(() => (
     Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - document.documentElement.clientWidth
@@ -239,8 +254,10 @@ test.describe("Kitchen module interactions", () => {
     await expect(submit).toBeEnabled();
     await submit.click();
 
-    await expect(form.getByText("Request submitted", { exact: true })).toBeVisible();
-    await expect(form.getByText("KR-E2E-CREATED", { exact: true })).toBeVisible();
+    // Confirmations render in the application-scoped toast host, never inside the popover.
+    const successNotifications = page.getByRole("region", { name: "Success notifications" });
+    await expect(successNotifications.getByText("Request submitted", { exact: true })).toBeVisible();
+    await expect(successNotifications.getByText("KR-E2E-CREATED", { exact: true })).toBeVisible();
     expect(page.url()).toBe(url);
     await expect.poll(() => state.createBody).toMatchObject({
       destinationLocationId: null,
@@ -327,7 +344,7 @@ test.describe("Kitchen module interactions", () => {
         await statusFilter.focus();
         await statusFilter.press("Enter");
         await expect(page.getByRole("listbox")).toBeVisible();
-        await page.keyboard.press("End");
+        await pressEndUntilLastOptionFocused(page);
         await page.keyboard.press("Enter");
         await expect(statusFilter).toBeFocused();
         await expect(page.getByRole("listbox")).toHaveCount(0);
