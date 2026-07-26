@@ -161,6 +161,28 @@ export function RecipeBomEditor({
                 />
                 <FieldError id={`${idPrefix}-${index}-yield-error`} message={yieldError} />
               </FieldBlock>
+
+              <FieldBlock
+                label={t("Loss carrier", "المكوّن الحامل للفقد")}
+                className="lg:col-span-2"
+              >
+                <label className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
+                  <input
+                    type="radio"
+                    className="mt-0.5"
+                    name={`${idPrefix}-carrier`}
+                    checked={line.isPrimary}
+                    disabled={disabled}
+                    onChange={() => onChange(index, { isPrimary: true })}
+                  />
+                  <span>
+                    {t(
+                      "Charge this ingredient with the batch's whole cook-and-freeze shrink. Its weight in the finished output drops while every other ingredient keeps what it went in at, so it carries the loss as a higher cost per gram. Pick the ingredient that actually sheds the weight — usually the meat, even when something else weighs more.",
+                      "حمّل هذا المكوّن كامل فقد الطهي والتجميد للدفعة. ينخفض وزنه في المنتج النهائي بينما تحتفظ بقية المكونات بأوزانها، فيحمل الفقد على شكل تكلفة أعلى للجرام. اختر المكوّن الذي يفقد الوزن فعليًا، وغالبًا يكون اللحم حتى لو كان غيره أثقل.",
+                    )}
+                  </span>
+                </label>
+              </FieldBlock>
             </FormGrid>
           </div>
         );

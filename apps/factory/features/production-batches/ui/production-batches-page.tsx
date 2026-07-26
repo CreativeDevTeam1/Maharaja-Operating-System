@@ -63,7 +63,8 @@ import {
 import { formatGrams, formatMoney, formatNumber, formatPercent, toneBadge, useFactoryTranslation, usePagination } from "@/lib";
 import { useProductionBatchesWorkspace } from "../application/use-production-batches-workspace";
 
-const stageOptions = ["RECEIVING", "PREPARATION", "COOKING"];
+/** In order. The last one is the weight the batch books into stock. */
+const stageOptions = ["RECEIVING", "PREPARATION", "COOKING", "FREEZING"];
 
 /** Inline field error announced to screen readers the moment it appears. */
 function FieldError({ id, message }: { id: string; message?: string }) {
@@ -824,6 +825,64 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                 title={t("No output weight recorded", "لم يُسجَّل وزن المخرج")}
                 description={finalizeError}
               />
+            ) : null}
+
+            {selected.unabsorbedShrinkG ? (
+              <StatusBanner
+                tone="warning"
+                className="mt-4"
+                title={t("Carrier could not absorb the whole shrink", "لم يستوعب المكوّن الحامل كامل الفقد")}
+                description={t(
+                  `The batch lost more weight than the carrier ingredient had to give, leaving ${formatGrams(selected.unabsorbedShrinkG)} unattributed. Its weight was floored at zero rather than driven negative.`,
+                  `فقدت الدفعة وزنًا يفوق ما يملكه المكوّن الحامل، فتبقّى ${formatGrams(selected.unabsorbedShrinkG)} دون إسناد. ثُبِّت وزنه عند صفر بدلًا من جعله سالبًا.`,
+                )}
+              />
+            ) : null}
+
+            {/* The finished-meal breakdown only exists once attribution has run at finalize. */}
+            {selected.status === "FINALIZED" ? (
+              <DataTableScroll className="mt-4">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t("Ingredient", "المكوّن")}</TableHead>
+                      <TableHead>{t("Weighed in", "الوزن الداخل")}</TableHead>
+                      <TableHead>{t("In finished output", "في المنتج النهائي")}</TableHead>
+                      <TableHead>{t("Cost", "التكلفة")}</TableHead>
+                      <TableHead>{t("Rate in output", "السعر في المنتج")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {selected.ingredients.map((ingredient) => {
+                      const sku = skuById.get(ingredient.ingredientSkuId);
+                      const consumed = ingredient.consumedQuantityG ?? 0;
+                      const final = ingredient.finalQuantityG;
+                      const cost = consumed * (ingredient.costPerUnitG ?? 0);
+                      const carried = final !== null && final !== undefined && final < consumed;
+                      return (
+                        <TableRow key={ingredient.id}>
+                          <TableCell>
+                            {sku ? `${sku.code} - ${sku.nameEn}` : ingredient.ingredientSkuId}
+                            {carried ? (
+                              <Badge variant="outline" className={`ms-2 ${toneBadge.warning}`}>
+                                {t("carrier", "حامل")}
+                              </Badge>
+                            ) : null}
+                          </TableCell>
+                          <TableCell className="font-mono text-xs">{formatGrams(consumed)}</TableCell>
+                          <TableCell className="font-mono text-xs">
+                            {final === null || final === undefined ? "-" : formatGrams(final)}
+                          </TableCell>
+                          <TableCell className="font-mono text-xs">{formatMoney(cost)}</TableCell>
+                          <TableCell className="font-mono text-xs">
+                            {final ? `${formatNumber(cost / final, 4)} EGP/g` : "-"}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </DataTableScroll>
             ) : null}
 
             <div className="mt-6 flex flex-wrap items-center justify-end gap-2">

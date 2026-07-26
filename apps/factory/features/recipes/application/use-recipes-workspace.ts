@@ -17,9 +17,11 @@ export type RecipeDraftLine = {
   quantityPerUnit: string;
   cookingLossFactor: string;
   yieldAdjustmentFactor: string;
+  /** The loss carrier: charged with the batch's whole cook-and-freeze shrink. Exactly one per recipe. */
+  isPrimary: boolean;
 };
 
-const emptyLine = (): RecipeDraftLine => ({ ingredientItemId: "", quantityPerUnit: "", cookingLossFactor: "0", yieldAdjustmentFactor: "1" });
+const emptyLine = (): RecipeDraftLine => ({ ingredientItemId: "", quantityPerUnit: "", cookingLossFactor: "0", yieldAdjustmentFactor: "1", isPrimary: false });
 
 export type RecipeDraft = {
   name: string;
@@ -39,6 +41,7 @@ export type RecipeDraftErrors = {
   name?: string;
   category?: string;
   bomLines: Array<{ ingredientItemId?: string; quantityPerUnit?: string; cookingLossFactor?: string; yieldAdjustmentFactor?: string }>;
+  carrier?: string;
 };
 
 /**
@@ -57,6 +60,10 @@ export function validateRecipeDraft(draft: Pick<RecipeDraft, "bomLines"> & Parti
     if (!(loss >= 0 && loss <= 1)) errors.bomLines[index].cookingLossFactor = "Cooking loss factor must be between 0.0 and 1.0.";
     if (!(Number(line.yieldAdjustmentFactor) > 0)) errors.bomLines[index].yieldAdjustmentFactor = "Yield adjustment factor must be a number greater than zero.";
   });
+  // Without a carrier the backend falls back to the heaviest line, which is a guess and
+  // usually the wrong one — a rice-heavy dish sheds its weight from the meat.
+  if (draft.bomLines.length > 0 && !draft.bomLines.some((line) => line.isPrimary))
+    errors.carrier = "Choose the ingredient that carries the batch's cook-and-freeze loss.";
   return errors;
 }
 
@@ -64,8 +71,20 @@ export function hasRecipeDraftErrors(errors: RecipeDraftErrors): boolean {
   return Boolean(
     errors.name ||
     errors.category ||
+    errors.carrier ||
     errors.bomLines.some((line) => line.ingredientItemId || line.quantityPerUnit || line.cookingLossFactor || line.yieldAdjustmentFactor),
   );
+}
+
+/**
+ * Applies a patch to one BOM line. Marking a line as the loss carrier clears the flag on every
+ * other line — exactly one carrier per recipe, enforced here rather than left to the caller.
+ */
+function patchBomLines(lines: RecipeDraftLine[], index: number, patch: Partial<RecipeDraftLine>) {
+  return lines.map((line, lineIndex) => {
+    if (lineIndex === index) return { ...line, ...patch };
+    return patch.isPrimary ? { ...line, isPrimary: false } : line;
+  });
 }
 
 export type RecipeVersionDraft = {
@@ -78,6 +97,7 @@ function toBomLineRequest(line: RecipeDraftLine) {
     quantityPerUnit: Number(line.quantityPerUnit),
     cookingLossFactor: Number(line.cookingLossFactor),
     yieldAdjustmentFactor: Number(line.yieldAdjustmentFactor),
+    isPrimary: line.isPrimary,
   };
 }
 
@@ -150,7 +170,7 @@ export function useRecipesWorkspace() {
   const updateLine = React.useCallback((index: number, patch: Partial<RecipeDraftLine>) => {
     setDraft((current) => ({
       ...current,
-      bomLines: current.bomLines.map((line, lineIndex) => (lineIndex === index ? { ...line, ...patch } : line)),
+      bomLines: patchBomLines(current.bomLines, index, patch),
     }));
     setTouched((current) => ({
       ...current,
@@ -197,6 +217,7 @@ export function useRecipesWorkspace() {
             quantityPerUnit: String(line.quantityPerUnit),
             cookingLossFactor: String(line.cookingLossFactor),
             yieldAdjustmentFactor: String(line.yieldAdjustmentFactor),
+            isPrimary: line.isPrimary,
           }))
         : [emptyLine()],
     });
@@ -211,7 +232,7 @@ export function useRecipesWorkspace() {
   const updateVersionLine = React.useCallback((index: number, patch: Partial<RecipeDraftLine>) => {
     setVersionDraft((current) =>
       current
-        ? { ...current, bomLines: current.bomLines.map((line, lineIndex) => (lineIndex === index ? { ...line, ...patch } : line)) }
+        ? { ...current, bomLines: patchBomLines(current.bomLines, index, patch) }
         : current,
     );
   }, []);

@@ -81,6 +81,7 @@ async function stubRecipesApi(page: Page): Promise<RecipeStubState> {
         quantityPerUnit: 1.25,
         cookingLossFactor: 0.1,
         yieldAdjustmentFactor: 1,
+        isPrimary: true,
       }],
     }],
   };

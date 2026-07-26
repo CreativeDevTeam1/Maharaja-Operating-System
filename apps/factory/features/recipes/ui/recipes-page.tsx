@@ -71,12 +71,14 @@ function sameVersionLine(
     quantityPerUnit: number;
     cookingLossFactor: number;
     yieldAdjustmentFactor: number;
+    isPrimary: boolean;
   },
 ) {
   return draft.ingredientItemId === current.ingredientItemId
     && Number(draft.quantityPerUnit) === current.quantityPerUnit
     && Number(draft.cookingLossFactor) === current.cookingLossFactor
-    && Number(draft.yieldAdjustmentFactor) === current.yieldAdjustmentFactor;
+    && Number(draft.yieldAdjustmentFactor) === current.yieldAdjustmentFactor
+    && draft.isPrimary === current.isPrimary;
 }
 
 export function RecipesPage() {
@@ -121,6 +123,7 @@ export function RecipesPage() {
       || line.quantityPerUnit
       || line.cookingLossFactor !== "0"
       || line.yieldAdjustmentFactor !== "1"
+      || line.isPrimary
     )),
   );
   const showCreateError = (key: string, message?: string) => (
@@ -536,6 +539,9 @@ export function RecipesPage() {
                                                     <span className="font-mono text-muted-foreground">{formatFactor(line.quantityPerUnit)} {t("recipes.perUnit")}</span>
                                                     <span className="font-mono text-muted-foreground">{t("recipes.cookingLossFactor")}: {formatFactor(line.cookingLossFactor)}</span>
                                                     <span className="font-mono text-muted-foreground">{t("recipes.yieldAdjustmentFactor")}: {formatFactor(line.yieldAdjustmentFactor)}</span>
+                                                    {line.isPrimary ? (
+                                                      <span className="font-mono text-muted-foreground">{t("Loss carrier", "المكوّن الحامل للفقد")}</span>
+                                                    ) : null}
                                                   </div>
                                                 );
                                               })}

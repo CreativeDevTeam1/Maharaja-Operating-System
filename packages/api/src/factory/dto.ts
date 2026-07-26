@@ -901,6 +901,8 @@ export type RecipeBomLineResponse = {
   quantityPerUnit: number;
   cookingLossFactor: number;
   yieldAdjustmentFactor: number;
+  /** The loss carrier: charged with the batch's whole cook-and-freeze shrink. */
+  isPrimary: boolean;
 };
 
 export type RecipeCreateRequest = {
@@ -920,6 +922,7 @@ export type RecipeBomLineRequest = {
   quantityPerUnit: number;
   cookingLossFactor: number;
   yieldAdjustmentFactor: number;
+  isPrimary: boolean;
 };
 
 // ─── Production Batches ─────────────────────────────────────────────────────
@@ -964,6 +967,8 @@ export type ProductionBatchResponse = {
   hasDeviation: boolean;
   deviationAcknowledgedAt?: string | null;
   deviationAcknowledgedByUserId?: string | null;
+  /** Shrink the carrier ingredient ran out of weight to absorb; null when attribution balanced. */
+  unabsorbedShrinkG?: number | null;
   stages: ProductionBatchStageResponse[];
   ingredients: ProductionBatchIngredientResponse[];
 };
@@ -983,10 +988,12 @@ export type ProductionBatchIngredientResponse = {
   plannedQuantityG: number;
   consumedQuantityG?: number | null;
   costPerUnitG?: number | null;
+  /** Weight left in the finished output once the batch's shrink was charged to the carrier. */
+  finalQuantityG?: number | null;
 };
 
 export type ProductionBatchStageRequest = {
-  stageName: "RECEIVING" | "PREPARATION" | "COOKING" | string;
+  stageName: "RECEIVING" | "PREPARATION" | "COOKING" | "FREEZING" | string;
   quantityG: number;
   recordedAt?: string | null;
   notes?: string | null;
