@@ -76,6 +76,7 @@ import type {
   ProductionBatchDeviationResponse,
   ProductionBatchResponse,
   ProductionBatchStageRequest,
+  ProductionStageYieldResponse,
   ProductionBatchSummaryParams,
   PunchLogRequest,
   PunchLogResponse,
@@ -572,6 +573,8 @@ export function productionBatchesApi(client: ApiClient) {
     cost: (id: string) => client.get<ProductionBatchCostResponse>(`/api/factory/production-batches/${id}/cost`),
     deviations: (id: string) =>
       client.get<ProductionBatchDeviationResponse[]>(`/api/factory/production-batches/${id}/deviations`),
+    yield: (id: string) =>
+      client.get<ProductionStageYieldResponse[]>(`/api/factory/production-batches/${id}/yield`),
     // Output quantity comes from the recorded stage weight, not from anything sent here.
     finalize: (id: string, opts?: RequestOptions) =>
       client.post<ProductionBatchResponse>(`/api/factory/production-batches/${id}/finalize`, {}, opts),

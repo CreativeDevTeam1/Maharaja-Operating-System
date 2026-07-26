@@ -66,18 +66,10 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 function sameVersionLine(
   draft: RecipeDraftLine,
-  current: {
-    ingredientItemId: string;
-    quantityPerUnit: number;
-    cookingLossFactor: number;
-    yieldAdjustmentFactor: number;
-    isPrimary: boolean;
-  },
+  current: { ingredientItemId: string; quantityPerUnit: number; isPrimary: boolean },
 ) {
   return draft.ingredientItemId === current.ingredientItemId
     && Number(draft.quantityPerUnit) === current.quantityPerUnit
-    && Number(draft.cookingLossFactor) === current.cookingLossFactor
-    && Number(draft.yieldAdjustmentFactor) === current.yieldAdjustmentFactor
     && draft.isPrimary === current.isPrimary;
 }
 
@@ -121,10 +113,10 @@ export function RecipesPage() {
     || workspace.draft.bomLines.some((line) => (
       line.ingredientItemId
       || line.quantityPerUnit
-      || line.cookingLossFactor !== "0"
-      || line.yieldAdjustmentFactor !== "1"
       || line.isPrimary
-    )),
+    ))
+    || workspace.draft.expectedCookingLossFactor !== "0"
+    || workspace.draft.expectedFreezingLossFactor !== "0",
   );
   const showCreateError = (key: string, message?: string) => (
     createAttempted || workspace.touched[key] ? message : undefined
@@ -143,6 +135,8 @@ export function RecipesPage() {
         || workspace.versionDraft.bomLines.some((line, index) => (
           !currentVersion.bomLines[index] || !sameVersionLine(line, currentVersion.bomLines[index])
         ))
+        || Number(workspace.versionDraft.expectedCookingLossFactor) !== currentVersion.expectedCookingLossFactor
+        || Number(workspace.versionDraft.expectedFreezingLossFactor) !== currentVersion.expectedFreezingLossFactor
       : workspace.versionDraft.bomLines.some((line) => line.ingredientItemId || line.quantityPerUnit)
   ));
   const skuById = new Map(workspace.skus.map((sku) => [sku.id, sku]));
@@ -318,6 +312,9 @@ export function RecipesPage() {
                     onChange={workspace.updateLine}
                     onAdd={workspace.addLine}
                     onRemove={workspace.removeLine}
+                    expectations={workspace.draft}
+                    onExpectationsChange={workspace.updateDraft}
+                    expectationErrors={draftErrors}
                   />
 
                   <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
@@ -468,6 +465,9 @@ export function RecipesPage() {
                                     errors={versionErrors.bomLines}
                                     skus={workspace.skus}
                                     disabled={workspace.saving}
+                                    expectations={workspace.versionDraft}
+                                    onExpectationsChange={workspace.updateVersionDraft}
+                                    expectationErrors={versionErrors}
                                     onChange={workspace.updateVersionLine}
                                     onAdd={workspace.addVersionLine}
                                     onRemove={workspace.removeVersionLine}
@@ -537,8 +537,6 @@ export function RecipesPage() {
                                                   <div key={line.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                                                     <span className="font-medium">{sku ? `${sku.code} - ${sku.nameEn}` : line.ingredientItemId}</span>
                                                     <span className="font-mono text-muted-foreground">{formatFactor(line.quantityPerUnit)} {t("recipes.perUnit")}</span>
-                                                    <span className="font-mono text-muted-foreground">{t("recipes.cookingLossFactor")}: {formatFactor(line.cookingLossFactor)}</span>
-                                                    <span className="font-mono text-muted-foreground">{t("recipes.yieldAdjustmentFactor")}: {formatFactor(line.yieldAdjustmentFactor)}</span>
                                                     {line.isPrimary ? (
                                                       <span className="font-mono text-muted-foreground">{t("Loss carrier", "المكوّن الحامل للفقد")}</span>
                                                     ) : null}

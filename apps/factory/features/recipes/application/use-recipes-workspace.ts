@@ -15,15 +15,21 @@ type RecipesState =
 export type RecipeDraftLine = {
   ingredientItemId: string;
   quantityPerUnit: string;
-  cookingLossFactor: string;
-  yieldAdjustmentFactor: string;
   /** The loss carrier: charged with the batch's whole cook-and-freeze shrink. Exactly one per recipe. */
   isPrimary: boolean;
 };
 
-const emptyLine = (): RecipeDraftLine => ({ ingredientItemId: "", quantityPerUnit: "", cookingLossFactor: "0", yieldAdjustmentFactor: "1", isPrimary: false });
+const emptyLine = (): RecipeDraftLine => ({ ingredientItemId: "", quantityPerUnit: "", isPrimary: false });
 
-export type RecipeDraft = {
+/** Expected losses describe the whole dish, so they sit on the recipe rather than on a line. */
+export type RecipeLossExpectations = {
+  expectedCookingLossFactor: string;
+  expectedFreezingLossFactor: string;
+};
+
+const emptyExpectations = (): RecipeLossExpectations => ({ expectedCookingLossFactor: "0", expectedFreezingLossFactor: "0" });
+
+export type RecipeDraft = RecipeLossExpectations & {
   name: string;
   category: string;
   isPublic: boolean;
@@ -35,31 +41,40 @@ const createEmptyDraft = (): RecipeDraft => ({
   category: "",
   isPublic: false,
   bomLines: [emptyLine()],
+  ...emptyExpectations(),
 });
 
 export type RecipeDraftErrors = {
   name?: string;
   category?: string;
-  bomLines: Array<{ ingredientItemId?: string; quantityPerUnit?: string; cookingLossFactor?: string; yieldAdjustmentFactor?: string }>;
+  bomLines: Array<{ ingredientItemId?: string; quantityPerUnit?: string }>;
   carrier?: string;
+  expectedCookingLossFactor?: string;
+  expectedFreezingLossFactor?: string;
 };
 
 /**
- * Real-time field validation for the recipe create / new-version forms.
- * Every BOM line needs an ingredient, a positive quantity, a cooking loss factor
- * in [0.0, 1.0] (PRD §5.2.2), and a positive yield adjustment factor.
+ * Real-time field validation for the recipe create / new-version forms. Every BOM line needs an
+ * ingredient and a positive quantity, exactly one line carries the loss, and each expected loss
+ * is a fraction in [0.0, 1.0]. The expectations are plans measured against reality later; they
+ * never price anything.
  */
-export function validateRecipeDraft(draft: Pick<RecipeDraft, "bomLines"> & Partial<Pick<RecipeDraft, "name" | "category">>): RecipeDraftErrors {
+export function validateRecipeDraft(
+  draft: Pick<RecipeDraft, "bomLines"> & Partial<Pick<RecipeDraft, "name" | "category" | "expectedCookingLossFactor" | "expectedFreezingLossFactor">>,
+): RecipeDraftErrors {
   const errors: RecipeDraftErrors = { bomLines: draft.bomLines.map(() => ({})) };
   if (draft.name !== undefined && !draft.name.trim()) errors.name = "Recipe name is required.";
   if (draft.category !== undefined && !draft.category.trim()) errors.category = "Category is required.";
   draft.bomLines.forEach((line, index) => {
     if (!line.ingredientItemId) errors.bomLines[index].ingredientItemId = "Choose an ingredient SKU.";
     if (!(Number(line.quantityPerUnit) > 0)) errors.bomLines[index].quantityPerUnit = "Quantity per unit must be greater than zero.";
-    const loss = Number(line.cookingLossFactor);
-    if (!(loss >= 0 && loss <= 1)) errors.bomLines[index].cookingLossFactor = "Cooking loss factor must be between 0.0 and 1.0.";
-    if (!(Number(line.yieldAdjustmentFactor) > 0)) errors.bomLines[index].yieldAdjustmentFactor = "Yield adjustment factor must be a number greater than zero.";
   });
+  const cooking = Number(draft.expectedCookingLossFactor);
+  if (draft.expectedCookingLossFactor !== undefined && !(cooking >= 0 && cooking <= 1))
+    errors.expectedCookingLossFactor = "Expected cooking loss must be between 0.0 and 1.0.";
+  const freezing = Number(draft.expectedFreezingLossFactor);
+  if (draft.expectedFreezingLossFactor !== undefined && !(freezing >= 0 && freezing <= 1))
+    errors.expectedFreezingLossFactor = "Expected freezing loss must be between 0.0 and 1.0.";
   // Without a carrier the backend falls back to the heaviest line, which is a guess and
   // usually the wrong one — a rice-heavy dish sheds its weight from the meat.
   if (draft.bomLines.length > 0 && !draft.bomLines.some((line) => line.isPrimary))
@@ -72,7 +87,9 @@ export function hasRecipeDraftErrors(errors: RecipeDraftErrors): boolean {
     errors.name ||
     errors.category ||
     errors.carrier ||
-    errors.bomLines.some((line) => line.ingredientItemId || line.quantityPerUnit || line.cookingLossFactor || line.yieldAdjustmentFactor),
+    errors.expectedCookingLossFactor ||
+    errors.expectedFreezingLossFactor ||
+    errors.bomLines.some((line) => line.ingredientItemId || line.quantityPerUnit),
   );
 }
 
@@ -87,7 +104,7 @@ function patchBomLines(lines: RecipeDraftLine[], index: number, patch: Partial<R
   });
 }
 
-export type RecipeVersionDraft = {
+export type RecipeVersionDraft = RecipeLossExpectations & {
   bomLines: RecipeDraftLine[];
 };
 
@@ -95,8 +112,6 @@ function toBomLineRequest(line: RecipeDraftLine) {
   return {
     ingredientItemId: line.ingredientItemId,
     quantityPerUnit: Number(line.quantityPerUnit),
-    cookingLossFactor: Number(line.cookingLossFactor),
-    yieldAdjustmentFactor: Number(line.yieldAdjustmentFactor),
     isPrimary: line.isPrimary,
   };
 }
@@ -109,6 +124,8 @@ function toCreateRequest(draft: RecipeDraft): RecipeCreateRequest {
     bomLines: draft.bomLines
       .filter((line) => line.ingredientItemId && Number(line.quantityPerUnit) > 0)
       .map(toBomLineRequest),
+    expectedCookingLossFactor: Number(draft.expectedCookingLossFactor),
+    expectedFreezingLossFactor: Number(draft.expectedFreezingLossFactor),
   };
 }
 
@@ -215,11 +232,11 @@ export function useRecipesWorkspace() {
         ? currentVersion.bomLines.map((line) => ({
             ingredientItemId: line.ingredientItemId,
             quantityPerUnit: String(line.quantityPerUnit),
-            cookingLossFactor: String(line.cookingLossFactor),
-            yieldAdjustmentFactor: String(line.yieldAdjustmentFactor),
             isPrimary: line.isPrimary,
           }))
         : [emptyLine()],
+      expectedCookingLossFactor: String(currentVersion?.expectedCookingLossFactor ?? 0),
+      expectedFreezingLossFactor: String(currentVersion?.expectedFreezingLossFactor ?? 0),
     });
   }, [state.selected]);
 
@@ -260,6 +277,8 @@ export function useRecipesWorkspace() {
         bomLines: versionDraft.bomLines
           .filter((line) => line.ingredientItemId && Number(line.quantityPerUnit) > 0)
           .map(toBomLineRequest),
+        expectedCookingLossFactor: Number(versionDraft.expectedCookingLossFactor),
+        expectedFreezingLossFactor: Number(versionDraft.expectedFreezingLossFactor),
       })) as RecipeVersionResponse;
       setVersionDraft(null);
       await selectRecipe(selected.id);

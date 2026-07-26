@@ -40,6 +40,10 @@ export class ApiProductionBatchesRepository {
     return productionBatchesApi.deviations(id);
   }
 
+  yield(id: string) {
+    return productionBatchesApi.yield(id);
+  }
+
   finalize(id: string) {
     return productionBatchesApi.finalize(id);
   }

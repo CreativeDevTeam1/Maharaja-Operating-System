@@ -892,6 +892,8 @@ export type RecipeVersionResponse = {
   effectiveFrom: string;
   effectiveTo: string | null;
   isArchived: boolean;
+  expectedCookingLossFactor: number;
+  expectedFreezingLossFactor: number;
   bomLines: RecipeBomLineResponse[];
 };
 
@@ -899,8 +901,6 @@ export type RecipeBomLineResponse = {
   id: string;
   ingredientItemId: string;
   quantityPerUnit: number;
-  cookingLossFactor: number;
-  yieldAdjustmentFactor: number;
   /** The loss carrier: charged with the batch's whole cook-and-freeze shrink. */
   isPrimary: boolean;
 };
@@ -910,18 +910,21 @@ export type RecipeCreateRequest = {
   category: string;
   isPublic: boolean;
   bomLines: RecipeBomLineRequest[];
+  /** A plan, not a price: measured against what the stages actually weigh. */
+  expectedCookingLossFactor: number;
+  expectedFreezingLossFactor: number;
 };
 
 export type RecipeVersionCreateRequest = {
   effectiveFrom?: string;
   bomLines: RecipeBomLineRequest[];
+  expectedCookingLossFactor: number;
+  expectedFreezingLossFactor: number;
 };
 
 export type RecipeBomLineRequest = {
   ingredientItemId: string;
   quantityPerUnit: number;
-  cookingLossFactor: number;
-  yieldAdjustmentFactor: number;
   isPrimary: boolean;
 };
 
@@ -990,6 +993,16 @@ export type ProductionBatchIngredientResponse = {
   costPerUnitG?: number | null;
   /** Weight left in the finished output once the batch's shrink was charged to the carrier. */
   finalQuantityG?: number | null;
+};
+
+/** A stage's measured loss beside the recipe's expectation for it. */
+export type ProductionStageYieldResponse = {
+  stageName: string;
+  inputWeightG: number;
+  outputWeightG: number;
+  actualLossFactor: number;
+  expectedLossFactor?: number | null;
+  varianceFactor?: number | null;
 };
 
 export type ProductionBatchStageRequest = {

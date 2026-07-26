@@ -839,6 +839,50 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
               />
             ) : null}
 
+            {/* Where the weight actually went, against what the recipe said it would. The declared
+                factors are read only here — they plan and flag, they never price anything. */}
+            {workspace.stageYields.length > 0 ? (
+              <DataTableScroll className="mt-4">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t("Stage", "المرحلة")}</TableHead>
+                      <TableHead>{t("In", "الداخل")}</TableHead>
+                      <TableHead>{t("Out", "الخارج")}</TableHead>
+                      <TableHead>{t("Measured loss", "الفقد المقاس")}</TableHead>
+                      <TableHead>{t("Expected", "المتوقع")}</TableHead>
+                      <TableHead>{t("Variance", "الانحراف")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {workspace.stageYields.map((row) => (
+                      <TableRow key={row.stageName}>
+                        <TableCell>{row.stageName}</TableCell>
+                        <TableCell className="font-mono text-xs">{formatGrams(row.inputWeightG)}</TableCell>
+                        <TableCell className="font-mono text-xs">{formatGrams(row.outputWeightG)}</TableCell>
+                        <TableCell className="font-mono text-xs">{formatPercent(row.actualLossFactor * 100)}</TableCell>
+                        <TableCell className="font-mono text-xs">
+                          {row.expectedLossFactor == null ? "-" : formatPercent(row.expectedLossFactor * 100)}
+                        </TableCell>
+                        <TableCell className="font-mono text-xs">
+                          {row.varianceFactor == null ? (
+                            "-"
+                          ) : (
+                            <Badge
+                              variant="outline"
+                              className={toneBadge[row.varianceFactor > 0.02 ? "warning" : "success"]}
+                            >
+                              {formatPercent(row.varianceFactor * 100)}
+                            </Badge>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </DataTableScroll>
+            ) : null}
+
             {/* The finished-meal breakdown only exists once attribution has run at finalize. */}
             {selected.status === "FINALIZED" ? (
               <DataTableScroll className="mt-4">

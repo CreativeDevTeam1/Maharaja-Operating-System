@@ -6,6 +6,7 @@ import type {
   ProductionBatchCostResponse,
   ProductionBatchDeviationResponse,
   ProductionBatchResponse,
+  ProductionStageYieldResponse,
   RecipeSummaryResponse,
   Sku,
 } from "@maharaja/api/factory";
@@ -16,9 +17,9 @@ import { ApiProductionBatchesRepository } from "../infrastructure/api-production
 const repository = new ApiProductionBatchesRepository();
 
 type ProductionState =
-  | { status: "loading"; rows: ProductionBatchResponse[]; selected: ProductionBatchResponse | null; cost: ProductionBatchCostResponse | null; deviations: ProductionBatchDeviationResponse[]; recipes: RecipeSummaryResponse[]; skus: Sku[]; locations: LocationResponse[]; error: null }
-  | { status: "ready"; rows: ProductionBatchResponse[]; selected: ProductionBatchResponse | null; cost: ProductionBatchCostResponse | null; deviations: ProductionBatchDeviationResponse[]; recipes: RecipeSummaryResponse[]; skus: Sku[]; locations: LocationResponse[]; error: null }
-  | { status: "error"; rows: ProductionBatchResponse[]; selected: ProductionBatchResponse | null; cost: ProductionBatchCostResponse | null; deviations: ProductionBatchDeviationResponse[]; recipes: RecipeSummaryResponse[]; skus: Sku[]; locations: LocationResponse[]; error: string };
+  | { status: "loading"; rows: ProductionBatchResponse[]; selected: ProductionBatchResponse | null; cost: ProductionBatchCostResponse | null; deviations: ProductionBatchDeviationResponse[]; stageYields: ProductionStageYieldResponse[]; recipes: RecipeSummaryResponse[]; skus: Sku[]; locations: LocationResponse[]; error: null }
+  | { status: "ready"; rows: ProductionBatchResponse[]; selected: ProductionBatchResponse | null; cost: ProductionBatchCostResponse | null; deviations: ProductionBatchDeviationResponse[]; stageYields: ProductionStageYieldResponse[]; recipes: RecipeSummaryResponse[]; skus: Sku[]; locations: LocationResponse[]; error: null }
+  | { status: "error"; rows: ProductionBatchResponse[]; selected: ProductionBatchResponse | null; cost: ProductionBatchCostResponse | null; deviations: ProductionBatchDeviationResponse[]; stageYields: ProductionStageYieldResponse[]; recipes: RecipeSummaryResponse[]; skus: Sku[]; locations: LocationResponse[]; error: string };
 
 export type ProductionDraft = {
   recipeVersionId: string;
@@ -75,6 +76,7 @@ export function useProductionBatchesWorkspace() {
     selected: null,
     cost: null,
     deviations: [],
+    stageYields: [],
     recipes: [],
     skus: [],
     locations: [],
@@ -120,18 +122,19 @@ export function useProductionBatchesWorkspace() {
   const selectBatch = React.useCallback(async (id: string) => {
     setActionError(null);
     try {
-      const [selected, cost, deviations] = await Promise.all([
+      const [selected, cost, deviations, stageYields] = await Promise.all([
         repository.get(id),
         repository.cost(id).catch(() => null),
         repository.deviations(id).catch(() => [] as ProductionBatchDeviationResponse[]),
+        repository.yield(id).catch(() => [] as ProductionStageYieldResponse[]),
       ]);
-      setState((current) => ({ ...current, selected, cost, deviations }));
+      setState((current) => ({ ...current, selected, cost, deviations, stageYields }));
       setConsumeDraft((current) =>
         state.selected?.id === selected.id && Object.keys(current).length > 0
           ? current
           : expectedQuantities(selected),
       );
-      return { selected, cost, deviations };
+      return { selected, cost, deviations, stageYields };
     } catch (cause) {
       setActionError(cause instanceof Error ? cause.message : "Failed to load production batch.");
       return null;
@@ -221,7 +224,7 @@ export function useProductionBatchesWorkspace() {
     setConsumeDraft(emptyConsume);
     setActionError(null);
     setActionMessage(null);
-    setState((current) => ({ ...current, selected: null, cost: null, deviations: [] }));
+    setState((current) => ({ ...current, selected: null, cost: null, deviations: [], stageYields: [] }));
   }, [myKitchenLocationId]);
 
   return {
