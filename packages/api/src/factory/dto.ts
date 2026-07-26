@@ -101,6 +101,23 @@ export type CurrentStockResponse = {
   earliestExpiry?: string | null;
 };
 
+/** A single stock batch with the rate it actually carries, which the SKU average hides. */
+export type StockBatchResponse = {
+  id: string;
+  skuId: string;
+  locationId: string;
+  remainingQtyG: number;
+  unitPricePerG: number;
+  remainingValue: number;
+  expiryDate?: string | null;
+  receivedAt: string;
+};
+
+export type StockBatchParams = {
+  skuId: string;
+  locationId: string;
+};
+
 export type CurrentStockParams = {
   skuId?: string;
   locationId?: string;
@@ -269,6 +286,22 @@ export type KitchenTransferLineRequest = {
   skuId: string;
   batchId: string;
   quantityG: number;
+};
+
+/** Trimming takes weight but no money: the batch holds its value and its rate per gram rises. */
+export type PrepLossRequest = {
+  weightOutG: number;
+};
+
+export type PrepLossResponse = {
+  batchId: string;
+  skuId: string;
+  weightInG: number;
+  weightOutG: number;
+  lostQtyG: number;
+  ratePerGBefore: number;
+  ratePerGAfter: number;
+  retainedValue: number;
 };
 
 export type KitchenTransferResponse = {
@@ -908,12 +941,12 @@ export type ProductionBatchCreateRequest = {
   plannedOutputQtyG: number;
 };
 
+/**
+ * What the kitchen actually weighed out, keyed by ingredient SKU id. Every BOM line must
+ * appear. The recipe supplies only the expectation these are measured against.
+ */
 export type ProductionBatchConsumeRequest = {
-  consumeLocationId: string;
-};
-
-export type ProductionBatchFinalizeRequest = {
-  actualOutputQtyG: number;
+  actualQtyGByIngredientSkuId: Record<string, number>;
 };
 
 export type ProductionBatchResponse = {

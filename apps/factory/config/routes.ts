@@ -28,6 +28,7 @@ export const factoryRoutes = {
   employeeConsumption: "/dashboard/inventory/employee-consumption-record",
   inventoryAlerts: "/dashboard/inventory/alerts-monitoring",
   kitchenStock: "/dashboard/kitchen/stock",
+  kitchenPrep: "/dashboard/kitchen/prep",
   adminLocations: "/dashboard/admin/locations",
 } as const;
 
@@ -63,5 +64,6 @@ export const protectedRoutes: FactoryRoutePolicy[] = [
   { href: factoryRoutes.employeeConsumption, label: "Employee Consumption", permission: "employee_consumption.submit" },
   { href: factoryRoutes.branchDistribution, label: "Branch Distribution", check: { roles: ["general_manager", "inventory_manager"] } },
   { href: factoryRoutes.kitchenStock, label: "Kitchen Stock", check: { roles: ["general_manager", "kitchen_manager"] } },
+  { href: factoryRoutes.kitchenPrep, label: "Record Prep Loss", check: { roles: ["general_manager", "kitchen_manager"] } },
   { href: factoryRoutes.adminLocations, label: "Locations", check: { roles: ["general_manager", "factory_admin"] } },
 ];

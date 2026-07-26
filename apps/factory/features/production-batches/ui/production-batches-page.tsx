@@ -193,15 +193,40 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
     if (status === "FINALIZED") return t("production.finalized");
     return status;
   };
-  const validConsume = Boolean(selected && workspace.consumeDraft.consumeLocationId);
-  const consumeError = workspace.consumeDraft.consumeLocationId ? undefined : t("Choose a consumption location.", "اختر موقع الاستهلاك.");
-  const validFinalize = Boolean(selected && Number(workspace.finalizeDraft.actualOutputQtyG) > 0);
-  const finalizeError = Number(workspace.finalizeDraft.actualOutputQtyG) > 0 ? undefined : t("Actual output must be greater than zero.", "يجب أن يكون المخرج الفعلي أكبر من صفر.");
+  /** One weigh-in row per ingredient: what the recipe expects beside what the scale said. */
+  const consumeRows = (selected?.ingredients ?? []).map((ingredient) => {
+    const entered = workspace.consumeDraft[ingredient.ingredientSkuId] ?? "";
+    const actual = Number(entered);
+    const valid = entered.trim() !== "" && Number.isFinite(actual) && actual > 0;
+    return {
+      ingredient,
+      entered,
+      valid,
+      variancePercent:
+        valid && ingredient.plannedQuantityG > 0
+          ? ((actual - ingredient.plannedQuantityG) / ingredient.plannedQuantityG) * 100
+          : null,
+    };
+  });
+  const validConsume = consumeRows.length > 0 && consumeRows.every((row) => row.valid);
+  const consumeRowError = t("Enter a weight greater than zero.", "أدخل وزنًا أكبر من صفر.");
+
+  // The batch books whatever the last stage weighed. Appending a stage to stageOptions
+  // moves this on its own, which is how freezing will slot in.
+  const outputStageName = stageOptions[stageOptions.length - 1];
+  const actualOutputQtyG =
+    [...(selected?.stages ?? [])].reverse().find((stage) => stage.stageName === outputStageName)?.quantityG ?? null;
+  const validFinalize = Boolean(selected && actualOutputQtyG !== null && actualOutputQtyG > 0);
+  const finalizeError = validFinalize
+    ? undefined
+    : t(
+        `Record the ${outputStageName} stage weight before finalizing — that weight is what gets booked into stock.`,
+        "سجّل وزن المرحلة الأخيرة قبل الإنهاء، فهو الوزن الذي يُقيَّد في المخزون.",
+      );
   const hasDeviations = workspace.deviations.length > 0;
   const selectedOutputLocation = selected
     ? workspace.locations.find((location) => location.id === selected.outputLocationId)
     : null;
-  const consumeLocation = workspace.locations.find((location) => location.id === workspace.consumeDraft.consumeLocationId);
 
   const kitchenLocations = workspace.locations.filter((location) => location.type === "Kitchen");
   const outputLocationOptions = kitchenLocations.length > 0 ? kitchenLocations : workspace.locations;
@@ -562,7 +587,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
             title={t("production.consume")}
             description={t("production.consumeDescription")}
           >
-            <MetricGrid columns={4}>
+            <MetricGrid columns={3}>
               <Metric
                 icon={Scale}
                 label={t("production.plannedOutput")}
@@ -578,49 +603,83 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                 }
               />
               <Metric
-                icon={AlertTriangle}
-                label={t("production.status")}
-                value={statusLabel(selected.status)}
-                tone={selected.status === "FINALIZED" ? "success" : "info"}
-              />
-              <Metric
                 icon={MapPin}
-                label={t("production.consumeLocation")}
-                value={consumeLocation ? `${consumeLocation.code} - ${consumeLocation.nameEn}` : "-"}
+                label={t("production.outputLocation")}
+                value={
+                  selectedOutputLocation
+                    ? `${selectedOutputLocation.code} - ${selectedOutputLocation.nameEn}`
+                    : selected.outputLocationId
+                }
               />
             </MetricGrid>
-
-            <FormGrid columns={2} className="mt-4">
-              <FieldBlock label={t("production.consumeLocation")} required className="lg:col-span-2">
-                <Select
-                  value={workspace.consumeDraft.consumeLocationId}
-                  onValueChange={(consumeLocationId) => { workspace.updateConsumeDraft({ consumeLocationId }); markTouched("consumeLocationId"); }}
-                >
-                  <SelectTrigger
-                    aria-label={t("production.consumeLocation")}
-                    aria-invalid={Boolean(showError("consumeLocationId", consumeError))}
-                    aria-describedby={showError("consumeLocationId", consumeError) ? "batch-consume-location-error" : undefined}
-                  >
-                    <SelectValue placeholder={t("production.chooseConsumeLocation")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {workspace.locations.map((location) => (
-                      <SelectItem key={location.id} value={location.id}>
-                        {location.code} - {location.nameEn}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FieldError id="batch-consume-location-error" message={showError("consumeLocationId", consumeError)} />
-              </FieldBlock>
-            </FormGrid>
 
             <StatusBanner
               tone="info"
               className="mt-4"
-              title={t("production.consumeLocationRule")}
-              description={t("production.consumeLocationHint")}
+              title={t("Weigh every ingredient", "زِن كل مكوّن")}
+              description={t(
+                "Enter what actually came off the scale. The recipe figure beside it is only the expectation these are measured against. Ingredients are drawn from this batch's own kitchen.",
+                "أدخل ما تم وزنه فعليًا. رقم الوصفة بجانبه هو التوقع الذي تُقاس عليه هذه الأوزان فقط. تُسحب المكونات من مطبخ هذه الدفعة.",
+              )}
             />
+
+            <DataTableScroll className="mt-4">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t("Ingredient", "المكوّن")}</TableHead>
+                    <TableHead>{t("Recipe expects", "تتوقع الوصفة")}</TableHead>
+                    <TableHead>{t("Actual weight (g)", "الوزن الفعلي (جم)")}</TableHead>
+                    <TableHead>{t("Variance", "الانحراف")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {consumeRows.map(({ ingredient, entered, valid, variancePercent }) => {
+                    const errorId = `consume-qty-${ingredient.ingredientSkuId}`;
+                    const showRowError = showError(errorId, valid ? undefined : consumeRowError);
+                    const sku = skuById.get(ingredient.ingredientSkuId);
+                    return (
+                      <TableRow key={ingredient.id}>
+                        <TableCell>{sku ? `${sku.code} - ${sku.nameEn}` : ingredient.ingredientSkuId}</TableCell>
+                        <TableCell className="font-mono text-xs">{formatGrams(ingredient.plannedQuantityG)}</TableCell>
+                        <TableCell>
+                          <Input
+                            type="number"
+                            min="0"
+                            step="0.0001"
+                            className="max-w-36"
+                            aria-label={t(
+                              `Actual weight for ${sku?.nameEn ?? "ingredient"}`,
+                              "الوزن الفعلي للمكوّن",
+                            )}
+                            aria-invalid={Boolean(showRowError)}
+                            aria-describedby={showRowError ? `${errorId}-error` : undefined}
+                            value={entered}
+                            onChange={(event) =>
+                              workspace.updateConsumeDraft(ingredient.ingredientSkuId, event.target.value)
+                            }
+                            onBlur={() => markTouched(errorId)}
+                          />
+                          <FieldError id={`${errorId}-error`} message={showRowError} />
+                        </TableCell>
+                        <TableCell className="font-mono text-xs">
+                          {variancePercent === null ? (
+                            "-"
+                          ) : (
+                            <Badge
+                              variant="outline"
+                              className={toneBadge[Math.abs(variancePercent) > 10 ? "warning" : "success"]}
+                            >
+                              {formatPercent(variancePercent)}
+                            </Badge>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </DataTableScroll>
 
             <div className="mt-6 flex flex-wrap items-center justify-end gap-2">
               <Button variant="outline" onClick={() => setStep("stages")}>
@@ -733,11 +792,8 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
               <Metric
                 icon={Scale}
                 label={t("production.actualOutput")}
-                value={
-                  Number(workspace.finalizeDraft.actualOutputQtyG) > 0
-                    ? formatGrams(Number(workspace.finalizeDraft.actualOutputQtyG))
-                    : "-"
-                }
+                value={actualOutputQtyG === null ? "-" : formatGrams(actualOutputQtyG)}
+                tone={actualOutputQtyG === null ? "warning" : undefined}
               />
               <Metric
                 icon={MapPin}
@@ -761,21 +817,14 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
               />
             </MetricGrid>
 
-            <FormGrid columns={2} className="mt-4">
-              <FieldBlock label={`${t("production.actualOutput")} (g)`} required className="lg:col-span-2">
-                <Input
-                  type="number"
-                  min="1"
-                  step="1"
-                  value={workspace.finalizeDraft.actualOutputQtyG}
-                  aria-invalid={Boolean(showError("actualOutputQtyG", finalizeError))}
-                  aria-describedby={showError("actualOutputQtyG", finalizeError) ? "batch-actual-output-error" : undefined}
-                  onChange={(event) => workspace.updateFinalizeDraft({ actualOutputQtyG: event.target.value })}
-                  onBlur={() => markTouched("actualOutputQtyG")}
-                />
-                <FieldError id="batch-actual-output-error" message={showError("actualOutputQtyG", finalizeError)} />
-              </FieldBlock>
-            </FormGrid>
+            {finalizeError ? (
+              <StatusBanner
+                tone="warning"
+                className="mt-4"
+                title={t("No output weight recorded", "لم يُسجَّل وزن المخرج")}
+                description={finalizeError}
+              />
+            ) : null}
 
             <div className="mt-6 flex flex-wrap items-center justify-end gap-2">
               <Button variant="outline" onClick={() => setStep(hasDeviations ? "deviations" : "consume")}>

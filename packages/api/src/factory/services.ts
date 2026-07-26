@@ -19,6 +19,8 @@ import type {
   ConfirmReceiptRequest,
   CurrentStockParams,
   CurrentStockResponse,
+  StockBatchParams,
+  StockBatchResponse,
   DocumentSearchParams,
   DocumentSearchResponse,
   DeadLetterDetail,
@@ -45,6 +47,8 @@ import type {
   KitchenRequestResponse,
   KitchenTransferRequest,
   KitchenTransferResponse,
+  PrepLossRequest,
+  PrepLossResponse,
   ListAttendanceParams,
   ListBranchRequestsParams,
   ListDeadLettersParams,
@@ -70,7 +74,6 @@ import type {
   ProductionBatchCostResponse,
   ProductionBatchCreateRequest,
   ProductionBatchDeviationResponse,
-  ProductionBatchFinalizeRequest,
   ProductionBatchResponse,
   ProductionBatchStageRequest,
   ProductionBatchSummaryParams,
@@ -192,6 +195,10 @@ export function inventoryApi(client: ApiClient) {
       ),
     postStockMovements: (body: PostStockMovementsRequest, opts?: RequestOptions) =>
       client.post<PostStockMovementsResponse>("/api/factory/inventory/stock-movements", body, opts),
+    batches: (params: StockBatchParams) =>
+      client.get<StockBatchResponse[]>(
+        `/api/factory/inventory/batches${qs({ skuId: params.skuId, locationId: params.locationId })}`,
+      ),
     recompute: (opts?: RequestOptions) =>
       client.post<void>("/api/factory/inventory/recompute", {}, opts),
   };
@@ -256,6 +263,13 @@ export function kitchenTransfersApi(client: ApiClient) {
   return {
     create: (body: KitchenTransferRequest, opts?: RequestOptions) =>
       client.post<KitchenTransferResponse>("/api/factory/kitchen/transfers", body, opts),
+  };
+}
+
+export function kitchenStockApi(client: ApiClient) {
+  return {
+    recordPrepLoss: (batchId: string, body: PrepLossRequest, opts?: RequestOptions) =>
+      client.post<PrepLossResponse>(`/api/factory/kitchen/stock/${batchId}/prep-loss`, body, opts),
   };
 }
 
@@ -558,8 +572,9 @@ export function productionBatchesApi(client: ApiClient) {
     cost: (id: string) => client.get<ProductionBatchCostResponse>(`/api/factory/production-batches/${id}/cost`),
     deviations: (id: string) =>
       client.get<ProductionBatchDeviationResponse[]>(`/api/factory/production-batches/${id}/deviations`),
-    finalize: (id: string, body: ProductionBatchFinalizeRequest, opts?: RequestOptions) =>
-      client.post<ProductionBatchResponse>(`/api/factory/production-batches/${id}/finalize`, body, opts),
+    // Output quantity comes from the recorded stage weight, not from anything sent here.
+    finalize: (id: string, opts?: RequestOptions) =>
+      client.post<ProductionBatchResponse>(`/api/factory/production-batches/${id}/finalize`, {}, opts),
   };
 }
 
@@ -637,6 +652,7 @@ export type InventoryAdjustmentsApi = ReturnType<typeof inventoryAdjustmentsApi>
 export type AttendanceApi = ReturnType<typeof attendanceApi>;
 export type KitchenRequestsApi = ReturnType<typeof kitchenRequestsApi>;
 export type KitchenTransfersApi = ReturnType<typeof kitchenTransfersApi>;
+export type KitchenStockApi = ReturnType<typeof kitchenStockApi>;
 export type LocationsApi = ReturnType<typeof locationsApi>;
 export type GoodsReceiptsApi = ReturnType<typeof goodsReceiptsApi>;
 export type NotificationsApi = ReturnType<typeof notificationsApi>;

@@ -1568,6 +1568,7 @@
   "nav.kitchenRequests": "Kitchen Requests",
   "nav.kitchen": "Kitchen",
   "nav.kitchenStock": "Kitchen Stock",
+  "nav.kitchenPrep": "Record Prep Loss",
   "nav.unifiedApprovalQueue": "Unified Approval Queue",
   "kitchenStock.title": "Kitchen Stock",
   "kitchenStock.description": "Current ingredients and produced goods held in kitchen storage.",

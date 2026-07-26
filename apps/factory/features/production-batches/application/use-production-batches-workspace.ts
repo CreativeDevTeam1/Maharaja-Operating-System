@@ -34,13 +34,11 @@ export type StageDraft = {
   notes: string;
 };
 
-export type ConsumeDraft = {
-  consumeLocationId: string;
-};
-
-export type FinalizeDraft = {
-  actualOutputQtyG: string;
-};
+/**
+ * What the kitchen weighed out, keyed by ingredient SKU id. The recipe seeds these with its
+ * expectation, but the figure that is sent is whatever came off the scale.
+ */
+export type ConsumeDraft = Record<string, string>;
 
 const emptyDraft: ProductionDraft = {
   recipeVersionId: "",
@@ -56,17 +54,16 @@ const emptyStage: StageDraft = {
   notes: "",
 };
 
-const emptyConsume: ConsumeDraft = {
-  consumeLocationId: "",
-};
+const emptyConsume: ConsumeDraft = {};
 
-const emptyFinalize: FinalizeDraft = {
-  actualOutputQtyG: "",
-};
-
-function defaultActualOutputQtyG(batch: ProductionBatchResponse) {
-  const cookingStage = [...batch.stages].reverse().find((stage) => stage.stageName === "COOKING");
-  return cookingStage?.quantityG ?? batch.plannedOutputQtyG;
+/** Seeds the weigh-in with what the recipe expects, so the cook adjusts rather than retypes. */
+function expectedQuantities(batch: ProductionBatchResponse): ConsumeDraft {
+  return Object.fromEntries(
+    batch.ingredients.map((ingredient) => [
+      ingredient.ingredientSkuId,
+      String(ingredient.consumedQuantityG ?? ingredient.plannedQuantityG),
+    ]),
+  );
 }
 
 export function useProductionBatchesWorkspace() {
@@ -88,7 +85,6 @@ export function useProductionBatchesWorkspace() {
   );
   const [stageDraft, setStageDraft] = React.useState<StageDraft>(emptyStage);
   const [consumeDraft, setConsumeDraft] = React.useState<ConsumeDraft>(emptyConsume);
-  const [finalizeDraft, setFinalizeDraft] = React.useState<FinalizeDraft>(emptyFinalize);
   const [saving, setSaving] = React.useState(false);
   const [actionError, setActionError] = React.useState<string | null>(null);
   const [actionMessage, setActionMessage] = React.useState<string | null>(null);
@@ -130,16 +126,11 @@ export function useProductionBatchesWorkspace() {
         repository.deviations(id).catch(() => [] as ProductionBatchDeviationResponse[]),
       ]);
       setState((current) => ({ ...current, selected, cost, deviations }));
-      setConsumeDraft((current) => ({
-        consumeLocationId: state.selected?.id === selected.id && current.consumeLocationId
-          ? current.consumeLocationId
-          : selected.outputLocationId || "",
-      }));
-      setFinalizeDraft((current) => ({
-        actualOutputQtyG: state.selected?.id === selected.id && current.actualOutputQtyG
-          ? current.actualOutputQtyG
-          : String(defaultActualOutputQtyG(selected)),
-      }));
+      setConsumeDraft((current) =>
+        state.selected?.id === selected.id && Object.keys(current).length > 0
+          ? current
+          : expectedQuantities(selected),
+      );
       return { selected, cost, deviations };
     } catch (cause) {
       setActionError(cause instanceof Error ? cause.message : "Failed to load production batch.");
@@ -211,25 +202,23 @@ export function useProductionBatchesWorkspace() {
     setActionError(null);
     if (action === "consume") {
       await repository.consume(state.selected.id, {
-        consumeLocationId: consumeDraft.consumeLocationId,
+        actualQtyGByIngredientSkuId: Object.fromEntries(
+          Object.entries(consumeDraft).map(([skuId, quantity]) => [skuId, Number(quantity)]),
+        ),
       });
     }
     if (action === "acknowledge") await repository.acknowledgeDeviations(state.selected.id);
-    if (action === "finalize") {
-      await repository.finalize(state.selected.id, {
-        actualOutputQtyG: Number(finalizeDraft.actualOutputQtyG),
-      });
-    }
+    // Output quantity comes from the recorded stage weight; finalize sends nothing.
+    if (action === "finalize") await repository.finalize(state.selected.id);
     const refreshed = await selectBatch(state.selected.id);
     await load();
     return refreshed;
-  }, [consumeDraft.consumeLocationId, finalizeDraft.actualOutputQtyG, load, selectBatch, state.selected]);
+  }, [consumeDraft, load, selectBatch, state.selected]);
 
   const resetWorkflow = React.useCallback(() => {
     setDraft(myKitchenLocationId ? { ...emptyDraft, outputLocationId: myKitchenLocationId } : emptyDraft);
     setStageDraft(emptyStage);
     setConsumeDraft(emptyConsume);
-    setFinalizeDraft(emptyFinalize);
     setActionError(null);
     setActionMessage(null);
     setState((current) => ({ ...current, selected: null, cost: null, deviations: [] }));
@@ -240,15 +229,14 @@ export function useProductionBatchesWorkspace() {
     draft,
     stageDraft,
     consumeDraft,
-    finalizeDraft,
     saving,
     actionError,
     actionMessage,
     duplicateOfDraft,
     updateDraft: (patch: Partial<ProductionDraft>) => setDraft((current) => ({ ...current, ...patch })),
     updateStageDraft: (patch: Partial<StageDraft>) => setStageDraft((current) => ({ ...current, ...patch })),
-    updateConsumeDraft: (patch: Partial<ConsumeDraft>) => setConsumeDraft((current) => ({ ...current, ...patch })),
-    updateFinalizeDraft: (patch: Partial<FinalizeDraft>) => setFinalizeDraft((current) => ({ ...current, ...patch })),
+    updateConsumeDraft: (ingredientSkuId: string, quantityG: string) =>
+      setConsumeDraft((current) => ({ ...current, [ingredientSkuId]: quantityG })),
     createBatch,
     addStage,
     selectBatch,
