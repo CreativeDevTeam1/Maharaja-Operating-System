@@ -464,6 +464,8 @@ export function employeesApi(client: ApiClient) {
       client.put<EmployeeResponse>(`/api/factory/admin/employees/${id}`, body, opts),
     deactivate: (id: string, opts?: RequestOptions) =>
       client.post<EmployeeResponse>(`/api/factory/admin/employees/${id}/deactivate`, {}, opts),
+    reactivate: (id: string, opts?: RequestOptions) =>
+      client.post<EmployeeResponse>(`/api/factory/admin/employees/${id}/reactivate`, {}, opts),
   };
 }
 

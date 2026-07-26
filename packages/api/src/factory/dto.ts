@@ -659,7 +659,7 @@ export type EmployeeResponse = {
 };
 
 export type EmployeeRequest = {
-  code: string;
+  code?: string | null;
   nameEn: string;
   nameAr: string;
   phone?: string | null;

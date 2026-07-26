@@ -283,5 +283,21 @@ export function useHrAdmin() {
         throw cause;
       }
     },
+    reactivateEmployee: async (id: string) => {
+      const previousEmployee = employees.find((employee) => employee.id === id);
+      setEmployees((current) => current.map((employee) => employee.id === id
+        ? { ...employee, status: "ACTIVE" }
+        : employee));
+      try {
+        const updatedEmployee = await employeesApi.reactivate(id);
+        setEmployees((current) => current.map((employee) => employee.id === id ? updatedEmployee : employee));
+        return updatedEmployee;
+      } catch (cause) {
+        if (previousEmployee) {
+          setEmployees((current) => current.map((employee) => employee.id === id ? previousEmployee : employee));
+        }
+        throw cause;
+      }
+    },
   };
 }

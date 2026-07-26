@@ -66,7 +66,6 @@ import { useHrAdmin } from "../application/use-admin-control";
 const DEPARTMENTS = ["administration", "inventory", "production", "kitchen", "quality"] as const;
 
 type EmployeeDraft = {
-  code: string;
   nameEn: string;
   nameAr: string;
   phone: string;
@@ -86,7 +85,6 @@ type ShiftDraft = {
 
 function createEmployeeDraft(): EmployeeDraft {
   return {
-    code: "",
     nameEn: "",
     nameAr: "",
     phone: "",
@@ -126,6 +124,7 @@ export function HrAdminPage() {
   const [assignmentEndDate, setAssignmentEndDate] = React.useState("");
   const [deactivationTarget, setDeactivationTarget] = React.useState<EmployeeResponse | null>(null);
   const [deactivatingEmployeeId, setDeactivatingEmployeeId] = React.useState<string | null>(null);
+  const [reactivatingEmployeeId, setReactivatingEmployeeId] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
 
   const activeShifts = React.useMemo(() => hr.shifts.filter((shift) => shift.isActive), [hr.shifts]);
@@ -159,8 +158,7 @@ export function HrAdminPage() {
   }
 
   const employeeReady = Boolean(
-    employee.code.trim()
-    && employee.nameEn.trim()
+    employee.nameEn.trim()
     && employee.nameAr.trim()
     && employee.department
     && employee.jobTitle.trim()
@@ -204,7 +202,7 @@ export function HrAdminPage() {
     try {
       await hr.createEmployeeWithShift({
         employee: {
-          code: employee.code.trim(),
+          code: null,
           nameEn: employee.nameEn.trim(),
           nameAr: employee.nameAr.trim(),
           phone: employee.phone.trim() || null,
@@ -241,6 +239,19 @@ export function HrAdminPage() {
       setActionError(cause instanceof Error ? cause.message : t("admin.hrActionFailed"));
     } finally {
       setDeactivatingEmployeeId(null);
+    }
+  }
+
+  async function reactivate(row: EmployeeResponse) {
+    if (reactivatingEmployeeId) return;
+    setActionError(null);
+    setReactivatingEmployeeId(row.id);
+    try {
+      await hr.reactivateEmployee(row.id);
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : t("admin.hrActionFailed"));
+    } finally {
+      setReactivatingEmployeeId(null);
     }
   }
 
@@ -300,8 +311,8 @@ export function HrAdminPage() {
                       <fieldset className="space-y-3">
                         <legend className="text-sm font-semibold">{t("admin.employeeInformation")}</legend>
                         <FormGrid columns={2}>
-                          <FieldBlock label={t("admin.employeeCode")} required>
-                            <Input required autoFocus autoComplete="off" value={employee.code} onChange={(event) => setEmployee((current) => ({ ...current, code: event.target.value }))} />
+                          <FieldBlock label={t("admin.employeeCode")}>
+                            <Input disabled readOnly value="" placeholder={t("admin.employeeCodeAuto")} />
                           </FieldBlock>
                           <FieldBlock label={t("admin.hireDate")} required>
                             <DatePicker
@@ -313,7 +324,7 @@ export function HrAdminPage() {
                             />
                           </FieldBlock>
                           <FieldBlock label={t("admin.nameEn")} required>
-                            <Input required dir="ltr" autoComplete="name" value={employee.nameEn} onChange={(event) => setEmployee((current) => ({ ...current, nameEn: event.target.value }))} />
+                            <Input required autoFocus dir="ltr" autoComplete="name" value={employee.nameEn} onChange={(event) => setEmployee((current) => ({ ...current, nameEn: event.target.value }))} />
                           </FieldBlock>
                           <FieldBlock label={t("admin.nameAr")} required>
                             <Input required dir="rtl" autoComplete="name" value={employee.nameAr} onChange={(event) => setEmployee((current) => ({ ...current, nameAr: event.target.value }))} />
@@ -500,17 +511,26 @@ export function HrAdminPage() {
                         {assignedShift ? <><div className="truncate" title={isRtl ? assignedShift.nameAr : assignedShift.nameEn}>{isRtl ? assignedShift.nameAr : assignedShift.nameEn}</div><div dir="ltr" className="mt-0.5 text-start text-xs text-muted-foreground">{assignedShift.startsAt.slice(0, 5)}–{assignedShift.endsAt.slice(0, 5)}</div></> : t("admin.notAssigned")}
                       </TableCell>
                       <TableActionCell actionCount={1}>
-                        <AlertDialogTrigger asChild>
+                        {active ? (
+                          <AlertDialogTrigger asChild>
+                            <TableActionButton
+                              label={t("admin.deactivateEmployee", { name: employeeName(row) })}
+                              variant="destructive"
+                              loading={deactivatingEmployeeId === row.id}
+                              onClick={() => setDeactivationTarget(row)}
+                            >
+                              <UserMinus className="size-3" />
+                            </TableActionButton>
+                          </AlertDialogTrigger>
+                        ) : (
                           <TableActionButton
-                            label={t("admin.deactivateEmployee", { name: employeeName(row) })}
-                            variant="destructive"
-                            disabled={!active}
-                            loading={deactivatingEmployeeId === row.id}
-                            onClick={() => setDeactivationTarget(row)}
+                            label={t("admin.reactivateEmployee", { name: employeeName(row) })}
+                            loading={reactivatingEmployeeId === row.id}
+                            onClick={() => reactivate(row)}
                           >
-                            <UserMinus className="size-3" />
+                            <UserPlus className="size-3" />
                           </TableActionButton>
-                        </AlertDialogTrigger>
+                        )}
                       </TableActionCell>
                     </TableRow>
                   );

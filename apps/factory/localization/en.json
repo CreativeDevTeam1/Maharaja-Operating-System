@@ -38,6 +38,8 @@
   "admin.currentStock": "Current stock",
   "admin.deactivate": "Deactivate",
   "admin.deactivateEmployee": "Deactivate {name}",
+  "admin.reactivateEmployee": "Reactivate {name}",
+  "admin.employeeCodeAuto": "Assigned automatically",
   "admin.deactivateEmployeeTitle": "Deactivate employee?",
   "admin.deactivateEmployeeDescription": "{name} will no longer be active for attendance or shift operations.",
   "admin.deactivateEmployeeConsequence": "Their historical records remain available, but new attendance activity will be blocked.",

@@ -38,6 +38,8 @@
   "admin.currentStock": "Current stock",
   "admin.deactivate": "إلغاء التنشيط",
   "admin.deactivateEmployee": "إلغاء تنشيط {name}",
+  "admin.reactivateEmployee": "إعادة تنشيط {name}",
+  "admin.employeeCodeAuto": "يُنشأ تلقائياً",
   "admin.deactivateEmployeeTitle": "إلغاء تنشيط الموظف؟",
   "admin.deactivateEmployeeDescription": "لن يعود {name} نشطاً في عمليات الحضور أو الورديات.",
   "admin.deactivateEmployeeConsequence": "ستظل سجلاته السابقة متاحة، لكن سيتم منع أي نشاط حضور جديد.",
