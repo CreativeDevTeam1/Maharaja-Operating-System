@@ -20,9 +20,9 @@ import {
   PageContainer,
   PageHeader,
   SectionCard,
-  StickyActionsCell,
-  StickyActionsHead,
   TableActionButton,
+  TableActionCell,
+  TableActionHead,
   TablePagination,
 } from "@/components";
 import { useFactoryTranslation, usePagination } from "../../../lib";
@@ -80,7 +80,7 @@ export function SavedReceiptsPage() {
                   <TableHead className="min-w-28">{t("goodsReceipts.receiptLines")}</TableHead>
                   <TableHead className="min-w-36">{t("goodsReceipts.totalReceivedQuantity")}</TableHead>
                   <TableHead className="min-w-32">{t("goodsReceipts.totalReceiptValue")}</TableHead>
-                  <StickyActionsHead minWidth="4rem">{t("inventory.action")}</StickyActionsHead>
+                  <TableActionHead actionCount={1}>{t("inventory.action")}</TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -102,7 +102,7 @@ export function SavedReceiptsPage() {
                     <TableCell className="font-mono text-xs tabular-nums">{receipt.lineCount}</TableCell>
                     <TableCell className="font-mono text-xs tabular-nums">{formatNumber(receipt.totalQuantity)} g</TableCell>
                     <TableCell className="font-mono text-xs font-semibold tabular-nums">{formatMoney(receipt.totalValue)}</TableCell>
-                    <StickyActionsCell>
+                    <TableActionCell actionCount={1}>
                       <ViewDetailsPopover
                         trigger={<TableActionButton label={t("goodsReceipts.view")}><Eye className="size-3" /></TableActionButton>}
                         title={t("goodsReceipts.receiptDetail")}
@@ -121,7 +121,7 @@ export function SavedReceiptsPage() {
                           <DetailsPopoverItem wide label={t("goodsReceipts.totalReceiptValue")} value={formatMoney(receipt.totalValue)} valueClassName="font-mono font-semibold tabular-nums" />
                         </DetailsPopoverGrid>
                       </ViewDetailsPopover>
-                    </StickyActionsCell>
+                    </TableActionCell>
                   </TableRow>
                 )) : null}
               </TableBody>

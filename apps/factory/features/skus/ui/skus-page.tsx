@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   CardContent,
+  CardHeaderLayout,
   Select,
   SelectContent,
   SelectItem,
@@ -25,8 +26,8 @@ import {
   PageContainer,
   PageHeader,
   SearchInput,
-  StickyActionsCell,
-  StickyActionsHead,
+  TableActionCell,
+  TableActionHead,
   TableActionButton,
   TablePagination,
   TogglePill,
@@ -97,42 +98,45 @@ export function SkusPage() {
         }
       />
 
-      <div className="flex items-center gap-3 flex-wrap">
-        <div className="relative flex-1 min-w-48">
-          <SearchInput
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={t("skus.searchByNameOrCode")}
-            ariaLabel={t("skus.searchSkus")}
-            className="h-9"
-          />
-        </div>
-
-        <div className="w-full sm:w-40 sm:shrink-0">
-          <Select value={classFilter} onValueChange={setClassFilter}>
-            <SelectTrigger className="h-9" aria-label={t("skus.classificationFilter")}>
-              <SelectValue placeholder={t("skus.allTypes")} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("skus.allTypes")}</SelectItem>
-              {classifications.map((cls) => (
-                <SelectItem key={cls} value={cls}>
-                  {classificationLabel(cls, language)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <TogglePill
-          label={t("skus.showInactive")}
-          checked={includeInactive}
-          onCheckedChange={setIncludeInactive}
-        />
-
-      </div>
-
       <Card>
+        <CardHeaderLayout
+          title={t("skus.skus")}
+          description={t("skus.manageStockKeepingUnits")}
+          controlsLabel={t("skus.searchSkus")}
+          controls={
+            <>
+              <div className="w-full sm:w-64">
+                <SearchInput
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder={t("skus.searchByNameOrCode")}
+                  ariaLabel={t("skus.searchSkus")}
+                  className="h-9"
+                />
+              </div>
+              <div className="min-w-40">
+                <Select value={classFilter} onValueChange={setClassFilter}>
+                  <SelectTrigger className="h-9" aria-label={t("skus.classificationFilter")}>
+                    <SelectValue placeholder={t("skus.allTypes")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t("skus.allTypes")}</SelectItem>
+                    {classifications.map((cls) => (
+                      <SelectItem key={cls} value={cls}>
+                        {classificationLabel(cls, language)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <TogglePill
+                label={t("skus.showInactive")}
+                checked={includeInactive}
+                onCheckedChange={setIncludeInactive}
+              />
+            </>
+          }
+        />
         <CardContent className="p-0">
             <DataTableScroll>
               <Table>
@@ -145,7 +149,7 @@ export function SkusPage() {
                     <TableHead className="hidden md:table-cell w-24">{t("skus.unit")}</TableHead>
                     <TableHead className="hidden lg:table-cell">{t("skus.supplier")}</TableHead>
                     <TableHead className="w-28 text-center">{t("skus.status")}</TableHead>
-                    <StickyActionsHead>{t("skus.actions")}</StickyActionsHead>
+                    <TableActionHead actionCount={3}>{t("skus.actions")}</TableActionHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -193,18 +197,26 @@ export function SkusPage() {
                           {sku.isActive ? t("skus.active") : t("skus.inactive")}
                         </Badge>
                       </TableCell>
-                      <StickyActionsCell>
+                      <TableActionCell actionCount={3}>
                         <TableActionButton label={t("skus.editSku")} onClick={() => openEdit(sku)}>
                           <Pencil className="size-3" />
                         </TableActionButton>
                         <TableActionButton
-                          label={sku.isActive ? t("skus.deactivateSku_2") : t("skus.activateSku")}
-                          variant={sku.isActive ? "destructive" : "outline"}
+                          label={t("skus.activateSku")}
+                          disabled={sku.isActive}
                           onClick={() => setDeactivateTarget(sku)}
                         >
-                          {sku.isActive ? <PowerOff className="size-3" /> : <Power className="size-3" />}
+                          <Power className="size-3" />
                         </TableActionButton>
-                      </StickyActionsCell>
+                        <TableActionButton
+                          label={t("skus.deactivateSku_2")}
+                          variant="destructive"
+                          disabled={!sku.isActive}
+                          onClick={() => setDeactivateTarget(sku)}
+                        >
+                          <PowerOff className="size-3" />
+                        </TableActionButton>
+                      </TableActionCell>
                     </TableRow>
                   )) : null}
                 </TableBody>

@@ -1,8 +1,8 @@
 "use client";
 
-import { AlertCircle, AlertOctagon, Hourglass } from "lucide-react";
+import { AlertOctagon, Hourglass } from "lucide-react";
 import { translateKey } from "@/lib";
-import { Alert, AlertDescription, Badge, Skeleton, toneBadge, useLanguagePreference } from "@maharaja/ui";
+import { Badge, NotificationEffect, Skeleton, toneBadge, useLanguagePreference } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import { useInventoryWorkspace } from "../application/use-inventory-workspace";
 import { type LanguageCode } from "../domain/types";
@@ -34,12 +34,11 @@ export function InventoryWorkspace() {
 
   if (state.status === "error") {
     return (
-      <div className="p-3 sm:p-4 lg:p-6">
-        <Alert variant="destructive">
-          <AlertCircle className="size-4" />
-          <AlertDescription>{state.error}</AlertDescription>
-        </Alert>
-      </div>
+      <NotificationEffect
+        id="inventory-workspace-load-error"
+        variant="error"
+        description={state.error}
+      />
     );
   }
 

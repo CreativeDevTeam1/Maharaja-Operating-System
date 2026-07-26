@@ -104,7 +104,7 @@ Every component below is imported from `apps/factory/components` unless otherwis
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `SectionCard` | Titled card used for every grouped section (Summary, Form, Validation, Outcome, Preview…). Icon is rendered in muted tone.    |
 | `MiniKpi`     | Compact KPI used in queue / result page summaries.                                                                             |
-| `MiniKpiGrid` | Responsive grid wrapper for `MiniKpi`s (default 4 columns at `lg+`).                                                          |
+| `MiniKpiGrid` | Adaptive Flexbox wrapper for one to four `MiniKpi`s; cards fill each row without empty columns and use a tablet 2×2 layout for four cards. |
 
 ### 2.5 Data display
 
@@ -311,9 +311,9 @@ Every table that has more than two row-level actions must use `StickyActionsHead
 | Colour as meaning    | Status colour must always be accompanied by an icon or text label. No info-by-colour-only.                                                                  |
 | Keyboard             | Sticky action columns must remain focusable; do not trap focus.                                                                                              |
 | Contrast             | Use only the documented tone classes. Soft surfaces (`/10`) require accompanying `text-*-700 dark:text-*-400` to stay above AA contrast.                     |
-| RTL                  | Use `ps-*` / `pe-*` / `start-*` / `end-*` (never `pl-*` / `pr-*`). Directional chevrons/arrows mirror automatically in RTL via a global rule in `app/globals.css` — do **not** add `rtl:rotate-180` (it double-flips). Numeric `.font-mono` values keep LTR digit order but right-align in RTL via the same stylesheet. |
+| RTL                  | Use `ps-*` / `pe-*` / `start-*` / `end-*` (never `pl-*` / `pr-*`). Directional chevrons/arrows mirror automatically in RTL via a global rule in `app/globals.css` — do **not** add `rtl:rotate-180` or `rtl:hidden`/`ltr:hidden` icon pairs (both double-flip). Numeric `.font-mono` values keep LTR digit order: block elements get it from the stylesheet; table cells are excluded from that rule — `TableCell` bidi-isolates its content with an inner `<bdi>` when the cell carries `font-mono`, so the `<td>` keeps the document direction and its logical utilities mirror correctly. |
 | Dialogs              | `ConfirmDialog` already wires up focus-trap and ESC dismiss. Use it for every destructive action.                                                            |
-| Tables               | Every header cell gets readable text; row-level actions get `aria-label`s.                                                                                   |
+| Tables               | Every header cell gets readable text; row-level actions get `aria-label`s. Alignment is logical only: text columns keep the `text-start` default (auto-mirrors in RTL); numeric/code columns use `font-mono` (plus `text-end` where a page deliberately end-aligns) — never `text-left`/`text-right`; intentionally centered content (badges in fixed-width columns, checkboxes) uses `text-center` and stays centered in both directions. A column's header must carry the same alignment as its cells. |
 
 ---
 

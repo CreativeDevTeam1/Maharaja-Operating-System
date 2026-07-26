@@ -2,8 +2,6 @@
 
 import * as React from "react";
 import {
-  Area,
-  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
@@ -18,7 +16,6 @@ import {
   RadarChart,
   RadialBar,
   RadialBarChart,
-  ReferenceLine,
   XAxis,
   YAxis,
 } from "recharts";
@@ -47,12 +44,7 @@ import {
 } from "@maharaja/ui";
 import { useFactoryTranslation } from "@/lib";
 import type { GmAnalytics, GmAnalyticsPoint } from "../domain/types";
-
-const performanceConfig = {
-  approvalSla: { label: "Approval SLA", color: chartColorPreset.semantic.primary },
-  kitchenFulfillment: { label: "Kitchen fulfillment", color: chartColorPreset.semantic.info },
-  deliveryClosure: { label: "Delivery closure", color: chartColorPreset.semantic.success },
-} satisfies ChartConfig;
+import { OperationalPerformanceTrendCard } from "./operational-performance-trend-card";
 
 const productionConfig = {
   productionActualKg: { label: "Actual output", color: chartColorPreset.semantic.primary },
@@ -86,7 +78,6 @@ const ordersConfig = {
 } satisfies ChartConfig;
 
 const analyticsChartIds = [
-  "operational",
   "production",
   "inventory",
   "approvals",
@@ -158,11 +149,6 @@ export function ExecutiveMetricsDashboard({ analytics, generatedAt }: ExecutiveM
       testId={`${chartId}-reporting-window`}
     />
   ), [reportingWindowOptions, reportingWindows, t, updateReportingWindow]);
-  const performanceChartConfig = React.useMemo(() => ({
-    approvalSla: { ...performanceConfig.approvalSla, label: t("executiveMetrics.approvalSla") },
-    kitchenFulfillment: { ...performanceConfig.kitchenFulfillment, label: t("executiveMetrics.kitchenFulfillment") },
-    deliveryClosure: { ...performanceConfig.deliveryClosure, label: t("executiveMetrics.deliveryClosure") },
-  } satisfies ChartConfig), [t]);
   const productionChartConfig = React.useMemo(() => ({
     productionActualKg: { ...productionConfig.productionActualKg, label: t("executiveMetrics.actual") },
     productionPlanKg: { ...productionConfig.productionPlanKg, label: t("executiveMetrics.target") },
@@ -196,7 +182,6 @@ export function ExecutiveMetricsDashboard({ analytics, generatedAt }: ExecutiveM
     ...item,
     area: t(`executiveMetrics.area.${item.area.toLowerCase()}`),
   })), [analytics.performanceByArea, t]);
-  const operationalPeriods = periodsFor("operational");
   const productionPeriods = periodsFor("production");
   const financePeriods = periodsFor("finance");
   const orderPeriods = periodsFor("orders");
@@ -235,7 +220,7 @@ export function ExecutiveMetricsDashboard({ analytics, generatedAt }: ExecutiveM
         {t("executiveMetrics.liveDataAsOf", { timestamp: generatedAt })}
       </p>
 
-      <KpiCardGrid columns={4}>
+      <KpiCardGrid>
         <KpiCard
           icon={ShieldCheck}
           label={t("executiveMetrics.approvalSla")}
@@ -292,52 +277,7 @@ export function ExecutiveMetricsDashboard({ analytics, generatedAt }: ExecutiveM
       </KpiCardGrid>
 
       <div className="grid min-w-0 gap-4 xl:grid-cols-2">
-        <ChartCard
-          title={t("executiveMetrics.operationalTrend")}
-          description={t("executiveMetrics.operationalTrendDescription")}
-          value={`${current.kitchenFulfillment}%`}
-          detail={t("executiveMetrics.currentKitchenFulfillment")}
-          className="xl:col-span-2"
-          action={reportingWindowSelect("operational", t("executiveMetrics.operationalTrend"))}
-          footer={t("executiveMetrics.trendGuidance")}
-        >
-          <ChartContainer
-            config={performanceChartConfig}
-            className="h-80 w-full aspect-auto"
-            aria-label={t("executiveMetrics.operationalTrendAccessible")}
-            data-testid="operational-trend-chart"
-          >
-            <AreaChart data={operationalPeriods} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} accessibilityLayer>
-              <defs>
-                {Object.keys(performanceChartConfig).map((key) => (
-                  <linearGradient key={key} id={`fill-${key}`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor={`var(--color-${key})`} stopOpacity={0.28} />
-                    <stop offset="95%" stopColor={`var(--color-${key})`} stopOpacity={0.02} />
-                  </linearGradient>
-                ))}
-              </defs>
-              <CartesianGrid vertical={false} stroke={chartColorPreset.surface.grid} />
-              <XAxis dataKey="period" reversed={reversed} tickFormatter={formatPeriod} tick={{ fill: chartColorPreset.surface.axis }} tickLine={false} axisLine={false} tickMargin={8} />
-              <YAxis orientation={yAxisOrientation} domain={[60, 100]} tickFormatter={(value) => `${value}%`} tick={{ fill: chartColorPreset.surface.axis }} tickLine={false} axisLine={false} width={42} />
-              <ReferenceLine y={95} stroke={chartColorPreset.surface.axis} strokeDasharray="4 4" />
-              <ChartTooltip cursor={{ stroke: chartColorPreset.surface.border }} content={<ChartTooltipContent labelFormatter={(value) => formatPeriod(String(value))} />} />
-              <ChartLegend content={<ChartLegendContent />} />
-              <Area type="monotone" dataKey="approvalSla" stroke="var(--color-approvalSla)" fill="url(#fill-approvalSla)" strokeWidth={2} isAnimationActive={motion.isAnimationActive} animationDuration={motion.animationDuration} />
-              <Area type="monotone" dataKey="kitchenFulfillment" stroke="var(--color-kitchenFulfillment)" fill="url(#fill-kitchenFulfillment)" strokeWidth={2} isAnimationActive={motion.isAnimationActive} animationDuration={motion.animationDuration} />
-              <Area type="monotone" dataKey="deliveryClosure" stroke="var(--color-deliveryClosure)" fill="url(#fill-deliveryClosure)" strokeWidth={2} isAnimationActive={motion.isAnimationActive} animationDuration={motion.animationDuration} />
-            </AreaChart>
-          </ChartContainer>
-          <ChartDataTable<GmAnalyticsPoint>
-            caption={t("executiveMetrics.operationalTrendTable")}
-            rows={operationalPeriods}
-            columns={[
-              { key: "period", header: t("executiveMetrics.period"), format: (value) => formatPeriod(String(value)) },
-              { key: "approvalSla", header: t("executiveMetrics.approvalSla"), format: (value) => `${value}%` },
-              { key: "kitchenFulfillment", header: t("executiveMetrics.kitchenFulfillment"), format: (value) => `${value}%` },
-              { key: "deliveryClosure", header: t("executiveMetrics.deliveryClosure"), format: (value) => `${value}%` },
-            ]}
-          />
-        </ChartCard>
+        <OperationalPerformanceTrendCard analytics={analytics} className="xl:col-span-2" />
 
         <ChartCard
           title={t("executiveMetrics.productionVsPlan")}

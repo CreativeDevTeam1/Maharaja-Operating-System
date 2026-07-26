@@ -99,7 +99,7 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-header"
       className={cn(
-        "group/card-header @container/card-header grid auto-rows-min items-start gap-1 rounded-t-xl px-3 sm:px-4 lg:px-6 group-data-[size=sm]/card:px-3 sm:group-data-[size=sm]/card:px-4 has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto] [.border-b]:pb-3 sm:[.border-b]:pb-4 lg:[.border-b]:pb-6 group-data-[size=sm]/card:[.border-b]:pb-3 sm:group-data-[size=sm]/card:[.border-b]:pb-4",
+        "group/card-header grid auto-rows-min items-start gap-1 rounded-t-xl px-3 sm:px-4 lg:px-6 group-data-[size=sm]/card:px-3 sm:group-data-[size=sm]/card:px-4 has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto] [.border-b]:pb-3 sm:[.border-b]:pb-4 lg:[.border-b]:pb-6 group-data-[size=sm]/card:[.border-b]:pb-3 sm:group-data-[size=sm]/card:[.border-b]:pb-4",
         className
       )}
       {...props}
@@ -135,7 +135,7 @@ function CardAction({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-action"
       className={cn(
-        "col-start-2 row-span-2 row-start-1 self-start justify-self-end",
+        "col-start-2 row-span-2 row-start-1 flex min-w-0 flex-wrap items-center gap-2 self-center justify-self-end",
         className
       )}
       {...props}
@@ -143,21 +143,149 @@ function CardAction({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+type CardHeaderControlsProps = React.ComponentProps<"div"> & {
+  /** Localized accessible name for a related cluster of header controls. */
+  label?: string
+}
+
+/**
+ * Direction-neutral responsive control cluster for card headers.
+ *
+ * Controls stack on mobile, wrap when tablet space is constrained, and stay
+ * aligned to logical inline-end in the shared desktop header row.
+ */
+function CardHeaderControls({
+  className,
+  label,
+  role,
+  ...props
+}: CardHeaderControlsProps) {
+  return (
+    <div
+      data-slot="card-header-controls"
+      role={role ?? (label ? "group" : undefined)}
+      aria-label={label}
+      className={cn(
+        "flex w-full min-w-0 flex-col items-stretch gap-2 sm:ms-auto sm:w-auto sm:max-w-[70%] sm:flex-row sm:flex-wrap sm:items-center sm:justify-end lg:max-w-none lg:flex-nowrap",
+        className,
+      )}
+      {...props}
+    />
+  )
+}
+
+type CardHeaderLayoutProps = Omit<React.ComponentProps<typeof CardHeader>, "title"> & {
+  /** Card section title, rendered as a semantic level-two heading. */
+  title: React.ReactNode
+  /** Optional supporting copy displayed directly below the title. */
+  description?: React.ReactNode
+  /** Optional visual displayed beside the title block. */
+  leading?: React.ReactNode
+  /** Search, filters, selectors, button groups, or contextual actions. */
+  controls?: React.ReactNode
+  /** Localized accessible name for the controls group. */
+  controlsLabel?: string
+  /** Stable heading id for region labelling. */
+  titleId?: string
+  titleClassName?: string
+  descriptionClassName?: string
+}
+
+/**
+ * Canonical interactive card header.
+ *
+ * The heading occupies logical inline-start and controls occupy inline-end in
+ * one non-wrapping header row from the tablet breakpoint upward. Only the
+ * controls cluster may wrap when tablet space is constrained; mobile stacks
+ * the cluster below the heading.
+ */
+function CardHeaderLayout({
+  title,
+  description,
+  leading,
+  controls,
+  controlsLabel,
+  titleId,
+  titleClassName,
+  descriptionClassName,
+  className,
+  ...props
+}: CardHeaderLayoutProps) {
+  return (
+    <CardHeader
+      data-layout="interactive"
+      className={cn(
+        "flex! flex-col items-stretch gap-3 sm:flex-row sm:flex-nowrap sm:items-center sm:gap-4",
+        className,
+      )}
+      {...props}
+    >
+      <div
+        data-slot="card-header-heading"
+        className="flex min-w-0 items-center gap-3 sm:min-w-48 sm:max-w-[45%]"
+      >
+        {leading ? (
+          <div data-slot="card-header-leading" className="shrink-0">
+            {leading}
+          </div>
+        ) : null}
+        <div className="min-w-0">
+          <CardTitle className={cn("text-sm sm:text-base", titleClassName)}>
+            <h2 id={titleId}>{title}</h2>
+          </CardTitle>
+          {description ? (
+            <CardDescription
+              className={cn("mt-1 text-xs sm:text-sm", descriptionClassName)}
+            >
+              {description}
+            </CardDescription>
+          ) : null}
+        </div>
+      </div>
+      {controls ? (
+        <CardHeaderControls
+          label={controlsLabel}
+        >
+          {controls}
+        </CardHeaderControls>
+      ) : null}
+    </CardHeader>
+  )
+}
+
 /**
  * Responsive cluster for controls placed opposite a card title.
  *
- * Use this inside a card header action slot when a data table has filters.
- * Controls stack at narrow widths and receive equal tracks from 480px,
- * while logical layout in the parent keeps the pattern direction-neutral.
- * Select triggers remain full-width inside each allocated track.
+ * Use this inside `CardHeaderLayout.controls` when controls are all filters.
+ * The filter tracks are equal, direction-neutral, and container-responsive.
  */
-function CardHeaderFilters({ className, ...props }: React.ComponentProps<"div">) {
+type CardHeaderFiltersProps = React.ComponentProps<"div"> & {
+  columns?: 2 | 3 | 4 | 6
+}
+
+const cardHeaderFilterColumns: Record<
+  NonNullable<CardHeaderFiltersProps["columns"]>,
+  string
+> = {
+  2: "sm:grid-cols-2",
+  3: "sm:grid-cols-2 lg:grid-cols-3",
+  4: "sm:grid-cols-2 lg:grid-cols-4",
+  6: "sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6",
+}
+
+function CardHeaderFilters({
+  columns = 2,
+  className,
+  ...props
+}: CardHeaderFiltersProps) {
   return (
     <div
       data-slot="card-header-filters"
+      data-columns={columns}
       role="group"
       className={cn(
-        "grid w-full min-w-0 grid-cols-1 gap-2 min-[480px]:grid-cols-2 min-[480px]:items-center sm:w-auto sm:min-w-88",
+        "grid w-full min-w-0 grid-cols-1 items-end gap-2 sm:w-auto sm:*:min-w-36",
+        cardHeaderFilterColumns[columns],
         className,
       )}
       {...props}
@@ -194,10 +322,18 @@ export {
   CardFooter,
   CardTitle,
   CardAction,
+  CardHeaderControls,
   CardHeaderFilters,
+  CardHeaderLayout,
   CardDescription,
   CardContent,
   DetailCard,
   DetailCardItem,
 }
-export type { DetailCardItemProps, DetailCardProps }
+export type {
+  CardHeaderControlsProps,
+  CardHeaderFiltersProps,
+  CardHeaderLayoutProps,
+  DetailCardItemProps,
+  DetailCardProps,
+}

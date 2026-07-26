@@ -51,8 +51,8 @@ import {
   PageLoading,
   SectionCard,
   StatusBanner,
-  StickyActionsCell,
-  StickyActionsHead,
+  TableActionCell,
+  TableActionHead,
   SummaryGrid,
   SummaryItem,
   TableActionButton,
@@ -70,6 +70,7 @@ import type {
   GmRisk,
 } from "../domain/types";
 import { ExecutiveMetricsDashboard } from "./executive-metrics-dashboard";
+import { OperationalPerformanceTrendCard } from "./operational-performance-trend-card";
 
 const kpiIcon: Record<GmKpiIconKey, LucideIcon> = {
   approvals: ClipboardCheck,
@@ -217,7 +218,7 @@ function ApprovalsTable({
               <TableHead>{t("generalManager.impact")}</TableHead>
               <TableHead>{t("generalManager.risk")}</TableHead>
               <TableHead>{t("generalManager.status")}</TableHead>
-              <StickyActionsHead minWidth="11rem">{t("generalManager.decision")}</StickyActionsHead>
+              <TableActionHead actionCount={4}>{t("generalManager.decision")}</TableActionHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -233,7 +234,7 @@ function ApprovalsTable({
                 <TableCell className="font-mono text-xs">{formatMoney(row.amountImpact)}</TableCell>
                 <TableCell><ToneBadge label={t(riskKey[row.risk])} tone={riskTone[row.risk]} /></TableCell>
                 <TableCell><ToneBadge label={t(approvalStatusKey[row.status])} tone={approvalTone[row.status]} /></TableCell>
-                <StickyActionsCell>
+                <TableActionCell actionCount={4}>
                   <ViewDetailsPopover
                     trigger={<TableActionButton label={t(`View ${row.id}`, `عرض ${row.id}`)} tooltip={t("generalManager.openRecord")}><Eye className="size-3" /></TableActionButton>}
                     title={t("Record details", "تفاصيل السجل")}
@@ -276,22 +277,33 @@ function ApprovalsTable({
                       </DetailsPopoverSection>
                     ) : null}
                   </ViewDetailsPopover>
-                  {canDecide ? (
-                    <>
-                      <TableActionButton label={t(`Approve ${row.id}`, `اعتماد ${row.id}`)} tooltip={t("generalManager.approve")} variant="default" disabled={!row.approvePath || deciding === row.id} onClick={(event) => { event.stopPropagation(); onApprove?.(row); }}>
-                        <CheckCircle2 className="size-3" />
-                      </TableActionButton>
-                      {row.partialApprovePath && onApprovePartial ? (
-                        <TableActionButton label={t(`Partially approve ${row.id}`, `اعتماد جزئي ${row.id}`)} tooltip={t("Partial approval", "اعتماد جزئي")} variant="outline" disabled={deciding === row.id} onClick={(event) => { event.stopPropagation(); onApprovePartial(row); }}>
-                          <Scale className="size-3" />
-                        </TableActionButton>
-                      ) : null}
-                      <TableActionButton label={t(`Reject ${row.id}`, `رفض ${row.id}`)} tooltip={t("generalManager.reject")} variant="destructive" disabled={!row.rejectPath || deciding === row.id} onClick={(event) => { event.stopPropagation(); onReject?.(row); }}>
-                        <XCircle className="size-3" />
-                      </TableActionButton>
-                    </>
-                  ) : null}
-                </StickyActionsCell>
+                  <TableActionButton
+                    label={t(`Approve ${row.id}`, `اعتماد ${row.id}`)}
+                    tooltip={t("generalManager.approve")}
+                    variant="default"
+                    disabled={!canDecide || !row.approvePath || deciding === row.id}
+                    onClick={(event) => { event.stopPropagation(); onApprove?.(row); }}
+                  >
+                    <CheckCircle2 className="size-3" />
+                  </TableActionButton>
+                  <TableActionButton
+                    label={t(`Partially approve ${row.id}`, `اعتماد جزئي ${row.id}`)}
+                    tooltip={t("Partial approval", "اعتماد جزئي")}
+                    disabled={!canDecide || !row.partialApprovePath || !onApprovePartial || deciding === row.id}
+                    onClick={(event) => { event.stopPropagation(); onApprovePartial?.(row); }}
+                  >
+                    <Scale className="size-3" />
+                  </TableActionButton>
+                  <TableActionButton
+                    label={t(`Reject ${row.id}`, `رفض ${row.id}`)}
+                    tooltip={t("generalManager.reject")}
+                    variant="destructive"
+                    disabled={!canDecide || !row.rejectPath || deciding === row.id}
+                    onClick={(event) => { event.stopPropagation(); onReject?.(row); }}
+                  >
+                    <XCircle className="size-3" />
+                  </TableActionButton>
+                </TableActionCell>
               </TableRow>
               );
             })}
@@ -331,7 +343,7 @@ function DiscrepanciesTable({
               <TableHead>{t("generalManager.summary")}</TableHead>
               <TableHead>{t("generalManager.requester")}</TableHead>
               <TableHead>{t("generalManager.age")}</TableHead>
-              <StickyActionsHead minWidth="9rem">{t("generalManager.decision")}</StickyActionsHead>
+              <TableActionHead actionCount={1}>{t("generalManager.decision")}</TableActionHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -347,11 +359,11 @@ function DiscrepanciesTable({
                 <TableCell className="min-w-64 text-xs text-muted-foreground">{row.summary}</TableCell>
                 <TableCell className="text-xs">{row.submittedBy}</TableCell>
                 <TableCell className="text-xs text-muted-foreground">{row.age}</TableCell>
-                <StickyActionsCell>
-                  <TableActionButton label={t(`Close discrepancy ${row.id}`, `إغلاق تباين ${row.id}`)} tooltip={t("generalManager.closeDiscrepancyHint")} variant="default" disabled={deciding === row.id} onClick={() => onClose?.(row)}>
+                <TableActionCell actionCount={1}>
+                  <TableActionButton label={t(`Close discrepancy ${row.id}`, `إغلاق تباين ${row.id}`)} tooltip={t("generalManager.closeDiscrepancyHint")} variant="default" loading={deciding === row.id} onClick={() => onClose?.(row)}>
                     <CheckCircle2 className="size-3" />
                   </TableActionButton>
-                </StickyActionsCell>
+                </TableActionCell>
               </TableRow>
             ))}
             {rows.length === 0 ? (
@@ -500,7 +512,36 @@ export function GeneralManagerDashboardPage() {
             </>
           }
         />
+        <MiniKpiGrid data-testid="dashboard-kpi-section">
+          {[...data.kpis]
+            .sort((left, right) => {
+              const priority = ["pending-approvals", "sla-breaches", "discrepancies", "expiry-alerts", "financial-push-log"];
+              const leftPriority = priority.indexOf(left.id);
+              const rightPriority = priority.indexOf(right.id);
+              if (leftPriority === -1 && rightPriority === -1) return 0;
+              if (leftPriority === -1) return 1;
+              if (rightPriority === -1) return -1;
+              return leftPriority - rightPriority;
+            })
+            .slice(0, 4)
+            .map((item) => (
+              <MiniKpi
+                key={item.id}
+                icon={kpiIcon[item.iconKey]}
+                label={item.label}
+                value={item.value}
+                sub={item.sub}
+                tone={item.tone}
+              />
+            ))}
+        </MiniKpiGrid>
+
+        <section aria-label={t("executiveMetrics.operationalTrend")} data-testid="dashboard-primary-analytics">
+          <OperationalPerformanceTrendCard analytics={data.analytics} />
+        </section>
+
         <StatusBanner
+          notificationId="general-manager-approval-queue-status"
           tone={data.approvals.length > 0 ? (data.approvals.some((row) => row.risk === "Critical") ? "danger" : "warning") : "success"}
           title={`${t("generalManager.approvalQueue_2")}: ${data.approvals.length}`}
           description={data.approvals.length > 0 ? t("generalManager.governedRequestsThatControlStockCost") : t("generalManager.noApprovals")}
@@ -517,29 +558,6 @@ export function GeneralManagerDashboardPage() {
             description={workspace.decideError}
           />
         ) : null}
-
-        <MiniKpiGrid columns={5}>
-          {[...data.kpis]
-            .sort((left, right) => {
-              const priority = ["pending-approvals", "sla-breaches", "discrepancies", "expiry-alerts", "financial-push-log"];
-              const leftPriority = priority.indexOf(left.id);
-              const rightPriority = priority.indexOf(right.id);
-              if (leftPriority === -1 && rightPriority === -1) return 0;
-              if (leftPriority === -1) return 1;
-              if (rightPriority === -1) return -1;
-              return leftPriority - rightPriority;
-            })
-            .map((item) => (
-              <MiniKpi
-                key={item.id}
-                icon={kpiIcon[item.iconKey]}
-                label={item.label}
-                value={item.value}
-                sub={item.sub}
-                tone={item.tone}
-              />
-            ))}
-        </MiniKpiGrid>
 
         <section id="approval-workspace" className="scroll-mt-20 space-y-4 sm:space-y-5">
           <ApprovalsTable
@@ -713,7 +731,7 @@ function OperationalSignalsSection({ rows }: { rows: GmOperationalSignal[] }) {
               <TableHead>{t("generalManager.title")}</TableHead>
               <TableHead>{t("generalManager.owner")}</TableHead>
               <TableHead>{t("generalManager.status")}</TableHead>
-              <StickyActionsHead minWidth="8rem">{t("generalManager.actions")}</StickyActionsHead>
+              <TableActionHead actionCount={1}>{t("generalManager.actions")}</TableActionHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -724,11 +742,11 @@ function OperationalSignalsSection({ rows }: { rows: GmOperationalSignal[] }) {
                 <TableCell>{row.title}</TableCell>
                 <TableCell>{row.owner}</TableCell>
                 <TableCell><ToneBadge label={row.status} tone={row.tone} /></TableCell>
-                <StickyActionsCell>
+                <TableActionCell actionCount={1}>
                   <TableActionButton label={`${t("generalManager.openSignal")} ${row.id}`} tooltip={t("generalManager.openSignal")} asChild>
                     <Link href={row.linkedRoute}><ExternalLink className="size-3" /></Link>
                   </TableActionButton>
-                </StickyActionsCell>
+                </TableActionCell>
               </TableRow>
             ))}
           </TableBody>
@@ -779,7 +797,7 @@ export function GmOperationsPage() {
                   <TableHead>{t("generalManager.title")}</TableHead>
                   <TableHead>{t("generalManager.owner")}</TableHead>
                   <TableHead>{t("generalManager.status")}</TableHead>
-                  <StickyActionsHead minWidth="8rem">{t("generalManager.actions")}</StickyActionsHead>
+                  <TableActionHead actionCount={1}>{t("generalManager.actions")}</TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -790,11 +808,11 @@ export function GmOperationsPage() {
                     <TableCell>{row.title}</TableCell>
                     <TableCell>{row.owner}</TableCell>
                     <TableCell><ToneBadge label={row.status} tone={row.tone} /></TableCell>
-                    <StickyActionsCell>
+                <TableActionCell actionCount={1}>
                       <TableActionButton label={t(`Open ${row.id}`, `فتح ${row.id}`)} tooltip={t("generalManager.openSignal")} asChild>
                         <Link href={row.linkedRoute}><ExternalLink className="size-3" /></Link>
                       </TableActionButton>
-                    </StickyActionsCell>
+                </TableActionCell>
                   </TableRow>
                 ))}
               </TableBody>

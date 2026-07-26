@@ -34,7 +34,7 @@ export function PageLoading({ variant = "form", className }: PageLoadingProps) {
       {variant === "form" ? <Skeleton className="h-64 rounded-lg" /> : null}
       {variant === "table" ? (
         <>
-          <KpiCardGrid columns={4}>
+          <KpiCardGrid>
             {Array.from({ length: 4 }).map((_, index) => (
               <KpiCard
                 key={index}

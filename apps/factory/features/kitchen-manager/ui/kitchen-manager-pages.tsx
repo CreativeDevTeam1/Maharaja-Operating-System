@@ -9,7 +9,6 @@ import {
   Boxes,
   ChefHat,
   ClipboardList,
-  ExternalLink,
   FileWarning,
   PackageCheck,
   Send,
@@ -52,9 +51,9 @@ import {
   PageLoading,
   SectionCard,
   StatusBanner,
-  StickyActionsCell,
-  StickyActionsHead,
   TableActionButton,
+  TableActionCell,
+  TableActionHead,
   TableEmptyRow,
 } from "@/components";
 import { formatGrams, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
@@ -339,7 +338,7 @@ export function KitchenManagerDashboardPage() {
           description={t("kitchenManager.prioritiseGmApprovalFollowUpPartial")}
         />
 
-        <MiniKpiGrid columns={4}>
+        <MiniKpiGrid>
           {dashboardKpis.map((item) => (
             <MiniKpi key={item.id} icon={item.icon} label={item.label} value={item.value} sub={item.sub} tone={item.tone} />
           ))}
@@ -362,7 +361,7 @@ export function KitchenManagerDashboardPage() {
                   <TableHead>{t("kitchenManager.approved")}</TableHead>
                   <TableHead>{t("kitchenManager.neededBy")}</TableHead>
                   <TableHead>{t("kitchenManager.status")}</TableHead>
-                  <StickyActionsHead minWidth="7rem">{t("kitchenManager.actions")}</StickyActionsHead>
+                  <TableActionHead actionCount={1}>{t("kitchenManager.actions")}</TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -379,9 +378,9 @@ export function KitchenManagerDashboardPage() {
                     <TableCell className="font-mono text-xs">{row.approvedGrams ? formatGrams(row.approvedGrams) : "-"}</TableCell>
                     <TableCell className="text-xs">{row.neededBy}</TableCell>
                     <TableCell><StatusBadge label={t(requestStatusKey[row.status])} tone={requestTone[row.status]} /></TableCell>
-                    <StickyActionsCell>
+                    <TableActionCell actionCount={1}>
                       <KitchenRequestView row={row} />
-                    </StickyActionsCell>
+                    </TableActionCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -404,7 +403,7 @@ export function KitchenManagerDashboardPage() {
                   <TableHead>{t("kitchenManager.dispatched")}</TableHead>
                   <TableHead>{t("kitchenManager.variance")}</TableHead>
                   <TableHead>{t("kitchenManager.status")}</TableHead>
-                  <StickyActionsHead minWidth="7rem">{t("kitchenManager.actions")}</StickyActionsHead>
+                  <TableActionHead actionCount={2}>{t("kitchenManager.actions")}</TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -416,15 +415,20 @@ export function KitchenManagerDashboardPage() {
                     <TableCell className="font-mono text-xs">{formatGrams(row.dispatchedGrams)}</TableCell>
                     <TableCell className="font-mono text-xs">{formatGrams(row.varianceGrams)}</TableCell>
                     <TableCell><StatusBadge label={t(deliveryStatusKey[row.status])} tone={deliveryTone[row.status]} /></TableCell>
-                    <StickyActionsCell>
-                      {row.status === "Confirmed" ? (
-                        <KitchenDeliveryView row={row} />
-                      ) : (
-                        <TableActionButton label={t("kitchenManager.confirm")} asChild>
-                          <Link href="/dashboard/kitchen/deliveries"><ExternalLink className="size-3" /></Link>
-                        </TableActionButton>
-                      )}
-                    </StickyActionsCell>
+                    <TableActionCell actionCount={2}>
+                      <KitchenDeliveryView row={row} />
+                      <TableActionButton
+                        label={t("kitchenManager.confirm")}
+                        disabled={row.status === "Confirmed"}
+                        asChild={row.status !== "Confirmed"}
+                      >
+                        {row.status === "Confirmed" ? (
+                          <PackageCheck className="size-3" />
+                        ) : (
+                          <Link href="/dashboard/kitchen/deliveries"><PackageCheck className="size-3" /></Link>
+                        )}
+                      </TableActionButton>
+                    </TableActionCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -547,7 +551,7 @@ export function KitchenRequestsPage() {
                   <TableHead>{t("kitchenManager.approved")}</TableHead>
                   <TableHead>{t("kitchenManager.priority")}</TableHead>
                   <TableHead>{t("kitchenManager.status")}</TableHead>
-                  <StickyActionsHead minWidth="8rem">{t("kitchenManager.actions")}</StickyActionsHead>
+                  <TableActionHead actionCount={3}>{t("kitchenManager.actions")}</TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -562,31 +566,28 @@ export function KitchenRequestsPage() {
                     <TableCell className="font-mono text-xs">{row.approvedGrams ? formatGrams(row.approvedGrams) : "-"}</TableCell>
                     <TableCell><StatusBadge label={t(priorityKey[row.priority])} tone={priorityTone[row.priority]} /></TableCell>
                     <TableCell><StatusBadge label={t(requestStatusKey[row.status])} tone={requestTone[row.status]} /></TableCell>
-                    <StickyActionsCell>
+                    <TableActionCell actionCount={3}>
                       <KitchenRequestView row={row} />
-                      {row.status === "Pending GM Approval" ? (
-                        <>
-                          <TableActionButton
-                            label={t(`Approve ${row.id}`, `اعتماد ${row.id}`)}
-                            tooltip={t("Governed self-approval — recorded in the audit trail", "اعتماد ذاتي محوكم — يُسجل في سجل التدقيق")}
-                            variant="default"
-                            disabled={workspace.confirming === row.id}
-                            onClick={() => void workspace.approveRequest(row.id)}
-                          >
-                            <CheckCircle2 className="size-3" />
-                          </TableActionButton>
-                          <TableActionButton
-                            label={t(`Reject ${row.id}`, `رفض ${row.id}`)}
-                            tooltip={t("Reject with reason", "رفض مع ذكر السبب")}
-                            variant="destructive"
-                            disabled={workspace.confirming === row.id}
-                            onClick={() => setRejecting(row.id)}
-                          >
-                            <XCircle className="size-3" />
-                          </TableActionButton>
-                        </>
-                      ) : null}
-                    </StickyActionsCell>
+                      <TableActionButton
+                        label={t(`Approve ${row.id}`, `اعتماد ${row.id}`)}
+                        tooltip={t("Governed self-approval — recorded in the audit trail", "اعتماد ذاتي محوكم — يُسجل في سجل التدقيق")}
+                        variant="default"
+                        disabled={row.status !== "Pending GM Approval" || workspace.confirming === row.id}
+                        loading={workspace.confirming === row.id}
+                        onClick={() => void workspace.approveRequest(row.id)}
+                      >
+                        <CheckCircle2 className="size-3" />
+                      </TableActionButton>
+                      <TableActionButton
+                        label={t(`Reject ${row.id}`, `رفض ${row.id}`)}
+                        tooltip={t("Reject with reason", "رفض مع ذكر السبب")}
+                        variant="destructive"
+                        disabled={row.status !== "Pending GM Approval" || workspace.confirming === row.id}
+                        onClick={() => setRejecting(row.id)}
+                      >
+                        <XCircle className="size-3" />
+                      </TableActionButton>
+                    </TableActionCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -660,7 +661,7 @@ export function KitchenDeliveriesPage() {
                   <TableHead>{t("kitchenManager.variance")}</TableHead>
                   <TableHead>{t("kitchenManager.status")}</TableHead>
                   <TableHead>{t("kitchenManager.note")}</TableHead>
-                  <StickyActionsHead minWidth="10rem">{t("kitchenManager.actions")}</StickyActionsHead>
+                  <TableActionHead actionCount={2}>{t("kitchenManager.actions")}</TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -675,20 +676,18 @@ export function KitchenDeliveriesPage() {
                       <TableCell className="font-mono text-xs">{formatGrams(row.varianceGrams)}</TableCell>
                       <TableCell><StatusBadge label={t(deliveryStatusKey[row.status])} tone={deliveryTone[row.status]} /></TableCell>
                       <TableCell className="text-xs text-muted-foreground">{row.driverNote}</TableCell>
-                      <StickyActionsCell>
-                        {row.status === "Confirmed" ? (
-                          <KitchenDeliveryView row={row} />
-                        ) : (
-                          <TableActionButton
-                            label={t("kitchenManager.confirm")}
-                            variant="default"
-                            disabled={workspace.confirming === row.requestId}
-                            onClick={() => void workspace.confirmDelivery(row.requestId)}
-                          >
-                            <PackageCheck className="size-3" />
-                          </TableActionButton>
-                        )}
-                      </StickyActionsCell>
+                      <TableActionCell actionCount={2}>
+                        <KitchenDeliveryView row={row} />
+                        <TableActionButton
+                          label={t("kitchenManager.confirm")}
+                          variant="default"
+                          disabled={row.status === "Confirmed" || workspace.confirming === row.requestId}
+                          loading={workspace.confirming === row.requestId}
+                          onClick={() => void workspace.confirmDelivery(row.requestId)}
+                        >
+                          <PackageCheck className="size-3" />
+                        </TableActionButton>
+                      </TableActionCell>
                     </TableRow>
                     {row.lines?.length ? (
                       <TableRow>
@@ -950,7 +949,7 @@ export function KitchenAlertsPage() {
                   <TableHead>{t("kitchenManager.owner")}</TableHead>
                   <TableHead>{t("kitchenManager.age")}</TableHead>
                   <TableHead>{t("kitchenManager.linkedRecord")}</TableHead>
-                  <StickyActionsHead minWidth="8rem">{t("kitchenManager.actions")}</StickyActionsHead>
+                  <TableActionHead actionCount={1}>{t("kitchenManager.actions")}</TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -963,11 +962,11 @@ export function KitchenAlertsPage() {
                     <TableCell>{row.owner}</TableCell>
                     <TableCell className="font-mono text-xs">{row.age}</TableCell>
                     <TableCell className="font-mono text-xs">{row.linkedRecord}</TableCell>
-                    <StickyActionsCell>
+                    <TableActionCell actionCount={1}>
                       <TableActionButton label={t("kitchenManager.review")} asChild>
                         <Link href="/dashboard/kitchen/requests"><FileWarning className="size-3" /></Link>
                       </TableActionButton>
-                    </StickyActionsCell>
+                    </TableActionCell>
                   </TableRow>
                 ))}
               </TableBody>

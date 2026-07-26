@@ -41,8 +41,8 @@ import {
   PageLoading,
   SectionCard,
   StatusBanner,
-  StickyActionsCell,
-  StickyActionsHead,
+  TableActionCell,
+  TableActionHead,
   TableActionButton,
   TableEmptyRow,
 } from "@/components";
@@ -318,7 +318,7 @@ export function AdminLocationsPage() {
                   <TableHead>{t("adminLocations.address")}</TableHead>
                   <TableHead>{t("adminLocations.default")}</TableHead>
                   <TableHead>{t("adminLocations.status")}</TableHead>
-                  {canManage ? <StickyActionsHead minWidth="6rem">{t("adminLocations.actions")}</StickyActionsHead> : null}
+                  {canManage ? <TableActionHead actionCount={1}>{t("adminLocations.actions")}</TableActionHead> : null}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -346,13 +346,13 @@ export function AdminLocationsPage() {
                       </Badge>
                     </TableCell>
                     {canManage ? (
-                      <StickyActionsCell>
+                      <TableActionCell actionCount={1}>
                         <TableActionButton label={t("adminLocations.edit")} asChild>
                           <button type="button" onClick={() => openEdit(row)}>
                             <Edit className="size-3" />
                           </button>
                         </TableActionButton>
-                      </StickyActionsCell>
+                      </TableActionCell>
                     ) : null}
                   </TableRow>
                 ))}

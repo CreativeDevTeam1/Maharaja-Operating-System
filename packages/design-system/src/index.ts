@@ -15,6 +15,11 @@ export const maharajaTokens = {
     accent: "oklch(0.553 0.195 38.402)",
     muted: "oklch(0.96 0.002 17.2)",
     border: "oklch(0.922 0.005 34.3)",
+    tableRow: {
+      default: "var(--table-row-background)",
+      hover: "var(--table-row-hover-background)",
+      selected: "var(--table-row-selected-background)"
+    },
     status: {
       info: "var(--info)",
       infoForeground: "var(--info-foreground)",
@@ -64,3 +69,11 @@ export type MaharajaTokens = typeof maharajaTokens;
 
 export { chartColorPreset } from "./chart-colors";
 export type { ChartColorPreset } from "./chart-colors";
+export {
+  notificationPolicy,
+  resolveNotificationPositions,
+} from "./notification-policy";
+export type {
+  NotificationDirection,
+  NotificationPosition,
+} from "./notification-policy";

@@ -5,9 +5,8 @@ import {
   Badge,
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
+  CardHeaderFilters,
+  CardHeaderLayout,
   EmptyState,
   ErrorState,
   Label,
@@ -79,20 +78,14 @@ export function NotificationsFeed({
 
   return (
     <Card data-slot="notification-center-card">
-      <CardHeader className="gap-4 pb-3 sm:flex sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0" data-slot="notification-feed-heading">
-          <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
-            <Inbox className="size-4 text-muted-foreground" />
-            {t("notifications.notificationFeed")}
-          </CardTitle>
-          <CardDescription className="mt-1 text-xs" aria-live="polite">
-            {description}
-          </CardDescription>
-        </div>
-
-        <div
-          className="grid w-full shrink-0 grid-cols-1 items-end gap-3 min-[480px]:grid-cols-2 sm:w-auto"
-          role="group"
+      <CardHeaderLayout
+        className="pb-3"
+        title={t("notifications.notificationFeed")}
+        description={<span aria-live="polite">{description}</span>}
+        leading={<Inbox aria-hidden="true" className="size-4 text-muted-foreground" />}
+        controlsLabel={t("Notification filters", "\u0641\u0644\u0627\u062a\u0631 \u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a")}
+        controls={
+        <CardHeaderFilters
           aria-label={t("Notification filters", "فلاتر الإشعارات")}
           data-slot="notification-feed-filters"
         >
@@ -127,8 +120,9 @@ export function NotificationsFeed({
               </SelectContent>
             </Select>
           </div>
-        </div>
-      </CardHeader>
+        </CardHeaderFilters>
+        }
+      />
 
       <CardContent className="min-h-80 p-0" data-slot="notification-feed-content">
         {status === "loading" ? (

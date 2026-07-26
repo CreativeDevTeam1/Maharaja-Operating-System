@@ -51,9 +51,9 @@ import {
   PageHeader,
   SectionCard,
   StatusBanner,
-  StickyActionsCell,
-  StickyActionsHead,
   TableActionButton,
+  TableActionCell,
+  TableActionHead,
   UnsavedChangesGuard,
 } from "@/components";
 import { useFactoryTranslation } from "../../../lib";
@@ -351,7 +351,7 @@ export function NewGoodsReceiptPage() {
                 <TableHead className="min-w-32">{t("goodsReceipts.perishableIndicator")}</TableHead>
                 <TableHead className="min-w-28">{t("goodsReceipts.lineTotal")}</TableHead>
                 <TableHead className="min-w-36">{t("goodsReceipts.validationStatus")}</TableHead>
-                <StickyActionsHead minWidth="4rem" className="text-end">{t("goodsReceipts.remove")}</StickyActionsHead>
+                <TableActionHead actionCount={1}>{t("goodsReceipts.remove")}</TableActionHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -430,7 +430,7 @@ export function NewGoodsReceiptPage() {
                       {errors.length ? lineErrorLabel(errors[0]) : sku?.isActive ? t("goodsReceipts.valid") : t("goodsReceipts.pending")}
                     </Badge>
                   </TableCell>
-                  <StickyActionsCell>
+                  <TableActionCell actionCount={1}>
                     <TableActionButton
                       variant="destructive"
                       onClick={() => controller.removeLine(line.id)}
@@ -439,7 +439,7 @@ export function NewGoodsReceiptPage() {
                     >
                       <Trash2 className="size-3" />
                     </TableActionButton>
-                  </StickyActionsCell>
+                  </TableActionCell>
                 </TableRow>
               ))}
             </TableBody>

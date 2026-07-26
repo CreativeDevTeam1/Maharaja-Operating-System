@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { KeyRound, RotateCcw, Save, ShieldCheck, SlidersHorizontal, UserPlus, Users } from "lucide-react";
+import { KeyRound, RotateCcw, Save, ShieldCheck, SlidersHorizontal, Trash2, UserCheck, UserPlus, Users, UserX } from "lucide-react";
 import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
   Avatar,
@@ -10,7 +10,6 @@ import {
   Button,
   DestructiveActionDialog,
   Input,
-  LifecycleActions,
   notify,
   PermissionChecklist,
   PermissionMatrix,
@@ -47,8 +46,9 @@ import {
   PageLoading,
   SearchInput,
   SectionCard,
-  StickyActionsCell,
-  StickyActionsHead,
+  TableActionButton,
+  TableActionCell,
+  TableActionHead,
   StatusBanner,
   TableEmptyRow,
   TablePagination,
@@ -314,7 +314,7 @@ export function RoleManagementPage() {
                     </FieldBlock>
                     <FieldBlock label={t("admin.role")} required>
                       <Select value={effectiveRoleId} disabled={!canManageRoles} onValueChange={(roleId) => setDraft((current) => ({ ...current, roleId }))}>
-                        <SelectTrigger className="w-full" aria-label={t("admin.role")} aria-required="true"><SelectValue /></SelectTrigger>
+                        <SelectTrigger aria-label={t("admin.role")} aria-required="true"><SelectValue /></SelectTrigger>
                         <SelectContent>{access.roles.map((role) => <SelectItem key={role.id} value={role.id}>{role.name}</SelectItem>)}</SelectContent>
                       </Select>
                     </FieldBlock>
@@ -406,7 +406,7 @@ export function RoleManagementPage() {
                   <TableHead scope="col" className="min-w-56">{t("admin.role")}</TableHead>
                   <TableHead scope="col" className="min-w-36">{t("admin.status")}</TableHead>
                   <TableHead scope="col" className="min-w-56">{t("admin.permissionOverrides")}</TableHead>
-                  <StickyActionsHead scope="col" minWidth="8.5rem" className="text-center">{t("admin.actions")}</StickyActionsHead>
+                  <TableActionHead actionCount={4}>{t("admin.actions")}</TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -442,13 +442,21 @@ export function RoleManagementPage() {
                       />
                     </TableCell>
                     <TableCell>
+                      <Badge variant="secondary">{row.permissions.length}</Badge>
+                    </TableCell>
+                    <TableActionCell
+                      actionCount={4}
+                      label={t("admin.userActionsFor", { name: row.fullName })}
+                    >
                       <Popover modal open={permissionEditorUserId === row.id} onOpenChange={(open) => setUserPermissionEditor(row, open)}>
                         <PopoverTrigger asChild>
-                          <Button variant="outline" size="sm" disabled={!canManageUsers}>
-                            <SlidersHorizontal className="size-3.5" />
-                            {t("admin.editPermissions")}
-                            <Badge variant="secondary" className="ms-1">{row.permissions.length}</Badge>
-                          </Button>
+                          <TableActionButton
+                            label={t("admin.editPermissions")}
+                            disabled={!canManageUsers}
+                            loading={savingUserPermissions === row.id}
+                          >
+                            <SlidersHorizontal aria-hidden="true" />
+                          </TableActionButton>
                         </PopoverTrigger>
                         <PopoverContent
                           size="lg"
@@ -489,23 +497,32 @@ export function RoleManagementPage() {
                           </div>
                         </PopoverContent>
                       </Popover>
-                    </TableCell>
-                    <StickyActionsCell contentAlign="center">
-                      <LifecycleActions
-                        isActive={row.isActive}
-                        disabled={!canManageUsers}
-                        pendingAction={pendingLifecycleActions[row.id]}
-                        labels={{
-                          activate: t("admin.activateUser", { name: row.fullName }),
-                          deactivate: t("admin.deactivateUser", { name: row.fullName }),
-                          delete: t("admin.deleteUser", { name: row.fullName }),
-                          group: t("admin.userActionsFor", { name: row.fullName }),
-                        }}
-                        onActivate={() => updateUserStatus(row, true).catch(() => undefined)}
-                        onDeactivate={() => openLifecycleConfirmation("deactivate", row)}
-                        onDelete={() => openLifecycleConfirmation("delete", row)}
-                      />
-                    </StickyActionsCell>
+                      <TableActionButton
+                        label={t("admin.activateUser", { name: row.fullName })}
+                        disabled={!canManageUsers || row.isActive || Boolean(pendingLifecycleActions[row.id])}
+                        loading={pendingLifecycleActions[row.id] === "activate"}
+                        onClick={() => void updateUserStatus(row, true).catch(() => undefined)}
+                      >
+                        <UserCheck aria-hidden="true" />
+                      </TableActionButton>
+                      <TableActionButton
+                        label={t("admin.deactivateUser", { name: row.fullName })}
+                        disabled={!canManageUsers || !row.isActive || Boolean(pendingLifecycleActions[row.id])}
+                        loading={pendingLifecycleActions[row.id] === "deactivate"}
+                        onClick={() => openLifecycleConfirmation("deactivate", row)}
+                      >
+                        <UserX aria-hidden="true" />
+                      </TableActionButton>
+                      <TableActionButton
+                        label={t("admin.deleteUser", { name: row.fullName })}
+                        variant="destructive"
+                        disabled={!canManageUsers || row.isActive || Boolean(pendingLifecycleActions[row.id])}
+                        loading={pendingLifecycleActions[row.id] === "delete"}
+                        onClick={() => openLifecycleConfirmation("delete", row)}
+                      >
+                        <Trash2 aria-hidden="true" />
+                      </TableActionButton>
+                    </TableActionCell>
                   </TableRow>
                 ))}
                 {filteredUsers.length === 0 ? <TableEmptyRow colSpan={5} message={query ? t("admin.noUsersMatch") : t("admin.noUsers")} /> : null}

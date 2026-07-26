@@ -3,15 +3,13 @@
 import * as React from "react";
 import Link from "next/link";
 import { translateKey } from "@/lib";
-import { ChevronLeft, ChevronRight, DollarSign, PackageCheck, PackageOpen, Plus, ReceiptText, TrendingUp, Upload } from "lucide-react";
+import { ChevronRight, DollarSign, PackageCheck, PackageOpen, Plus, ReceiptText, TrendingUp, Upload } from "lucide-react";
 import {
   Badge,
   Button,
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
+  CardHeaderLayout,
   ItemRow,
   ResponsiveTabsList,
   Tabs,
@@ -29,24 +27,19 @@ export function GoodsReceivingSection({ slice, language }: { slice: GoodsReceivi
   const text = (value: { en: string; ar: string }) => pickLanguage(value, language);
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center gap-3">
-          <div className={cn("flex items-center justify-center size-9 rounded-lg", toneIcon["warning"])}>
-            <PackageCheck className="size-4" />
-          </div>
-          <div>
-            <CardTitle className="text-sm sm:text-base">{t("inventory.goodsReceiving")}</CardTitle>
-            <CardDescription className="text-xs mt-0.5">
-              {t("inventory.supplierReceiptsInvoiceUploadWacFinance")}
-            </CardDescription>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="p-0 overflow-x-auto">
-        <Tabs value={tab} onValueChange={setTab} dir={isRtl ? "rtl" : "ltr"}>
-          <div className="flex items-center gap-2 px-2 sm:px-2.5 lg:px-3 py-2 sm:py-3 lg:py-4">
-            <div className="flex-1 min-w-0">
+    <Tabs value={tab} onValueChange={setTab} dir={isRtl ? "rtl" : "ltr"} className="min-w-0">
+      <Card>
+        <CardHeaderLayout
+          title={t("inventory.goodsReceiving")}
+          description={t("inventory.supplierReceiptsInvoiceUploadWacFinance")}
+          leading={
+            <div className={cn("flex size-9 items-center justify-center rounded-lg", toneIcon.warning)}>
+              <PackageCheck aria-hidden="true" className="size-4" />
+            </div>
+          }
+          controlsLabel={t("inventory.goodsReceiving")}
+          controls={
+            <>
               <ResponsiveTabsList
                 ariaLabel={t("inventory.goodsReceiving")}
                 value={tab}
@@ -60,7 +53,6 @@ export function GoodsReceivingSection({ slice, language }: { slice: GoodsReceivi
                   { value: "finance-push", label: t("inventory.financeExport"), count: slice.financePush.filter((r) => r.status === "failed").length },
                 ]}
               />
-            </div>
             <Button asChild size="sm" className="size-8 sm:h-8 sm:w-auto sm:px-3 gap-0 sm:gap-1.5 sm:text-xs shrink-0">
               <Link href="/dashboard/inventory/new-goods-receipt">
                 <Plus className="size-3.5" />
@@ -73,7 +65,10 @@ export function GoodsReceivingSection({ slice, language }: { slice: GoodsReceivi
                 <span className="hidden sm:inline">{t("goodsReceipts.savedReceipts")}</span>
               </Link>
             </Button>
-          </div>
+            </>
+          }
+        />
+        <CardContent className="p-0 overflow-x-auto">
 
           <TabsContent value="new-receipt" className="mt-0">
             <div className="flex flex-col items-center justify-center py-12 text-center gap-3">
@@ -110,8 +105,7 @@ export function GoodsReceivingSection({ slice, language }: { slice: GoodsReceivi
                     >
                       {r.status === "partial" ? t("inventory.partial") : r.status === "complete" ? t("inventory.complete") : t("inventory.open")}
                     </Badge>
-                    <ChevronRight className="size-4 text-muted-foreground/40 rtl:hidden" />
-                    <ChevronLeft className="size-4 text-muted-foreground/40 ltr:hidden" />
+                    <ChevronRight className="size-4 text-muted-foreground/40" />
                   </div>
                 }
               />
@@ -199,8 +193,8 @@ export function GoodsReceivingSection({ slice, language }: { slice: GoodsReceivi
               />
             ))}
           </TabsContent>
-        </Tabs>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+    </Tabs>
   );
 }

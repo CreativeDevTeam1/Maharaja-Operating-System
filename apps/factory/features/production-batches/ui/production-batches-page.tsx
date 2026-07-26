@@ -51,11 +51,11 @@ import {
   PageLoading,
   SectionCard,
   StatusBanner,
-  StickyActionsCell,
-  StickyActionsHead,
   SummaryGrid,
   SummaryItem,
   TableActionButton,
+  TableActionCell,
+  TableActionHead,
   TableEmptyRow,
   TablePagination,
   UnsavedChangesGuard,
@@ -836,23 +836,12 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
               <TableHead className="ps-4">{t("production.batch")}</TableHead>
               <TableHead>{t("production.status")}</TableHead>
               <TableHead>{t("production.plannedOutput")}</TableHead>
-              <StickyActionsHead minWidth="7rem">{t("production.actions")}</StickyActionsHead>
+              <TableActionHead actionCount={1}>{t("production.actions")}</TableActionHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {pagination.pageItems.map((row) => (
-              <TableRow
-                key={row.id}
-                tabIndex={0}
-                className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                onClick={() => void openBatch(row.id)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    void openBatch(row.id);
-                  }
-                }}
-              >
+              <TableRow key={row.id}>
                 <TableCell className="ps-4 font-mono text-xs">{row.id.slice(0, 12)}</TableCell>
                 <TableCell>
                   <Badge variant="outline" className={toneBadge[row.status === "FINALIZED" ? "success" : "info"]}>
@@ -860,13 +849,13 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                   </Badge>
                 </TableCell>
                 <TableCell className="font-mono text-xs">{formatGrams(row.plannedOutputQtyG)}</TableCell>
-                <StickyActionsCell>
+                <TableActionCell actionCount={1}>
                   <Popover modal open={resumeBatchId === row.id} onOpenChange={(open) => changeResumeOpen(row.id, open)}>
                     <PopoverTrigger asChild>
-                      <TableActionButton
-                        label={t("production.resume")}
-                        aria-busy={resumeLoadingId === row.id}
-                        onClick={(event) => event.stopPropagation()}
+                        <TableActionButton
+                          label={t("production.resume")}
+                          loading={resumeLoadingId === row.id}
+                          onClick={(event) => event.stopPropagation()}
                       >
                         <Play className="size-3" aria-hidden="true" />
                       </TableActionButton>
@@ -895,7 +884,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                       ) : workflow}
                     </WorkflowPopoverContent>
                   </Popover>
-                </StickyActionsCell>
+                </TableActionCell>
               </TableRow>
             ))}
             {workspace.rows.length === 0 ? <TableEmptyRow colSpan={4} message={t("production.empty")} /> : null}

@@ -1,10 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { PackageSearch } from "lucide-react";
-import { DataTableScroll, SearchInput, SectionCard, TableEmptyRow, TablePagination } from "@/components";
+import { Eye, PackageSearch } from "lucide-react";
+import { DataTableScroll, SearchInput, SectionCard, TableActionButton, TableActionCell, TableActionHead, TableEmptyRow, TablePagination } from "@/components";
 import { formatGrams, formatMoney, translateKey, usePagination } from "@/lib";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@maharaja/ui";
+import { CardHeaderFilters, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@maharaja/ui";
 import { pickLanguage, type CurrentStockItem, type LanguageCode } from "../../domain/types";
 
 const ALL_LOCATIONS = "__all_locations__";
@@ -72,30 +72,28 @@ export function CurrentStockSection({
       title={t("inventory.currentStock")}
       description={t("inventory.currentStockDescription")}
       headerActions={
-        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-          <div className="w-full sm:w-48">
-            <Select value={activeLocationId} onValueChange={handleLocationChange}>
-              <SelectTrigger className="h-9 bg-background" aria-label={t("inventory.currentStockLocationFilter")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_LOCATIONS}>{t("inventory.allLocations")}</SelectItem>
-                {locationOptions.map((location) => (
-                  <SelectItem key={location.id} value={location.id}>
-                    {location.code}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+        <CardHeaderFilters aria-label={t("inventory.currentStockDescription")}>
+          <Select value={activeLocationId} onValueChange={handleLocationChange}>
+            <SelectTrigger className="h-9 bg-background" aria-label={t("inventory.currentStockLocationFilter")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_LOCATIONS}>{t("inventory.allLocations")}</SelectItem>
+              {locationOptions.map((location) => (
+                <SelectItem key={location.id} value={location.id}>
+                  {location.code}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <SearchInput
             value={search}
             onChange={(event) => handleSearchChange(event.target.value)}
             placeholder={t("inventory.searchCurrentStock")}
             ariaLabel={t("inventory.searchCurrentStock")}
-            className="h-9 sm:w-80"
+            className="h-9"
           />
-        </div>
+        </CardHeaderFilters>
       }
       contentPadding="bare"
     >
@@ -109,25 +107,15 @@ export function CurrentStockSection({
               <TableHead className="min-w-28 text-end">{t("inventory.quantity")}</TableHead>
               <TableHead className="hidden min-w-28 text-end md:table-cell">{t("inventory.wacPerGram")}</TableHead>
               <TableHead className="hidden min-w-32 pe-4 text-end md:table-cell">{t("inventory.stockValue")}</TableHead>
+              {onRowOpen ? <TableActionHead actionCount={1}>{t("inventory.action")}</TableActionHead> : null}
             </TableRow>
           </TableHeader>
           <TableBody>
             {visibleRows.length === 0 ? (
-              <TableEmptyRow colSpan={6} message={search || activeLocationId !== ALL_LOCATIONS ? t("inventory.noCurrentStockMatches") : t("inventory.noCurrentStock")} />
+              <TableEmptyRow colSpan={onRowOpen ? 7 : 6} message={search || activeLocationId !== ALL_LOCATIONS ? t("inventory.noCurrentStockMatches") : t("inventory.noCurrentStock")} />
             ) : null}
             {pagination.pageItems.map((row) => (
-              <TableRow
-                key={`${row.skuId}-${row.locationId}`}
-                tabIndex={onRowOpen ? 0 : undefined}
-                className={onRowOpen ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset" : undefined}
-                onClick={onRowOpen ? () => onRowOpen(row) : undefined}
-                onKeyDown={onRowOpen ? (event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    onRowOpen(row);
-                  }
-                } : undefined}
-              >
+              <TableRow key={`${row.skuId}-${row.locationId}`}>
                 <TableCell className="ps-2 sm:ps-2.5 lg:ps-4">
                   <span className="font-mono text-xs tabular-nums bg-muted text-muted-foreground px-1.5 py-0.5 rounded">{row.skuCode}</span>
                 </TableCell>
@@ -142,6 +130,16 @@ export function CurrentStockSection({
                 <TableCell className="hidden pe-4 text-end font-mono text-xs tabular-nums text-muted-foreground md:table-cell">
                   <span dir="ltr">{formatMoney(row.stockValue)}</span>
                 </TableCell>
+                {onRowOpen ? (
+                  <TableActionCell actionCount={1}>
+                    <TableActionButton
+                      label={t("inventory.review")}
+                      onClick={() => onRowOpen(row)}
+                    >
+                      <Eye aria-hidden="true" />
+                    </TableActionButton>
+                  </TableActionCell>
+                ) : null}
               </TableRow>
             ))}
           </TableBody>

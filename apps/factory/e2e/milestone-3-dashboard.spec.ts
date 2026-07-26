@@ -13,24 +13,20 @@ async function loginAs(page: Page, email: string) {
 test.describe("Milestone 3 dashboard contracts", () => {
   test.skip(!password, "Set FACTORY_E2E_PASSWORD for the dedicated role accounts.");
 
-  test("general manager dashboard shows the full KPI set", async ({ page }) => {
+  test("general manager dashboard prioritizes four executive KPIs and the operational trend", async ({ page }) => {
     await loginAs(page, "gm@maharaja.local");
     await page.goto("/dashboard");
 
     for (const label of [
-      "Inventory value",
       "Pending approvals",
-      "Active batches",
-      "Attendance per shift",
       "Discrepancies",
       "SLA breaches",
-      "Partial fulfillments",
       "Expiry alerts",
-      "AP balances",
-      "Financial push log",
     ]) {
       await expect(page.getByText(label, { exact: true })).toBeVisible();
     }
+    await expect(page.getByTestId("dashboard-kpi-section").locator(':scope > [data-slot="kpi-card"]')).toHaveCount(4);
+    await expect(page.getByTestId("operational-trend-chart")).toBeVisible();
   });
 
   test("kitchen dashboard is main-kitchen scoped and surfaces required KPI groups", async ({ page }) => {

@@ -159,7 +159,7 @@ test.describe("Kitchen module source contracts", () => {
     const routes = fs.readFileSync(path.join(workspaceRoot, "apps/factory/config/routes.ts"), "utf8");
 
     expect(dashboardKpis.match(/\bid:/g)).toHaveLength(4);
-    expect(source).toContain("<MiniKpiGrid columns={4}>");
+    expect(source).toContain("<MiniKpiGrid>");
     expect(source).not.toContain('title={t("kitchenManager.operationalChecks")}');
     expect(source).not.toContain('title={t("kitchenManager.serviceWindowRisks")}');
     expect(navigation).not.toContain("New Kitchen Request");

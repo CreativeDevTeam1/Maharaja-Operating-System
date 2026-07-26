@@ -41,13 +41,13 @@ export default async function RootLayout({
       style={{ colorScheme: theme }}
       suppressHydrationWarning
     >
-      <body>
+      <body suppressHydrationWarning>
         <ThemeProvider initialTheme={theme}>
           <AppPreferencesProvider initialLanguage={lang}>
             <DirectionProvider dir={dir}>
               <FactoryProviders>
+                <AppToaster />
                 {children}
-                  <AppToaster />
               </FactoryProviders>
             </DirectionProvider>
           </AppPreferencesProvider>

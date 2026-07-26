@@ -1,13 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/react"
 import * as React from "react"
 import { within, userEvent, expect, fn } from "@storybook/test"
-import { Button } from "./button"
-import { ArrowRightIcon, PackageCheckIcon } from "lucide-react"
+import { Button, IconButton } from "./button"
+import { ArrowRightIcon, PackageCheckIcon, PencilIcon, Trash2Icon } from "lucide-react"
+import { TooltipProvider } from "./tooltip"
 
 const meta: Meta<typeof Button> = {
   title: "UI/Button",
   component: Button,
   tags: ["autodocs"],
+  decorators: [(Story) => <TooltipProvider><Story /></TooltipProvider>],
   argTypes: {
     variant: {
       control: "select",
@@ -15,7 +17,7 @@ const meta: Meta<typeof Button> = {
     },
     size: {
       control: "select",
-      options: ["xs", "sm", "default", "lg", "icon", "icon-xs", "icon-sm", "icon-lg"],
+      options: ["xs", "sm", "default", "lg", "icon", "icon-xs", "icon-sm", "icon-lg", "icon-table"],
     },
     disabled: { control: "boolean" },
     loading: { control: "boolean" },
@@ -137,7 +139,7 @@ export const AllVariants: Story = {
 }
 
 const variants = ["default", "outline", "secondary", "ghost", "destructive", "link"] as const
-const sizes = ["xs", "sm", "default", "lg", "icon", "icon-xs", "icon-sm", "icon-lg"] as const
+const sizes = ["xs", "sm", "default", "lg", "icon", "icon-xs", "icon-sm", "icon-lg", "icon-table"] as const
 const safeFormSubmit = fn()
 const explicitFormSubmit = fn()
 
@@ -152,7 +154,7 @@ export const VariantSizeStateMatrix: Story = {
             <h2 id={`button-state-${state}`} className="text-sm font-semibold capitalize">
               {state}
             </h2>
-            <div className="grid grid-cols-[7rem_repeat(8,minmax(3rem,auto))] items-center gap-2">
+            <div className="grid grid-cols-[7rem_repeat(9,minmax(3rem,auto))] items-center gap-2">
               <span className="text-xs text-muted-foreground">Variant / size</span>
               {sizes.map((size) => (
                 <span key={size} className="text-center font-mono text-[10px] text-muted-foreground">{size}</span>
@@ -202,6 +204,26 @@ export const LeadingAndTrailingIcons: Story = {
         <Button size="icon" variant="outline" aria-label={isRtl ? "عرض التفاصيل" : "View details"}>
           <ArrowRightIcon />
         </Button>
+      </div>
+    )
+  },
+}
+
+export const AccessibleIconButtons: Story = {
+  render: (_, context) => {
+    const isRtl = context.globals.direction === "rtl"
+    const t = (en: string, ar: string) => isRtl ? ar : en
+    return (
+      <div className="flex items-center gap-3">
+        <IconButton label={t("Edit record", "تعديل السجل")}>
+          <PencilIcon />
+        </IconButton>
+        <IconButton label={t("Delete record", "حذف السجل")} variant="destructive" disabled>
+          <Trash2Icon />
+        </IconButton>
+        <IconButton label={t("Saving record", "جارٍ حفظ السجل")} loading>
+          <PackageCheckIcon />
+        </IconButton>
       </div>
     )
   },

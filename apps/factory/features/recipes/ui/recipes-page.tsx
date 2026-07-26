@@ -32,9 +32,9 @@ import {
   PageLoading,
   SectionCard,
   StatusBanner,
-  StickyActionsCell,
-  StickyActionsHead,
   TableActionButton,
+  TableActionCell,
+  TableActionHead,
   TableEmptyRow,
   TablePagination,
   UnsavedChangesGuard,
@@ -360,7 +360,7 @@ export function RecipesPage() {
                   <TableHead>{t("recipes.versionCount")}</TableHead>
                   <TableHead>{t("recipes.visibility")}</TableHead>
                   <TableHead>{t("recipes.primary")}</TableHead>
-                  <StickyActionsHead minWidth="9rem">{t("recipes.actions")}</StickyActionsHead>
+                  <TableActionHead actionCount={2}>{t("recipes.actions")}</TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -377,7 +377,7 @@ export function RecipesPage() {
                     <TableCell>
                       {row.primaryRecipeFlag ? <CheckCircle2 className="size-4 text-success" aria-label={t("recipes.yes")} /> : "-"}
                     </TableCell>
-                    <StickyActionsCell>
+                    <TableActionCell actionCount={2}>
                       <ViewDetailsPopover
                         trigger={<TableActionButton label={t("recipes.view")}><Eye className="size-3" aria-hidden="true" /></TableActionButton>}
                         title={t("recipes.view")}
@@ -577,7 +577,7 @@ export function RecipesPage() {
                           )}
                         </WorkflowPopoverContent>
                       </Popover>
-                    </StickyActionsCell>
+                    </TableActionCell>
                   </TableRow>
                 ))}
                 {workspace.rows.length === 0 ? <TableEmptyRow colSpan={6} message={t("recipes.empty")} /> : null}

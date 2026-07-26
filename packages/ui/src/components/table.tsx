@@ -4,9 +4,11 @@ import * as React from "react"
 
 import { cn } from "#lib/utils"
 import { useAccessibilityMessages } from "#providers/app-preferences-provider"
+import { IconButton, type IconButtonProps } from "./button"
 
 type TableLayout = "fixed" | "content"
 type TableStickySide = "start" | "end"
+type TableActionAlign = "start" | "center" | "end"
 
 type TableProps = React.ComponentProps<"table"> & {
   /**
@@ -97,7 +99,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
     <tr
       data-slot="table-row"
       className={cn(
-        "group/table-row border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted",
+        "group/table-row border-b [--table-row-hover-surface:var(--table-row-hover-background)] [--table-row-surface:var(--table-row-background)] bg-[var(--table-row-surface)] !opacity-100 transition-colors hover:[--table-row-surface:var(--table-row-hover-surface)] has-aria-expanded:[--table-row-surface:var(--table-row-hover-surface)] data-[state=selected]:[--table-row-surface:var(--table-row-selected-background)]",
         className
       )}
       {...props}
@@ -115,10 +117,11 @@ function TableHead({ className, sticky, ...props }: TableHeadProps) {
     <th
       data-slot="table-head"
       data-sticky={sticky}
+      data-sticky-surface={sticky ? "opaque" : undefined}
       className={cn(
         "h-9 px-2 sm:h-10 sm:px-2.5 lg:h-12 lg:px-3 text-start align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pe-0",
-        sticky === "start" && "sticky start-0 z-30 border-e border-border bg-card",
-        sticky === "end" && "sticky end-0 z-30 border-s border-border bg-card",
+        sticky === "start" && "sticky start-0 z-30 isolate border-e border-border !bg-card bg-clip-padding",
+        sticky === "end" && "sticky end-0 z-30 isolate border-s border-border !bg-card bg-clip-padding",
         className
       )}
       {...props}
@@ -131,19 +134,27 @@ type TableCellProps = React.ComponentProps<"td"> & {
   sticky?: TableStickySide
 }
 
-function TableCell({ className, sticky, ...props }: TableCellProps) {
+function TableCell({ className, sticky, children, ...props }: TableCellProps) {
+  // Numeric/code cells (`font-mono` on the cell) keep the document direction
+  // on the <td> so logical alignment and padding mirror correctly in RTL,
+  // while an inner <bdi> isolates the value so digit and segment order stays
+  // readable (IDs, dates, phones) regardless of the surrounding direction.
+  const isolateContent = className?.includes("font-mono") ?? false
   return (
     <td
       data-slot="table-cell"
       data-sticky={sticky}
+      data-sticky-surface={sticky ? "opaque" : undefined}
       className={cn(
         "px-2 py-2.5 sm:px-2.5 sm:py-3 lg:px-3 lg:py-4 text-start align-middle whitespace-nowrap [&:has([role=checkbox])]:pe-0",
-        sticky === "start" && "sticky start-0 z-10 border-e border-border bg-card transition-colors group-hover/table-row:bg-muted/50",
-        sticky === "end" && "sticky end-0 z-10 border-s border-border bg-card transition-colors group-hover/table-row:bg-muted/50",
+        sticky === "start" && "sticky start-0 z-10 isolate border-e border-border !bg-[var(--table-row-surface)] bg-clip-padding",
+        sticky === "end" && "sticky end-0 z-10 isolate border-s border-border !bg-[var(--table-row-surface)] bg-clip-padding",
         className
       )}
       {...props}
-    />
+    >
+      {isolateContent ? <bdi dir="auto">{children}</bdi> : children}
+    </td>
   )
 }
 
@@ -207,6 +218,170 @@ function TableStateRow({
   )
 }
 
+const TABLE_ACTION_BUTTON_REM = 2.75
+const TABLE_ACTION_GAP_REM = 0.375
+const TABLE_ACTION_CELL_PADDING_REM = 1.5
+
+function tableActionColumnWidth(actionCount: number) {
+  const normalizedCount = Math.max(1, Math.floor(actionCount))
+  return `${
+    normalizedCount * TABLE_ACTION_BUTTON_REM +
+    (normalizedCount - 1) * TABLE_ACTION_GAP_REM +
+    TABLE_ACTION_CELL_PADDING_REM
+  }rem`
+}
+
+type TableActionButtonProps = Omit<IconButtonProps, "size">
+
+type TableActionDefinition = Omit<TableActionButtonProps, "children"> & {
+  /** Stable table-level action identifier. */
+  id: string
+  /** Semantic icon rendered in this reserved slot. */
+  icon: React.ReactNode
+  /** Optional composition hook for a popover, dialog, or menu trigger. */
+  render?: (button: React.ReactElement) => React.ReactNode
+}
+
+/**
+ * The only supported row-action control inside a shared table action column.
+ * It fixes icon sizing, tooltip behavior, accessible naming, and state
+ * handling while still allowing links/popover triggers through `asChild`.
+ */
+function TableActionButton({
+  variant = "outline",
+  ...props
+}: TableActionButtonProps) {
+  return (
+    <IconButton
+      {...props}
+      data-slot="table-action-button"
+      size="icon-table"
+      variant={variant}
+    />
+  )
+}
+
+type TableActionHeadProps = Omit<TableHeadProps, "sticky"> & {
+  /** Fixed number of action slots declared by this table. */
+  actionCount: number
+}
+
+/**
+ * Shared action-column header. Its width is derived from `actionCount`, so
+ * consumers cannot introduce page-specific action-column sizing.
+ */
+function TableActionHead({
+  actionCount,
+  className,
+  style,
+  children,
+  scope = "col",
+  ...props
+}: TableActionHeadProps) {
+  const width = tableActionColumnWidth(actionCount)
+
+  return (
+    <TableHead
+      {...props}
+      data-slot="table-action-head"
+      data-action-count={actionCount}
+      sticky="end"
+      scope={scope}
+      className={cn(
+        "pe-3 text-center shadow-[-8px_0_12px_-12px_var(--sticky-edge-shadow)] rtl:shadow-[8px_0_12px_-12px_var(--sticky-edge-shadow)]",
+        className,
+      )}
+      style={{ ...style, width, minWidth: width, maxWidth: width }}
+    >
+      {children}
+    </TableHead>
+  )
+}
+
+type TableActionCellProps = Omit<TableCellProps, "sticky"> & {
+  /** Must match the table's `TableActionHead` declaration. */
+  actionCount: number
+  /** Optional localized name for this row's action group. */
+  label?: string
+  contentAlign?: TableActionAlign
+  /**
+   * Ordered table-level action definitions. Keep every definition in the
+   * array for every row and set `disabled` when it is not applicable.
+   */
+  actions?: readonly TableActionDefinition[]
+}
+
+const tableActionAlignment: Record<TableActionAlign, string> = {
+  start: "justify-start rtl:justify-end",
+  center: "justify-center",
+  end: "justify-end rtl:justify-start",
+}
+
+/**
+ * Shared fixed-slot row-action cell.
+ *
+ * Every row in a table declares the same `actionCount` and renders the same
+ * ordered action definitions. Non-applicable definitions remain present as
+ * `TableActionButton disabled`, preserving both semantics and alignment.
+ */
+function TableActionCell({
+  actionCount,
+  label,
+  contentAlign = "center",
+  actions,
+  className,
+  style,
+  children,
+  ...props
+}: TableActionCellProps) {
+  const width = tableActionColumnWidth(actionCount)
+  const actionContent = actions
+    ? actions.map(({ id, icon, render, ...buttonProps }) => {
+        const button = (
+          <TableActionButton key={id} {...buttonProps}>
+            {icon}
+          </TableActionButton>
+        )
+        return (
+          <React.Fragment key={id}>
+            {render ? render(button) : button}
+          </React.Fragment>
+        )
+      })
+    : children
+
+  return (
+    <TableCell
+      {...props}
+      data-slot="table-action-cell"
+      data-action-count={actionCount}
+      sticky="end"
+      className={cn(
+        "pe-3 shadow-[-8px_0_12px_-12px_var(--sticky-edge-shadow)] rtl:shadow-[8px_0_12px_-12px_var(--sticky-edge-shadow)]",
+        className,
+      )}
+      style={{ ...style, width, minWidth: width, maxWidth: width }}
+    >
+      <div
+        dir="ltr"
+        role="group"
+        aria-label={label}
+        data-slot="table-action-group"
+        data-action-count={actionCount}
+        className={cn(
+          "grid w-full grid-flow-col items-center gap-1.5",
+          tableActionAlignment[contentAlign],
+        )}
+        style={{
+          gridTemplateColumns: `repeat(${Math.max(1, Math.floor(actionCount))}, ${TABLE_ACTION_BUTTON_REM}rem)`,
+        }}
+      >
+        {actionContent}
+      </div>
+    </TableCell>
+  )
+}
+
 export {
   Table,
   TableHeader,
@@ -217,5 +392,20 @@ export {
   TableCell,
   TableCaption,
   TableStateRow,
+  TableActionButton,
+  TableActionCell,
+  TableActionHead,
 }
-export type { TableCellProps, TableHeadProps, TableLayout, TableProps, TableStateRowProps, TableStickySide }
+export type {
+  TableActionAlign,
+  TableActionButtonProps,
+  TableActionCellProps,
+  TableActionDefinition,
+  TableActionHeadProps,
+  TableCellProps,
+  TableHeadProps,
+  TableLayout,
+  TableProps,
+  TableStateRowProps,
+  TableStickySide,
+}

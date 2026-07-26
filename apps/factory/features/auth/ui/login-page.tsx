@@ -5,8 +5,6 @@ import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, Moon, Sun } from "lucide-react";
 import {
-  Alert,
-  AlertDescription,
   Button,
   Field,
   FieldError,
@@ -15,6 +13,7 @@ import {
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
+  NotificationEffect,
   useLanguagePreference,
   useTheme,
 } from "@maharaja/ui";
@@ -93,11 +92,14 @@ export function LoginPage() {
   const { theme, toggleTheme } = useTheme();
   const { language, toggleLanguage } = useLanguagePreference();
   const [showPassword, setShowPassword] = React.useState(false);
-  const [sessionExpired, setSessionExpired] = React.useState(false);
+  const [sessionExpired] = React.useState(
+    () =>
+      typeof window !== "undefined" &&
+      sessionStorage.getItem("maharaja_session_expired") === "1",
+  );
   const nextPath = searchParams.get("next");
 
   React.useEffect(() => {
-    setSessionExpired(sessionStorage.getItem("maharaja_session_expired") === "1");
     sessionStorage.removeItem("maharaja_session_expired");
     sessionStorage.removeItem("maharaja_auth_session_payload");
     sessionStorage.removeItem(AUTH_ACCESS_TOKEN_STORAGE_KEY);
@@ -200,16 +202,20 @@ export function LoginPage() {
           </div>
 
           <form onSubmit={form.submit} className="space-y-5 px-8 py-7" noValidate>
-            {sessionExpired ? (
-              <Alert variant="destructive">
-                <AlertDescription>{t.sessionExpired}</AlertDescription>
-              </Alert>
-            ) : null}
-            {form.errors.form ? (
-              <Alert variant="destructive">
-                <AlertDescription>{form.errors.form}</AlertDescription>
-              </Alert>
-            ) : null}
+            <NotificationEffect
+              active={sessionExpired}
+              id="login-session-expired"
+              variant="error"
+              description={t.sessionExpired}
+              testId="login-session-expired"
+            />
+            <NotificationEffect
+              active={Boolean(form.errors.form)}
+              id="login-form-error"
+              variant="error"
+              description={form.errors.form}
+              testId="login-form-error"
+            />
 
             <Field>
               <FieldLabel htmlFor="email">{t.email}</FieldLabel>

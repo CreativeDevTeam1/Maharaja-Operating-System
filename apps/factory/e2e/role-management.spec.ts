@@ -330,7 +330,7 @@ test.describe("Role Management", () => {
     const removeActive = activeActions.getByRole("button", { name: "Delete Factory Administrator", exact: true });
     const statusSwitch = page.getByTestId("user-status-user-1");
 
-    await expect(activeActions.getByRole("button")).toHaveCount(3);
+    await expect(activeActions.getByRole("button")).toHaveCount(4);
     await expect(activate).toBeDisabled();
     await expect(deactivate).toBeEnabled();
     await expect(removeActive).toBeDisabled();
@@ -386,7 +386,7 @@ test.describe("Role Management", () => {
     const deactivateInactive = inactiveActions.getByRole("button", { name: "Deactivate Inactive Operator", exact: true });
     const deleteInactive = inactiveActions.getByRole("button", { name: "Delete Inactive Operator", exact: true });
 
-    await expect(inactiveActions.getByRole("button")).toHaveCount(3);
+    await expect(inactiveActions.getByRole("button")).toHaveCount(4);
     await expect(activateInactive).toBeEnabled();
     await expect(deactivateInactive).toBeDisabled();
     await expect(deleteInactive).toBeEnabled();

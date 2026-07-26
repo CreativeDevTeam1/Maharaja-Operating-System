@@ -1,8 +1,11 @@
 "use client"
 
 import * as React from "react"
-import { useTheme } from "#providers/theme-provider"
-import { Toaster as Sonner, toast as sonnerToast, type ToasterProps } from "sonner"
+import {
+  notificationPolicy,
+  resolveNotificationPositions,
+  type NotificationDirection,
+} from "@maharaja/design-system"
 import {
   CircleCheckIcon,
   InfoIcon,
@@ -10,11 +13,38 @@ import {
   OctagonXIcon,
   ShieldAlertIcon,
   TriangleAlertIcon,
+  XIcon,
 } from "lucide-react"
 import {
-  ACCESSIBILITY_MESSAGES,
-  useLanguagePreference,
-} from "#providers/app-preferences-provider"
+  Toaster as Sonner,
+  toast as sonnerToast,
+  type ExternalToast,
+  type ToasterProps,
+} from "sonner"
+
+import { useDirection } from "#components/direction"
+import { cn } from "#lib/utils"
+import { useTheme } from "#providers/theme-provider"
+
+const ALERT_TOASTER_ID = "maharaja-global-alerts"
+const SUCCESS_TOASTER_ID = "maharaja-global-success"
+
+type PendingNotification = {
+  id: string | number
+  publish: () => string | number
+}
+
+let notificationHostCount = 0
+let notificationSequence = 0
+let pendingNotifications: PendingNotification[] = []
+
+type NotificationVariant =
+  | "success"
+  | "info"
+  | "warning"
+  | "error"
+  | "urgent"
+  | "loading"
 
 type ToastAction = {
   label: React.ReactNode
@@ -24,150 +54,500 @@ type ToastAction = {
 type ToastOptions = {
   description?: React.ReactNode
   action?: ToastAction
+  /** Use for an existing button row or link supplied by a declarative status. */
+  actions?: React.ReactNode
   duration?: number
   id?: string | number
+  icon?: React.ReactNode
+  /**
+   * Alerts are persistent and successes are temporary by default. Override
+   * only when the business state explicitly requires different behavior.
+   */
+  persistent?: boolean
+  dismissible?: boolean
+  onDismiss?: () => void
+  onAutoClose?: () => void
+  testId?: string
+}
+
+type AppToasterProps = Omit<ToasterProps, "dir" | "id" | "position">
+
+type NotificationEffectProps = ToastOptions & {
+  active?: boolean
+  variant: Exclude<NotificationVariant, "loading">
+  title?: React.ReactNode
+  /**
+   * Treat a same-location unmount as business-state resolution. Route changes
+   * always preserve the notification because the application-scoped host
+   * survives navigation. Defaults to true for active alerts and false for
+   * success confirmations so their auto-dismiss timer can finish.
+   */
+  dismissOnUnmount?: boolean
+}
+
+const notificationA11yCopy = {
+  en: {
+    alerts: "System notifications",
+    success: "Success notifications",
+    close: "Dismiss notification",
+  },
+  ar: {
+    alerts: "\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0627\u0644\u0646\u0638\u0627\u0645",
+    success: "\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0627\u0644\u0646\u062c\u0627\u062d",
+    close: "\u0625\u063a\u0644\u0627\u0642 \u0627\u0644\u0625\u0634\u0639\u0627\u0631",
+  },
+} as const
+
+function readDocumentDirection(fallback: NotificationDirection): NotificationDirection {
+  if (typeof document === "undefined") return fallback
+  return document.documentElement.dir === "rtl" ? "rtl" : "ltr"
 }
 
 /**
- * App-wide toaster. Position flips to bottom-left in RTL mode so toasts
- * appear on the leading edge in both directions. Mount once in the root layout.
+ * Tracks the live `<html dir>` attribute. This keeps notifications correct
+ * when users switch locale without reloading, even when a provider was seeded
+ * from the direction used during SSR.
  */
-function AppToaster(props: Omit<ToasterProps, "position" | "dir"> = {}) {
+function useNotificationDirection(): NotificationDirection {
+  const providerDirection = useDirection()
+  const fallback = providerDirection === "rtl" ? "rtl" : "ltr"
+  const [direction, setDirection] = React.useState<NotificationDirection>(fallback)
+
+  React.useEffect(() => {
+    const root = document.documentElement
+    const updateDirection = () => setDirection(readDocumentDirection(fallback))
+
+    updateDirection()
+    const observer = new MutationObserver(updateDirection)
+    observer.observe(root, { attributes: true, attributeFilter: ["dir"] })
+    return () => observer.disconnect()
+  }, [fallback])
+
+  return direction
+}
+
+const notificationIcons = {
+  success: <CircleCheckIcon aria-hidden="true" className="size-4" />,
+  info: <InfoIcon aria-hidden="true" className="size-4" />,
+  warning: <TriangleAlertIcon aria-hidden="true" className="size-4" />,
+  error: <OctagonXIcon aria-hidden="true" className="size-4" />,
+  loading: (
+    <Loader2Icon
+      aria-hidden="true"
+      className="size-4 animate-spin motion-status-spin"
+    />
+  ),
+  close: <XIcon aria-hidden="true" className="size-4" />,
+}
+
+const notificationClassNames = {
+  toast:
+    "cn-toast !rounded-lg !border !border-border !bg-popover !px-4 !py-3 !pe-12 !text-popover-foreground !shadow-lg",
+  content: "!min-w-0 !gap-1",
+  title: "!text-sm !font-semibold !leading-snug",
+  description: "!text-sm !leading-relaxed !text-muted-foreground",
+  icon: "!m-0 !mt-0.5",
+  closeButton:
+    "!size-7 !rounded-md !border-border !bg-background !text-muted-foreground hover:!bg-accent hover:!text-accent-foreground focus-visible:!outline-none focus-visible:!ring-2 focus-visible:!ring-ring",
+  actionButton:
+    "!h-8 !rounded-md !bg-primary !px-3 !text-xs !font-medium !text-primary-foreground",
+  success: "!border-success/40",
+  info: "!border-info/40",
+  warning: "!border-warning/40",
+  error: "!border-danger/40",
+  loading: "!border-info/40",
+} satisfies NonNullable<NonNullable<ToasterProps["toastOptions"]>["classNames"]>
+
+function AppToaster({
+  className,
+  closeButton = true,
+  expand = true,
+  gap = notificationPolicy.gapPx,
+  icons,
+  mobileOffset = notificationPolicy.mobileViewportOffsetPx,
+  offset = notificationPolicy.viewportOffsetPx,
+  richColors = false,
+  toastOptions,
+  visibleToasts = notificationPolicy.maximumVisiblePerChannel,
+  ...props
+}: AppToasterProps = {}) {
   const { theme } = useTheme()
-  const { language } = useLanguagePreference()
-  const isRtl = language === "ar"
+  const direction = useNotificationDirection()
+  const positions = resolveNotificationPositions(direction)
+  const copy = notificationA11yCopy[direction === "rtl" ? "ar" : "en"]
+  const mergedIcons = { ...notificationIcons, ...icons }
+  const mergedToastOptions = {
+    ...toastOptions,
+    closeButtonAriaLabel: toastOptions?.closeButtonAriaLabel ?? copy.close,
+    classNames: {
+      ...notificationClassNames,
+      ...toastOptions?.classNames,
+    },
+  }
+  const sharedProps = {
+    ...props,
+    theme,
+    dir: direction,
+    className: cn("maharaja-notification-toaster group", className),
+    closeButton,
+    expand,
+    gap,
+    icons: mergedIcons,
+    mobileOffset,
+    offset,
+    richColors,
+    toastOptions: mergedToastOptions,
+    visibleToasts,
+  } satisfies ToasterProps
+
+  React.useEffect(() => registerNotificationHost(), [])
 
   return (
-    <Sonner
-      theme={theme}
-      dir={isRtl ? "rtl" : "ltr"}
-      position={isRtl ? "bottom-left" : "bottom-right"}
-      className="toaster group"
-      icons={{
-        success: <CircleCheckIcon className="size-4" />,
-        info: <InfoIcon className="size-4" />,
-        warning: <TriangleAlertIcon className="size-4" />,
-        error: <OctagonXIcon className="size-4" />,
-        loading: <Loader2Icon className="size-4 animate-spin motion-status-spin" />,
-      }}
-      style={
-        {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
-          "--border-radius": "var(--radius)",
-        } as React.CSSProperties
-      }
-      toastOptions={{
-        classNames: {
-          toast: "cn-toast",
-        },
-      }}
-      {...props}
-    />
+    <>
+      <Sonner
+        {...sharedProps}
+        className={cn(
+          sharedProps.className,
+          "maharaja-notification-alert-toaster",
+        )}
+        id={ALERT_TOASTER_ID}
+        position={positions.alerts}
+        hotkey={["altKey", "KeyN"]}
+        containerAriaLabel={copy.alerts}
+        swipeDirections={[direction === "rtl" ? "left" : "right"]}
+      />
+      <Sonner
+        {...sharedProps}
+        className={cn(
+          sharedProps.className,
+          "maharaja-notification-success-toaster",
+        )}
+        id={SUCCESS_TOASTER_ID}
+        position={positions.success}
+        hotkey={["altKey", "KeyS"]}
+        containerAriaLabel={copy.success}
+        swipeDirections={[direction === "rtl" ? "left" : "right"]}
+      />
+    </>
   )
 }
 
-const DEFAULT_DURATION = 4000
-
-function makeActionPayload(action?: ToastAction) {
+function makeActionPayload(action?: ToastAction): ExternalToast["action"] {
   if (!action) return undefined
   return {
-    label: action.label as string,
+    label: action.label,
     onClick: () => action.onClick(),
   }
 }
 
+function defaultDuration(variant: NotificationVariant, options: ToastOptions) {
+  if (options.duration !== undefined) return options.duration
+  if (options.persistent === true) return Infinity
+  if (options.persistent === false) {
+    return variant === "success"
+      ? notificationPolicy.successDurationMs
+      : notificationPolicy.transientDurationMs
+  }
+  return variant === "success" ? notificationPolicy.successDurationMs : Infinity
+}
+
+function nextNotificationId() {
+  notificationSequence += 1
+  return `maharaja-notification-${notificationSequence}`
+}
+
+function registerNotificationHost() {
+  notificationHostCount += 1
+
+  if (notificationHostCount === 1 && pendingNotifications.length > 0) {
+    const notifications = pendingNotifications
+    pendingNotifications = []
+    notifications.forEach(({ publish }) => publish())
+  }
+
+  return () => {
+    notificationHostCount = Math.max(0, notificationHostCount - 1)
+  }
+}
+
+function publishWhenHostReady(
+  id: string | number,
+  publish: () => string | number,
+) {
+  if (notificationHostCount > 0) return publish()
+
+  // Sonner does not replay events emitted before a Toaster subscribes. Keep
+  // early application events in the shared service until the root host is
+  // ready, replacing an older pending update that uses the same stable id.
+  pendingNotifications = pendingNotifications.filter(
+    (notification) => notification.id !== id,
+  )
+  pendingNotifications.push({ id, publish })
+  return id
+}
+
+function emitNotification(
+  variant: NotificationVariant,
+  message: React.ReactNode,
+  options: ToastOptions = {},
+) {
+  const toasterId =
+    variant === "success" ? SUCCESS_TOASTER_ID : ALERT_TOASTER_ID
+  const id = options.id ?? nextNotificationId()
+  const action = options.actions ? (
+    <div
+      data-slot="notification-actions"
+      className="flex flex-wrap items-center gap-2"
+    >
+      {options.actions}
+    </div>
+  ) : makeActionPayload(options.action)
+  const externalToast: ExternalToast = {
+    action,
+    description: options.description,
+    dismissible: options.dismissible ?? true,
+    duration: defaultDuration(variant, options),
+    icon: options.icon,
+    id,
+    onAutoClose: () => options.onAutoClose?.(),
+    onDismiss: () => options.onDismiss?.(),
+    testId: options.testId,
+    toasterId,
+  }
+
+  return publishWhenHostReady(id, () => {
+    switch (variant) {
+      case "success":
+        return sonnerToast.success(message, externalToast)
+      case "info":
+        return sonnerToast.info(message, externalToast)
+      case "warning":
+        return sonnerToast.warning(message, externalToast)
+      case "urgent":
+        return sonnerToast.error(message, {
+          ...externalToast,
+          icon:
+            options.icon ?? (
+              <ShieldAlertIcon aria-hidden="true" className="size-4" />
+            ),
+        })
+      case "loading":
+        return sonnerToast.loading(message, externalToast)
+      case "error":
+        return sonnerToast.error(message, externalToast)
+    }
+  })
+}
+
 const notify = {
   success(message: React.ReactNode, options: ToastOptions = {}) {
-    return sonnerToast.success(message, {
-      description: options.description,
-      duration: options.duration ?? DEFAULT_DURATION,
-      id: options.id,
-      action: makeActionPayload(options.action),
-    })
+    return emitNotification("success", message, options)
   },
   error(message: React.ReactNode, options: ToastOptions = {}) {
-    return sonnerToast.error(message, {
-      description: options.description,
-      // Errors stay visible until dismissed unless caller overrides.
-      duration: options.duration ?? Infinity,
-      id: options.id,
-      action: makeActionPayload(options.action),
-    })
+    return emitNotification("error", message, options)
   },
   warning(message: React.ReactNode, options: ToastOptions = {}) {
-    return sonnerToast.warning(message, {
-      description: options.description,
-      duration: options.duration ?? DEFAULT_DURATION + 2000,
-      id: options.id,
-      action: makeActionPayload(options.action),
-    })
+    return emitNotification("warning", message, options)
   },
   info(message: React.ReactNode, options: ToastOptions = {}) {
-    return sonnerToast.info(message, {
-      description: options.description,
-      duration: options.duration ?? DEFAULT_DURATION,
-      id: options.id,
-      action: makeActionPayload(options.action),
-    })
+    return emitNotification("info", message, options)
   },
-  /** Urgent: stays until dismissed, styled like error with a shield icon. */
-  urgent(
+  urgent(message: React.ReactNode, options: ToastOptions = {}) {
+    return emitNotification("urgent", message, options)
+  },
+  loading(
     message: React.ReactNode,
-    options: ToastOptions & { dismissLabel?: string } = {},
+    options: Omit<ToastOptions, "action" | "actions"> = {},
   ) {
-    const locale =
-      typeof document !== "undefined" && document.documentElement.lang === "ar" ? "ar" : "en"
-    return sonnerToast.custom(
-      (id) => (
-        <div className="flex w-[var(--width)] items-start gap-3 rounded-md border border-danger/40 bg-danger/10 px-3 py-2.5 text-danger-foreground shadow-md dark:text-danger-foreground">
-          <ShieldAlertIcon className="mt-0.5 size-4 shrink-0" />
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold">{message}</p>
-            {options.description && (
-              <p className="mt-0.5 text-xs text-danger-foreground/90 dark:text-danger-foreground/80">{options.description}</p>
-            )}
-            {options.action && (
-              <button
-                type="button"
-                className="mt-2 inline-flex items-center rounded-md border border-danger/30 bg-danger/15 px-2 py-1 text-xs font-medium text-danger-foreground hover:bg-danger/25 dark:text-danger-foreground"
-                onClick={() => {
-                  options.action?.onClick()
-                  sonnerToast.dismiss(id)
-                }}
-              >
-                {options.action.label}
-              </button>
-            )}
-          </div>
-          <button
-            type="button"
-            aria-label={options.dismissLabel ?? ACCESSIBILITY_MESSAGES[locale].dismiss}
-            className="text-danger-foreground/80 transition-colors hover:text-danger-foreground"
-            onClick={() => sonnerToast.dismiss(id)}
-          >
-            ×
-          </button>
-        </div>
-      ),
-      {
-        duration: options.duration ?? Infinity,
-        id: options.id,
-      },
-    )
-  },
-  loading(message: React.ReactNode, options: Omit<ToastOptions, "action"> = {}) {
-    return sonnerToast.loading(message, {
-      description: options.description,
-      duration: options.duration ?? Infinity,
-      id: options.id,
-    })
+    return emitNotification("loading", message, options)
   },
   dismiss(id?: string | number) {
+    pendingNotifications =
+      id === undefined
+        ? []
+        : pendingNotifications.filter(
+            (notification) => notification.id !== id,
+          )
+    return sonnerToast.dismiss(id)
+  },
+  /** Resolve an alert from business logic without requiring user dismissal. */
+  resolve(id: string | number) {
+    pendingNotifications = pendingNotifications.filter(
+      (notification) => notification.id !== id,
+    )
     return sonnerToast.dismiss(id)
   },
 }
 
-export { AppToaster, notify }
-export type { ToastOptions, ToastAction }
+function notificationSignature(
+  variant: NotificationEffectProps["variant"],
+  title: React.ReactNode,
+  description: React.ReactNode,
+) {
+  const printable = (value: React.ReactNode) =>
+    typeof value === "string" || typeof value === "number"
+      ? String(value)
+      : value == null
+        ? ""
+        : "[react-node]"
+  return `${variant}:${printable(title)}:${printable(description)}`
+}
+
+function readNavigationLocation() {
+  if (typeof window === "undefined") return ""
+  return `${window.location.pathname}${window.location.search}${window.location.hash}`
+}
+
+/**
+ * Declarative bridge for server/query/controller state. It renders no DOM and
+ * therefore reserves no page space. The same `id` updates an active toast;
+ * a user-dismissed notification will not reappear until its state changes.
+ * Unmounting during navigation preserves the emitted notification.
+ */
+function NotificationEffect({
+  active = true,
+  action,
+  actions,
+  description,
+  dismissible,
+  dismissOnUnmount,
+  duration,
+  id: suppliedId,
+  icon,
+  onAutoClose,
+  onDismiss,
+  persistent,
+  testId,
+  title,
+  variant,
+}: NotificationEffectProps) {
+  const reactId = React.useId()
+  const id = suppliedId ?? `notification-${reactId}`
+  const emittedIdRef = React.useRef<string | number | undefined>(undefined)
+  const dismissedRef = React.useRef(false)
+  const signatureRef = React.useRef("")
+  const lifecycleGenerationRef = React.useRef(0)
+  const signature = notificationSignature(variant, title, description)
+  const shouldDismissOnUnmount = dismissOnUnmount ?? variant !== "success"
+
+  React.useEffect(() => {
+    if (!active) {
+      if (emittedIdRef.current !== undefined) {
+        notify.resolve(emittedIdRef.current)
+        emittedIdRef.current = undefined
+      }
+      dismissedRef.current = false
+      signatureRef.current = ""
+      return
+    }
+
+    if (signatureRef.current !== signature) {
+      signatureRef.current = signature
+      dismissedRef.current = false
+    }
+    if (dismissedRef.current) return
+
+    const message = title ?? description ?? "Notification"
+    const resolvedDescription = title ? description : undefined
+    const handleDismiss = () => {
+      dismissedRef.current = true
+      onDismiss?.()
+    }
+    const handleAutoClose = () => {
+      dismissedRef.current = true
+      onAutoClose?.()
+    }
+    const notificationOptions: ToastOptions = {
+      action,
+      actions,
+      description: resolvedDescription,
+      dismissible,
+      duration,
+      icon,
+      id,
+      onAutoClose: handleAutoClose,
+      onDismiss: handleDismiss,
+      persistent,
+      testId,
+    }
+
+    // Sonner is event-based and does not replay notifications published
+    // before a Toaster subscribes. Deferring this declarative publication by
+    // one microtask guarantees that the application-scoped host has completed
+    // its effect subscription. It also cancels React Strict Mode's first
+    // development-only setup instead of publishing a duplicate that its
+    // replayed cleanup can immediately dismiss.
+    let cancelled = false
+    queueMicrotask(() => {
+      if (cancelled) return
+      emittedIdRef.current =
+        variant === "urgent"
+          ? notify.urgent(message, notificationOptions)
+          : notify[variant](message, notificationOptions)
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [
+    active,
+    action,
+    actions,
+    description,
+    dismissible,
+    duration,
+    id,
+    icon,
+    onAutoClose,
+    onDismiss,
+    persistent,
+    signature,
+    testId,
+    title,
+    variant,
+  ])
+
+  React.useEffect(
+    () => {
+      const locationAtMount = readNavigationLocation()
+      lifecycleGenerationRef.current += 1
+      const lifecycleGeneration = lifecycleGenerationRef.current
+
+      return () => {
+        if (!shouldDismissOnUnmount || emittedIdRef.current === undefined) return
+
+        const emittedId = emittedIdRef.current
+        // Next/React may commit the route tree before the browser exposes the
+        // new location to every cleanup. Defer one task so navigation can be
+        // distinguished from a same-page condition becoming false. React
+        // Strict Mode also runs a development-only cleanup/setup cycle; a
+        // newer generation means this cleanup is stale and must not dismiss
+        // the notification emitted by the current setup.
+        window.setTimeout(() => {
+          if (lifecycleGenerationRef.current !== lifecycleGeneration) return
+          if (readNavigationLocation() === locationAtMount) {
+            notify.resolve(emittedId)
+          }
+        }, 0)
+      }
+    },
+    [shouldDismissOnUnmount],
+  )
+
+  return null
+}
+
+export {
+  ALERT_TOASTER_ID,
+  AppToaster,
+  NotificationEffect,
+  SUCCESS_TOASTER_ID,
+  notify,
+}
+export type {
+  AppToasterProps,
+  NotificationEffectProps,
+  NotificationVariant,
+  ToastAction,
+  ToastOptions,
+}

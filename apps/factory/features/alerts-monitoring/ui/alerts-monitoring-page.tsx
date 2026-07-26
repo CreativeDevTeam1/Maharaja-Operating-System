@@ -41,14 +41,14 @@ import {
   PageHeader,
   SectionCard,
   StatusBanner,
-  StickyActionsCell,
-  StickyActionsHead,
   TableActionButton,
+  TableActionCell,
+  TableActionHead,
   TableEmptyRow,
   TablePagination,
   TogglePill,
 } from "@/components";
-import { useFactoryTranslation, usePagination } from "../../../lib";
+import { toneRowBg, useFactoryTranslation, usePagination } from "../../../lib";
 import { useAlertsQueue } from "../application/use-alerts-queue";
 import { filterAlerts, summarizeAlerts, uniqueLocations } from "../domain/filters";
 import type { AlertPriority, AlertStatus, AlertsQueueFilters } from "../domain/types";
@@ -72,19 +72,10 @@ export function AlertsMonitoringPage() {
     location: "all",
     unreadOnly: false,
   });
-  const [explicitSelectedId, setSelectedId] = React.useState<string | null>(null);
-
   const filteredRows = React.useMemo(() => filterAlerts(queue.rows, filters), [queue.rows, filters]);
   const pagination = usePagination(filteredRows);
   const summary = React.useMemo(() => summarizeAlerts(queue.rows), [queue.rows]);
   const locations = React.useMemo(() => uniqueLocations(queue.rows), [queue.rows]);
-
-  const selectedId = React.useMemo(() => {
-    if (explicitSelectedId && filteredRows.some((row) => row.alertId === explicitSelectedId)) {
-      return explicitSelectedId;
-    }
-    return filteredRows[0]?.alertId ?? "";
-  }, [explicitSelectedId, filteredRows]);
 
   function patch<K extends keyof AlertsQueueFilters>(key: K, value: AlertsQueueFilters[K]) {
     setFilters((current) => ({ ...current, [key]: value }));
@@ -209,7 +200,7 @@ export function AlertsMonitoringPage() {
                   <TableHead className="min-w-36">{t("alertsMonitoring.createdTime")}</TableHead>
                   <TableHead className="min-w-28">{t("alertsMonitoring.status")}</TableHead>
                   <TableHead className="min-w-32">{t("alertsMonitoring.linkedRecord")}</TableHead>
-                  <StickyActionsHead minWidth="13rem">{t("alertsMonitoring.actions")}</StickyActionsHead>
+                  <TableActionHead actionCount={3}>{t("alertsMonitoring.actions")}</TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -225,19 +216,15 @@ export function AlertsMonitoringPage() {
                 {queue.status === "ready" ? pagination.pageItems.map((row) => {
                   const meta = categoryMeta[row.category];
                   const Icon = meta.icon;
-                  const isSelected = selectedId === row.alertId;
                   const isCritical = row.priority === "Critical" && row.status !== "resolved";
                   const isUnread = row.status === "unread";
 
                   return (
                     <TableRow
                       key={row.alertId}
-                      onClick={() => setSelectedId(row.alertId)}
                       className={cn(
-                        "cursor-pointer",
-                        isCritical && "bg-danger/[0.04] hover:bg-danger/[0.07]",
-                        !isCritical && isUnread && "bg-info/[0.04] hover:bg-info/[0.07]",
-                        isSelected && "ring-1 ring-inset ring-info/40",
+                        isCritical && toneRowBg.danger,
+                        !isCritical && isUnread && toneRowBg.info,
                       )}
                     >
                       <TableCell className="ps-4">
@@ -281,7 +268,7 @@ export function AlertsMonitoringPage() {
                       <TableCell>
                         <span className="font-mono text-[11px] font-semibold text-foreground">{row.linkedRecord}</span>
                       </TableCell>
-                      <StickyActionsCell onClick={(event) => event.stopPropagation()}>
+                      <TableActionCell actionCount={3} onClick={(event) => event.stopPropagation()}>
                         <TableActionButton label={t("alertsMonitoring.acknowledge")} disabled={row.status === "resolved"} onClick={() => queue.updateRowStatus(row.alertId, "active")}>
                           <CheckCircle2 className="size-3" />
                         </TableActionButton>
@@ -307,11 +294,13 @@ export function AlertsMonitoringPage() {
                             <DetailsPopoverItem wide label={t("alertsMonitoring.businessImpact")} value={row.businessImpact} />
                           </DetailsPopoverGrid>
                         </ViewDetailsPopover>
-                        <Button variant="outline" size="sm" className="h-11 gap-1" onClick={() => queue.openDetail(row)}>
+                        <TableActionButton
+                          label={t("Open alert workspace", "فتح مساحة عمل التنبيه")}
+                          onClick={() => queue.openDetail(row)}
+                        >
                           <ArrowUpRight className="size-3" />
-                          {t("Open alert workspace", "فتح مساحة عمل التنبيه")}
-                        </Button>
-                      </StickyActionsCell>
+                        </TableActionButton>
+                      </TableActionCell>
                     </TableRow>
                   );
                 }) : null}

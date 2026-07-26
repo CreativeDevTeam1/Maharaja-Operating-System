@@ -1,6 +1,6 @@
 import * as React from "react";
 import type { LucideIcon } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@maharaja/ui";
+import { Card, CardContent, CardHeaderLayout } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 
 export type SectionCardProps = {
@@ -12,6 +12,8 @@ export type SectionCardProps = {
   description?: React.ReactNode;
   /** Slot rendered on the right of the header row (e.g. "Add line", "Validate"). */
   headerActions?: React.ReactNode;
+  /** Localized accessible name for a related header-action group. */
+  headerActionsLabel?: string;
   children: React.ReactNode;
   className?: string;
   /** Apply to `CardContent`. Use `bare` when wrapping a table or list. */
@@ -33,6 +35,7 @@ export function SectionCard({
   title,
   description,
   headerActions,
+  headerActionsLabel,
   children,
   className,
   contentClassName,
@@ -41,24 +44,15 @@ export function SectionCard({
   const titleId = React.useId();
   return (
     <Card className={className} role="region" aria-labelledby={titleId}>
-      <CardHeader className="pb-3">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <CardTitle className="text-sm sm:text-base">
-              <h2 id={titleId} className="flex items-center gap-2">
-                {Icon ? <Icon aria-hidden="true" className="size-4 text-muted-foreground" /> : null}
-                {title}
-              </h2>
-            </CardTitle>
-            {description ? <CardDescription className="mt-1 text-xs">{description}</CardDescription> : null}
-          </div>
-          {headerActions ? (
-            <div data-slot="section-card-header-actions" className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-              {headerActions}
-            </div>
-          ) : null}
-        </div>
-      </CardHeader>
+      <CardHeaderLayout
+        className="pb-3"
+        titleId={titleId}
+        title={title}
+        description={description}
+        leading={Icon ? <Icon aria-hidden="true" className="size-4 text-muted-foreground" /> : undefined}
+        controls={headerActions}
+        controlsLabel={headerActionsLabel}
+      />
       <CardContent className={cn(contentPadding === "bare" && "p-0", contentClassName)}>{children}</CardContent>
     </Card>
   );

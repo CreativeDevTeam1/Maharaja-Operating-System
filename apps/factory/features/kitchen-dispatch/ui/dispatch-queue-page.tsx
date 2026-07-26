@@ -52,12 +52,12 @@ import {
   SearchInput,
   SectionCard,
   StatusBanner,
-  StickyActionsCell,
-  StickyActionsHead,
   TableActionButton,
+  TableActionCell,
+  TableActionHead,
   TogglePill,
 } from "@/components";
-import { useFactoryTranslation, useLocationNames } from "../../../lib";
+import { toneRowBg, useFactoryTranslation, useLocationNames } from "../../../lib";
 import { useDispatchQueue } from "../application/use-dispatch-queue";
 import { filterDispatchQueue, summarizeDispatchQueue } from "../domain/filters";
 import { formatGrams } from "../domain/formatting";
@@ -308,7 +308,7 @@ export function DispatchQueuePage() {
                   <TableHead className="min-w-32">{t("kitchenDispatch.slaWaitingTime")}</TableHead>
                   <TableHead className="min-w-28">{t("kitchenDispatch.priority")}</TableHead>
                   <TableHead className="min-w-32">{t("kitchenDispatch.lastUpdateTime")}</TableHead>
-                  <StickyActionsHead minWidth="18rem">{t("kitchenDispatch.actions")}</StickyActionsHead>
+                  <TableActionHead actionCount={5}>{t("kitchenDispatch.actions")}</TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -331,8 +331,8 @@ export function DispatchQueuePage() {
                     <TableRow
                       key={row.requestId}
                       className={cn(
-                        isPartial && "bg-warning/[0.04] hover:bg-warning/[0.07]",
-                        isOverdue && "bg-danger/[0.04] hover:bg-danger/[0.07]",
+                        isPartial && toneRowBg.warning,
+                        isOverdue && toneRowBg.danger,
                       )}
                     >
                       <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{row.requestId}</TableCell>
@@ -391,7 +391,7 @@ export function DispatchQueuePage() {
                         <span className={cn("text-xs font-semibold", priorityClass(row.priority))}>{priorityLabel(row.priority, t)}</span>
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">{row.lastUpdateTime}</TableCell>
-                      <StickyActionsCell>
+                      <TableActionCell actionCount={5}>
                         <DispatchRecordView row={row} kind="request" />
                         <TableActionButton label={t("kitchenDispatch.recordDispatch")} variant="default" disabled={!canDispatch} asChild={canDispatch}>
                           {canDispatch ? (
@@ -411,7 +411,7 @@ export function DispatchQueuePage() {
                         >
                           <FileWarning className="size-3" />
                         </TableActionButton>
-                      </StickyActionsCell>
+                      </TableActionCell>
                     </TableRow>
                   );
                 }) : null}
@@ -440,7 +440,7 @@ export function DispatchQueuePage() {
                       <TableHead className="min-w-40">{t("kitchenDispatch.dispatchedQuantityInGrams")}</TableHead>
                       <TableHead className="min-w-36">{t("kitchenDispatch.dispatchVoucherId")}</TableHead>
                       <TableHead className="min-w-44">{t("kitchenDispatch.requestStatus")}</TableHead>
-                      <StickyActionsHead minWidth="8rem">{t("kitchenDispatch.actions")}</StickyActionsHead>
+                      <TableActionHead actionCount={1}>{t("kitchenDispatch.actions")}</TableActionHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -467,9 +467,9 @@ export function DispatchQueuePage() {
                             {statusLabel(row.status, t)}
                           </Badge>
                         </TableCell>
-                        <StickyActionsCell>
+                        <TableActionCell actionCount={1}>
                           <DispatchRecordView row={row} kind="request" />
-                        </StickyActionsCell>
+                        </TableActionCell>
                       </TableRow>
                     )) : null}
                   </TableBody>

@@ -1,6 +1,6 @@
 import * as React from "react"
 import type { Meta, StoryObj } from "@storybook/react"
-import { Table, TableHeader, TableBody, TableFooter, TableHead, TableRow, TableCell, TableCaption, TableStateRow } from "./table"
+import { Table, TableActionCell, TableActionHead, TableHeader, TableBody, TableFooter, TableHead, TableRow, TableCell, TableCaption, TableStateRow } from "./table"
 import { Badge } from "./badge"
 import { Button } from "./button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./card"
@@ -8,11 +8,14 @@ import { Checkbox } from "./checkbox"
 import { DataTablePagination } from "./data-table-pagination"
 import { Input } from "./input"
 import { NativeSelect, NativeSelectOption } from "./native-select"
+import { CheckIcon, EyeIcon, PencilIcon, Trash2Icon } from "lucide-react"
+import { TooltipProvider } from "./tooltip"
 
 const meta: Meta<typeof Table> = {
   title: "UI/Table",
   component: Table,
   tags: ["autodocs"],
+  decorators: [(Story) => <TooltipProvider><Story /></TooltipProvider>],
 }
 
 export default meta
@@ -233,6 +236,58 @@ export const FixedCard: Story = {
   },
 }
 
+export const FixedActionColumn: Story = {
+  render: (_, context) => {
+    const isRtl = context.globals.direction === "rtl"
+    const t = (en: string, ar: string) => isRtl ? ar : en
+    const rows = [
+      { id: "REQ-001", status: t("Pending", "معلّق"), canApprove: true },
+      { id: "REQ-002", status: t("Approved", "معتمد"), canApprove: false },
+    ]
+
+    return (
+      <Table className="min-w-[42rem]">
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t("Request", "الطلب")}</TableHead>
+            <TableHead>{t("Status", "الحالة")}</TableHead>
+            <TableActionHead actionCount={4}>{t("Actions", "الإجراءات")}</TableActionHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((row) => (
+            <TableRow key={row.id}>
+              <TableCell className="font-mono">{row.id}</TableCell>
+              <TableCell>{row.status}</TableCell>
+              <TableActionCell
+                actionCount={4}
+                label={t(`Actions for ${row.id}`, `إجراءات ${row.id}`)}
+                actions={[
+                  { id: "view", label: t("View", "عرض"), icon: <EyeIcon /> },
+                  { id: "edit", label: t("Edit", "تعديل"), icon: <PencilIcon /> },
+                  {
+                    id: "approve",
+                    label: t("Approve", "اعتماد"),
+                    icon: <CheckIcon />,
+                    disabled: !row.canApprove,
+                  },
+                  {
+                    id: "delete",
+                    label: t("Delete", "حذف"),
+                    icon: <Trash2Icon />,
+                    variant: "destructive",
+                    disabled: true,
+                  },
+                ]}
+              />
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    )
+  },
+}
+
 export const StickyIdentityColumn: Story = {
   render: (_, context) => {
     const isRtl = context.globals.direction === "rtl"
@@ -252,6 +307,7 @@ export const StickyIdentityColumn: Story = {
             <TableHead className="min-w-40">{t("Status", "الحالة")}</TableHead>
             <TableHead className="min-w-56">{t("Permissions", "الصلاحيات")}</TableHead>
             <TableHead className="min-w-56">{t("Last updated", "آخر تحديث")}</TableHead>
+            <TableActionHead actionCount={1}>{t("Actions", "الإجراءات")}</TableActionHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -265,6 +321,17 @@ export const StickyIdentityColumn: Story = {
               <TableCell>{row.status}</TableCell>
               <TableCell>{t("3 direct permissions", "٣ صلاحيات مباشرة")}</TableCell>
               <TableCell>{t("Today", "اليوم")}</TableCell>
+              <TableActionCell
+                actionCount={1}
+                label={t(`Actions for ${row.user}`, `إجراءات ${row.user}`)}
+                actions={[
+                  {
+                    id: "view",
+                    label: t("View user", "عرض المستخدم"),
+                    icon: <EyeIcon />,
+                  },
+                ]}
+              />
             </TableRow>
           ))}
         </TableBody>

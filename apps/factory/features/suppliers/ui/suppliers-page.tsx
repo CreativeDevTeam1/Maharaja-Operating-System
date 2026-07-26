@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   CardContent,
+  CardHeaderLayout,
   Table,
   TableBody,
   TableCell,
@@ -20,8 +21,8 @@ import {
   PageContainer,
   PageHeader,
   SearchInput,
-  StickyActionsCell,
-  StickyActionsHead,
+  TableActionCell,
+  TableActionHead,
   TableActionButton,
   TablePagination,
   TogglePill,
@@ -84,24 +85,30 @@ export function SuppliersPage() {
         }
       />
 
-      <div className="flex items-center gap-3 flex-wrap">
-        <div className="relative flex-1 min-w-48">
-          <SearchInput
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={t("suppliers.searchByNameCodeOrEmail")}
-            ariaLabel={t("suppliers.searchSuppliers")}
-            className="h-9"
-          />
-        </div>
-        <TogglePill
-          label={t("suppliers.showInactive")}
-          checked={includeInactive}
-          onCheckedChange={setIncludeInactive}
-        />
-      </div>
-
       <Card>
+        <CardHeaderLayout
+          title={t("suppliers.suppliers")}
+          description={t("suppliers.manageSupplierRecords")}
+          controlsLabel={t("suppliers.searchSuppliers")}
+          controls={
+            <>
+              <div className="w-full sm:w-64">
+                <SearchInput
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder={t("suppliers.searchByNameCodeOrEmail")}
+                  ariaLabel={t("suppliers.searchSuppliers")}
+                  className="h-9"
+                />
+              </div>
+              <TogglePill
+                label={t("suppliers.showInactive")}
+                checked={includeInactive}
+                onCheckedChange={setIncludeInactive}
+              />
+            </>
+          }
+        />
         <CardContent className="p-0">
             <DataTableScroll>
               <Table>
@@ -113,7 +120,7 @@ export function SuppliersPage() {
                     <TableHead className="hidden md:table-cell">{t("suppliers.phone")}</TableHead>
                     <TableHead className="hidden lg:table-cell">{t("suppliers.email_2")}</TableHead>
                     <TableHead className="w-28 text-center">{t("suppliers.status")}</TableHead>
-                    <StickyActionsHead>{t("suppliers.actions")}</StickyActionsHead>
+                    <TableActionHead actionCount={3}>{t("suppliers.actions")}</TableActionHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -138,7 +145,7 @@ export function SuppliersPage() {
                       </TableCell>
                       <TableCell className="font-medium">{supplier.name}</TableCell>
                       <TableCell className="hidden md:table-cell text-sm text-muted-foreground">{supplier.contactPerson || "—"}</TableCell>
-                      <TableCell className="hidden md:table-cell font-mono text-sm tabular-nums text-muted-foreground" dir="ltr">
+                      <TableCell className="hidden md:table-cell font-mono text-sm tabular-nums text-muted-foreground">
                         {supplier.phone || "—"}
                       </TableCell>
                       <TableCell className="hidden lg:table-cell text-sm text-muted-foreground">{supplier.email || "—"}</TableCell>
@@ -154,7 +161,7 @@ export function SuppliersPage() {
                           {supplier.isActive ? t("suppliers.active") : t("suppliers.inactive")}
                         </Badge>
                       </TableCell>
-                      <StickyActionsCell>
+                      <TableActionCell actionCount={3}>
                         <TableActionButton
                           label={t("suppliers.editSupplier_2")}
                           onClick={() => openEdit(supplier)}
@@ -162,13 +169,21 @@ export function SuppliersPage() {
                           <Pencil className="size-3" />
                         </TableActionButton>
                         <TableActionButton
-                          label={supplier.isActive ? t("suppliers.deactivateSupplier_2") : t("suppliers.activateSupplier")}
-                          variant={supplier.isActive ? "destructive" : "outline"}
+                          label={t("suppliers.activateSupplier")}
+                          disabled={supplier.isActive}
                           onClick={() => setDeactivateTarget(supplier)}
                         >
-                          {supplier.isActive ? <PowerOff className="size-3" /> : <Power className="size-3" />}
+                          <Power className="size-3" />
                         </TableActionButton>
-                      </StickyActionsCell>
+                        <TableActionButton
+                          label={t("suppliers.deactivateSupplier_2")}
+                          variant="destructive"
+                          disabled={!supplier.isActive}
+                          onClick={() => setDeactivateTarget(supplier)}
+                        >
+                          <PowerOff className="size-3" />
+                        </TableActionButton>
+                      </TableActionCell>
                     </TableRow>
                   )) : null}
                 </TableBody>

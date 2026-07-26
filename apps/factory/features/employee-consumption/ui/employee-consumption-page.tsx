@@ -42,11 +42,11 @@ import {
   PageLoading,
   SectionCard,
   StatusBanner,
-  StickyActionsCell,
-  StickyActionsHead,
   SummaryGrid,
   SummaryItem,
   TableActionButton,
+  TableActionCell,
+  TableActionHead,
   ValidationItem,
   ValidationPanel,
 } from "@/components";
@@ -225,9 +225,9 @@ export function EmployeeConsumptionPage() {
                 <TableHead className="min-w-40">{t("employeeConsumption.stockAvailability")}</TableHead>
                 <TableHead className="min-w-36">{t("employeeConsumption.estimatedWacCost")}</TableHead>
                 <TableHead className="min-w-40">{t("employeeConsumption.validationStatus")}</TableHead>
-                <StickyActionsHead minWidth="4rem" className="text-end">
+                <TableActionHead actionCount={1}>
                   {t("employeeConsumption.remove")}
-                </StickyActionsHead>
+                </TableActionHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -248,11 +248,11 @@ export function EmployeeConsumptionPage() {
                       {errors.length ? lineErrorLabel(errors[0]) : t("employeeConsumption.valid")}
                     </Badge>
                   </TableCell>
-                  <StickyActionsCell>
+                  <TableActionCell actionCount={1}>
                     <TableActionButton variant="destructive" disabled={controller.lines.length === 1} onClick={() => controller.removeLine(line.id)} label={t("employeeConsumption.removeLine")}>
                       <Trash2 className="size-3" />
                     </TableActionButton>
-                  </StickyActionsCell>
+                  </TableActionCell>
                 </TableRow>
               ))}
             </TableBody>

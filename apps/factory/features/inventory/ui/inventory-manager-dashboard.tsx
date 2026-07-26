@@ -36,9 +36,9 @@ import {
   PageLoading,
   SectionCard,
   StatusBanner,
-  StickyActionsCell,
-  StickyActionsHead,
   TableActionButton,
+  TableActionCell,
+  TableActionHead,
   TableEmptyRow,
   ValidationItem,
   ValidationPanel,
@@ -245,8 +245,8 @@ export function InventoryManagerDashboardPage() {
           description={hasCriticalRisk ? t("inventoryDashboard.bannerRiskDescription") : t("inventoryDashboard.bannerClearDescription")}
         />
 
-        <MiniKpiGrid columns={5}>
-          {kpis.map((item) => (
+        <MiniKpiGrid>
+          {kpis.slice(0, 4).map((item) => (
             <MiniKpi
               key={item.id}
               icon={item.icon}
@@ -275,7 +275,7 @@ export function InventoryManagerDashboardPage() {
                     <TableHead>{t("inventory.description")}</TableHead>
                     <TableHead>{t("inventoryDashboard.age")}</TableHead>
                     <TableHead>{t("inventory.status")}</TableHead>
-                    <StickyActionsHead minWidth="7rem">{t("inventory.action")}</StickyActionsHead>
+                    <TableActionHead actionCount={1}>{t("inventory.action")}</TableActionHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -294,13 +294,13 @@ export function InventoryManagerDashboardPage() {
                       <TableCell>
                         <InventoryStatusBadge label={t(row.statusKey)} tone={row.tone} />
                       </TableCell>
-                      <StickyActionsCell>
+                      <TableActionCell actionCount={1}>
                         <TableActionButton label={t("inventoryDashboard.openRecord", { reference: row.id })} tooltip={t("inventory.review")} asChild>
                           <Link href={row.href}>
                             <ExternalLink className="size-3" />
                           </Link>
                         </TableActionButton>
-                      </StickyActionsCell>
+                      </TableActionCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -398,7 +398,7 @@ export function InventoryManagerDashboardPage() {
                     <TableHead>{t("inventory.supplierInvoicesFinanceAppStatus")}</TableHead>
                     <TableHead>{t("inventory.stockValue")}</TableHead>
                     <TableHead>{t("inventory.status")}</TableHead>
-                    <StickyActionsHead minWidth="7rem">{t("inventory.action")}</StickyActionsHead>
+                    <TableActionHead actionCount={1}>{t("inventory.action")}</TableActionHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -415,13 +415,13 @@ export function InventoryManagerDashboardPage() {
                         <TableCell>
                           <InventoryStatusBadge label={t(`inventory.${row.status}`)} tone={tone} />
                         </TableCell>
-                        <StickyActionsCell>
+                        <TableActionCell actionCount={1}>
                           <TableActionButton label={row.status === "failed" ? t("inventory.retry") : t("inventory.review")} asChild>
                             <Link href={dashboardHref.finance}>
                               <ExternalLink className="size-3" />
                             </Link>
                           </TableActionButton>
-                        </StickyActionsCell>
+                        </TableActionCell>
                       </TableRow>
                     );
                   })}

@@ -20,9 +20,9 @@ import {
   PageLoading,
   SectionCard,
   StatusBanner,
-  StickyActionsCell,
-  StickyActionsHead,
   TableActionButton,
+  TableActionCell,
+  TableActionHead,
 } from "@/components";
 import { useFactoryTranslation, useLocationNames } from "../../../lib";
 import { formatGrams } from "../domain/formatting";
@@ -84,7 +84,7 @@ export function BranchReceiptConfirmationPage() {
                 <TableHead>{t("Request lines", "أسطر الطلب")}</TableHead>
                 <TableHead>{t("branchDistribution.dispatchedQuantity")}</TableHead>
                 <TableHead>{t("branchDistribution.transfervoucherReference")}</TableHead>
-                <StickyActionsHead minWidth="4rem">{t("branchDistribution.actions")}</StickyActionsHead>
+                <TableActionHead actionCount={1}>{t("branchDistribution.actions")}</TableActionHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -97,16 +97,16 @@ export function BranchReceiptConfirmationPage() {
                     <TableCell className="font-mono text-xs">{request.lines.length}</TableCell>
                     <TableCell className="font-mono text-xs">{formatGrams(totalDispatched(request.lines))}</TableCell>
                     <TableCell className="font-mono text-xs">{request.dispatchVoucherId ?? "—"}</TableCell>
-                    <StickyActionsCell>
+                    <TableActionCell actionCount={1}>
                       <TableActionButton
                         label={t("Confirm receipt", "تأكيد الاستلام")}
                         variant="default"
-                        disabled={queue.confirming === request.id}
+                        loading={queue.confirming === request.id}
                         onClick={() => void queue.confirm(request)}
                       >
                         <CheckCircle2 className="size-3" />
                       </TableActionButton>
-                    </StickyActionsCell>
+                    </TableActionCell>
                   </TableRow>
                   <TableRow key={`${request.id}-lines`}>
                     <TableCell colSpan={7} className="bg-muted/20 px-4 py-3">

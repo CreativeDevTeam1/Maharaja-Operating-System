@@ -106,7 +106,7 @@ export function InventoryDataPage() {
           description={hasRisk ? t("inventoryData.riskDescription") : t("inventoryData.clearDescription")}
         />
 
-        <MiniKpiGrid columns={4}>
+        <MiniKpiGrid>
           <MiniKpi
             icon={PackageSearch}
             label={t("inventoryData.totalSkus")}

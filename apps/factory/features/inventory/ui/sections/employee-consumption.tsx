@@ -8,9 +8,7 @@ import {
   Button,
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
+  CardHeaderLayout,
   ResponsiveTabsList,
   Table,
   TableBody,
@@ -38,24 +36,19 @@ export function EmployeeConsumptionSection({ slice, language }: { slice: Employe
   const approvedPagination = usePagination(slice.approvedToday);
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center gap-3">
-          <div className={cn("flex items-center justify-center size-9 rounded-lg", toneIcon["info"])}>
-            <UserMinus className="size-4" />
-          </div>
-          <div>
-            <CardTitle className="text-sm sm:text-base">{t("inventory.employeeConsumption")}</CardTitle>
-            <CardDescription className="text-xs mt-0.5">
-              {t("inventory.dailyConsumptionRecordsBySkuQuantity")}
-            </CardDescription>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="p-0 overflow-x-auto">
-        <Tabs value={tab} onValueChange={setTab} dir={isRtl ? "rtl" : "ltr"}>
-          <div className="flex items-center gap-2 px-2 sm:px-2.5 lg:px-3 py-2 sm:py-3 lg:py-4">
-            <div className="flex-1 min-w-0">
+    <Tabs value={tab} onValueChange={setTab} dir={isRtl ? "rtl" : "ltr"} className="min-w-0">
+      <Card>
+        <CardHeaderLayout
+          title={t("inventory.employeeConsumption")}
+          description={t("inventory.dailyConsumptionRecordsBySkuQuantity")}
+          leading={
+            <div className={cn("flex size-9 items-center justify-center rounded-lg", toneIcon.info)}>
+              <UserMinus aria-hidden="true" className="size-4" />
+            </div>
+          }
+          controlsLabel={t("inventory.employeeConsumption")}
+          controls={
+            <>
               <ResponsiveTabsList
                 ariaLabel={t("inventory.employeeConsumption")}
                 value={tab}
@@ -68,14 +61,16 @@ export function EmployeeConsumptionSection({ slice, language }: { slice: Employe
                   { value: "total-grams", label: t("inventory.totalGramsToday") },
                 ]}
               />
-            </div>
             <Button asChild size="sm" className="size-8 sm:h-8 sm:w-auto sm:px-3 gap-0 sm:gap-1.5 sm:text-xs shrink-0">
               <a href="/dashboard/inventory/employee-consumption-record">
                 <Plus className="size-3.5" />
                 <span className="hidden sm:inline">{t("inventory.recordConsumption")}</span>
               </a>
             </Button>
-          </div>
+            </>
+          }
+        />
+        <CardContent className="p-0 overflow-x-auto">
 
           <TabsContent value="todays-records" className="mt-0">
             <Table dir={isRtl ? "rtl" : "ltr"}>
@@ -84,7 +79,7 @@ export function EmployeeConsumptionSection({ slice, language }: { slice: Employe
                   <TableHead>{t("inventory.employee")}</TableHead>
                   <TableHead>{t("inventory.item")}</TableHead>
                   <TableHead className="text-end">{t("inventory.grams")}</TableHead>
-                  <TableHead className="text-end">{t("inventory.status")}</TableHead>
+                  <TableHead>{t("inventory.status")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -93,7 +88,7 @@ export function EmployeeConsumptionSection({ slice, language }: { slice: Employe
                     <TableCell className="font-medium text-sm">{text(r.employee)}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{text(r.sku)}</TableCell>
                     <TableCell className="text-end font-mono text-xs font-semibold"><span dir="ltr">{r.grams}</span></TableCell>
-                    <TableCell className="text-end">
+                    <TableCell>
                       <Badge
                         variant="outline"
                         className={cn("text-[10px] h-5 px-1.5", {
@@ -119,7 +114,7 @@ export function EmployeeConsumptionSection({ slice, language }: { slice: Employe
                   <TableHead>{t("inventory.employee")}</TableHead>
                   <TableHead>{t("inventory.item")}</TableHead>
                   <TableHead className="text-end">{t("inventory.grams")}</TableHead>
-                  <TableHead className="text-end">{t("inventory.submitted")}</TableHead>
+                  <TableHead>{t("inventory.submitted")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -128,7 +123,7 @@ export function EmployeeConsumptionSection({ slice, language }: { slice: Employe
                     <TableCell className="font-medium text-sm">{text(r.employee)}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{text(r.sku)}</TableCell>
                     <TableCell className="text-end font-mono text-xs font-semibold text-warning-foreground dark:text-warning-foreground"><span dir="ltr">{r.grams}</span></TableCell>
-                    <TableCell className="text-end text-xs text-muted-foreground">{r.submitted}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground">{r.submitted}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -194,8 +189,8 @@ export function EmployeeConsumptionSection({ slice, language }: { slice: Employe
               ))}
             </div>
           </TabsContent>
-        </Tabs>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+    </Tabs>
   );
 }

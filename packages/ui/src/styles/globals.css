@@ -105,6 +105,13 @@
   --table-header-height: 3rem;
   --table-pagination-height: 4rem;
   --table-card-shell-height: 44rem;
+  /* Table rows and sticky cells share these fully opaque surfaces. Alpha
+     blends are resolved against `--card` here so horizontally scrolling
+     content can never bleed through a pinned column. */
+  --table-row-background: var(--card);
+  --table-row-hover-background: color-mix(in oklab, var(--muted) 50%, var(--card));
+  --table-row-selected-background: var(--muted);
+  --table-row-surface: var(--table-row-background);
   --motion-duration-instant: 0ms;
   --motion-duration-fast: 100ms;
   --motion-duration-interactive: 150ms;
@@ -449,7 +456,11 @@
     font-weight: 300;
   }
 
-  [dir="rtl"] .font-mono {
+  /* Table cells are excluded: hijacking a cell's `direction` makes its own
+     logical utilities (text-start, text-end, ps-N, pe-N) resolve against LTR
+     inside an RTL table, pushing content and padding to the wrong edge.
+     `TableCell` instead bidi-isolates its content with an inner <bdi>. */
+  [dir="rtl"] .font-mono:not(td, th) {
     font-family: var(--font-mono);
     direction: ltr;
     unicode-bidi: embed;
@@ -555,6 +566,120 @@
     animation-iteration-count: infinite !important;
   }
 
+  /* Global notifications use logical placement for their controls even though
+     Sonner's internal stylesheet uses physical left/right offsets. */
+  .maharaja-notification-toaster [data-sonner-toast] {
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start !important;
+    column-gap: 0.75rem !important;
+    row-gap: 0 !important;
+    max-width: calc(100vw - 1rem);
+  }
+
+  /*
+   * Persistent alerts must remain visible without blocking the page beneath
+   * them. Keep the alert body pointer-transparent while preserving explicit
+   * close controls, links, and notification actions. The temporary success
+   * channel remains pointer-active so hovering can pause its timer.
+   */
+  .maharaja-notification-alert-toaster [data-sonner-toast] {
+    pointer-events: none;
+  }
+
+  .maharaja-notification-alert-toaster [data-sonner-toast] :is(
+      [data-close-button],
+      [data-button],
+      [data-cancel],
+      [data-slot="notification-actions"] a,
+      [data-slot="notification-actions"] button,
+      [data-slot="notification-actions"] [role="button"]
+    ) {
+    pointer-events: auto;
+  }
+
+  .maharaja-notification-toaster [data-sonner-toast] [data-icon] {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: start;
+  }
+
+  .maharaja-notification-toaster [data-sonner-toast] [data-content] {
+    grid-column: 2;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-align: start;
+  }
+
+  .maharaja-notification-toaster [data-sonner-toast] [data-action],
+  .maharaja-notification-toaster [data-sonner-toast] [data-slot="notification-actions"] {
+    grid-column: 2;
+    justify-self: start;
+    min-width: 0;
+    max-width: 100%;
+    margin-block-start: 0.625rem;
+    margin-inline: 0 !important;
+  }
+
+  .maharaja-notification-toaster [data-sonner-toast] [data-slot="notification-actions"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .maharaja-notification-toaster [data-sonner-toast] [data-slot="notification-actions"] > * {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .maharaja-notification-toaster [data-sonner-toast]:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  .maharaja-notification-toaster [data-close-button] {
+    inset-inline-start: auto !important;
+    inset-inline-end: 0.5rem !important;
+    top: 0.5rem !important;
+    transform: none !important;
+  }
+
+  /* Enter and exit from the logical edge: right in LTR, left in RTL. Sonner
+     continues to own vertical stack offsets once a toast is mounted. */
+  .maharaja-notification-toaster[data-x-position="right"] [data-sonner-toast][data-mounted="false"] {
+    transform: translateX(110%) !important;
+  }
+
+  .maharaja-notification-toaster[data-x-position="left"] [data-sonner-toast][data-mounted="false"] {
+    transform: translateX(-110%) !important;
+  }
+
+  .maharaja-notification-toaster[data-x-position="right"] [data-sonner-toast][data-removed="true"][data-swipe-out="false"] {
+    transform: translateX(110%) !important;
+  }
+
+  .maharaja-notification-toaster[data-x-position="left"] [data-sonner-toast][data-removed="true"][data-swipe-out="false"] {
+    transform: translateX(-110%) !important;
+  }
+
+  .maharaja-notification-toaster [data-type="success"] [data-icon] {
+    color: var(--success);
+  }
+
+  .maharaja-notification-toaster [data-type="info"] [data-icon],
+  .maharaja-notification-toaster [data-type="loading"] [data-icon] {
+    color: var(--info);
+  }
+
+  .maharaja-notification-toaster [data-type="warning"] [data-icon] {
+    color: var(--warning);
+  }
+
+  .maharaja-notification-toaster [data-type="error"] [data-icon] {
+    color: var(--danger);
+  }
+
   /* Forced-colors users receive system-defined borders and a persistent focus
      outline even when author colors and shadows are suppressed. */
   @media (forced-colors: active) {
@@ -574,6 +699,16 @@
     :where([aria-busy="true"]) svg {
       color: CanvasText;
       forced-color-adjust: auto;
+    }
+
+    .maharaja-notification-toaster [data-sonner-toast] {
+      border-color: ButtonText !important;
+      box-shadow: none !important;
+      forced-color-adjust: auto;
+    }
+
+    .maharaja-notification-toaster [data-icon] {
+      color: CanvasText !important;
     }
   }
 

@@ -20,18 +20,15 @@ import {
   XCircle,
 } from "lucide-react";
 import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
   Badge,
   Button,
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
+  CardHeaderFilters,
+  CardHeaderLayout,
   Input,
   Label,
+  NotificationEffect,
   Select,
   SelectContent,
   SelectItem,
@@ -55,11 +52,11 @@ import {
   PageContainer,
   PageHeader,
   StatusBanner,
-  StickyActionsCell,
-  StickyActionsHead,
   TableActionButton,
+  TableActionCell,
+  TableActionHead,
 } from "@/components";
-import { formatNumber, useFactoryTranslation } from "../../../lib";
+import { formatNumber, toneRowBg, useFactoryTranslation } from "../../../lib";
 import { useDocumentsFinance } from "../application/use-documents-finance";
 import { formatGrams, formatMoney } from "../domain/formatting";
 import { pushStatusBadgeClass, statusBadgeClass } from "../domain/styles";
@@ -204,7 +201,11 @@ export function DocumentsFinancePage() {
         </MiniKpiGrid>
 
         <Card dir={isRtl ? "rtl" : "ltr"}>
-          <CardContent className="grid gap-3 p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-6">
+          <CardHeaderLayout
+            title={t("Filters", "\u0639\u0648\u0627\u0645\u0644 \u0627\u0644\u062a\u0635\u0641\u064a\u0629")}
+            controlsLabel={t("Finance filters", "\u0639\u0648\u0627\u0645\u0644 \u062a\u0635\u0641\u064a\u0629 \u0627\u0644\u0645\u0627\u0644\u064a\u0629")}
+            controls={
+          <CardHeaderFilters columns={6} aria-label={t("Finance filters", "\u0639\u0648\u0627\u0645\u0644 \u062a\u0635\u0641\u064a\u0629 \u0627\u0644\u0645\u0627\u0644\u064a\u0629")}>
             <div className="min-w-0 space-y-1.5 sm:col-span-2 lg:col-span-2">
               <Label className="block text-start text-xs">{t("Search (supplier, SKU, number)", "بحث (المورد، الصنف، الرقم)")}</Label>
               <Input aria-label={t("Search (supplier, SKU, number)", "بحث (المورد، الصنف، الرقم)")} value={state.searchText} onChange={(event) => state.setSearchText(event.target.value)} placeholder={t("Type to search…", "اكتب للبحث…")} />
@@ -240,39 +241,36 @@ export function DocumentsFinancePage() {
                 </Select>
               </div>
             ) : null}
-          </CardContent>
+          </CardHeaderFilters>
+            }
+          />
         </Card>
 
         <Tabs value={state.tab} onValueChange={(value) => state.setTab(value as DocumentFinanceTab)} className="min-w-0">
 
           {/* PurchaseInvoices */}
           <TabsContent value="invoices" className="mt-4 space-y-4">
-            <Alert className="border-info/30 bg-info/[0.06] text-start text-info-foreground dark:text-info-foreground" dir={isRtl ? "rtl" : "ltr"}>
-              <Building2 className="size-4" />
-              <AlertTitle className="text-start">{t("documentsFinance.supplierInvoiceExportDocuments")}</AlertTitle>
-              <AlertDescription className="text-start">
-                {t("documentsFinance.purchaseinvoiceIsGeneratedByGoodsReceiving")}
-              </AlertDescription>
-            </Alert>
+            <NotificationEffect
+              active={state.tab === "invoices"}
+              id="documents-finance-invoices-info"
+              variant="info"
+              title={t("documentsFinance.supplierInvoiceExportDocuments")}
+              description={t("documentsFinance.purchaseinvoiceIsGeneratedByGoodsReceiving")}
+              icon={<Building2 aria-hidden="true" className="size-4" />}
+            />
 
             <Card className="border-info/20" dir={isRtl ? "rtl" : "ltr"}>
-              <CardHeader className="pb-3 text-start">
-                <CardTitle className="flex items-center justify-start gap-2 text-start text-sm sm:text-base">
-                  <Building2 className="size-4 text-info-foreground dark:text-info-foreground" />
-                  {t("documentsFinance.purchaseinvoices")}
-                </CardTitle>
-                <CardDescription className="mt-1 text-start text-xs">
-                  {t(
-                    `Showing ${state.filteredInvoices.length} of ${state.data.purchaseInvoices.length} invoices.`,
-                    `عرض ${state.filteredInvoices.length} من ${state.data.purchaseInvoices.length} فاتورة.`,
-                  )}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="p-0">
-                <div className="border-t border-border p-3 sm:p-4">
-                  <div className="grid gap-3 lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-end" dir="ltr">
+              <CardHeaderLayout
+                title={t("documentsFinance.purchaseinvoices")}
+                description={t(
+                  `Showing ${state.filteredInvoices.length} of ${state.data.purchaseInvoices.length} invoices.`,
+                  `عرض ${state.filteredInvoices.length} من ${state.data.purchaseInvoices.length} فاتورة.`,
+                )}
+                leading={<Building2 aria-hidden="true" className="size-4 text-info-foreground dark:text-info-foreground" />}
+                controlsLabel={t("Filters", "\u0639\u0648\u0627\u0645\u0644 \u0627\u0644\u062a\u0635\u0641\u064a\u0629")}
+                controls={
+                  <CardHeaderFilters columns={4} aria-label={t("Filters", "\u0639\u0648\u0627\u0645\u0644 \u0627\u0644\u062a\u0635\u0641\u064a\u0629")} dir={isRtl ? "rtl" : "ltr"}>
                     {renderTabSelect()}
-                    <div className="grid min-w-0 gap-3 text-start sm:grid-cols-[10rem_10rem_10rem] lg:justify-self-end" dir={isRtl ? "rtl" : "ltr"}>
                       <div className="w-full min-w-0 space-y-1.5">
                         <Label className="block text-start text-xs">{t("documentsFinance.type")}</Label>
                         <Select dir={isRtl ? "rtl" : "ltr"} value={state.docTypeFilter} onValueChange={state.setDocTypeFilter}>
@@ -310,10 +308,10 @@ export function DocumentsFinancePage() {
                           </SelectContent>
                         </Select>
                       </div>
-                    </div>
-                  </div>
-                </div>
-
+                  </CardHeaderFilters>
+                }
+              />
+              <CardContent className="p-0">
                 <DataTableScroll divider>
                   <Table dir={isRtl ? "rtl" : "ltr"}>
                     <TableHeader>
@@ -326,9 +324,9 @@ export function DocumentsFinancePage() {
                         <TableHead className="min-w-28">{t("documentsFinance.status")}</TableHead>
                         <TableHead className="min-w-32">{t("documentsFinance.sentToFinance")}</TableHead>
                         <TableHead className="min-w-28">{t("documentsFinance.createdDate")}</TableHead>
-                        <StickyActionsHead className="min-w-40">
+                        <TableActionHead actionCount={4}>
                           {t("documentsFinance.actions")}
-                        </StickyActionsHead>
+                        </TableActionHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -342,7 +340,7 @@ export function DocumentsFinancePage() {
                       {state.filteredInvoices.map((row) => {
                         const isFailed = row.financePushStatus === "Failed";
                         return (
-                          <TableRow key={row.invoiceId} className={cn(isFailed && "bg-danger/[0.04] hover:bg-danger/[0.07]")}>
+                          <TableRow key={row.invoiceId} className={cn(isFailed && toneRowBg.danger)}>
                             <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{row.invoiceId}</TableCell>
                             <TableCell className="font-mono text-xs tabular-nums">{row.invoiceNumber}</TableCell>
                             <TableCell className="text-xs">{row.supplier}</TableCell>
@@ -359,26 +357,33 @@ export function DocumentsFinancePage() {
                               </Badge>
                             </TableCell>
                             <TableCell className="font-mono text-[11px] text-muted-foreground">{row.documentDate}</TableCell>
-                            <StickyActionsCell>
+                            <TableActionCell actionCount={4}>
                                 <TableActionButton label={t("documentsFinance.openDocument")} asChild>
                                   <a href={`/dashboard/inventory/goods-receipts/saved?id=${encodeURIComponent(row.invoiceId)}`}>
                                     <ExternalLink className="size-3" />
                                   </a>
                                 </TableActionButton>
-                                {row.attachment && (
-                                  <TableActionButton label={t("documentsFinance.downloadAttachment")} variant="outline" onClick={() => { if (row.attachmentId) void state.downloadAttachment(row.attachmentId, row.attachment); }} disabled={state.busy}>
-                                    <Paperclip className="size-3" />
-                                  </TableActionButton>
-                                )}
+                                <TableActionButton
+                                  label={t("documentsFinance.downloadAttachment")}
+                                  disabled={!row.attachment || !row.attachmentId || state.busy}
+                                  onClick={() => {
+                                    if (row.attachmentId) void state.downloadAttachment(row.attachmentId, row.attachment);
+                                  }}
+                                >
+                                  <Paperclip className="size-3" />
+                                </TableActionButton>
                                 <TableActionButton label={t("documentsFinance.exportPdf")} variant="outline" onClick={() => void state.exportPdf({ entityId: row.invoiceId, entityType: "PurchaseInvoice" })} disabled={state.busy}>
                                   <Download className="size-3" />
                                 </TableActionButton>
-                                {isFailed && canRetryFinanceExport && (
-                                  <TableActionButton label={t("documentsFinance.retrySend")} variant="destructive" onClick={() => void state.retryFailedRecord(row.invoiceId)} disabled={state.busy}>
-                                    <RefreshCcw className="size-3" />
-                                  </TableActionButton>
-                                )}
-                            </StickyActionsCell>
+                                <TableActionButton
+                                  label={t("documentsFinance.retrySend")}
+                                  variant="destructive"
+                                  disabled={!isFailed || !canRetryFinanceExport || state.busy}
+                                  onClick={() => void state.retryFailedRecord(row.invoiceId)}
+                                >
+                                  <RefreshCcw className="size-3" />
+                                </TableActionButton>
+                            </TableActionCell>
                           </TableRow>
                         );
                       })}
@@ -391,32 +396,27 @@ export function DocumentsFinancePage() {
 
           {/* TransferVouchers */}
           <TabsContent value="vouchers" className="mt-4 space-y-4">
-            <Alert className="border-primary/30 bg-primary/[0.06] text-primary dark:text-busy-foreground">
-              <Send className="size-4" />
-              <AlertTitle>{t("documentsFinance.internalCogsDocuments")}</AlertTitle>
-              <AlertDescription>
-                {t("documentsFinance.transfervoucherIsAnInternalStockMovement")}
-              </AlertDescription>
-            </Alert>
+            <NotificationEffect
+              active={state.tab === "vouchers"}
+              id="documents-finance-vouchers-info"
+              variant="info"
+              title={t("documentsFinance.internalCogsDocuments")}
+              description={t("documentsFinance.transfervoucherIsAnInternalStockMovement")}
+              icon={<Send aria-hidden="true" className="size-4" />}
+            />
 
             <Card className="border-primary/20">
-              <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
-                  <Send className="size-4 text-primary dark:text-busy-foreground" />
-                  {t("documentsFinance.transfervouchers")}
-                </CardTitle>
-                <CardDescription className="mt-1 text-xs">
-                  {t(
-                    `Showing ${state.filteredVouchers.length} of ${state.data.transferVouchers.length} vouchers.`,
-                    `عرض ${state.filteredVouchers.length} من ${state.data.transferVouchers.length} سند.`,
-                  )}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="p-0">
-                <div className="border-t border-border p-3 sm:p-4">
-                  <div className="flex flex-wrap items-end justify-between gap-3">
+              <CardHeaderLayout
+                title={t("documentsFinance.transfervouchers")}
+                description={t(
+                  `Showing ${state.filteredVouchers.length} of ${state.data.transferVouchers.length} vouchers.`,
+                  `عرض ${state.filteredVouchers.length} من ${state.data.transferVouchers.length} سند.`,
+                )}
+                leading={<Send aria-hidden="true" className="size-4 text-primary dark:text-busy-foreground" />}
+                controlsLabel={t("Filters", "\u0639\u0648\u0627\u0645\u0644 \u0627\u0644\u062a\u0635\u0641\u064a\u0629")}
+                controls={
+                  <CardHeaderFilters columns={4} aria-label={t("Filters", "\u0639\u0648\u0627\u0645\u0644 \u0627\u0644\u062a\u0635\u0641\u064a\u0629")}>
                     {renderTabSelect()}
-                    <div className="flex w-full flex-wrap gap-3 sm:w-auto lg:ms-auto">
                       <div className="w-full space-y-1.5 sm:w-40">
                         <Label className="text-xs">{t("documentsFinance.reason")}</Label>
                         <Select value={state.docTypeFilter} onValueChange={state.setDocTypeFilter}>
@@ -454,10 +454,10 @@ export function DocumentsFinancePage() {
                           </SelectContent>
                         </Select>
                       </div>
-                    </div>
-                  </div>
-                </div>
-
+                  </CardHeaderFilters>
+                }
+              />
+              <CardContent className="p-0">
                 <DataTableScroll divider>
                   <Table>
                     <TableHeader>
@@ -471,9 +471,9 @@ export function DocumentsFinancePage() {
                         <TableHead className="min-w-28">{t("documentsFinance.status")}</TableHead>
                         <TableHead className="min-w-32">{t("documentsFinance.sentToFinance")}</TableHead>
                         <TableHead className="min-w-28">{t("documentsFinance.createdDate")}</TableHead>
-                        <StickyActionsHead className="min-w-36">
+                        <TableActionHead actionCount={3}>
                           {t("documentsFinance.actions")}
-                        </StickyActionsHead>
+                        </TableActionHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -487,7 +487,7 @@ export function DocumentsFinancePage() {
                       {state.filteredVouchers.map((row) => {
                         const isFailed = row.financePushStatus === "Failed";
                         return (
-                          <TableRow key={row.voucherId} className={cn(isFailed && "bg-danger/[0.04] hover:bg-danger/[0.07]")}>
+                          <TableRow key={row.voucherId} className={cn(isFailed && toneRowBg.danger)}>
                             <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{row.voucherId}</TableCell>
                             <TableCell className="font-mono text-xs tabular-nums">{row.voucherNumber}</TableCell>
                             <TableCell className="text-xs">{row.sourceLocation}</TableCell>
@@ -505,7 +505,7 @@ export function DocumentsFinancePage() {
                               </Badge>
                             </TableCell>
                             <TableCell className="font-mono text-[11px] text-muted-foreground">{row.documentDate}</TableCell>
-                            <StickyActionsCell>
+                            <TableActionCell actionCount={3}>
                                 <TableActionButton label={t("documentsFinance.openDocument")} asChild>
                                   <a href="/dashboard/inventory/kitchen-dispatch-queue/dispatch-result">
                                     <ExternalLink className="size-3" />
@@ -517,7 +517,7 @@ export function DocumentsFinancePage() {
                                 <TableActionButton label={t("documentsFinance.exportPdf")} variant="outline" onClick={() => void state.exportPdf({ entityId: row.voucherId })} disabled={state.busy}>
                                   <Download className="size-3" />
                                 </TableActionButton>
-                            </StickyActionsCell>
+                            </TableActionCell>
                           </TableRow>
                         );
                       })}
@@ -531,23 +531,17 @@ export function DocumentsFinancePage() {
           {/* StockMovements */}
           <TabsContent value="movements" className="mt-4 space-y-4">
             <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
-                  <PackageSearch className="size-4 text-muted-foreground" />
-                  {t("documentsFinance.stockmovements")}
-                </CardTitle>
-                <CardDescription className="mt-1 text-xs">
-                  {t(
-                    `Showing ${state.filteredMovements.length} of ${state.data.stockMovements.length} movements.`,
-                    `عرض ${state.filteredMovements.length} من ${state.data.stockMovements.length} حركة.`,
-                  )}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="p-0">
-                <div className="border-t border-border p-3 sm:p-4">
-                  <div className="flex flex-wrap items-end justify-between gap-3">
+              <CardHeaderLayout
+                title={t("documentsFinance.stockmovements")}
+                description={t(
+                  `Showing ${state.filteredMovements.length} of ${state.data.stockMovements.length} movements.`,
+                  `عرض ${state.filteredMovements.length} من ${state.data.stockMovements.length} حركة.`,
+                )}
+                leading={<PackageSearch aria-hidden="true" className="size-4 text-muted-foreground" />}
+                controlsLabel={t("Filters", "\u0639\u0648\u0627\u0645\u0644 \u0627\u0644\u062a\u0635\u0641\u064a\u0629")}
+                controls={
+                  <CardHeaderFilters columns={3} aria-label={t("Filters", "\u0639\u0648\u0627\u0645\u0644 \u0627\u0644\u062a\u0635\u0641\u064a\u0629")}>
                     {renderTabSelect()}
-                    <div className="flex w-full flex-wrap gap-3 sm:w-auto lg:ms-auto">
                       <div className="w-full space-y-1.5 sm:w-40">
                         <Label className="text-xs">{t("documentsFinance.type")}</Label>
                         <Select value={state.docTypeFilter} onValueChange={state.setDocTypeFilter}>
@@ -574,10 +568,10 @@ export function DocumentsFinancePage() {
                           </SelectContent>
                         </Select>
                       </div>
-                    </div>
-                  </div>
-                </div>
-
+                  </CardHeaderFilters>
+                }
+              />
+              <CardContent className="p-0">
                 <DataTableScroll divider>
                   <Table>
                     <TableHeader>
@@ -592,9 +586,9 @@ export function DocumentsFinancePage() {
                         <TableHead className="min-w-28">{t("documentsFinance.status")}</TableHead>
                         <TableHead className="min-w-32">{t("documentsFinance.linked")}</TableHead>
                         <TableHead className="min-w-36">{t("documentsFinance.created")}</TableHead>
-                        <StickyActionsHead className="min-w-24">
+                        <TableActionHead actionCount={1}>
                           {t("documentsFinance.actions")}
-                        </StickyActionsHead>
+                        </TableActionHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -633,13 +627,13 @@ export function DocumentsFinancePage() {
                           </TableCell>
                           <TableCell className="font-mono text-[11px] font-semibold">{row.linkedDocument}</TableCell>
                           <TableCell className="font-mono text-[11px] text-muted-foreground">{row.createdAt}</TableCell>
-                          <StickyActionsCell>
+                          <TableActionCell actionCount={1}>
                             <TableActionButton label={t("documentsFinance.openLinkedRecord")} asChild>
                               <a href={row.linkedDocumentHref}>
                                 <ExternalLink className="size-3" />
                               </a>
                             </TableActionButton>
-                          </StickyActionsCell>
+                          </TableActionCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -652,23 +646,17 @@ export function DocumentsFinancePage() {
           {/* DeliveryLedgers */}
           <TabsContent value="ledgers" className="mt-4 space-y-4">
             <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
-                  <BookOpen className="size-4 text-muted-foreground" />
-                  {t("documentsFinance.deliveryledgers")}
-                </CardTitle>
-                <CardDescription className="mt-1 text-xs">
-                  {t(
-                    `Showing ${state.filteredLedgers.length} of ${state.data.deliveryLedgers.length} ledgers.`,
-                    `عرض ${state.filteredLedgers.length} من ${state.data.deliveryLedgers.length} دفتر.`,
-                  )}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="p-0">
-                <div className="border-t border-border p-3 sm:p-4">
-                  <div className="flex flex-wrap items-end justify-between gap-3">
+              <CardHeaderLayout
+                title={t("documentsFinance.deliveryledgers")}
+                description={t(
+                  `Showing ${state.filteredLedgers.length} of ${state.data.deliveryLedgers.length} ledgers.`,
+                  `عرض ${state.filteredLedgers.length} من ${state.data.deliveryLedgers.length} دفتر.`,
+                )}
+                leading={<BookOpen aria-hidden="true" className="size-4 text-muted-foreground" />}
+                controlsLabel={t("Filters", "\u0639\u0648\u0627\u0645\u0644 \u0627\u0644\u062a\u0635\u0641\u064a\u0629")}
+                controls={
+                  <CardHeaderFilters columns={3} aria-label={t("Filters", "\u0639\u0648\u0627\u0645\u0644 \u0627\u0644\u062a\u0635\u0641\u064a\u0629")}>
                     {renderTabSelect()}
-                    <div className="flex w-full flex-wrap gap-3 sm:w-auto lg:ms-auto">
                       <div className="w-full space-y-1.5 sm:w-40">
                         <Label className="text-xs">{t("documentsFinance.type")}</Label>
                         <Select value={state.docTypeFilter} onValueChange={state.setDocTypeFilter}>
@@ -693,10 +681,10 @@ export function DocumentsFinancePage() {
                           </SelectContent>
                         </Select>
                       </div>
-                    </div>
-                  </div>
-                </div>
-
+                  </CardHeaderFilters>
+                }
+              />
+              <CardContent className="p-0">
                 <DataTableScroll divider>
                   <Table>
                     <TableHeader>
@@ -711,9 +699,9 @@ export function DocumentsFinancePage() {
                         <TableHead className="min-w-32">{t("documentsFinance.remaining")}</TableHead>
                         <TableHead className="min-w-28">{t("documentsFinance.status")}</TableHead>
                         <TableHead className="min-w-36">{t("documentsFinance.lastUpdate")}</TableHead>
-                        <StickyActionsHead className="min-w-28">
+                        <TableActionHead actionCount={1}>
                           {t("documentsFinance.actions")}
-                        </StickyActionsHead>
+                        </TableActionHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -725,7 +713,7 @@ export function DocumentsFinancePage() {
                         </TableRow>
                       )}
                       {state.filteredLedgers.map((row) => (
-                        <TableRow key={row.ledgerId} className={cn(row.status === "Variance" && "bg-danger/[0.04] hover:bg-danger/[0.07]")}>
+                        <TableRow key={row.ledgerId} className={cn(row.status === "Variance" && toneRowBg.danger)}>
                           <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{row.ledgerId}</TableCell>
                           <TableCell className="font-mono text-xs tabular-nums">{row.requestId}</TableCell>
                           <TableCell>
@@ -753,13 +741,13 @@ export function DocumentsFinancePage() {
                             </Badge>
                           </TableCell>
                           <TableCell className="font-mono text-[11px] text-muted-foreground">{row.lastUpdate}</TableCell>
-                          <StickyActionsCell>
+                          <TableActionCell actionCount={1}>
                             <TableActionButton label={t("documentsFinance.open_2")} asChild>
                               <a href={row.classification === "Kitchen" ? "/dashboard/inventory/kitchen-dispatch-queue/dispatch-result" : "/dashboard/inventory/branch-direct-distribution-queue/dispatch-result"}>
                                 <ExternalLink className="size-3" />
                               </a>
                             </TableActionButton>
-                          </StickyActionsCell>
+                          </TableActionCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -772,23 +760,17 @@ export function DocumentsFinancePage() {
           {/* FinanceExportLog */}
           <TabsContent value="push-log" className="mt-4 space-y-4">
             <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
-                  <ReceiptText className="size-4 text-muted-foreground" />
-                  {t("documentsFinance.financeexportlog")}
-                </CardTitle>
-                <CardDescription className="mt-1 text-xs">
-                  {t(
-                    `Showing ${state.filteredPushLogs.length} of ${state.data.financialPushLogs.length} export records. Failed sends are highlighted.`,
-                    `عرض ${state.filteredPushLogs.length} من ${state.data.financialPushLogs.length} سجل ترحيل. الترحيلات الفاشلة مميزة.`,
-                  )}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="p-0">
-                <div className="border-t border-border p-3 sm:p-4">
-                  <div className="flex flex-wrap items-end justify-between gap-3">
+              <CardHeaderLayout
+                title={t("documentsFinance.financeexportlog")}
+                description={t(
+                  `Showing ${state.filteredPushLogs.length} of ${state.data.financialPushLogs.length} export records. Failed sends are highlighted.`,
+                  `عرض ${state.filteredPushLogs.length} من ${state.data.financialPushLogs.length} سجل ترحيل. الترحيلات الفاشلة مميزة.`,
+                )}
+                leading={<ReceiptText aria-hidden="true" className="size-4 text-muted-foreground" />}
+                controlsLabel={t("Filters", "\u0639\u0648\u0627\u0645\u0644 \u0627\u0644\u062a\u0635\u0641\u064a\u0629")}
+                controls={
+                  <CardHeaderFilters columns={3} aria-label={t("Filters", "\u0639\u0648\u0627\u0645\u0644 \u0627\u0644\u062a\u0635\u0641\u064a\u0629")}>
                     {renderTabSelect()}
-                    <div className="flex w-full flex-wrap gap-3 sm:w-auto lg:ms-auto">
                       <div className="w-full space-y-1.5 sm:w-40">
                         <Label className="text-xs">{t("documentsFinance.recordType")}</Label>
                         <Select value={state.docTypeFilter} onValueChange={state.setDocTypeFilter}>
@@ -812,10 +794,10 @@ export function DocumentsFinancePage() {
                           </SelectContent>
                         </Select>
                       </div>
-                    </div>
-                  </div>
-                </div>
-
+                  </CardHeaderFilters>
+                }
+              />
+              <CardContent className="p-0">
                 <DataTableScroll divider>
                   <Table>
                     <TableHeader>
@@ -828,9 +810,9 @@ export function DocumentsFinancePage() {
                         <TableHead className="min-w-24">{t("documentsFinance.sendAttempts")}</TableHead>
                         <TableHead className="min-w-72">{t("documentsFinance.errorMessage")}</TableHead>
                         <TableHead className="min-w-36">{t("documentsFinance.sentAt")}</TableHead>
-                        <StickyActionsHead className="min-w-28">
+                        <TableActionHead actionCount={2}>
                           {t("documentsFinance.actions")}
-                        </StickyActionsHead>
+                        </TableActionHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -844,7 +826,7 @@ export function DocumentsFinancePage() {
                       {state.filteredPushLogs.map((row) => {
                         const isFailed = row.pushStatus === "Failed";
                         return (
-                          <TableRow key={row.logId} className={cn(isFailed && "bg-danger/[0.04] hover:bg-danger/[0.07]")}>
+                          <TableRow key={row.logId} className={cn(isFailed && toneRowBg.danger)}>
                             <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{row.logId}</TableCell>
                             <TableCell>
                               <Badge
@@ -887,18 +869,21 @@ export function DocumentsFinancePage() {
                             <TableCell className="font-mono text-xs tabular-nums">{row.retryCount}</TableCell>
                             <TableCell className="text-xs text-muted-foreground">{row.errorMessage ?? "—"}</TableCell>
                             <TableCell className="font-mono text-[11px] text-muted-foreground">{row.pushedAt}</TableCell>
-                            <StickyActionsCell>
+                            <TableActionCell actionCount={2}>
                                 <TableActionButton label={t("documentsFinance.openLinkedRecord")} asChild>
                                   <a href={row.linkedHref}>
                                     <ExternalLink className="size-3" />
                                   </a>
                                 </TableActionButton>
-                                {isFailed && canRetryFinanceExport && (
-                                  <TableActionButton label={t("documentsFinance.retrySend_2")} variant="destructive" onClick={() => void state.retryLog(row.logId)} disabled={state.busy}>
-                                    <RefreshCcw className="size-3" />
-                                  </TableActionButton>
-                                )}
-                            </StickyActionsCell>
+                                <TableActionButton
+                                  label={t("documentsFinance.retrySend_2")}
+                                  variant="destructive"
+                                  disabled={!isFailed || !canRetryFinanceExport || state.busy}
+                                  onClick={() => void state.retryLog(row.logId)}
+                                >
+                                  <RefreshCcw className="size-3" />
+                                </TableActionButton>
+                            </TableActionCell>
                           </TableRow>
                         );
                       })}

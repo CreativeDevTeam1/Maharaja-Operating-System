@@ -22,9 +22,9 @@ import {
   PageHeader,
   PageLoading,
   SectionCard,
-  StickyActionsCell,
-  StickyActionsHead,
   TableActionButton,
+  TableActionCell,
+  TableActionHead,
 } from "@/components";
 import { ProtectedRoute, useSession } from "@maharaja/auth";
 import type { PermissionCheck } from "@maharaja/auth";
@@ -106,8 +106,8 @@ function GeneralFactoryDashboard() {
         ) : undefined}
       />
 
-      <KpiCardGrid columns={5}>
-        {state.data.metrics.map((metric) => (
+      <KpiCardGrid>
+        {state.data.metrics.slice(0, 4).map((metric) => (
           <KpiCard
             key={metric.id}
             icon={metric.icon}
@@ -135,7 +135,9 @@ function GeneralFactoryDashboard() {
                   <TableHead>{t("dashboard.colAge")}</TableHead>
                   <TableHead>{t("dashboard.colPriority")}</TableHead>
                   <TableHead>{t("dashboard.colStatus")}</TableHead>
-                  <StickyActionsHead minWidth="4rem" />
+                  <TableActionHead actionCount={1}>
+                    {t("Actions", "الإجراءات")}
+                  </TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -155,13 +157,13 @@ function GeneralFactoryDashboard() {
                         {t(statusKey[item.status])}
                       </Badge>
                     </TableCell>
-                    <StickyActionsCell>
+                    <TableActionCell actionCount={1}>
                       <TableActionButton label={t("dashboard.open", { reference: item.reference })} asChild>
                         <Link href={item.href}>
-                          <ChevronRight className="size-3 rtl:rotate-180" />
+                          <ChevronRight className="size-3" />
                         </Link>
                       </TableActionButton>
-                    </StickyActionsCell>
+                    </TableActionCell>
                   </TableRow>
                 ))}
               </TableBody>

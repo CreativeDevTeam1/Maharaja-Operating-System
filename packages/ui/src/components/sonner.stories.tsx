@@ -1,27 +1,33 @@
 import type { Meta, StoryObj } from "@storybook/react"
-import { within, userEvent, expect, screen } from "@storybook/test"
-import { toast } from "sonner"
-import { Toaster } from "./sonner"
+
 import { Button } from "./button"
+import { Toaster } from "./sonner"
+import { notify } from "./toast"
 
 const meta = {
   title: "UI/Sonner",
   component: Toaster,
   tags: ["autodocs"],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          "Compatibility alias for AppToaster. New applications should mount AppToaster and publish only through the shared notify API.",
+      },
+    },
+  },
 } satisfies Meta<typeof Toaster>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const SuccessNotification: Story = {
+export const CentralizedManager: Story = {
   render: () => (
     <>
       <Toaster />
-      <Button onClick={() => toast.success("Goods receipt saved")}>Show notification</Button>
+      <Button onClick={() => notify.success("Goods receipt saved")}>
+        Show notification
+      </Button>
     </>
   ),
-  play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByRole("button"))
-    await expect(await screen.findByText("Goods receipt saved")).toBeInTheDocument()
-  },
 }

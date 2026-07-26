@@ -38,16 +38,7 @@ type KpiCardProps = {
   className?: string
 }
 
-type KpiCardGridProps = React.ComponentProps<"div"> & {
-  columns?: 2 | 3 | 4 | 5
-}
-
-const columnsClass: Record<NonNullable<KpiCardGridProps["columns"]>, string> = {
-  2: "lg:grid-cols-2",
-  3: "lg:grid-cols-3",
-  4: "lg:grid-cols-4",
-  5: "xl:grid-cols-5",
-}
+type KpiCardGridProps = React.ComponentProps<"div">
 
 function legacyTrend(delta?: KpiDelta): KpiTrend | undefined {
   if (!delta) return undefined
@@ -203,14 +194,35 @@ function KpiCard({
   )
 }
 
-/** Responsive layout group for comparable KPI summaries. */
-function KpiCardGrid({ columns = 4, className, ...props }: KpiCardGridProps) {
+/**
+ * Adaptive Flexbox group for one to four comparable KPI summaries.
+ *
+ * Cards stack on mobile, share a single row when one to three are present on
+ * tablet, form a 2 x 2 layout when four are present on tablet, and distribute
+ * evenly in rows of up to four on desktop.
+ */
+function KpiCardGrid({ className, children, ...props }: KpiCardGridProps) {
+  const cardCount = React.Children.toArray(children).length
+  const wrapsOnTablet = cardCount >= 4
+
   return (
     <div
       data-slot="kpi-card-grid"
-      className={cn("grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4", columnsClass[columns], className)}
+      data-layout="adaptive-flex"
+      data-card-count={cardCount}
+      className={cn(
+        "flex min-w-0 flex-wrap gap-3 sm:gap-4",
+        "[&>[data-slot=kpi-card]]:min-w-0 [&>[data-slot=kpi-card]]:basis-full [&>[data-slot=kpi-card]]:grow [&>[data-slot=kpi-card]]:shrink",
+        wrapsOnTablet
+          ? "sm:[&>[data-slot=kpi-card]]:basis-[calc(50%_-_0.5rem)]"
+          : "sm:[&>[data-slot=kpi-card]]:basis-0",
+        "lg:[&>[data-slot=kpi-card]]:basis-[calc(25%_-_0.75rem)]",
+        className,
+      )}
       {...props}
-    />
+    >
+      {children}
+    </div>
   )
 }
 

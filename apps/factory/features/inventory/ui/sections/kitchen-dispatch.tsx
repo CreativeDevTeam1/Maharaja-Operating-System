@@ -7,9 +7,7 @@ import {
   Button,
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
+  CardHeaderLayout,
   ItemRow,
   ResponsiveTabsList,
   Tabs,
@@ -28,24 +26,19 @@ export function KitchenDispatchSection({ slice, language }: { slice: KitchenDisp
   const text = (value: { en: string; ar: string }) => pickLanguage(value, language);
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center gap-3">
-          <div className={cn("flex items-center justify-center size-9 rounded-lg", toneIcon["warning"])}>
-            <Utensils className="size-4" />
-          </div>
-          <div>
-            <CardTitle className="text-sm sm:text-base">{t("inventory.kitchenDispatchQueue")}</CardTitle>
-            <CardDescription className="text-xs mt-0.5">
-              {t("inventory.approvedRequestsPartialFulfillmentsPhysicalDispatch")}
-            </CardDescription>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="p-0 overflow-x-auto">
-        <Tabs value={tab} onValueChange={setTab} dir={isRtl ? "rtl" : "ltr"}>
-          <div className="flex items-center gap-2 px-2 sm:px-2.5 lg:px-3 py-2 sm:py-3 lg:py-4">
-            <div className="flex-1 min-w-0">
+    <Tabs value={tab} onValueChange={setTab} dir={isRtl ? "rtl" : "ltr"} className="min-w-0">
+      <Card>
+        <CardHeaderLayout
+          title={t("inventory.kitchenDispatchQueue")}
+          description={t("inventory.approvedRequestsPartialFulfillmentsPhysicalDispatch")}
+          leading={
+            <div className={cn("flex size-9 items-center justify-center rounded-lg", toneIcon.warning)}>
+              <Utensils aria-hidden="true" className="size-4" />
+            </div>
+          }
+          controlsLabel={t("inventory.kitchenDispatchQueue")}
+          controls={
+            <>
               <ResponsiveTabsList
                 ariaLabel={t("inventory.kitchenDispatchQueue")}
                 value={tab}
@@ -58,14 +51,16 @@ export function KitchenDispatchSection({ slice, language }: { slice: KitchenDisp
                   { value: "delivery-ledger", label: t("inventory.deliveryledgerBalance"), count: slice.deliveryLedger.length },
                 ]}
               />
-            </div>
             <Button asChild variant="outline" size="sm" className="size-8 sm:h-8 sm:w-auto sm:px-3 gap-0 sm:gap-1.5 sm:text-xs shrink-0">
               <a href="/dashboard/inventory/kitchen-dispatch-queue">
                 <Truck className="size-3.5" />
                 <span className="hidden sm:inline">{t("inventory.openQueue")}</span>
               </a>
             </Button>
-          </div>
+            </>
+          }
+        />
+        <CardContent className="p-0 overflow-x-auto">
 
           <TabsContent value="approved-requests" className="mt-0">
             {slice.approved.map((r) => (
@@ -145,8 +140,8 @@ export function KitchenDispatchSection({ slice, language }: { slice: KitchenDisp
               />
             ))}
           </TabsContent>
-        </Tabs>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+    </Tabs>
   );
 }

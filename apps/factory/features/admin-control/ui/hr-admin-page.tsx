@@ -53,9 +53,9 @@ import {
   SearchInput,
   SectionCard,
   StatusBanner,
-  StickyActionsCell,
-  StickyActionsHead,
   TableActionButton,
+  TableActionCell,
+  TableActionHead,
   TableEmptyRow,
   TablePagination,
   formatDateValue,
@@ -474,7 +474,7 @@ export function HrAdminPage() {
                   <TableHead>{t("admin.contactInformation")}</TableHead>
                   <TableHead>{t("admin.jobInformation")}</TableHead>
                   <TableHead>{t("admin.shift")}</TableHead>
-                  <StickyActionsHead minWidth="5rem">{t("admin.actions")}</StickyActionsHead>
+                  <TableActionHead actionCount={1}>{t("admin.actions")}</TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -499,20 +499,19 @@ export function HrAdminPage() {
                       <TableCell className="overflow-hidden">
                         {assignedShift ? <><div className="truncate" title={isRtl ? assignedShift.nameAr : assignedShift.nameEn}>{isRtl ? assignedShift.nameAr : assignedShift.nameEn}</div><div dir="ltr" className="mt-0.5 text-start text-xs text-muted-foreground">{assignedShift.startsAt.slice(0, 5)}–{assignedShift.endsAt.slice(0, 5)}</div></> : t("admin.notAssigned")}
                       </TableCell>
-                      <StickyActionsCell>
-                        {active ? (
-                          <AlertDialogTrigger asChild>
-                            <TableActionButton
-                              label={t("admin.deactivateEmployee", { name: employeeName(row) })}
-                              variant="destructive"
-                              disabled={deactivatingEmployeeId === row.id}
-                              onClick={() => setDeactivationTarget(row)}
-                            >
-                              <UserMinus className="size-3" />
-                            </TableActionButton>
-                          </AlertDialogTrigger>
-                        ) : <span aria-hidden="true">—</span>}
-                      </StickyActionsCell>
+                      <TableActionCell actionCount={1}>
+                        <AlertDialogTrigger asChild>
+                          <TableActionButton
+                            label={t("admin.deactivateEmployee", { name: employeeName(row) })}
+                            variant="destructive"
+                            disabled={!active}
+                            loading={deactivatingEmployeeId === row.id}
+                            onClick={() => setDeactivationTarget(row)}
+                          >
+                            <UserMinus className="size-3" />
+                          </TableActionButton>
+                        </AlertDialogTrigger>
+                      </TableActionCell>
                     </TableRow>
                   );
                 })}

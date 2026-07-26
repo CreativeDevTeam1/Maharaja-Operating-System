@@ -105,6 +105,74 @@ for (const file of productionApplicationViews) {
   const source = fs.readFileSync(file, "utf8")
   const approvedRecoverySurface = relative === "apps/factory/app/not-found.tsx"
 
+  if (/StickyActions(?:Head|Cell)/.test(source)) {
+    report(file, "legacy sticky action wrappers are forbidden; use the shared fixed-slot table action column")
+  }
+
+  if (relative.startsWith("apps/factory/") && /<CardHeader\b/.test(source)) {
+    report(file, "Factory cards must use the shared CardHeaderLayout instead of composing CardHeader directly")
+  }
+
+  if (relative.startsWith("apps/factory/")) {
+    for (const match of source.matchAll(/<Card(?:\s[^>]*)?>[\s\S]*?<\/Card>/g)) {
+      if (!/<CardHeaderLayout\b/.test(match[0])) {
+        report(
+          file,
+          "Factory Card is missing the shared responsive CardHeaderLayout",
+          match[0].split(/\r?\n/)[0],
+        )
+      }
+    }
+  }
+
+  for (const match of source.matchAll(/<TableAction(?:Head|Cell)\b[\s\S]*?>/g)) {
+    if (!/\bactionCount=\{\d+\}/.test(match[0])) {
+      report(file, "table action headers and cells must declare a literal fixed actionCount", match[0].split(/\r?\n/)[0])
+    }
+  }
+
+  for (const match of source.matchAll(/<TableActionButton\b[\s\S]*?<\/TableActionButton>/g)) {
+    if (!/\blabel=/.test(match[0])) {
+      report(file, "every table action button needs a localized accessible label", match[0].split(/\r?\n/)[0])
+    }
+    if (/\bsize=/.test(match[0])) {
+      report(file, "table action buttons must inherit the shared Design System size", match[0].split(/\r?\n/)[0])
+    }
+  }
+
+  for (const match of source.matchAll(/<TableRow\b[\s\S]*?>/g)) {
+    if (/\bon(?:Click|KeyDown)=/.test(match[0])) {
+      report(file, "row-level commands must use TableActionButton instead of an implicit clickable TableRow", match[0].split(/\r?\n/)[0])
+    }
+  }
+
+  if (/\bfrom\s+["']sonner["']/.test(source)) {
+    report(
+      file,
+      "applications must publish through the shared @maharaja/ui notification manager",
+      'from "sonner"',
+    )
+  }
+
+  if (
+    source.includes("<AppToaster") &&
+    !/^apps\/(?:factory|finance|pos)\/app\/layout\.tsx$/.test(relative)
+  ) {
+    report(
+      file,
+      "AppToaster must be mounted only by an application root layout",
+      "<AppToaster>",
+    )
+  }
+
+  if (relative.startsWith("apps/factory/") && /<Alert\b/.test(source)) {
+    report(
+      file,
+      "Factory page alerts must use NotificationEffect/notify and reserve no layout space",
+      "<Alert>",
+    )
+  }
+
   for (const match of source.matchAll(/<(?:SelectTrigger|NativeSelect)\b[\s\S]*?>/g)) {
     const localWidth = match[0].match(/\b(?:w|min-w|max-w|basis)-(?:full|fit|min|max|auto|\d+|\[[^\]]+\])/)
     if (localWidth) {
@@ -143,10 +211,117 @@ for (const file of productionApplicationViews) {
       /label=\{t\(\s*["'][^"']*\.view(?:[A-Z_]|["'])/.test(line) ||
       /label=\{t\(\s*`View \$\{/.test(line)
     )
-    if (isRecordViewAction && !line.includes("trigger={<TableActionButton")) {
+    if (
+      isRecordViewAction &&
+      !line.includes("trigger={<TableActionButton") &&
+      !line.includes("data-record-view-trigger")
+    ) {
       report(file, `record-level View action on line ${index + 1} must be the trigger of ViewDetailsPopover`, line.trim())
     }
   })
+}
+
+const notificationManagerFile = path.join(componentRoot, "toast.tsx")
+const notificationManagerSource = fs.readFileSync(notificationManagerFile, "utf8")
+for (const contract of [
+  'const ALERT_TOASTER_ID = "maharaja-global-alerts"',
+  'const SUCCESS_TOASTER_ID = "maharaja-global-success"',
+  "resolveNotificationPositions(direction)",
+  'variant === "success" ? SUCCESS_TOASTER_ID : ALERT_TOASTER_ID',
+  'variant === "success" ? notificationPolicy.successDurationMs : Infinity',
+  "let pendingNotifications",
+  "function registerNotificationHost",
+  "publishWhenHostReady(id",
+  "maharaja-notification-alert-toaster",
+  "function NotificationEffect",
+  'dismissOnUnmount ?? variant !== "success"',
+  "queueMicrotask(",
+  "lifecycleGenerationRef",
+  "const locationAtMount = readNavigationLocation()",
+  "readNavigationLocation() === locationAtMount",
+]) {
+  if (!notificationManagerSource.includes(contract)) {
+    report(
+      notificationManagerFile,
+      `shared notification manager is missing required contract: ${contract}`,
+    )
+  }
+}
+
+for (const adapterRelative of [
+  "apps/factory/components/feedback/status-banner.tsx",
+  "apps/factory/components/feedback/page-error.tsx",
+]) {
+  const adapterFile = path.join(workspaceRoot, adapterRelative)
+  const adapterSource = fs.readFileSync(adapterFile, "utf8")
+  if (!adapterSource.includes("<NotificationEffect") || adapterSource.includes("<Alert")) {
+    report(
+      adapterFile,
+      "Factory feedback adapters must publish globally without rendering page alerts",
+    )
+  }
+}
+
+for (const appName of ["factory", "finance", "pos"]) {
+  const layoutFile = path.join(applicationsRoot, appName, "app/layout.tsx")
+  const layoutSource = fs.readFileSync(layoutFile, "utf8")
+  const mounts = layoutSource.match(/<AppToaster\b/g) ?? []
+  if (mounts.length !== 1) {
+    report(
+      layoutFile,
+      `application root must mount exactly one shared AppToaster; found ${mounts.length}`,
+    )
+  }
+
+  const bodySource = layoutSource.slice(layoutSource.indexOf("<body"))
+  if (bodySource.indexOf("<AppToaster") > bodySource.indexOf("{children}")) {
+    report(
+      layoutFile,
+      "application root must mount AppToaster before route content so the host subscribes first",
+    )
+  }
+}
+
+const notificationStylesFile = path.join(packageRoot, "src/styles/globals.css")
+const notificationStylesSource = fs.readFileSync(notificationStylesFile, "utf8")
+for (const contract of [
+  "--table-row-background: var(--card)",
+  "--table-row-hover-background: color-mix(in oklab, var(--muted) 50%, var(--card))",
+  "--table-row-selected-background: var(--muted)",
+]) {
+  if (!notificationStylesSource.includes(contract)) {
+    report(
+      notificationStylesFile,
+      `global table surface tokens are missing required contract: ${contract}`,
+    )
+  }
+}
+
+for (const contract of [
+  "grid-template-columns: auto minmax(0, 1fr)",
+  ".maharaja-notification-alert-toaster [data-sonner-toast]",
+  '[data-slot="notification-actions"]',
+  '[data-x-position="right"] [data-sonner-toast][data-mounted="false"]',
+  '[data-x-position="left"] [data-sonner-toast][data-mounted="false"]',
+]) {
+  if (!notificationStylesSource.includes(contract)) {
+    report(
+      notificationStylesFile,
+      `global notification layout is missing required contract: ${contract}`,
+    )
+  }
+}
+
+const approvalQueueFile = path.join(
+  factoryRoot,
+  "features/general-manager/ui/general-manager-pages.tsx",
+)
+const approvalQueueSource = fs.readFileSync(approvalQueueFile, "utf8")
+if (!approvalQueueSource.includes('notificationId="general-manager-approval-queue-status"')) {
+  report(
+    approvalQueueFile,
+    "Approval Queue must use a stable shared notification identity",
+  )
 }
 
 const detailsPopoverFile = path.join(componentRoot, "details-popover.tsx")
@@ -160,6 +335,61 @@ for (const contract of [
 ]) {
   if (!detailsPopoverSource.includes(contract)) {
     report(detailsPopoverFile, `shared record View abstraction is missing required contract: ${contract}`)
+  }
+}
+
+const tableFile = path.join(componentRoot, "table.tsx")
+const tableSource = fs.readFileSync(tableFile, "utf8")
+for (const contract of [
+  "function TableActionButton",
+  "function TableActionHead",
+  "function TableActionCell",
+  "type TableActionDefinition",
+  'data-slot="table-action-button"',
+  'data-slot="table-action-head"',
+  'data-slot="table-action-cell"',
+  "hover:[--table-row-surface:var(--table-row-hover-surface)]",
+  "sticky start-0 z-10 isolate border-e border-border !bg-[var(--table-row-surface)]",
+  "sticky end-0 z-10 isolate border-s border-border !bg-[var(--table-row-surface)]",
+]) {
+  if (!tableSource.includes(contract)) {
+    report(tableFile, `shared table action-column abstraction is missing required contract: ${contract}`)
+  }
+}
+
+const cardFile = path.join(componentRoot, "card.tsx")
+const cardSource = fs.readFileSync(cardFile, "utf8")
+for (const contract of [
+  "function CardHeaderLayout",
+  "function CardHeaderControls",
+  "function CardHeaderFilters",
+  'data-layout="interactive"',
+  'data-slot="card-header-heading"',
+  'data-slot="card-header-controls"',
+  "sm:flex-row",
+  "sm:flex-nowrap",
+]) {
+  if (!cardSource.includes(contract)) {
+    report(cardFile, `shared interactive card-header abstraction is missing required contract: ${contract}`)
+  }
+}
+
+const cardStoryFile = path.join(componentRoot, "card.stories.tsx")
+const cardStorySource = fs.readFileSync(cardStoryFile, "utf8")
+if (!cardStorySource.includes("<CardHeaderLayout")) {
+  report(cardStoryFile, "Card stories must exercise the shared responsive CardHeaderLayout")
+}
+
+const buttonFile = path.join(componentRoot, "button.tsx")
+const buttonSource = fs.readFileSync(buttonFile, "utf8")
+for (const contract of [
+  "function IconButton",
+  "if (isInteractionDisabled)",
+  "aria-disabled={unavailable || undefined}",
+  "<TooltipContent",
+]) {
+  if (!buttonSource.includes(contract)) {
+    report(buttonFile, `shared icon-button abstraction is missing required contract: ${contract}`)
   }
 }
 

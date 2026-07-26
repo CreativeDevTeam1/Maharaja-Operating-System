@@ -5,12 +5,9 @@ import { AlertTriangleIcon, ChartNoAxesColumnIcon } from "lucide-react"
 
 import {
   Card,
-  CardAction,
   CardContent,
-  CardDescription,
   CardFooter,
-  CardHeader,
-  CardTitle,
+  CardHeaderLayout,
 } from "#components/card"
 import { EmptyState } from "#components/empty-state"
 import { ErrorState } from "#components/error-state"
@@ -59,11 +56,11 @@ function ChartCard({
       className={cn("h-full", className)}
       {...props}
     >
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        {description ? <CardDescription>{description}</CardDescription> : null}
-        {action ? <CardAction>{action}</CardAction> : null}
-      </CardHeader>
+      <CardHeaderLayout
+        title={title}
+        description={description}
+        controls={action}
+      />
       {(value || detail) && state === "ready" ? (
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 px-3 sm:px-4 lg:px-6">
           {value ? <p className="font-mono text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">{value}</p> : null}

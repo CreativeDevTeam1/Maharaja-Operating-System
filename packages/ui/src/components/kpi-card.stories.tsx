@@ -33,7 +33,7 @@ export const Default: Story = {
     const t = (en: string, ar: string) => (isRtl ? ar : en)
 
     return (
-      <KpiCardGrid columns={3} className="w-full max-w-4xl">
+      <KpiCardGrid className="w-full max-w-4xl">
         <KpiCard
           icon={CircleDollarSignIcon}
           label={t("Inventory value", "قيمة المخزون")}
@@ -92,13 +92,46 @@ export const WithTrendAndAction: Story = {
   },
 }
 
+export const AdaptiveLayout: Story = {
+  render: (_, context) => {
+    const isRtl = context.globals.direction === "rtl"
+    const t = (en: string, ar: string) => (isRtl ? ar : en)
+
+    return (
+      <div className="w-full max-w-5xl space-y-6" data-testid="adaptive-kpi-layout">
+        {[1, 2, 3, 4].map((count) => (
+          <section key={count} aria-label={t(`${count} KPI cards`, `${count} بطاقات مؤشرات`)}>
+            <KpiCardGrid data-testid={`kpi-grid-${count}`}>
+              {Array.from({ length: count }, (_, index) => (
+                <KpiCard
+                  key={index}
+                  icon={BoxesIcon}
+                  label={t(`Metric ${index + 1}`, `المؤشر ${index + 1}`)}
+                  value={String((index + 1) * 10)}
+                  sub={t("Adaptive KPI summary", "ملخص مؤشر متكيف")}
+                  tone={index === 0 ? "primary" : "default"}
+                  action={(
+                    <a href={`#metric-${count}-${index + 1}`}>
+                      {t(`View metric ${index + 1}`, `عرض المؤشر ${index + 1}`)}
+                    </a>
+                  )}
+                />
+              ))}
+            </KpiCardGrid>
+          </section>
+        ))}
+      </div>
+    )
+  },
+}
+
 export const OperationalStates: Story = {
   render: (_, context) => {
     const isRtl = context.globals.direction === "rtl"
     const t = (en: string, ar: string) => (isRtl ? ar : en)
 
     return (
-      <KpiCardGrid columns={3} className="w-full max-w-4xl">
+      <KpiCardGrid className="w-full max-w-4xl">
         <KpiCard
           icon={Clock3Icon}
           label={t("Loading metric", "جارٍ تحميل المؤشر")}
@@ -151,14 +184,18 @@ export const LongContent: Story = {
 
 export const AllTones: Story = {
   render: () => (
-    <KpiCardGrid columns={4} className="w-full max-w-5xl">
-      <KpiCard icon={PackageIcon} tone="default" label="Default" value="120" />
-      <KpiCard icon={CircleDollarSignIcon} tone="primary" label="Primary" value="9.8K" />
-      <KpiCard icon={TruckIcon} tone="info" label="Information" value="45" />
-      <KpiCard icon={BoxesIcon} tone="success" label="Success" value="98%" />
-      <KpiCard icon={AlertTriangleIcon} tone="warning" label="Warning" value="7" />
-      <KpiCard icon={AlertTriangleIcon} tone="danger" label="Danger" value="3" />
-      <KpiCard icon={Clock3Icon} tone="muted" label="Muted" value={"\u2014"} />
-    </KpiCardGrid>
+    <div className="w-full max-w-5xl space-y-4">
+      <KpiCardGrid>
+        <KpiCard icon={PackageIcon} tone="default" label="Default" value="120" />
+        <KpiCard icon={CircleDollarSignIcon} tone="primary" label="Primary" value="9.8K" />
+        <KpiCard icon={TruckIcon} tone="info" label="Information" value="45" />
+        <KpiCard icon={BoxesIcon} tone="success" label="Success" value="98%" />
+      </KpiCardGrid>
+      <KpiCardGrid>
+        <KpiCard icon={AlertTriangleIcon} tone="warning" label="Warning" value="7" />
+        <KpiCard icon={AlertTriangleIcon} tone="danger" label="Danger" value="3" />
+        <KpiCard icon={Clock3Icon} tone="muted" label="Muted" value={"\u2014"} />
+      </KpiCardGrid>
+    </div>
   ),
 }

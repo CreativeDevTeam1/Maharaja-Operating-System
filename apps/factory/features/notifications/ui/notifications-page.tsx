@@ -68,7 +68,7 @@ export function NotificationsPage() {
   const handleDismiss = React.useCallback((notification: Notification) => {
     handleDetailOpenChange(false);
     dismiss(notification.id);
-    notify.info(t("notifications.notificationDismissed"));
+    notify.success(t("notifications.notificationDismissed"));
   }, [dismiss, handleDetailOpenChange, t]);
 
   const priorityLabel = React.useCallback(

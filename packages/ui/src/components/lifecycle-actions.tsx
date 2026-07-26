@@ -4,8 +4,8 @@ import * as React from "react"
 import { Trash2Icon, UserCheckIcon, UserXIcon } from "lucide-react"
 
 import { cn } from "#lib/utils"
-import { Button } from "./button"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./tooltip"
+import { IconButton } from "./button"
+import { TooltipProvider } from "./tooltip"
 
 export type LifecycleAction = "activate" | "deactivate" | "delete"
 
@@ -33,7 +33,7 @@ type ActionButtonProps = {
   label: string
   disabled: boolean
   pending: boolean
-  variant?: React.ComponentProps<typeof Button>["variant"]
+  variant?: React.ComponentProps<typeof IconButton>["variant"]
   onClick: () => Promise<void> | void
   children: React.ReactNode
 }
@@ -48,25 +48,18 @@ function ActionButton({
   children,
 }: ActionButtonProps) {
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span className="inline-flex">
-          <Button
-            type="button"
-            variant={variant}
-            size="icon-sm"
-            disabled={disabled}
-            aria-label={label}
-            aria-busy={pending || undefined}
-            data-lifecycle-action={action}
-            onClick={() => void onClick()}
-          >
-            {children}
-          </Button>
-        </span>
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
+    <IconButton
+      type="button"
+      variant={variant}
+      size="icon-sm"
+      label={label}
+      disabled={disabled}
+      loading={pending}
+      data-lifecycle-action={action}
+      onClick={() => void onClick()}
+    >
+      {children}
+    </IconButton>
   )
 }
 

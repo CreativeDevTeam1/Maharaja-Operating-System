@@ -33,11 +33,34 @@ test.describe("General Manager consolidated dashboard", () => {
     await expect(primaryNav.getByRole("link", { name: "Executive Metrics", exact: true })).toBeVisible();
 
     await expect(page.getByRole("heading", { name: "Operations Dashboard" })).toBeVisible();
+    const pageHeader = page.locator('[data-slot="page-header"]');
+    const kpiSection = page.getByTestId("dashboard-kpi-section");
+    const primaryAnalytics = page.getByTestId("dashboard-primary-analytics");
+    await expect(kpiSection.locator(':scope > [data-slot="kpi-card"]')).toHaveCount(4);
+    await expect(kpiSection.getByText("Pending approvals", { exact: true })).toBeVisible();
+    await expect(kpiSection.getByText("SLA breaches", { exact: true })).toBeVisible();
+    await expect(kpiSection.getByText("Discrepancies", { exact: true })).toBeVisible();
+    await expect(kpiSection.getByText("Expiry alerts", { exact: true })).toBeVisible();
+    await expect(page.getByTestId("operational-trend-chart")).toBeVisible();
+    await expect(page.getByTestId("operational-performance-trend-card")).toBeVisible();
+    await expect(page.getByTestId("operational-reporting-window")).toBeVisible();
+    expect(await pageHeader.evaluate((element) => element.nextElementSibling?.getAttribute("data-testid")))
+      .toBe("dashboard-kpi-section");
+    expect(await kpiSection.evaluate((element) => element.nextElementSibling?.getAttribute("data-testid")))
+      .toBe("dashboard-primary-analytics");
+    await expect(primaryAnalytics).toBeVisible();
+
     await expect(page.getByRole("region", { name: "Approval Queue", exact: true })).toBeVisible();
     await expect(page.getByRole("region", { name: "Operational Signals", exact: true })).toBeVisible();
     await expect(page.getByRole("region", { name: "Executive Metrics", exact: true })).toHaveCount(0);
     await expect(page.getByText("Governance Controls", { exact: true })).toHaveCount(0);
     await expect(page.getByText("Decision Panel", { exact: true })).toHaveCount(0);
+
+    const sourceTable = page.getByRole("table", { name: "Operational performance source data" });
+    await expect(sourceTable.getByRole("row")).toHaveCount(9);
+    await page.getByTestId("operational-reporting-window").click();
+    await page.getByRole("option", { name: "Last 4 weeks" }).click();
+    await expect(sourceTable.getByRole("row")).toHaveCount(5);
 
     await expect(page.locator("#approval-workspace textarea")).toHaveCount(0);
     const reject = page.getByRole("region", { name: "Approval Queue", exact: true })

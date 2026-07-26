@@ -14,7 +14,8 @@ KPI cards summarize comparable operational signals. The Maharaja pattern uses a 
 - Keep currency codes out of the dominant KPI value. Put the financial context in the label, supporting copy, or surrounding page context.
 - Place supporting text, trends, and optional actions in a consistent footer so card values align across a row.
 - Keep semantic color on the icon and trend. Do not color the primary value unless the card is reporting an error state.
-- Use the shared `KpiCardGrid`; it owns responsive columns and spacing for one-column mobile, two-column tablet, and bounded desktop layouts.
+- Use the shared `KpiCardGrid`; its Flexbox layout counts rendered cards and distributes one to four cards without empty columns.
+- Cards stack on mobile. On tablet, one to three cards share a row while four cards wrap to 2×2. On desktop, up to four cards share one row.
 
 ## Trends
 
@@ -42,7 +43,7 @@ Use `state="loading"` for the layout-matched skeleton, `state="empty"` when the 
 
 ## Do not
 
-- Do not invent local padding, color, elevation, or responsive grid rules.
+- Do not invent local padding, color, elevation, or responsive Flexbox rules.
 - Do not remove icons merely to create whitespace; use the standard compact icon treatment.
 - Do not turn the full card into a link when a focused footer action is sufficient.
 - Do not infer positive or negative sentiment from arrow direction alone.

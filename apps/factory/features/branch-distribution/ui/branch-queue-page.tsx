@@ -45,12 +45,12 @@ import {
   SearchInput,
   SectionCard,
   StatusBanner,
-  StickyActionsCell,
-  StickyActionsHead,
   TableActionButton,
+  TableActionCell,
+  TableActionHead,
   TogglePill,
 } from "@/components";
-import { useFactoryTranslation } from "../../../lib";
+import { toneRowBg, useFactoryTranslation } from "../../../lib";
 import { useBranchQueue } from "../application/use-branch-queue";
 import { filterBranchQueue, summarizeBranchQueue } from "../domain/filters";
 import { formatGrams } from "../domain/formatting";
@@ -201,7 +201,7 @@ export function BranchQueuePage() {
                   <TableHead className="min-w-32">{t("branchDistribution.prioritySla")}</TableHead>
                   <TableHead className="min-w-32">{t("branchDistribution.lastUpdate")}</TableHead>
                   <TableHead className="min-w-44">{t("branchDistribution.branchConfirmationStatus")}</TableHead>
-                  <StickyActionsHead minWidth="16rem">{t("branchDistribution.actions")}</StickyActionsHead>
+                  <TableActionHead actionCount={5}>{t("branchDistribution.actions")}</TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -224,9 +224,9 @@ export function BranchQueuePage() {
                     <TableRow
                       key={line.branchRequestId}
                       className={cn(
-                        isPartial && "bg-warning/[0.04] hover:bg-warning/[0.07]",
-                        isDelayed && "bg-warning/[0.04] hover:bg-warning/[0.07]",
-                        hasDiscrepancy && "bg-danger/[0.04] hover:bg-danger/[0.07]",
+                        isPartial && toneRowBg.warning,
+                        isDelayed && toneRowBg.warning,
+                        hasDiscrepancy && toneRowBg.danger,
                       )}
                     >
                       <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{line.branchRequestId}</TableCell>
@@ -279,7 +279,7 @@ export function BranchQueuePage() {
                           {confirmationLabel(line.branchConfirmationStatus, t)}
                         </Badge>
                       </TableCell>
-                      <StickyActionsCell>
+                      <TableActionCell actionCount={5}>
                         <ViewDetailsPopover
                           trigger={<TableActionButton label={t("branchDistribution.viewLineDetails")}><Eye className="size-3" /></TableActionButton>}
                           title={t("branchDistribution.viewLineDetails")}
@@ -302,22 +302,29 @@ export function BranchQueuePage() {
                             <DetailsPopoverItem wide label={t("branchDistribution.branchConfirmationStatus")} value={confirmationLabel(line.branchConfirmationStatus, t)} />
                           </DetailsPopoverGrid>
                         </ViewDetailsPopover>
-                        {hasDiscrepancy ? (
-                          <TableActionButton
-                            label={t("Close discrepancy", "إغلاق الاختلاف")}
-                            variant="default"
-                            disabled={queue.closingDiscrepancy === line.branchRequestId}
-                            onClick={() => void queue.closeDiscrepancy(line.branchRequestId)}
-                          >
-                            <CheckCircle2 className="size-3" />
-                          </TableActionButton>
-                        ) : (
-                          <TableActionButton label={t("branchDistribution.recordBranchDispatch")} variant="default" asChild>
+                        <TableActionButton
+                          label={t("branchDistribution.recordBranchDispatch")}
+                          variant="default"
+                          disabled={hasDiscrepancy}
+                          asChild={!hasDiscrepancy}
+                        >
+                          {hasDiscrepancy ? (
+                            <Truck className="size-3" />
+                          ) : (
                             <a href={`/dashboard/inventory/branch-direct-distribution-queue/record-dispatch?requestId=${encodeURIComponent(line.branchRequestId)}`}>
                               <Truck className="size-3" />
                             </a>
-                          </TableActionButton>
-                        )}
+                          )}
+                        </TableActionButton>
+                        <TableActionButton
+                          label={t("Close discrepancy", "إغلاق الاختلاف")}
+                          variant="default"
+                          disabled={!hasDiscrepancy || queue.closingDiscrepancy === line.branchRequestId}
+                          loading={queue.closingDiscrepancy === line.branchRequestId}
+                          onClick={() => void queue.closeDiscrepancy(line.branchRequestId)}
+                        >
+                          <CheckCircle2 className="size-3" />
+                        </TableActionButton>
                         <ViewDetailsPopover
                           trigger={<TableActionButton label={t("branchDistribution.viewTransfervoucher")}><ReceiptText className="size-3" /></TableActionButton>}
                           title={t("branchDistribution.viewTransfervoucher")}
@@ -348,7 +355,7 @@ export function BranchQueuePage() {
                             <DetailsPopoverItem label={t("branchDistribution.lastUpdate")} value={line.lastUpdate} />
                           </DetailsPopoverGrid>
                         </ViewDetailsPopover>
-                      </StickyActionsCell>
+                      </TableActionCell>
                     </TableRow>
                   );
                 }) : null}

@@ -1,0 +1,83 @@
+import { Meta } from "@storybook/blocks"
+
+<Meta title="Docs/8. Notifications" />
+
+# Global notifications
+
+`AppToaster` is the only notification host for Maharaja applications. Mount it
+once inside the application theme, language, and direction providers. Pages and
+feature modules publish through `notify` or declare state with
+`NotificationEffect`; they must not render alert banners in page layouts.
+
+```tsx
+import { AppToaster, NotificationEffect, notify } from "@maharaja/ui"
+
+// Application root
+<AppToaster />
+
+// Completion feedback: bottom-end and temporary
+notify.success("Record updated")
+
+// Operational state: top-end and persistent
+const alertId = notify.warning("Batch is nearing expiry", {
+  description: "Dispatch or quarantine the batch.",
+})
+
+// Business logic can resolve it later
+notify.resolve(alertId)
+
+// Query/controller state can be declarative
+<NotificationEffect
+  active={Boolean(query.error)}
+  variant="error"
+  title="Inventory could not be loaded"
+  description={query.error?.message}
+/>
+```
+
+## Channel policy
+
+| Variant | Channel | Default lifetime | Use for |
+| --- | --- | --- | --- |
+| `success` | Bottom end | 4.5 seconds | Created, updated, deleted, submitted, approved, completed |
+| `info` | Top end | Persistent | Active operational context or system information |
+| `warning` | Top end | Persistent | Risk, degraded state, pending operational attention |
+| `error` | Top end | Persistent | Failed operations and system errors |
+| `urgent` | Top end | Persistent | Critical operational or safety conditions |
+
+End means right in LTR and left in RTL. The manager observes the live
+`document.documentElement.dir` attribute, so switching locale repositions both
+channels without a page reload.
+
+## Interaction and accessibility
+
+- Every notification has a localized Close button. Persistent alerts remain
+  until Close is activated or business logic calls `notify.resolve(id)`.
+- Success auto-dismiss pauses while the user hovers or interacts with the
+  stack. A duration can be overridden for an explicitly documented workflow.
+- Sonner exposes polite live regions. Toasts are keyboard reachable with
+  `Alt+N` for operational alerts and `Alt+S` for success confirmations.
+- Opening a notification does not move focus away from the user's task.
+  Keyboard focus is restored after leaving the toast stack.
+- Persistent alert bodies do not intercept page pointer input; their Close
+  button, links, and actions remain interactive. Success toasts stay
+  pointer-active so hover can pause auto-dismiss.
+- Motion follows the shared reduced-motion rules and semantic colors use the
+  Design System status tokens in light, dark, RTL, and forced-color modes.
+
+## Usage rules
+
+- Give persistent business alerts a stable `id`; emitting the same `id` updates
+  rather than duplicates the notification.
+- Use `NotificationEffect` for page-load or query state. It renders no DOM and
+  dismisses an alert when its declaring state resolves on the same route.
+  Declarative successes survive condition-component cleanup and finish their
+  auto-dismiss timer. Route transitions preserve notifications and timers;
+  call `notify.resolve` when business logic resolves an alert after navigation.
+- Keep `AppToaster` in the application root, outside route/page layouts. Never
+  mount a provider inside a feature module. Publish-before-hydration events are
+  queued by the shared manager until this host has subscribed.
+- Use field errors next to their input. Use dialogs for destructive
+  confirmation. Neither should be converted into a toast.
+- Do not import `toast` from `sonner` in application code and do not mount local
+  toaster instances.

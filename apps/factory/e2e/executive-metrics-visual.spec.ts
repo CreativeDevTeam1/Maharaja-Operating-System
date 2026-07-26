@@ -127,6 +127,103 @@ async function expectInteractiveTooltip(page: Page, testId: string) {
   await page.mouse.move(0, 0);
 }
 
+test("Dashboard prioritizes four executive KPIs followed by the shared operational trend", async ({ page, baseURL }, testInfo) => {
+  test.skip(!baseURL, "A Factory base URL is required.");
+  await prepareAnalyticsFixture(page, baseURL!);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/dashboard");
+
+  const pageHeader = page.locator('[data-slot="page-header"]');
+  const kpiSection = page.getByTestId("dashboard-kpi-section");
+  const primaryAnalytics = page.getByTestId("dashboard-primary-analytics");
+  const trendCard = page.getByTestId("operational-performance-trend-card");
+
+  await expect(kpiSection).toHaveAttribute("data-layout", "adaptive-flex");
+  await expect(kpiSection).toHaveAttribute("data-card-count", "4");
+  await expect(kpiSection.locator(':scope > [data-slot="kpi-card"]')).toHaveCount(4);
+  await expect(trendCard).toBeVisible();
+  await expect(page.getByTestId("operational-trend-chart")).toBeVisible();
+  expect(await pageHeader.evaluate((element) => element.nextElementSibling?.getAttribute("data-testid")))
+    .toBe("dashboard-kpi-section");
+  expect(await kpiSection.evaluate((element) => element.nextElementSibling?.getAttribute("data-testid")))
+    .toBe("dashboard-primary-analytics");
+
+  const widths = await page.evaluate(() => ({
+    kpiSection: document.querySelector('[data-testid="dashboard-kpi-section"]')?.getBoundingClientRect().width ?? 0,
+    trendCard: document.querySelector('[data-testid="operational-performance-trend-card"]')?.getBoundingClientRect().width ?? 0,
+  }));
+  expect(Math.abs(widths.kpiSection - widths.trendCard)).toBeLessThanOrEqual(2);
+
+  const sourceTable = page.getByRole("table", { name: "Operational performance source data" });
+  await expect(sourceTable.getByRole("row")).toHaveCount(9);
+  await page.getByTestId("operational-reporting-window").focus();
+  await expect(page.getByTestId("operational-reporting-window")).toBeFocused();
+  await page.getByTestId("operational-reporting-window").press("Enter");
+  await page.getByRole("option", { name: "Last 4 weeks" }).click();
+  await expect(sourceTable.getByRole("row")).toHaveCount(5);
+  await expectInteractiveTooltip(page, "operational-trend-chart");
+  await testInfo.attach("dashboard-priority-desktop-light-ltr", {
+    body: await page.screenshot({ fullPage: true }),
+    contentType: "image/png",
+  });
+
+  for (const viewport of [
+    { width: 360, height: 800 },
+    { width: 768, height: 1024 },
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await expectNoHorizontalOverflow(page);
+    const cards = kpiSection.locator(':scope > [data-slot="kpi-card"]');
+    await expect(cards).toHaveCount(4);
+    const geometry = await cards.evaluateAll((elements) => ({
+      rows: new Set(elements.map((element) => Math.round(element.getBoundingClientRect().top))).size,
+      widths: elements.map((element) => element.getBoundingClientRect().width),
+    }));
+    expect(geometry.rows).toBe(viewport.width < 640 ? 4 : viewport.width < 1024 ? 2 : 1);
+    expect(Math.max(...geometry.widths) - Math.min(...geometry.widths)).toBeLessThanOrEqual(2);
+    await expect(primaryAnalytics).toBeVisible();
+  }
+
+  await page.evaluate(() => {
+    window.localStorage.setItem("maharaja-language", "ar");
+    document.cookie = "maharaja-language=ar; path=/; samesite=lax";
+  });
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expectNoHorizontalOverflow(page);
+  await expect(page.getByTestId("dashboard-kpi-section").locator(':scope > [data-slot="kpi-card"]')).toHaveCount(4);
+  await expect(page.getByTestId("operational-trend-chart")).toBeVisible();
+  const rtlPlotGeometry = await page.getByTestId("operational-trend-chart").evaluate((chart) => {
+    const svg = chart.querySelector<SVGSVGElement>("svg.recharts-surface");
+    const plotWidths = Array.from(chart.querySelectorAll<SVGPathElement>("path.recharts-area-curve"))
+      .map((path) => path.getBBox().width);
+    return { svgWidth: svg?.getBoundingClientRect().width ?? 0, plotWidths };
+  });
+  expect(
+    Math.min(...rtlPlotGeometry.plotWidths),
+    `RTL plot should use the chart width: ${JSON.stringify(rtlPlotGeometry)}`,
+  ).toBeGreaterThan(rtlPlotGeometry.svgWidth * 0.65);
+  // Capture the settled frame after the shared 300 ms chart-motion contract.
+  await page.waitForTimeout(350);
+  await testInfo.attach("dashboard-priority-mobile-light-rtl", {
+    body: await page.screenshot({ fullPage: true }),
+    contentType: "image/png",
+  });
+
+  await injectAxe(page);
+  await checkA11y(page, undefined, {
+    axeOptions: {
+      runOnly: {
+        type: "tag",
+        values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
+      },
+    },
+    includedImpacts: ["serious", "critical"],
+  });
+});
+
 test("Executive Metrics uses the shared chart and reporting-window contracts", async ({ page, baseURL }, testInfo) => {
   test.skip(!baseURL, "A Factory base URL is required.");
   await prepareAnalyticsFixture(page, baseURL!);

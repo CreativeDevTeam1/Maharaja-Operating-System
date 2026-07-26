@@ -16,7 +16,7 @@ export type DataTableScrollProps = {
  *
  * The shared `<Table>` owns fixed height, keyboard scrolling, and overflow.
  * This wrapper only supplies card-divider composition; pair with
- * `StickyActionsHead` and `StickyActionsCell` for the action column.
+ * `TableActionHead` and `TableActionCell` for fixed-slot row actions.
  */
 export function DataTableScroll({ children, className, divider }: DataTableScrollProps) {
   return (

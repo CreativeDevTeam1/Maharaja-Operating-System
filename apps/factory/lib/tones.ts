@@ -53,11 +53,11 @@ export const toneBanner: Record<Tone, string> = {
 
 export const toneRowBg: Record<Tone, string> = {
   default: "",
-  primary: "bg-primary/[0.04] hover:bg-primary/[0.07]",
-  info: "bg-info/[0.04] hover:bg-info/[0.07]",
-  success: "bg-success/[0.04] hover:bg-success/[0.07]",
-  warning: "bg-warning/[0.04] hover:bg-warning/[0.07]",
-  danger: "bg-danger/[0.04] hover:bg-danger/[0.07]",
+  primary: "[--table-row-surface:color-mix(in_oklab,var(--primary)_4%,var(--card))] [--table-row-hover-surface:color-mix(in_oklab,var(--primary)_7%,var(--card))]",
+  info: "[--table-row-surface:color-mix(in_oklab,var(--info)_4%,var(--card))] [--table-row-hover-surface:color-mix(in_oklab,var(--info)_7%,var(--card))]",
+  success: "[--table-row-surface:color-mix(in_oklab,var(--success)_4%,var(--card))] [--table-row-hover-surface:color-mix(in_oklab,var(--success)_7%,var(--card))]",
+  warning: "[--table-row-surface:color-mix(in_oklab,var(--warning)_4%,var(--card))] [--table-row-hover-surface:color-mix(in_oklab,var(--warning)_7%,var(--card))]",
+  danger: "[--table-row-surface:color-mix(in_oklab,var(--danger)_4%,var(--card))] [--table-row-hover-surface:color-mix(in_oklab,var(--danger)_7%,var(--card))]",
 };
 
 export const toneBadge: Record<Tone, string> = {

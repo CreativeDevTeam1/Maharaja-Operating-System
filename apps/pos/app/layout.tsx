@@ -42,8 +42,8 @@ export default async function RootLayout({
       <body>
         <ThemeProvider initialTheme={theme}>
           <AppPreferencesProvider initialLanguage={lang}>
-            {children}
             <AppToaster />
+            {children}
           </AppPreferencesProvider>
         </ThemeProvider>
       </body>

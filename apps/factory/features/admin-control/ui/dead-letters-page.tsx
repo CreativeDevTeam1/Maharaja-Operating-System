@@ -40,7 +40,7 @@ import {
   TableHeader,
   TableRow,
 } from "@maharaja/ui";
-import { ConfirmDialog, DataTableScroll, PageContainer, PageError, PageHeader, PageLoading, SectionCard, StatusBanner, StickyActionsCell, StickyActionsHead, TableActionButton, TableEmptyRow, TablePagination } from "@/components";
+import { ConfirmDialog, DataTableScroll, PageContainer, PageError, PageHeader, PageLoading, SectionCard, StatusBanner, TableActionButton, TableActionCell, TableActionHead, TableEmptyRow, TablePagination } from "@/components";
 import { useFactoryTranslation, usePagination, type FactoryTranslator } from "@/lib";
 import { useDeadLettersAdmin } from "../application/use-admin-control";
 
@@ -181,7 +181,7 @@ export function DeadLettersPage() {
                   <TableHead>{t("admin.attempts")}</TableHead>
                   <TableHead>{t("admin.error")}</TableHead>
                   <TableHead>{t("admin.deadLetteredAt")}</TableHead>
-                  <StickyActionsHead minWidth="10rem">{t("admin.actions")}</StickyActionsHead>
+                  <TableActionHead actionCount={2}>{t("admin.actions")}</TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -192,7 +192,7 @@ export function DeadLettersPage() {
                     <TableCell className="font-mono text-xs">{row.attemptCount}</TableCell>
                     <TableCell className="max-w-96 truncate text-xs text-muted-foreground">{row.finalError}</TableCell>
                     <TableCell className="font-mono text-xs">{row.deadLetteredAt}</TableCell>
-                    <StickyActionsCell>
+                    <TableActionCell actionCount={2}>
                       <Dialog open={detailsId === row.id} onOpenChange={(open) => setDetailsOpen(row.id, open)}>
                         <DialogTrigger asChild>
                           <TableActionButton data-record-view-trigger label={t("admin.view")}><Eye className="size-3" /></TableActionButton>
@@ -237,7 +237,7 @@ export function DeadLettersPage() {
                         </DialogContent>
                       </Dialog>
                       <TableActionButton label={t("admin.retry")} variant="destructive" onClick={() => setRetryId(row.id)}><RotateCcw className="size-3" /></TableActionButton>
-                    </StickyActionsCell>
+                    </TableActionCell>
                   </TableRow>
                 ))}
                 {deadLetters.rows.length === 0 ? <TableEmptyRow colSpan={6} message={t("admin.noDeadLetters")} /> : null}
