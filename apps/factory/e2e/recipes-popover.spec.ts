@@ -227,6 +227,8 @@ test.describe("Recipes Popover workflows", () => {
     await dialog.getByRole("combobox", { name: "Ingredient SKU 1" }).click();
     await page.getByRole("option", { name: "RM-FLOUR - Flour" }).click();
     await dialog.getByRole("spinbutton", { name: "Quantity per unit" }).fill("2.5");
+    // Exactly one ingredient must be declared as the loss carrier before a recipe can be saved.
+    await dialog.getByRole("radio", { name: "Loss carrier 1" }).check();
     await dialog.getByRole("button", { name: "Create Recipe", exact: true }).click();
 
     await expect(dialog).toBeHidden();
@@ -237,7 +239,9 @@ test.describe("Recipes Popover workflows", () => {
       name: "Tomato Soup",
       category: "Soup",
       isPublic: false,
-      bomLines: [{ ingredientItemId: "sku-flour", quantityPerUnit: 2.5 }],
+      bomLines: [{ ingredientItemId: "sku-flour", quantityPerUnit: 2.5, isPrimary: true }],
+      expectedCookingLossFactor: 0,
+      expectedFreezingLossFactor: 0,
     });
   });
 

@@ -184,11 +184,15 @@ export function RecipeBomEditor({
                     type="radio"
                     className="mt-0.5"
                     name={`${idPrefix}-carrier`}
+                    // Named concisely and described separately: the explanation below is far too
+                    // long to serve as a control's accessible name.
+                    aria-label={`${t("Loss carrier", "المكوّن الحامل للفقد")} ${index + 1}`}
+                    aria-describedby={`${idPrefix}-${index}-carrier-hint`}
                     checked={line.isPrimary}
                     disabled={disabled}
                     onChange={() => onChange(index, { isPrimary: true })}
                   />
-                  <span>
+                  <span id={`${idPrefix}-${index}-carrier-hint`}>
                     {t(
                       "Charge this ingredient with the batch's whole cook-and-freeze shrink. Its weight in the finished output drops while every other ingredient keeps what it went in at, so it carries the loss as a higher cost per gram. Pick the ingredient that actually sheds the weight — usually the meat, even when something else weighs more.",
                       "حمّل هذا المكوّن كامل فقد الطهي والتجميد للدفعة. ينخفض وزنه في المنتج النهائي بينما تحتفظ بقية المكونات بأوزانها، فيحمل الفقد على شكل تكلفة أعلى للجرام. اختر المكوّن الذي يفقد الوزن فعليًا، وغالبًا يكون اللحم حتى لو كان غيره أثقل.",

@@ -6,6 +6,11 @@ import { checkA11y, injectAxe } from "axe-playwright";
 const workspaceRoot = path.resolve(__dirname, "../../..");
 const productionPagePath = "apps/factory/features/production-batches/ui/production-batches-page.tsx";
 
+/** Confirmations render in the application-scoped toast host, never inside the workflow dialog. */
+function successNotifications(page: Page) {
+  return page.getByRole("region", { name: "Success notifications" });
+}
+
 async function fulfill(route: Route, json: unknown, status = 200) {
   await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(json) });
 }
@@ -80,7 +85,14 @@ async function stubProductionApi(page: Page): Promise<ProductionStubState> {
     deviationAcknowledgedAt: null,
     deviationAcknowledgedByUserId: null,
     stages: [],
-    ingredients: [],
+    ingredients: [{
+      id: "ingredient-flour",
+      ingredientSkuId: "sku-flour",
+      plannedQuantityG: 3000,
+      consumedQuantityG: null,
+      costPerUnitG: null,
+      finalQuantityG: null,
+    }],
   };
   const batches: Array<Record<string, unknown>> = [existingBatch];
   let createdBatch: Record<string, unknown> | null = null;
@@ -110,7 +122,14 @@ async function stubProductionApi(page: Page): Promise<ProductionStubState> {
         deviationAcknowledgedAt: null,
         deviationAcknowledgedByUserId: null,
         stages: [],
-        ingredients: [],
+        ingredients: [{
+          id: "ingredient-flour",
+          ingredientSkuId: "sku-flour",
+          plannedQuantityG: 3000,
+          consumedQuantityG: null,
+          costPerUnitG: null,
+          finalQuantityG: null,
+        }],
       };
       batches.push(createdBatch);
       return fulfill(route, createdBatch, 201);
@@ -362,7 +381,9 @@ test.describe("Production batch Popover interactions", () => {
     await expect(create).toBeEnabled();
     await create.click();
 
-    await expect(workflow.getByText("Production batch created", { exact: true })).toBeVisible();
+    // StatusBanner publishes into the global toast host, so confirmations land outside the
+    // dialog rather than inside it.
+    await expect(successNotifications(page).getByText("Production batch created", { exact: true })).toBeVisible();
     await expect(stepper.locator('[aria-current="step"]')).toContainText("Record Stages");
     expect(page.url()).toBe(originalUrl);
     await expect.poll(() => state.createBody).toMatchObject({
@@ -372,11 +393,18 @@ test.describe("Production batch Popover interactions", () => {
       plannedOutputQtyG: 5000,
     });
 
-    await workflow.getByRole("spinbutton", { name: "Quantity (g)" }).fill("4800");
-    await workflow.getByRole("button", { name: "Add stage" }).click();
-    await expect(workflow.getByText("RECEIVING", { exact: true }).first()).toBeVisible();
+    // Every stage is required before finalizing, and weight only ever falls between them.
+    for (const [stage, quantity] of [["RECEIVING", "4800"], ["PREPARATION", "4700"], ["COOKING", "4600"], ["FREEZING", "4500"]] as const) {
+      await workflow.getByRole("combobox", { name: "Stage" }).click();
+      await page.getByRole("option", { name: stage, exact: true }).click();
+      await workflow.getByRole("spinbutton", { name: "Quantity (g)" }).fill(quantity);
+      await workflow.getByRole("button", { name: "Add stage" }).click();
+      await expect(workflow.getByText(stage, { exact: true }).first()).toBeVisible();
+    }
     await workflow.getByRole("button", { name: "Next" }).click();
     await expect(stepper.locator('[aria-current="step"]')).toContainText("Consume Ingredients");
+    // The weigh-in table seeds each ingredient with what the recipe expects.
+    await expect(workflow.getByRole("spinbutton", { name: /Actual weight/ })).toHaveValue("3000");
     await workflow.getByRole("button", { name: "Consume Ingredients" }).click();
 
     await expect(stepper.locator('[aria-current="step"]')).toContainText("Deviations");
@@ -390,7 +418,7 @@ test.describe("Production batch Popover interactions", () => {
     await expect(trigger).toBeFocused();
     expect(page.url()).toBe(originalUrl);
     await expect(page.getByText("22222222-222", { exact: true })).toBeVisible();
-    expect(state.stageBodies).toHaveLength(1);
+    expect(state.stageBodies).toHaveLength(4);
     expect(state.consumed).toBe(true);
     expect(state.acknowledged).toBe(true);
     expect(state.finalized).toBe(true);
@@ -448,7 +476,10 @@ test.describe("Production batch Popover interactions", () => {
         await expect(popover).toHaveCount(0);
         await expect(trigger).toBeFocused();
 
-        const resumeTrigger = page.locator('tbody [data-slot="popover-trigger"]').first();
+        // TableActionButton stamps its own data-slot over the one Radix passes to an asChild
+        // trigger. This case runs in both directions, so match the slot rather than a label
+        // that is localized.
+        const resumeTrigger = page.locator('tbody [data-slot="table-action-button"]').first();
         await resumeTrigger.click();
         const resumePopover = page.locator('[data-workflow-mode="resume"]');
         await expect(resumePopover).toBeVisible();
