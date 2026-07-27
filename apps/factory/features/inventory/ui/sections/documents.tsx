@@ -2,11 +2,35 @@
 
 import { ArrowUpRight, BarChart3, BookOpen, DollarSign, FileStack, ReceiptText, Truck } from "lucide-react";
 import { translateKey } from "@/lib";
-import { Badge, Button, DocCard, toneBadge, toneIcon } from "@maharaja/ui";
+import {
+  Badge,
+  Button,
+  DetailsDialogGrid,
+  DetailsDialogItem,
+  DetailsDialogSection,
+  DetailsDialogState,
+  DocCard,
+  ViewDetailsDialog,
+  toneBadge,
+  toneIcon,
+} from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
-import { pickLanguage, type DocumentsSlice, type LanguageCode } from "../../domain/types";
+import {
+  pickLanguage,
+  type DocumentsSlice,
+  type FinancePushFailure,
+  type LanguageCode,
+} from "../../domain/types";
 
-export function DocumentsSection({ slice, language }: { slice: DocumentsSlice; language: LanguageCode }) {
+export function DocumentsSection({
+  slice,
+  financeFailures,
+  language,
+}: {
+  slice: DocumentsSlice;
+  financeFailures: FinancePushFailure[];
+  language: LanguageCode;
+}) {
   const isRtl = language === "ar";
   const t = (key: string, params?: Record<string, string | number>) => translateKey(isRtl ? "ar" : "en", key, params);
   const text = (value: { en: string; ar: string }) => pickLanguage(value, language);
@@ -31,6 +55,7 @@ export function DocumentsSection({ slice, language }: { slice: DocumentsSlice; l
           title={t("inventory.purchaseInvoices")}
           description={t("inventory.supplierInvoicesFinanceAppStatus")}
           actionLabel={t("inventory.viewAllInvoices")}
+          actionHref="/dashboard/inventory/documents-finance-status?tab=invoices"
         >
           <div className="divide-y divide-border">
             {slice.purchaseInvoices.map((d) => (
@@ -60,6 +85,7 @@ export function DocumentsSection({ slice, language }: { slice: DocumentsSlice; l
           title={t("inventory.transferVouchers")}
           description={t("inventory.branchStockTransferRecords")}
           actionLabel={t("inventory.viewAllVouchers")}
+          actionHref="/dashboard/inventory/documents-finance-status?tab=vouchers"
         >
           <div className="divide-y divide-border">
             {slice.transferVouchers.map((d) => (
@@ -87,6 +113,7 @@ export function DocumentsSection({ slice, language }: { slice: DocumentsSlice; l
           title={t("inventory.stockMovements")}
           description={t("inventory.allInOutMovementsAdjustments")}
           actionLabel={t("inventory.viewMovementLog")}
+          actionHref="/dashboard/inventory/documents-finance-status?tab=movements"
         >
           {slice.stockMovements.map((s) => (
             <div
@@ -114,6 +141,7 @@ export function DocumentsSection({ slice, language }: { slice: DocumentsSlice; l
           title={t("inventory.deliveryLedgers")}
           description={t("inventory.kitchenBranchDeliveryBalance")}
           actionLabel={t("inventory.viewAllLedgers")}
+          actionHref="/dashboard/inventory/documents-finance-status?tab=ledgers"
         >
           {slice.deliveryLedgers.map((d) => (
             <div
@@ -151,10 +179,57 @@ export function DocumentsSection({ slice, language }: { slice: DocumentsSlice; l
             </div>
           ))}
           <div className="px-3 sm:px-5 py-2.5 sm:py-3 border-t border-border">
-            <Button size="sm" variant="outline" className="w-full h-8 text-xs gap-1.5 border-danger/40 text-danger-foreground dark:text-danger-foreground hover:bg-danger/10">
-              {t("inventory.viewFailedSend")}
-              <ArrowUpRight className="size-3.5" />
-            </Button>
+            <ViewDetailsDialog
+              trigger={(
+                <Button size="sm" variant="outline" className="w-full h-8 text-xs gap-1.5 border-danger/40 text-danger-foreground dark:text-danger-foreground hover:bg-danger/10">
+                  {t("inventory.viewFailedSend")}
+                  <ArrowUpRight className="size-3.5" />
+                </Button>
+              )}
+              title={t("inventory.financePushFailures")}
+              description={t("inventory.financeAppDeliveryHistoryFailures")}
+              closeLabel={t("inventory.closeFinanceFailureDetails")}
+              dir={isRtl ? "rtl" : "ltr"}
+            >
+              {financeFailures.length === 0 ? (
+                <DetailsDialogState
+                  state="empty"
+                  title={t("inventory.noFailedSends")}
+                />
+              ) : (
+                financeFailures.map((failure, index) => (
+                  <DetailsDialogSection
+                    key={failure.ref}
+                    className={index === 0 ? "mt-0" : undefined}
+                    title={failure.ref}
+                    description={text(failure.party)}
+                  >
+                    <DetailsDialogGrid>
+                      <DetailsDialogItem
+                        label={t("inventory.ref")}
+                        value={<bdi>{failure.ref}</bdi>}
+                        valueClassName="font-mono text-xs"
+                      />
+                      <DetailsDialogItem
+                        label={t("inventory.party")}
+                        value={text(failure.party)}
+                      />
+                      <DetailsDialogItem
+                        label={t("inventory.amount")}
+                        value={<bdi>{failure.amount}</bdi>}
+                        valueClassName="font-mono tabular-nums"
+                      />
+                      <DetailsDialogItem
+                        wide
+                        label={t("inventory.failureReason")}
+                        value={text(failure.failureNote)}
+                        valueClassName="text-danger-foreground"
+                      />
+                    </DetailsDialogGrid>
+                  </DetailsDialogSection>
+                ))
+              )}
+            </ViewDetailsDialog>
           </div>
         </DocCard>
       </div>

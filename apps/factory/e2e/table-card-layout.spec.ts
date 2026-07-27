@@ -105,13 +105,18 @@ test.describe("Factory fixed table-card integration", () => {
     expectStable(await cardGeometry(page), ready);
     await search.fill("");
 
+    // The status filter drives the list query, so changing it forces a refetch.
+    const statusFilter = page.getByRole("combobox", { name: "Status filter" });
+
     failSkuList = true;
-    await page.getByText("Show inactive", { exact: true }).click();
+    await statusFilter.click();
+    await page.getByRole("option", { name: "All statuses" }).click();
     await expect(page.getByRole("alert")).toContainText(/SKU refresh failed|request failed/i);
     expectStable(await cardGeometry(page), ready);
 
     failSkuList = false;
-    await page.getByText("Show inactive", { exact: true }).click();
+    await statusFilter.click();
+    await page.getByRole("option", { name: "Active only" }).click();
     await expect(page.getByText("SKU-0001", { exact: true })).toBeVisible();
     expectStable(await cardGeometry(page), ready);
   });

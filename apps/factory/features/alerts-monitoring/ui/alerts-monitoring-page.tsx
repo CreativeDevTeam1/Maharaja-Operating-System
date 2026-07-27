@@ -2,10 +2,9 @@
 
 import * as React from "react";
 import {
-  ArrowLeft,
-  ArrowUpRight,
   BadgeAlert,
   CheckCircle2,
+  Eye,
   Flag,
   MapPin,
   PackageSearch,
@@ -14,8 +13,7 @@ import {
 import {
   Badge,
   Button,
-  DetailsPopoverGrid,
-  DetailsPopoverItem,
+  CardHeaderFilters,
   Select,
   SelectContent,
   SelectItem,
@@ -28,12 +26,10 @@ import {
   TableHeader,
   TableRow,
   TableStateRow,
-  ViewDetailsPopover,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import {
   DataTableScroll,
-  FilterBar,
   FilterField,
   MiniKpi,
   MiniKpiGrid,
@@ -46,12 +42,11 @@ import {
   TableActionHead,
   TableEmptyRow,
   TablePagination,
-  TogglePill,
 } from "@/components";
 import { toneRowBg, useFactoryTranslation, usePagination } from "../../../lib";
 import { useAlertsQueue } from "../application/use-alerts-queue";
 import { filterAlerts, summarizeAlerts, uniqueLocations } from "../domain/filters";
-import type { AlertPriority, AlertStatus, AlertsQueueFilters } from "../domain/types";
+import type { AlertPriority, AlertsQueueFilters } from "../domain/types";
 import {
   categoryIconClass,
   categoryLabel,
@@ -61,23 +56,30 @@ import {
   statusBadgeClass,
   statusLabel,
 } from "./styles";
+import { AlertDetailsDialog } from "./alert-details-dialog";
+
+/** The two dimensions the Alerts triage queue exposes as filters. */
+type AlertsFilterState = Pick<AlertsQueueFilters, "priority" | "location">;
 
 export function AlertsMonitoringPage() {
-  const { t, isRtl, dir } = useFactoryTranslation();
+  const { t, isRtl } = useFactoryTranslation();
 
   const queue = useAlertsQueue();
-  const [filters, setFilters] = React.useState<AlertsQueueFilters>({
+  const [filters, setFilters] = React.useState<AlertsFilterState>({
     priority: "all",
-    status: "all",
     location: "all",
-    unreadOnly: false,
   });
-  const filteredRows = React.useMemo(() => filterAlerts(queue.rows, filters), [queue.rows, filters]);
+  const filteredRows = React.useMemo(
+    // Status and read-state are no longer user-facing filters. The shared
+    // domain contract still supports them, so pass their neutral values.
+    () => filterAlerts(queue.rows, { ...filters, status: "all", unreadOnly: false }),
+    [queue.rows, filters],
+  );
   const pagination = usePagination(filteredRows);
   const summary = React.useMemo(() => summarizeAlerts(queue.rows), [queue.rows]);
   const locations = React.useMemo(() => uniqueLocations(queue.rows), [queue.rows]);
 
-  function patch<K extends keyof AlertsQueueFilters>(key: K, value: AlertsQueueFilters[K]) {
+  function patch<K extends keyof AlertsFilterState>(key: K, value: AlertsFilterState[K]) {
     setFilters((current) => ({ ...current, [key]: value }));
   }
 
@@ -89,18 +91,10 @@ export function AlertsMonitoringPage() {
         title={t("alertsMonitoring.alertsMonitoring")}
         description={t("alertsMonitoring.operationalAlertsRequiringAttentionOrFollow")}
         actions={
-          <>
-            <Button variant="outline" size="sm" asChild>
-              <a href="/dashboard/inventory">
-                <ArrowLeft className="size-3.5" />
-                {t("alertsMonitoring.backToInventory")}
-              </a>
-            </Button>
-            <Button size="sm" disabled={summary.unread === 0} onClick={queue.markAllRead}>
-              <CheckCircle2 className="size-3.5" />
-              {t("alertsMonitoring.markAllRead")}
-            </Button>
-          </>
+          <Button size="sm" disabled={summary.unread === 0} onClick={queue.markAllRead}>
+            <CheckCircle2 className="size-3.5" />
+            {t("alertsMonitoring.markAllRead")}
+          </Button>
         }
       />
 
@@ -130,15 +124,10 @@ export function AlertsMonitoringPage() {
           `Showing ${filteredRows.length} of ${queue.rows.length} alerts. Use filters, then act from the table.`,
           `عرض ${filteredRows.length} من ${queue.rows.length} تنبيها. استخدم الفلاتر ثم نفذ الإجراء من الجدول.`,
         )}
+        headerActionsLabel={t("alertsMonitoring.filters")}
         headerActions={
-          <TogglePill label={t("alertsMonitoring.unreadOnly")} checked={filters.unreadOnly} onCheckedChange={(checked) => patch("unreadOnly", checked)} />
-        }
-        contentPadding="bare"
-      >
-        <FilterBar
-          divider
-          primary={
-            <FilterField label={t("alertsMonitoring.location")} width="lg">
+          <CardHeaderFilters columns={2} aria-label={t("alertsMonitoring.filters")}>
+            <FilterField label={t("alertsMonitoring.location")} width="md">
               <Select value={filters.location} onValueChange={(value) => patch("location", value)}>
                 <SelectTrigger aria-label={t("alertsMonitoring.locationFilter")}>
                   <SelectValue />
@@ -153,41 +142,24 @@ export function AlertsMonitoringPage() {
                 </SelectContent>
               </Select>
             </FilterField>
-          }
-          secondary={
-            <>
-              <FilterField label={t("alertsMonitoring.priority")} width="md">
-                <Select value={filters.priority} onValueChange={(value) => patch("priority", value as AlertPriority | "all")}>
-                  <SelectTrigger aria-label={t("alertsMonitoring.priorityFilter")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{t("alertsMonitoring.allPriorities")}</SelectItem>
-                    <SelectItem value="Critical">{t("alertsMonitoring.critical")}</SelectItem>
-                    <SelectItem value="High">{t("alertsMonitoring.high")}</SelectItem>
-                    <SelectItem value="Normal">{t("alertsMonitoring.normal")}</SelectItem>
-                    <SelectItem value="Low">{t("alertsMonitoring.low")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </FilterField>
-              <FilterField label={t("alertsMonitoring.status")} width="md">
-                <Select value={filters.status} onValueChange={(value) => patch("status", value as AlertStatus | "all")}>
-                  <SelectTrigger aria-label={t("alertsMonitoring.statusFilter")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{t("alertsMonitoring.allStatuses")}</SelectItem>
-                    <SelectItem value="unread">{t("alertsMonitoring.unread")}</SelectItem>
-                    <SelectItem value="active">{t("alertsMonitoring.active")}</SelectItem>
-                    <SelectItem value="resolved">{t("alertsMonitoring.resolved")}</SelectItem>
-                    <SelectItem value="snoozed">{t("alertsMonitoring.snoozed")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </FilterField>
-            </>
-          }
-        />
-
+            <FilterField label={t("alertsMonitoring.priority")} width="md">
+              <Select value={filters.priority} onValueChange={(value) => patch("priority", value as AlertPriority | "all")}>
+                <SelectTrigger aria-label={t("alertsMonitoring.priorityFilter")}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t("alertsMonitoring.allPriorities")}</SelectItem>
+                  <SelectItem value="Critical">{t("alertsMonitoring.critical")}</SelectItem>
+                  <SelectItem value="High">{t("alertsMonitoring.high")}</SelectItem>
+                  <SelectItem value="Normal">{t("alertsMonitoring.normal")}</SelectItem>
+                  <SelectItem value="Low">{t("alertsMonitoring.low")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </FilterField>
+          </CardHeaderFilters>
+        }
+        contentPadding="bare"
+      >
           <DataTableScroll divider>
             <Table>
               <TableHeader>
@@ -200,7 +172,7 @@ export function AlertsMonitoringPage() {
                   <TableHead className="min-w-36">{t("alertsMonitoring.createdTime")}</TableHead>
                   <TableHead className="min-w-28">{t("alertsMonitoring.status")}</TableHead>
                   <TableHead className="min-w-32">{t("alertsMonitoring.linkedRecord")}</TableHead>
-                  <TableActionHead actionCount={3}>{t("alertsMonitoring.actions")}</TableActionHead>
+                  <TableActionHead actionCount={2}>{t("alertsMonitoring.actions")}</TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -268,38 +240,19 @@ export function AlertsMonitoringPage() {
                       <TableCell>
                         <span className="font-mono text-[11px] font-semibold text-foreground">{row.linkedRecord}</span>
                       </TableCell>
-                      <TableActionCell actionCount={3} onClick={(event) => event.stopPropagation()}>
+                      <TableActionCell actionCount={2} onClick={(event) => event.stopPropagation()}>
                         <TableActionButton label={t("alertsMonitoring.acknowledge")} disabled={row.status === "resolved"} onClick={() => queue.updateRowStatus(row.alertId, "active")}>
                           <CheckCircle2 className="size-3" />
                         </TableActionButton>
-                        <ViewDetailsPopover
-                          trigger={<TableActionButton label={t("alertsMonitoring.viewLinkedRecord")} variant="outline"><ArrowUpRight className="size-3" /></TableActionButton>}
-                          title={t("alertsMonitoring.linkedRecord")}
-                          description={row.linkedRecord}
-                          closeLabel={t("Close details", "إغلاق التفاصيل")}
-                          side={isRtl ? "left" : "right"}
-                          align="start"
-                          dir={dir}
-                        >
-                          <DetailsPopoverGrid>
-                            <DetailsPopoverItem label={t("alertsMonitoring.linkedRecord")} value={row.linkedRecord} />
-                            <DetailsPopoverItem label={t("alertsMonitoring.linkedModule")} value={row.linkedModule} />
-                            <DetailsPopoverItem label={t("alertsMonitoring.alertType")} value={categoryLabel(row.category, isRtl)} />
-                            <DetailsPopoverItem label={t("alertsMonitoring.priority")} value={priorityLabel(row.priority, t)} />
-                            <DetailsPopoverItem label={t("alertsMonitoring.status")} value={statusLabel(row.status, t)} />
-                            <DetailsPopoverItem label={t("alertsMonitoring.location")} value={row.location} />
-                            <DetailsPopoverItem label={t("alertsMonitoring.relatedEntity")} value={row.affectedEntity} />
-                            <DetailsPopoverItem label={t("alertsMonitoring.createdTime")} value={row.createdAt} />
-                            <DetailsPopoverItem wide label={t("alertsMonitoring.triggerReason")} value={row.triggerReason} />
-                            <DetailsPopoverItem wide label={t("alertsMonitoring.businessImpact")} value={row.businessImpact} />
-                          </DetailsPopoverGrid>
-                        </ViewDetailsPopover>
-                        <TableActionButton
-                          label={t("Open alert workspace", "فتح مساحة عمل التنبيه")}
-                          onClick={() => queue.openDetail(row)}
-                        >
-                          <ArrowUpRight className="size-3" />
-                        </TableActionButton>
+                        <AlertDetailsDialog
+                          row={row}
+                          onStatusChange={queue.updateRowStatus}
+                          trigger={
+                            <TableActionButton label={t("alertsMonitoring.viewDetails")}>
+                              <Eye className="size-3" />
+                            </TableActionButton>
+                          }
+                        />
                       </TableActionCell>
                     </TableRow>
                   );

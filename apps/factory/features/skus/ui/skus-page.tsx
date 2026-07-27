@@ -30,7 +30,6 @@ import {
   TableActionHead,
   TableActionButton,
   TablePagination,
-  TogglePill,
 } from "@/components";
 import { useFactoryTranslation, usePagination } from "../../../lib";
 import { useSkusList } from "../application/use-skus-list";
@@ -40,15 +39,19 @@ import type { Sku } from "../domain/types";
 import { SkuFormDialog } from "./sku-form-dialog";
 import { DeactivateSkuDialog } from "./deactivate-sku-dialog";
 
+type SkuStatusFilter = "active" | "inactive" | "all";
+
 export function SkusPage() {
   const { t, language } = useFactoryTranslation();
 
-  const [includeInactive, setIncludeInactive] = React.useState(false);
+  const [status, setStatus] = React.useState<SkuStatusFilter>("active");
   const [classFilter, setClassFilter] = React.useState("all");
   const [search, setSearch] = React.useState("");
 
   const list = useSkusList({
-    includeInactive,
+    // "active" is served by the list query itself; the other views need the
+    // inactive records loaded before they can be narrowed client-side.
+    includeInactive: status !== "active",
     classification: classFilter === "all" ? undefined : classFilter,
   });
   const { classifications, suppliers } = useSkuLookups();
@@ -60,15 +63,17 @@ export function SkusPage() {
 
   const filtered = React.useMemo(() => {
     const q = search.toLowerCase();
-    if (!q) return list.items;
-    return list.items.filter(
-      (s) =>
+    return list.items.filter((s) => {
+      if (status === "inactive" && s.isActive) return false;
+      if (!q) return true;
+      return (
         s.code.toLowerCase().includes(q) ||
         s.nameEn.toLowerCase().includes(q) ||
         s.nameAr.includes(q) ||
-        (s.supplierName ?? "").toLowerCase().includes(q),
-    );
-  }, [list.items, search]);
+        (s.supplierName ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [list.items, search, status]);
   const pagination = usePagination(filtered);
 
   function openCreate() {
@@ -129,11 +134,18 @@ export function SkusPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <TogglePill
-                label={t("skus.showInactive")}
-                checked={includeInactive}
-                onCheckedChange={setIncludeInactive}
-              />
+              <div className="min-w-40">
+                <Select value={status} onValueChange={(value) => setStatus(value as SkuStatusFilter)}>
+                  <SelectTrigger className="h-9" aria-label={t("skus.statusFilter")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">{t("skus.activeOnly")}</SelectItem>
+                    <SelectItem value="inactive">{t("skus.inactiveOnly")}</SelectItem>
+                    <SelectItem value="all">{t("skus.allStatuses")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </>
           }
         />

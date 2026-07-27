@@ -10,6 +10,11 @@ import { Input } from "./input"
 import { NativeSelect, NativeSelectOption } from "./native-select"
 import { CheckIcon, EyeIcon, PencilIcon, Trash2Icon } from "lucide-react"
 import { TooltipProvider } from "./tooltip"
+import {
+  DetailsDialogGrid,
+  DetailsDialogItem,
+  ViewDetailsDialog,
+} from "./details-dialog"
 
 const meta: Meta<typeof Table> = {
   title: "UI/Table",
@@ -263,7 +268,25 @@ export const FixedActionColumn: Story = {
                 actionCount={4}
                 label={t(`Actions for ${row.id}`, `إجراءات ${row.id}`)}
                 actions={[
-                  { id: "view", label: t("View", "عرض"), icon: <EyeIcon /> },
+                  {
+                    id: "view",
+                    label: t("View", "عرض"),
+                    icon: <EyeIcon />,
+                    render: (button) => (
+                      <ViewDetailsDialog
+                        trigger={button}
+                        title={t("Request details", "تفاصيل الطلب")}
+                        description={row.id}
+                        closeLabel={t("Close details", "إغلاق التفاصيل")}
+                        dir={isRtl ? "rtl" : "ltr"}
+                      >
+                        <DetailsDialogGrid>
+                          <DetailsDialogItem label={t("Request", "الطلب")} value={row.id} />
+                          <DetailsDialogItem label={t("Status", "الحالة")} value={row.status} />
+                        </DetailsDialogGrid>
+                      </ViewDetailsDialog>
+                    ),
+                  },
                   { id: "edit", label: t("Edit", "تعديل"), icon: <PencilIcon /> },
                   {
                     id: "approve",
@@ -329,6 +352,22 @@ export const StickyIdentityColumn: Story = {
                     id: "view",
                     label: t("View user", "عرض المستخدم"),
                     icon: <EyeIcon />,
+                    render: (button) => (
+                      <ViewDetailsDialog
+                        trigger={button}
+                        title={t("User details", "تفاصيل المستخدم")}
+                        description={row.email}
+                        closeLabel={t("Close details", "إغلاق التفاصيل")}
+                        dir={isRtl ? "rtl" : "ltr"}
+                      >
+                        <DetailsDialogGrid>
+                          <DetailsDialogItem label={t("User", "المستخدم")} value={row.user} />
+                          <DetailsDialogItem label={t("Role", "الدور")} value={row.role} />
+                          <DetailsDialogItem label={t("Status", "الحالة")} value={row.status} />
+                          <DetailsDialogItem label={t("Permissions", "الصلاحيات")} value={t("3 direct permissions", "٣ صلاحيات مباشرة")} />
+                        </DetailsDialogGrid>
+                      </ViewDetailsDialog>
+                    ),
                   },
                 ]}
               />

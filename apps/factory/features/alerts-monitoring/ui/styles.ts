@@ -75,3 +75,15 @@ export function categoryLabel(value: AlertCategory, isRtl: boolean): string {
 export function detailCategoryLabel(value: AlertCategory, isRtl: boolean): string {
   return isRtl ? categoryMeta[value].detailAr : categoryMeta[value].detailEn;
 }
+
+/** Localized name of the module a linked record belongs to. */
+export function moduleLabel(value: string, t: Translate): string {
+  const map: Record<string, string> = {
+    SKUs: t("alertsMonitoring.skus"),
+    "Kitchen Dispatch Queue": t("alertsMonitoring.kitchenDispatchQueue"),
+    "Inventory Adjustment": t("alertsMonitoring.inventoryAdjustment"),
+    "Goods Receipts": t("alertsMonitoring.goodsReceipts"),
+    "Branch Direct Distribution": t("alertsMonitoring.branchDirectDistribution"),
+  };
+  return map[value] ?? value;
+}

@@ -13,8 +13,11 @@ export type FilterBarProps = {
    */
   secondary?: React.ReactNode;
   /**
-   * Trailing slot for switches like "Unread only" or "Partial only".
-   * Renders flush-end on `sm+`.
+   * Trailing slot for compact trailing filter controls (e.g. a
+   * `FilterMultiSelect` of refinements). Renders flush-end on `sm+`.
+   *
+   * Switches are never filters — use Select, SearchInput, or the shared
+   * `FilterMultiSelect` instead.
    */
   toggles?: React.ReactNode;
   /**

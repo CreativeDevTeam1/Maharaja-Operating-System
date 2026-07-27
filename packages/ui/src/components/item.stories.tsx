@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react"
-import { expect, fn, userEvent, within } from "@storybook/test"
+import { expect, screen, userEvent, within } from "@storybook/test"
 import {
   Item,
   ItemMedia,
@@ -10,6 +10,7 @@ import {
   ItemGroup,
 } from "./item"
 import { Button } from "./button"
+import { DetailsDialogGrid, DetailsDialogItem, ViewDetailsDialog } from "./details-dialog"
 import { PackageIcon } from "lucide-react"
 
 const meta: Meta<typeof Item> = {
@@ -53,8 +54,6 @@ export const Default: Story = {
   },
 }
 
-const viewItem = fn()
-
 export const WithActions: Story = {
   render: (_, context) => {
     const isRtl = context.globals.direction === "rtl"
@@ -65,20 +64,31 @@ export const WithActions: Story = {
           description={isRtl ? "SKU-002 · متبقي 12 كجم" : "SKU-002 · 12 kg remaining"}
         />
         <ItemActions>
-          <Button variant="ghost" size="sm" onClick={viewItem}>
-            {isRtl ? "عرض" : "View"}
-          </Button>
+          <ViewDetailsDialog
+            trigger={<Button variant="ghost" size="sm">{isRtl ? "عرض" : "View"}</Button>}
+            title={isRtl ? "تفاصيل الصنف" : "Item details"}
+            description="SKU-002"
+            closeLabel={isRtl ? "إغلاق التفاصيل" : "Close details"}
+            dir={isRtl ? "rtl" : "ltr"}
+          >
+            <DetailsDialogGrid>
+              <DetailsDialogItem label={isRtl ? "الصنف" : "SKU"} value="SKU-002" />
+              <DetailsDialogItem label={isRtl ? "الكمية" : "Quantity"} value={isRtl ? "12 كجم" : "12 kg"} />
+            </DetailsDialogGrid>
+          </ViewDetailsDialog>
         </ItemActions>
       </Item>
     )
   },
   play: async ({ canvasElement }) => {
-    viewItem.mockClear()
     const canvas = within(canvasElement)
     const button = canvas.getByRole("button", { name: "View" })
     button.focus()
     await userEvent.keyboard("{Enter}")
-    await expect(viewItem).toHaveBeenCalledTimes(1)
+    const dialog = await screen.findByRole("dialog", { name: "Item details" })
+    await expect(dialog).toBeVisible()
+    await userEvent.keyboard("{Escape}")
+    await expect(button).toHaveFocus()
   },
 }
 

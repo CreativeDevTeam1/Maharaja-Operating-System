@@ -13,7 +13,7 @@ async function loginAs(page: Page, username: string, home: RegExp) {
 test.describe("Milestone 2 navigation regressions", () => {
   test.skip(!password, "Set FACTORY_E2E_PASSWORD for the dedicated role accounts.");
 
-  test("inventory search and selected stock are URL-backed and Back-safe", async ({ page }) => {
+  test("inventory search is Back-safe and stock View preserves page context", async ({ page }) => {
     await loginAs(page, "inventory", /\/dashboard\/inventory$/);
 
     const search = page.getByRole("searchbox", { name: "Search stock by SKU, item, or location" });
@@ -22,17 +22,25 @@ test.describe("Milestone 2 navigation regressions", () => {
 
     await page.getByRole("link", { name: "Suppliers" }).click();
     await expect(page).toHaveURL(/\/dashboard\/suppliers$/);
-    await expect(page.getByRole("heading", { name: "Suppliers" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Suppliers", level: 1 })).toBeVisible();
     await page.goBack();
     await expect(search).toHaveValue("chicken");
 
     const stockRow = page.locator("tbody tr").filter({ hasText: "RAW-CHICKEN" }).first();
-    await stockRow.click({ position: { x: 30, y: 20 } });
-    await expect(page).toHaveURL(/stockSku=.*stockLocation=/);
-    await expect(page.getByText("Stock detail for the selected SKU and location.")).toBeVisible();
+    const viewStock = stockRow.getByRole("button", { name: "View stock details" });
+    const urlBeforeView = page.url();
+    await viewStock.click();
+    const details = page.getByRole("dialog", { name: "View stock details" });
+    await expect(details).toBeVisible();
+    await expect(details).toContainText("RAW-CHICKEN");
+    await expect(details).toContainText("Quantity");
+    await expect(details).toContainText("WAC / g");
+    await expect(details).toContainText("Stock Value");
+    expect(page.url()).toBe(urlBeforeView);
 
-    await page.goBack();
-    await expect(page).toHaveURL(/\?q=chicken$/);
+    await page.keyboard.press("Escape");
+    await expect(details).toBeHidden();
+    await expect(viewStock).toBeFocused();
     await expect(search).toHaveValue("chicken");
   });
 
@@ -40,30 +48,40 @@ test.describe("Milestone 2 navigation regressions", () => {
     await loginAs(page, "inventory", /\/dashboard\/inventory$/);
     await page.goto("/dashboard/inventory/new-goods-receipt");
 
-    const supplier = page.getByRole("combobox", { name: "Supplier dropdown" });
+    // The workflow starts empty; the form lives in the shared dialog.
+    await page.getByRole("button", { name: "Add New Line" }).click();
+    const form = page.getByRole("dialog", { name: "Add New Line" });
+    await expect(form).toBeVisible();
+
+    const supplier = form.getByRole("combobox", { name: "Supplier dropdown" });
     await supplier.click();
     await supplier.fill("Cairo");
     await expect(page.getByRole("option", { name: "Cairo Spice House" })).toBeVisible();
     await expect(page.getByRole("option")).toHaveCount(1);
     await supplier.press("Escape");
 
-    const sku = page.getByRole("combobox", { name: "SKU dropdown" }).first();
+    const sku = form.getByRole("combobox", { name: "SKU dropdown" }).first();
     await sku.click();
     await sku.fill("sanitizer");
     await expect(page.getByRole("option", { name: /CONS-SANITIZER/ })).toBeVisible();
     await expect(page.getByRole("option")).toHaveCount(1);
-    await sku.press("Escape");
+    await sku.press("Enter");
 
-    await page.getByRole("spinbutton").first().fill("100");
-    await page.getByRole("link", { name: "Cancel" }).click();
-    const dialog = page.getByRole("dialog", { name: "Unsaved changes" });
-    await expect(dialog).toBeVisible();
-    await dialog.getByRole("button", { name: "Keep editing" }).click();
+    // Commit a valid line so the draft becomes dirty.
+    await form.getByRole("spinbutton", { name: "Quantity (grams)" }).fill("100");
+    await form.getByRole("spinbutton", { name: "Unit price per gram" }).fill("0.5");
+    await form.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(form).toHaveCount(0);
+
+    await page.goBack();
+    const guard = page.getByRole("dialog", { name: "Unsaved changes" });
+    await expect(guard).toBeVisible();
+    await guard.getByRole("button", { name: "Keep editing" }).click();
     await expect(page).toHaveURL(/\/dashboard\/inventory\/new-goods-receipt$/);
 
     await page.goBack();
-    await expect(dialog).toBeVisible();
-    await dialog.getByRole("button", { name: "Leave without saving" }).click();
+    await expect(guard).toBeVisible();
+    await guard.getByRole("button", { name: "Leave without saving" }).click();
     await expect(page).toHaveURL(/\/dashboard\/inventory$/);
     await expect(page.getByRole("heading", { name: "Inventory Data" })).toBeVisible();
   });

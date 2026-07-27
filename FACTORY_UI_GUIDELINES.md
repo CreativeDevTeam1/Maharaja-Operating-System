@@ -50,7 +50,7 @@ apps/factory/
     data-table/              DataTableScroll, TablePagination,
                              StickyActionsHead, StickyActionsCell,
                              TableEmptyRow
-    filters/                 FilterBar, FilterField, SearchInput, TogglePill
+    filters/                 FilterBar, FilterField, SearchInput
     forms/                   FormGrid
     workflow/                ValidationPanel, OutcomeList,
                              ApprovalStatusBadge, approvalStateVisual
@@ -138,7 +138,16 @@ All Factory data tables inherit the monorepo [Data Table Card Layout Standard](d
 | `FilterBar`   | Three-slot filter layout: `primary` (left), `secondary` (right), `toggles` (trailing).                                   |
 | `FilterField` | Label + control with a predefined `sm+` width (`xs`/`sm`/`md`/`lg`/`xl`/`auto`).                                         |
 | `SearchInput` | Input with a leading search icon; RTL-aware.                                                                             |
-| `TogglePill`  | Labelled `Switch` used in filter bars and section headers.                                                              |
+
+> **A `Switch` is never a filter.** Filtering is done exclusively with `Select`,
+> `SearchInput`, `DatePicker`, or the shared `FilterMultiSelect` from
+> `@maharaja/ui`. Use `FilterMultiSelect` when a queue needs several independent,
+> combinable refinements (what used to be a row of "X only" toggles) — it keeps
+> them in one labelled, keyboard-navigable control that aligns with the rest of
+> the filter row. `Switch` is reserved for entity state and settings
+> (Active/Inactive, Enable/Disable, feature flags, preferences). This is enforced
+> by `packages/ui/scripts/design-system-guardrails.mjs` and
+> `apps/factory/e2e/switch-not-a-filter.spec.ts`.
 
 ### 2.8 Forms
 
@@ -160,6 +169,21 @@ All Factory data tables inherit the monorepo [Data Table Card Layout Standard](d
 | Component       | Purpose                                                                                                                                |
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `ConfirmDialog` | Async-aware confirmation with built-in loading / error / dismiss handling. Supports `default` and `destructive` variants.              |
+| `ViewDetailsDialog` | Record "View details" modal (`@maharaja/ui`). Compose fields with `DetailsDialogGrid` / `DetailsDialogItem` / `DetailsDialogSection`, async feedback with `DetailsDialogState`. |
+| `WorkflowDialogContent` | Shell for multi-step / multi-field editing workflows (`@maharaja/ui`). Caller owns open state; `closeDisabled` blocks dismissal while saving. |
+
+> **A `Popover` is never a modal.** Create forms, edit forms, record detail
+> views, multi-step workflows, and configuration screens all use the shared
+> `Dialog` — it opens centered, traps focus, blocks the background, and closes on
+> the close button, Escape, or an outside press. `Popover` is reserved for
+> lightweight contextual content and simple action menus (date picker,
+> notification bell, `FilterMultiSelect`, hint text). Keep `AlertDialog` for
+> destructive confirmations and `Sheet`/`Drawer` for surfaces deliberately
+> designed to slide in from an edge. The shared `Dialog` width scale is
+> `sm` → `default` → `lg` (record details) → `xl` (workflows). This is enforced
+> by `packages/ui/scripts/design-system-guardrails.mjs` and
+> `apps/factory/e2e/popover-not-a-modal.spec.ts`; see
+> `packages/ui/VIEW_DETAILS_DIALOG_STANDARD.md`.
 
 ### 2.11 Hooks & helpers (`apps/factory/lib`)
 
@@ -307,7 +331,7 @@ Every table that has more than two row-level actions must use `StickyActionsHead
 | Landmarks            | One `<h1>` per page (provided by `PageHeader`). One `<main>` per route (provided by the layout).                                                              |
 | Icon-only controls   | Always pass `aria-label` (translated).                                                                                                                       |
 | Inputs               | Every `Input`, `Select`, `Switch`, `Textarea` lives inside a `FieldBlock` or carries `aria-label`.                                                            |
-| Filters              | Every filter `SelectTrigger` carries `aria-label`. `TogglePill` wraps in a `<label>`.                                                                        |
+| Filters              | Every filter `SelectTrigger` carries `aria-label`. `FilterMultiSelect` names its trigger and wraps its options in a labelled `role="group"`. Never filter with a `Switch`. |
 | Colour as meaning    | Status colour must always be accompanied by an icon or text label. No info-by-colour-only.                                                                  |
 | Keyboard             | Sticky action columns must remain focusable; do not trap focus.                                                                                              |
 | Contrast             | Use only the documented tone classes. Soft surfaces (`/10`) require accompanying `text-*-700 dark:text-*-400` to stay above AA contrast.                     |

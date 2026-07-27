@@ -3,13 +3,11 @@
 import * as React from "react";
 import {
   AlertCircle,
-  ArrowLeft,
   BookOpen,
   Building2,
   CheckCircle2,
   Download,
   ExternalLink,
-  FileSpreadsheet,
   FileText,
   Paperclip,
   PackageSearch,
@@ -26,7 +24,6 @@ import {
   CardContent,
   CardHeaderFilters,
   CardHeaderLayout,
-  Input,
   Label,
   NotificationEffect,
   Select,
@@ -61,6 +58,7 @@ import { useDocumentsFinance } from "../application/use-documents-finance";
 import { formatGrams, formatMoney } from "../domain/formatting";
 import { pushStatusBadgeClass, statusBadgeClass } from "../domain/styles";
 import type { DocumentFinanceTab, FinancePushStatus } from "../domain/types";
+import { FinanceMegaFilter } from "./finance-mega-filter";
 
 export function DocumentsFinancePage() {
   const { t, isRtl } = useFactoryTranslation();
@@ -130,26 +128,10 @@ export function DocumentsFinancePage() {
             </Badge>
           }
           actions={
-            <>
-              <Button variant="outline" size="sm" asChild>
-                <a href="/dashboard/inventory">
-                  <ArrowLeft className="size-3.5" />
-                  {t("documentsFinance.backToInventory")}
-                </a>
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => void state.exportReportCsv()} disabled={state.busy}>
-                <Download className="size-3.5" />
-                {t("Export CSV", "تصدير CSV")}
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => void state.exportReportXlsx()} disabled={state.busy}>
-                <FileSpreadsheet className="size-3.5" />
-                {t("documentsFinance.exportExcel")}
-              </Button>
-              <Button size="sm" onClick={() => void state.exportReportPdf()} disabled={state.busy}>
-                <Download className="size-3.5" />
-                {t("documentsFinance.exportPdf")}
-              </Button>
-            </>
+            <Button size="sm" onClick={() => void state.exportReportCsv()} disabled={state.busy}>
+              <Download className="size-3.5" />
+              {t("Export CSV", "تصدير CSV")}
+            </Button>
           }
         />
 
@@ -200,52 +182,6 @@ export function DocumentsFinancePage() {
           />
         </MiniKpiGrid>
 
-        <Card dir={isRtl ? "rtl" : "ltr"}>
-          <CardHeaderLayout
-            title={t("Filters", "\u0639\u0648\u0627\u0645\u0644 \u0627\u0644\u062a\u0635\u0641\u064a\u0629")}
-            controlsLabel={t("Finance filters", "\u0639\u0648\u0627\u0645\u0644 \u062a\u0635\u0641\u064a\u0629 \u0627\u0644\u0645\u0627\u0644\u064a\u0629")}
-            controls={
-          <CardHeaderFilters columns={6} aria-label={t("Finance filters", "\u0639\u0648\u0627\u0645\u0644 \u062a\u0635\u0641\u064a\u0629 \u0627\u0644\u0645\u0627\u0644\u064a\u0629")}>
-            <div className="min-w-0 space-y-1.5 sm:col-span-2 lg:col-span-2">
-              <Label className="block text-start text-xs">{t("Search (supplier, SKU, number)", "بحث (المورد، الصنف، الرقم)")}</Label>
-              <Input aria-label={t("Search (supplier, SKU, number)", "بحث (المورد، الصنف، الرقم)")} value={state.searchText} onChange={(event) => state.setSearchText(event.target.value)} placeholder={t("Type to search…", "اكتب للبحث…")} />
-            </div>
-            <div className="min-w-0 space-y-1.5">
-              <Label className="block text-start text-xs">{t("From date", "من تاريخ")}</Label>
-              <Input type="date" aria-label={t("From date", "من تاريخ")} value={state.dateFrom} onChange={(event) => state.setDateFrom(event.target.value)} />
-            </div>
-            <div className="min-w-0 space-y-1.5">
-              <Label className="block text-start text-xs">{t("To date", "إلى تاريخ")}</Label>
-              <Input type="date" aria-label={t("To date", "إلى تاريخ")} value={state.dateTo} onChange={(event) => state.setDateTo(event.target.value)} />
-            </div>
-            <div className="min-w-0 space-y-1.5">
-              <Label className="block text-start text-xs">{t("Min value (EGP)", "أقل قيمة (جنيه)")}</Label>
-              <Input type="number" min="0" dir="ltr" aria-label={t("Min value (EGP)", "أقل قيمة (جنيه)")} value={state.minValue} onChange={(event) => state.setMinValue(event.target.value)} />
-            </div>
-            <div className="min-w-0 space-y-1.5">
-              <Label className="block text-start text-xs">{t("Max value (EGP)", "أعلى قيمة (جنيه)")}</Label>
-              <Input type="number" min="0" dir="ltr" aria-label={t("Max value (EGP)", "أعلى قيمة (جنيه)")} value={state.maxValue} onChange={(event) => state.setMaxValue(event.target.value)} />
-            </div>
-            {state.tab === "invoices" ? (
-              <div className="min-w-0 space-y-1.5">
-                <Label className="block text-start text-xs">{t("Payment status", "حالة السداد")}</Label>
-                <Select dir={isRtl ? "rtl" : "ltr"} value={state.paymentStatusFilter} onValueChange={state.setPaymentStatusFilter}>
-                  <SelectTrigger aria-label={t("Payment status", "حالة السداد")} className="text-start *:data-[slot=select-value]:justify-start *:data-[slot=select-value]:text-start"><SelectValue /></SelectTrigger>
-                  <SelectContent align="start">
-                    <SelectItem value="all">{t("documentsFinance.all")}</SelectItem>
-                    <SelectItem value="Unpaid">{t("Unpaid", "غير مسدد")}</SelectItem>
-                    <SelectItem value="Partially paid">{t("documentsFinance.partiallyPaid")}</SelectItem>
-                    <SelectItem value="Paid">{t("documentsFinance.paid")}</SelectItem>
-                    <SelectItem value="Overdue">{t("documentsFinance.overdue")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            ) : null}
-          </CardHeaderFilters>
-            }
-          />
-        </Card>
-
         <Tabs value={state.tab} onValueChange={(value) => state.setTab(value as DocumentFinanceTab)} className="min-w-0">
 
           {/* PurchaseInvoices */}
@@ -269,33 +205,8 @@ export function DocumentsFinancePage() {
                 leading={<Building2 aria-hidden="true" className="size-4 text-info-foreground dark:text-info-foreground" />}
                 controlsLabel={t("Filters", "\u0639\u0648\u0627\u0645\u0644 \u0627\u0644\u062a\u0635\u0641\u064a\u0629")}
                 controls={
-                  <CardHeaderFilters columns={4} aria-label={t("Filters", "\u0639\u0648\u0627\u0645\u0644 \u0627\u0644\u062a\u0635\u0641\u064a\u0629")} dir={isRtl ? "rtl" : "ltr"}>
+                  <CardHeaderFilters columns={3} aria-label={t("Filters", "\u0639\u0648\u0627\u0645\u0644 \u0627\u0644\u062a\u0635\u0641\u064a\u0629")} dir={isRtl ? "rtl" : "ltr"}>
                     {renderTabSelect()}
-                      <div className="w-full min-w-0 space-y-1.5">
-                        <Label className="block text-start text-xs">{t("documentsFinance.type")}</Label>
-                        <Select dir={isRtl ? "rtl" : "ltr"} value={state.docTypeFilter} onValueChange={state.setDocTypeFilter}>
-                          <SelectTrigger aria-label={t("documentsFinance.type")} className="text-start *:data-[slot=select-value]:justify-start *:data-[slot=select-value]:text-start"><SelectValue /></SelectTrigger>
-                          <SelectContent align="start">
-                            <SelectItem value="all">{t("documentsFinance.allTypes")}</SelectItem>
-                            <SelectItem value="Standard">{t("documentsFinance.standard")}</SelectItem>
-                            <SelectItem value="Credit Note">{t("documentsFinance.creditNote")}</SelectItem>
-                            <SelectItem value="Debit Note">{t("documentsFinance.debitNote")}</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="w-full min-w-0 space-y-1.5">
-                        <Label className="block text-start text-xs">{t("documentsFinance.status")}</Label>
-                        <Select dir={isRtl ? "rtl" : "ltr"} value={state.statusFilter} onValueChange={state.setStatusFilter}>
-                          <SelectTrigger aria-label={t("documentsFinance.status")} className="text-start *:data-[slot=select-value]:justify-start *:data-[slot=select-value]:text-start"><SelectValue /></SelectTrigger>
-                          <SelectContent align="start">
-                            <SelectItem value="all">{t("documentsFinance.allStatuses")}</SelectItem>
-                            <SelectItem value="Paid">{t("documentsFinance.paid")}</SelectItem>
-                            <SelectItem value="Partially paid">{t("documentsFinance.partiallyPaid")}</SelectItem>
-                            <SelectItem value="Overdue">{t("documentsFinance.overdue")}</SelectItem>
-                            <SelectItem value="Posted">{t("documentsFinance.posted")}</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
                       <div className="w-full min-w-0 space-y-1.5">
                         <Label className="block text-start text-xs">{t("documentsFinance.financeExport")}</Label>
                         <Select dir={isRtl ? "rtl" : "ltr"} value={state.pushFilter} onValueChange={(value) => state.setPushFilter(value as FinancePushStatus | "all")}>
@@ -308,6 +219,7 @@ export function DocumentsFinancePage() {
                           </SelectContent>
                         </Select>
                       </div>
+                    <FinanceMegaFilter state={state} />
                   </CardHeaderFilters>
                 }
               />
@@ -454,6 +366,7 @@ export function DocumentsFinancePage() {
                           </SelectContent>
                         </Select>
                       </div>
+                    <FinanceMegaFilter state={state} />
                   </CardHeaderFilters>
                 }
               />
@@ -568,6 +481,7 @@ export function DocumentsFinancePage() {
                           </SelectContent>
                         </Select>
                       </div>
+                    <FinanceMegaFilter state={state} />
                   </CardHeaderFilters>
                 }
               />
@@ -681,6 +595,7 @@ export function DocumentsFinancePage() {
                           </SelectContent>
                         </Select>
                       </div>
+                    <FinanceMegaFilter state={state} />
                   </CardHeaderFilters>
                 }
               />
@@ -794,6 +709,7 @@ export function DocumentsFinancePage() {
                           </SelectContent>
                         </Select>
                       </div>
+                    <FinanceMegaFilter state={state} />
                   </CardHeaderFilters>
                 }
               />

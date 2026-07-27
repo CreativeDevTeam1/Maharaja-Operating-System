@@ -58,6 +58,8 @@ export type DocumentsFinanceState = {
   setMinValue: (value: string) => void;
   maxValue: string;
   setMaxValue: (value: string) => void;
+  /** Clears every filter dimension back to its neutral value. */
+  resetFilters: () => void;
   filteredInvoices: DocumentsFinanceData["purchaseInvoices"];
   filteredVouchers: DocumentsFinanceData["transferVouchers"];
   filteredMovements: DocumentsFinanceData["stockMovements"];
@@ -657,8 +659,8 @@ export function useDocumentsFinance(): DocumentsFinanceState {
     }
   }, []);
 
-  const setTab = React.useCallback((next: DocumentFinanceTab) => {
-    setTabState(next);
+  /** Clears every filter dimension back to its neutral value. */
+  const resetFilters = React.useCallback(() => {
     setDocTypeFilter("all");
     setStatusFilter("all");
     setPushFilter("all");
@@ -668,8 +670,13 @@ export function useDocumentsFinance(): DocumentsFinanceState {
     setDateTo("");
     setMinValue("");
     setMaxValue("");
-    setActionError(null);
   }, []);
+
+  const setTab = React.useCallback((next: DocumentFinanceTab) => {
+    setTabState(next);
+    resetFilters();
+    setActionError(null);
+  }, [resetFilters]);
 
   const filteredInvoices = React.useMemo(
     () =>
@@ -773,6 +780,7 @@ export function useDocumentsFinance(): DocumentsFinanceState {
     setMinValue,
     maxValue,
     setMaxValue,
+    resetFilters,
     filteredInvoices,
     filteredVouchers,
     filteredMovements,

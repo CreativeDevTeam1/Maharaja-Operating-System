@@ -86,8 +86,13 @@ test.describe("Milestone 15 responsive validation", () => {
     await loginAs(page, "inventory", /\/dashboard\/inventory$/);
     await page.goto("/dashboard/inventory/new-goods-receipt");
 
-    const first = page.getByRole("combobox", { name: "Supplier dropdown" }).first();
-    const second = page.getByRole("combobox").nth(1);
+    // The form lives in the shared dialog, opened from the empty state.
+    await page.getByRole("button", { name: "Add New Line" }).click();
+    const form = page.getByRole("dialog", { name: "Add New Line" });
+    await expect(form).toBeVisible();
+
+    const first = form.getByRole("combobox", { name: "Supplier dropdown" }).first();
+    const second = form.getByRole("combobox").nth(1);
     await expect(first).toBeVisible();
     await expect(second).toBeVisible();
 
@@ -97,7 +102,7 @@ test.describe("Milestone 15 responsive validation", () => {
     expect(secondBox).not.toBeNull();
     expect(secondBox!.y).toBeGreaterThan(firstBox!.y + firstBox!.height);
 
-    const quantity = page.getByRole("spinbutton").first();
+    const quantity = form.getByRole("spinbutton").first();
     await quantity.fill("1234");
     await page.setViewportSize({ width: 768, height: 1024 });
     await expect(quantity).toHaveValue("1234");

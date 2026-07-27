@@ -4,8 +4,8 @@ import Link from "next/link";
 import { ArrowLeft, Eye, PackageCheck, Plus, ReceiptText } from "lucide-react";
 import {
   Button,
-  DetailsPopoverGrid,
-  DetailsPopoverItem,
+  DetailsDialogGrid,
+  DetailsDialogItem,
   Table,
   TableBody,
   TableCell,
@@ -13,7 +13,7 @@ import {
   TableHeader,
   TableRow,
   TableStateRow,
-  ViewDetailsPopover,
+  ViewDetailsDialog,
 } from "@maharaja/ui";
 import {
   DataTableScroll,
@@ -35,7 +35,7 @@ function formatDate(value: string) {
 }
 
 export function SavedReceiptsPage() {
-  const { t, dir, isRtl } = useFactoryTranslation();
+  const { t, dir } = useFactoryTranslation();
   const state = useSavedReceipts();
   const pagination = usePagination(state.status === "ready" ? state.receipts : []);
 
@@ -103,24 +103,23 @@ export function SavedReceiptsPage() {
                     <TableCell className="font-mono text-xs tabular-nums">{formatNumber(receipt.totalQuantity)} g</TableCell>
                     <TableCell className="font-mono text-xs font-semibold tabular-nums">{formatMoney(receipt.totalValue)}</TableCell>
                     <TableActionCell actionCount={1}>
-                      <ViewDetailsPopover
+                      <ViewDetailsDialog
                         trigger={<TableActionButton label={t("goodsReceipts.view")}><Eye className="size-3" /></TableActionButton>}
                         title={t("goodsReceipts.receiptDetail")}
                         description={receipt.invoiceNumber}
                         closeLabel={t("common.closeDetails", "إغلاق التفاصيل")}
-                        align={isRtl ? "start" : "end"}
                         dir={dir}
                       >
-                        <DetailsPopoverGrid>
-                          <DetailsPopoverItem label={t("goodsReceipts.purchaseinvoiceId")} value={<bdi>{receipt.purchaseInvoiceId}</bdi>} valueClassName="font-mono text-xs" />
-                          <DetailsPopoverItem label={t("goodsReceipts.supplier")} value={receipt.supplier} />
-                          <DetailsPopoverItem label={t("goodsReceipts.invoiceDate")} value={formatDate(receipt.invoiceDate)} />
-                          <DetailsPopoverItem label={t("goodsReceipts.receiptStatus")} value={receipt.status} />
-                          <DetailsPopoverItem label={t("goodsReceipts.receiptLines")} value={receipt.lineCount} valueClassName="font-mono tabular-nums" />
-                          <DetailsPopoverItem label={t("goodsReceipts.totalReceivedQuantity")} value={`${formatNumber(receipt.totalQuantity)} g`} valueClassName="font-mono tabular-nums" />
-                          <DetailsPopoverItem wide label={t("goodsReceipts.totalReceiptValue")} value={formatMoney(receipt.totalValue)} valueClassName="font-mono font-semibold tabular-nums" />
-                        </DetailsPopoverGrid>
-                      </ViewDetailsPopover>
+                        <DetailsDialogGrid>
+                          <DetailsDialogItem label={t("goodsReceipts.purchaseinvoiceId")} value={<bdi>{receipt.purchaseInvoiceId}</bdi>} valueClassName="font-mono text-xs" />
+                          <DetailsDialogItem label={t("goodsReceipts.supplier")} value={receipt.supplier} />
+                          <DetailsDialogItem label={t("goodsReceipts.invoiceDate")} value={formatDate(receipt.invoiceDate)} />
+                          <DetailsDialogItem label={t("goodsReceipts.receiptStatus")} value={receipt.status} />
+                          <DetailsDialogItem label={t("goodsReceipts.receiptLines")} value={receipt.lineCount} valueClassName="font-mono tabular-nums" />
+                          <DetailsDialogItem label={t("goodsReceipts.totalReceivedQuantity")} value={`${formatNumber(receipt.totalQuantity)} g`} valueClassName="font-mono tabular-nums" />
+                          <DetailsDialogItem wide label={t("goodsReceipts.totalReceiptValue")} value={formatMoney(receipt.totalValue)} valueClassName="font-mono font-semibold tabular-nums" />
+                        </DetailsDialogGrid>
+                      </ViewDetailsDialog>
                     </TableActionCell>
                   </TableRow>
                 )) : null}
