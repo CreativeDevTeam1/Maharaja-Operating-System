@@ -2,6 +2,11 @@ import type { Meta, StoryObj } from "@storybook/react"
 import * as React from "react"
 import { within, userEvent, expect, fn } from "@storybook/test"
 import { Button, IconButton } from "./button"
+import {
+  DetailsDialogGrid,
+  DetailsDialogItem,
+  ViewDetailsDialog,
+} from "./details-dialog"
 import { ArrowRightIcon, PackageCheckIcon, PencilIcon, Trash2Icon } from "lucide-react"
 import { TooltipProvider } from "./tooltip"
 
@@ -197,13 +202,39 @@ export const LeadingAndTrailingIcons: Story = {
           <PackageCheckIcon data-icon="inline-start" />
           {isRtl ? "تأكيد الاستلام" : "Confirm receipt"}
         </Button>
-        <Button variant="outline">
-          {isRtl ? "عرض حركة المخزون" : "View stock movement"}
-          <ArrowRightIcon data-icon="inline-end" />
-        </Button>
-        <Button size="icon" variant="outline" aria-label={isRtl ? "عرض التفاصيل" : "View details"}>
-          <ArrowRightIcon />
-        </Button>
+        <ViewDetailsDialog
+          trigger={(
+            <Button variant="outline">
+              {isRtl ? "عرض حركة المخزون" : "View stock movement"}
+              <ArrowRightIcon data-icon="inline-end" />
+            </Button>
+          )}
+          title={isRtl ? "تفاصيل حركة المخزون" : "Stock movement details"}
+          description="MOV-1042"
+          closeLabel={isRtl ? "إغلاق التفاصيل" : "Close details"}
+          dir={isRtl ? "rtl" : "ltr"}
+        >
+          <DetailsDialogGrid>
+            <DetailsDialogItem label={isRtl ? "المرجع" : "Reference"} value="MOV-1042" />
+            <DetailsDialogItem label={isRtl ? "الحالة" : "Status"} value={isRtl ? "مكتمل" : "Complete"} />
+          </DetailsDialogGrid>
+        </ViewDetailsDialog>
+        <ViewDetailsDialog
+          trigger={(
+            <Button size="icon" variant="outline" aria-label={isRtl ? "عرض التفاصيل" : "View details"}>
+              <ArrowRightIcon />
+            </Button>
+          )}
+          title={isRtl ? "تفاصيل السجل" : "Record details"}
+          description="REC-1042"
+          closeLabel={isRtl ? "إغلاق التفاصيل" : "Close details"}
+          dir={isRtl ? "rtl" : "ltr"}
+        >
+          <DetailsDialogGrid>
+            <DetailsDialogItem label={isRtl ? "المرجع" : "Reference"} value="REC-1042" />
+            <DetailsDialogItem label={isRtl ? "الحالة" : "Status"} value={isRtl ? "جاهز" : "Ready"} />
+          </DetailsDialogGrid>
+        </ViewDetailsDialog>
       </div>
     )
   },

@@ -15,8 +15,8 @@ import {
 import {
   Badge,
   Button,
-  DetailsPopoverGrid,
-  DetailsPopoverItem,
+  DetailsDialogGrid,
+  DetailsDialogItem,
   Separator,
   Table,
   TableBody,
@@ -24,7 +24,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  ViewDetailsPopover,
+  ViewDetailsDialog,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import { ProtectedRoute } from "@maharaja/auth";
@@ -47,7 +47,7 @@ import { useConsumptionResult } from "../application/use-consumption-result";
 import { formatGrams, formatMoney } from "../domain/formatting";
 
 export function ConsumptionApprovalStatusPage() {
-  const { t, dir, isRtl } = useFactoryTranslation();
+  const { t, dir } = useFactoryTranslation();
   const result = useConsumptionResult();
 
   const state: ApprovalState =
@@ -181,24 +181,23 @@ export function ConsumptionApprovalStatusPage() {
               </a>
             </Button>
             {isApproved ? (
-              <ViewDetailsPopover
+              <ViewDetailsDialog
                 trigger={<Button variant="outline" className="w-full gap-1.5"><ReceiptText className="size-3.5" />{t("employeeConsumption.viewTransfervoucher")}</Button>}
                 title={t("Transfer voucher details", "تفاصيل سند التحويل")}
                 description={result.transferVoucherId ?? result.recordId}
                 closeLabel={t("common.closeDetails", "إغلاق التفاصيل")}
-                align={isRtl ? "start" : "end"}
                 dir={dir}
               >
-                <DetailsPopoverGrid>
-                  <DetailsPopoverItem wide label={t("Transfer voucher", "سند التحويل")} value={<bdi>{result.transferVoucherId ?? t("Not available", "غير متاح")}</bdi>} valueClassName="font-mono text-xs" />
-                  <DetailsPopoverItem label={t("employeeConsumption.consumptionRecordId")} value={<bdi>{result.recordId}</bdi>} valueClassName="font-mono text-xs" />
-                  <DetailsPopoverItem label={t("employeeConsumption.status")} value={result.status} />
-                  <DetailsPopoverItem label={t("employeeConsumption.date")} value={result.date} />
-                  <DetailsPopoverItem label={t("employeeConsumption.totalQuantity")} value={formatGrams(result.totalQuantity)} valueClassName="font-mono tabular-nums" />
-                  <DetailsPopoverItem label={t("Financial push status", "حالة الإرسال المالي")} value={result.financialPushStatus} />
-                  <DetailsPopoverItem wide label={t("employeeConsumption.estimatedOrFinalWacCost")} value={formatMoney(result.totalEstimatedCost)} valueClassName="font-mono tabular-nums" />
-                </DetailsPopoverGrid>
-              </ViewDetailsPopover>
+                <DetailsDialogGrid>
+                  <DetailsDialogItem wide label={t("Transfer voucher", "سند التحويل")} value={<bdi>{result.transferVoucherId ?? t("Not available", "غير متاح")}</bdi>} valueClassName="font-mono text-xs" />
+                  <DetailsDialogItem label={t("employeeConsumption.consumptionRecordId")} value={<bdi>{result.recordId}</bdi>} valueClassName="font-mono text-xs" />
+                  <DetailsDialogItem label={t("employeeConsumption.status")} value={result.status} />
+                  <DetailsDialogItem label={t("employeeConsumption.date")} value={result.date} />
+                  <DetailsDialogItem label={t("employeeConsumption.totalQuantity")} value={formatGrams(result.totalQuantity)} valueClassName="font-mono tabular-nums" />
+                  <DetailsDialogItem label={t("Financial push status", "حالة الإرسال المالي")} value={result.financialPushStatus} />
+                  <DetailsDialogItem wide label={t("employeeConsumption.estimatedOrFinalWacCost")} value={formatMoney(result.totalEstimatedCost)} valueClassName="font-mono tabular-nums" />
+                </DetailsDialogGrid>
+              </ViewDetailsDialog>
             ) : null}
             <Button className="w-full gap-1.5" asChild>
               <a href="/dashboard/inventory/employee-consumption-record">

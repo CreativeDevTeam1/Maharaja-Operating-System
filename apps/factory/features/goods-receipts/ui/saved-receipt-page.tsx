@@ -20,8 +20,8 @@ import {
 import {
   Badge,
   Button,
-  DetailsPopoverGrid,
-  DetailsPopoverItem,
+  DetailsDialogGrid,
+  DetailsDialogItem,
   Separator,
   Table,
   TableBody,
@@ -29,7 +29,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  ViewDetailsPopover,
+  ViewDetailsDialog,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import {
@@ -48,7 +48,7 @@ import { useSavedReceiptDetail } from "../application/use-saved-receipt";
 import { formatMoney, formatNumber } from "../domain/formatting";
 
 export function SavedReceiptPage() {
-  const { t, dir, isRtl } = useFactoryTranslation();
+  const { t, dir } = useFactoryTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
   const receiptId = searchParams.get("id");
@@ -237,7 +237,7 @@ export function SavedReceiptPage() {
         <Separator />
 
         <div className="grid gap-2">
-          <ViewDetailsPopover
+          <ViewDetailsDialog
             trigger={(
               <Button className="justify-start gap-1.5">
                 <FileText className="size-3.5" />
@@ -247,7 +247,6 @@ export function SavedReceiptPage() {
             title={t("goodsReceipts.viewPurchaseinvoice")}
             description={receipt.invoiceNumber}
             closeLabel={t("common.closeDetails", "إغلاق التفاصيل")}
-            align={isRtl ? "start" : "end"}
             dir={dir}
             footer={(
               <Button className="w-full gap-1.5" disabled={!receipt.attachmentId || downloading} onClick={() => void handleDownload()}>
@@ -256,14 +255,14 @@ export function SavedReceiptPage() {
               </Button>
             )}
           >
-            <DetailsPopoverGrid>
-              <DetailsPopoverItem label={t("goodsReceipts.invoiceNumber")} value={receipt.invoiceNumber} valueClassName="font-mono text-xs" />
-              <DetailsPopoverItem label={t("goodsReceipts.purchaseinvoiceId")} value={<bdi>{receipt.purchaseInvoiceId}</bdi>} valueClassName="font-mono text-xs" />
-              <DetailsPopoverItem wide label={t("goodsReceipts.uploadedInvoiceAttachment")} value={receipt.uploadedInvoiceAttachment || t("Not available", "غير متاح")} />
-              <DetailsPopoverItem label={t("goodsReceipts.financialPushStatus_2")} value={receipt.financialPushStatus} />
-              <DetailsPopoverItem label={t("goodsReceipts.auditIdempotencyReference")} value={<bdi>{receipt.auditReference}</bdi>} valueClassName="font-mono text-xs" />
-            </DetailsPopoverGrid>
-          </ViewDetailsPopover>
+            <DetailsDialogGrid>
+              <DetailsDialogItem label={t("goodsReceipts.invoiceNumber")} value={receipt.invoiceNumber} valueClassName="font-mono text-xs" />
+              <DetailsDialogItem label={t("goodsReceipts.purchaseinvoiceId")} value={<bdi>{receipt.purchaseInvoiceId}</bdi>} valueClassName="font-mono text-xs" />
+              <DetailsDialogItem wide label={t("goodsReceipts.uploadedInvoiceAttachment")} value={receipt.uploadedInvoiceAttachment || t("Not available", "غير متاح")} />
+              <DetailsDialogItem label={t("goodsReceipts.financialPushStatus_2")} value={receipt.financialPushStatus} />
+              <DetailsDialogItem label={t("goodsReceipts.auditIdempotencyReference")} value={<bdi>{receipt.auditReference}</bdi>} valueClassName="font-mono text-xs" />
+            </DetailsDialogGrid>
+          </ViewDetailsDialog>
           <Button
             variant="outline"
             className="justify-start gap-1.5"

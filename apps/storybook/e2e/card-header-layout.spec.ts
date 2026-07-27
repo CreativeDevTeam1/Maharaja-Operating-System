@@ -36,8 +36,16 @@ async function headerGeometry(page: Page) {
     const controls = header.querySelector<HTMLElement>(
       '[data-slot="card-header-controls"]',
     )!
+    const leading = header.querySelector<HTMLElement>(
+      '[data-slot="card-header-leading"]',
+    )!
+    const title = header.querySelector<HTMLElement>(
+      '[data-slot="card-title"] h2',
+    )!
     const headingRect = heading.getBoundingClientRect()
     const controlsRect = controls.getBoundingClientRect()
+    const leadingRect = leading.getBoundingClientRect()
+    const titleRect = title.getBoundingClientRect()
     const headerRect = header.getBoundingClientRect()
     const headerStyle = getComputedStyle(header)
     const controlsStyle = getComputedStyle(controls)
@@ -60,6 +68,14 @@ async function headerGeometry(page: Page) {
         width: headingRect.width,
         centerY: headingRect.top + headingRect.height / 2,
         flexGrow: getComputedStyle(heading).flexGrow,
+      },
+      leading: {
+        top: leadingRect.top,
+        bottom: leadingRect.bottom,
+      },
+      title: {
+        top: titleRect.top,
+        lineHeight: Number.parseFloat(getComputedStyle(title).lineHeight),
       },
       controls: {
         left: controlsRect.left,
@@ -94,6 +110,10 @@ async function verifyDesktopDirection(
   ).toBeLessThan(3)
   expect(geometry.controls.marginInlineStart).toBeGreaterThan(0)
   expect(geometry.heading.flexGrow).toBe("0")
+  expect(Math.abs(geometry.leading.top - geometry.title.top)).toBeLessThan(1)
+  expect(geometry.leading.bottom).toBeLessThanOrEqual(
+    geometry.title.top + geometry.title.lineHeight,
+  )
   expect(geometry.heading.width).toBeLessThanOrEqual(
     geometry.header.width * 0.45 + 1,
   )
@@ -136,8 +156,12 @@ async function verifyDesktopDirection(
     includedImpacts: ["serious", "critical"],
   })
 
+  const desktopScreenshot = testInfo.outputPath(
+    `card-header-desktop-${direction}.png`,
+  )
+  await page.screenshot({ path: desktopScreenshot, fullPage: true })
   await testInfo.attach(`card-header-desktop-${direction}`, {
-    body: await page.screenshot({ fullPage: true }),
+    path: desktopScreenshot,
     contentType: "image/png",
   })
 }
@@ -160,18 +184,28 @@ test("card header stays one row on tablet and stacks cleanly on mobile", async (
     Math.abs(tablet.heading.centerY - tablet.controls.centerY),
   ).toBeLessThan(3)
   expect(tablet.heading.flexGrow).toBe("0")
+  expect(Math.abs(tablet.leading.top - tablet.title.top)).toBeLessThan(1)
+  expect(tablet.leading.bottom).toBeLessThanOrEqual(
+    tablet.title.top + tablet.title.lineHeight,
+  )
   expect(tablet.controls.marginInlineStart).toBeGreaterThan(0)
   expect(tablet.scrollWidth).toBeLessThanOrEqual(tablet.clientWidth)
 
   await openHeaderStory(page, "ltr", { width: 390, height: 844 })
   const mobile = await headerGeometry(page)
   expect(mobile.flexDirection).toBe("column")
+  expect(Math.abs(mobile.leading.top - mobile.title.top)).toBeLessThan(1)
+  expect(mobile.leading.bottom).toBeLessThanOrEqual(
+    mobile.title.top + mobile.title.lineHeight,
+  )
   expect(mobile.controls.top).toBeGreaterThanOrEqual(mobile.heading.bottom)
   expect(mobile.controls.width).toBeGreaterThan(mobile.header.width * 0.9)
   expect(mobile.scrollWidth).toBeLessThanOrEqual(mobile.clientWidth)
 
+  const mobileScreenshot = testInfo.outputPath("card-header-mobile-ltr.png")
+  await page.screenshot({ path: mobileScreenshot, fullPage: true })
   await testInfo.attach("card-header-mobile-ltr", {
-    body: await page.screenshot({ fullPage: true }),
+    path: mobileScreenshot,
     contentType: "image/png",
   })
 })

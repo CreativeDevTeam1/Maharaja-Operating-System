@@ -20,9 +20,9 @@ import { ProtectedRoute } from "@maharaja/auth";
 import {
   Badge,
   Button,
-  DetailsPopoverGrid,
-  DetailsPopoverItem,
-  DetailsPopoverSection,
+  DetailsDialogGrid,
+  DetailsDialogItem,
+  DetailsDialogSection,
   Input,
   Select,
   SelectContent,
@@ -36,7 +36,7 @@ import {
   TableHeader,
   TableRow,
   Textarea,
-  ViewDetailsPopover,
+  ViewDetailsDialog,
 } from "@maharaja/ui";
 import {
   DataTableScroll,
@@ -58,7 +58,7 @@ import {
 } from "@/components";
 import { formatGrams, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
 import { useKitchenManagerWorkspace } from "../application/use-kitchen-manager-workspace";
-import { CreateKitchenRequestPopover } from "./create-kitchen-request-popover";
+import { CreateKitchenRequestDialog } from "./create-kitchen-request-dialog";
 import type {
   KitchenArea,
   KitchenAlertPriority,
@@ -136,31 +136,29 @@ function StatusBadge({ label, tone }: { label: string; tone: Tone }) {
 }
 
 function KitchenDeliveryView({ row }: { row: KitchenDelivery }) {
-  const { t, dir, isRtl } = useFactoryTranslation();
+  const { t, dir } = useFactoryTranslation();
 
   return (
-    <ViewDetailsPopover
+    <ViewDetailsDialog
       trigger={<TableActionButton label={t("kitchenManager.view")}><PackageCheck className="size-3" /></TableActionButton>}
       title={t("kitchenManager.deliveryConfirmation")}
       description={row.id}
       closeLabel={t("Close details", "إغلاق التفاصيل")}
-      side={isRtl ? "left" : "right"}
-      align="start"
       dir={dir}
     >
-      <DetailsPopoverGrid>
-        <DetailsPopoverItem label={t("kitchenManager.ledger")} value={row.id} />
-        <DetailsPopoverItem label={t("kitchenManager.request")} value={row.requestId} />
-        <DetailsPopoverItem label={t("kitchenManager.area")} value={t(areaKey[row.area])} />
-        <DetailsPopoverItem label={t("kitchenManager.status")} value={t(deliveryStatusKey[row.status])} />
-        <DetailsPopoverItem label={t("kitchenManager.dispatched")} value={formatGrams(row.dispatchedGrams)} />
-        <DetailsPopoverItem label={t("kitchenManager.received")} value={formatGrams(row.receivedGrams)} />
-        <DetailsPopoverItem label={t("kitchenManager.variance")} value={formatGrams(row.varianceGrams)} />
-        <DetailsPopoverItem label={t("Last update", "آخر تحديث")} value={row.updatedAt} />
-        <DetailsPopoverItem wide label={t("kitchenManager.note")} value={row.driverNote || t("Not available", "غير متاح")} />
-      </DetailsPopoverGrid>
+      <DetailsDialogGrid>
+        <DetailsDialogItem label={t("kitchenManager.ledger")} value={row.id} />
+        <DetailsDialogItem label={t("kitchenManager.request")} value={row.requestId} />
+        <DetailsDialogItem label={t("kitchenManager.area")} value={t(areaKey[row.area])} />
+        <DetailsDialogItem label={t("kitchenManager.status")} value={t(deliveryStatusKey[row.status])} />
+        <DetailsDialogItem label={t("kitchenManager.dispatched")} value={formatGrams(row.dispatchedGrams)} />
+        <DetailsDialogItem label={t("kitchenManager.received")} value={formatGrams(row.receivedGrams)} />
+        <DetailsDialogItem label={t("kitchenManager.variance")} value={formatGrams(row.varianceGrams)} />
+        <DetailsDialogItem label={t("Last update", "آخر تحديث")} value={row.updatedAt} />
+        <DetailsDialogItem wide label={t("kitchenManager.note")} value={row.driverNote || t("Not available", "غير متاح")} />
+      </DetailsDialogGrid>
       {row.lines?.length ? (
-        <DetailsPopoverSection title={t("Line details", "تفاصيل البنود")} icon={Boxes}>
+        <DetailsDialogSection title={t("Line details", "تفاصيل البنود")} icon={Boxes}>
           <div className="space-y-2">
             {row.lines.map((line) => (
               <div key={line.id} className="rounded-lg border border-border bg-muted/20 p-3 text-xs">
@@ -172,43 +170,41 @@ function KitchenDeliveryView({ row }: { row: KitchenDelivery }) {
               </div>
             ))}
           </div>
-        </DetailsPopoverSection>
+        </DetailsDialogSection>
       ) : null}
-    </ViewDetailsPopover>
+    </ViewDetailsDialog>
   );
 }
 
 function KitchenRequestView({ row }: { row: KitchenRequest }) {
-  const { t, dir, isRtl } = useFactoryTranslation();
+  const { t, dir } = useFactoryTranslation();
   const requestedItems: KitchenRequestItem[] = row.requestedItems?.length
     ? row.requestedItems
     : row.skuSummary.split(",").map((name) => ({ name: name.trim(), requestedGrams: 0 }));
 
   return (
-    <ViewDetailsPopover
+    <ViewDetailsDialog
       trigger={<TableActionButton label={t(`View ${row.id}`, `عرض ${row.id}`)} tooltip={t("kitchenManager.view")}><ClipboardList className="size-3" /></TableActionButton>}
       title={t("kitchenManager.requestDetails")}
       description={row.id}
       closeLabel={t("Close request details", "إغلاق تفاصيل الطلب")}
-      side={isRtl ? "left" : "right"}
-      align="start"
       dir={dir}
     >
-      <DetailsPopoverGrid>
-        <DetailsPopoverItem label={t("kitchenManager.status")} value={<StatusBadge label={t(requestStatusKey[row.status])} tone={requestTone[row.status]} />} />
-        <DetailsPopoverItem label={t("kitchenManager.priority")} value={<StatusBadge label={t(priorityKey[row.priority])} tone={priorityTone[row.priority]} />} />
-        <DetailsPopoverItem label={t("kitchenManager.area")} value={t(areaKey[row.area])} />
-        <DetailsPopoverItem label={t("kitchenManager.station")} value={row.station} />
-        <DetailsPopoverItem label={t("kitchenManager.owner")} value={row.owner} />
-        <DetailsPopoverItem label={t("Assigned staff", "الموظف المكلّف")} value={row.assignedStaff ?? t("Not assigned", "غير مكلّف")} />
-        <DetailsPopoverItem label={t("kitchenManager.requested")} value={formatGrams(row.requestedGrams)} />
-        <DetailsPopoverItem label={t("kitchenManager.approved")} value={row.approvedGrams ? formatGrams(row.approvedGrams) : "—"} />
-        <DetailsPopoverItem label={t("Created at", "تاريخ الإنشاء")} value={row.createdAt ?? "—"} />
-        <DetailsPopoverItem label={t("Last updated", "آخر تحديث")} value={row.updatedAt ?? "—"} />
-        <DetailsPopoverItem wide label={t("kitchenManager.neededBy")} value={row.neededBy} />
-      </DetailsPopoverGrid>
+      <DetailsDialogGrid>
+        <DetailsDialogItem label={t("kitchenManager.status")} value={<StatusBadge label={t(requestStatusKey[row.status])} tone={requestTone[row.status]} />} />
+        <DetailsDialogItem label={t("kitchenManager.priority")} value={<StatusBadge label={t(priorityKey[row.priority])} tone={priorityTone[row.priority]} />} />
+        <DetailsDialogItem label={t("kitchenManager.area")} value={t(areaKey[row.area])} />
+        <DetailsDialogItem label={t("kitchenManager.station")} value={row.station} />
+        <DetailsDialogItem label={t("kitchenManager.owner")} value={row.owner} />
+        <DetailsDialogItem label={t("Assigned staff", "الموظف المكلّف")} value={row.assignedStaff ?? t("Not assigned", "غير مكلّف")} />
+        <DetailsDialogItem label={t("kitchenManager.requested")} value={formatGrams(row.requestedGrams)} />
+        <DetailsDialogItem label={t("kitchenManager.approved")} value={row.approvedGrams ? formatGrams(row.approvedGrams) : "—"} />
+        <DetailsDialogItem label={t("Created at", "تاريخ الإنشاء")} value={row.createdAt ?? "—"} />
+        <DetailsDialogItem label={t("Last updated", "آخر تحديث")} value={row.updatedAt ?? "—"} />
+        <DetailsDialogItem wide label={t("kitchenManager.neededBy")} value={row.neededBy} />
+      </DetailsDialogGrid>
 
-      <DetailsPopoverSection title={t("Requested items", "الأصناف المطلوبة")} icon={Boxes}>
+      <DetailsDialogSection title={t("Requested items", "الأصناف المطلوبة")} icon={Boxes}>
         <div className="space-y-2">
           {requestedItems.map((item, index) => (
             <div key={item.id ?? `${row.id}-${index}`} className="rounded-lg border border-border bg-muted/20 p-3 text-xs">
@@ -227,14 +223,14 @@ function KitchenRequestView({ row }: { row: KitchenRequest }) {
             </div>
           ))}
         </div>
-      </DetailsPopoverSection>
+      </DetailsDialogSection>
 
       {row.operationalNote ? (
-        <DetailsPopoverSection title={t("Operational context", "السياق التشغيلي")} icon={FileWarning}>
+        <DetailsDialogSection title={t("Operational context", "السياق التشغيلي")} icon={FileWarning}>
           <p className="rounded-lg border border-border bg-muted/20 p-3 text-xs text-muted-foreground">{row.operationalNote}</p>
-        </DetailsPopoverSection>
+        </DetailsDialogSection>
       ) : null}
-    </ViewDetailsPopover>
+    </ViewDetailsDialog>
   );
 }
 
@@ -259,7 +255,7 @@ function KitchenHeader({
           <Button variant="outline" size="sm" asChild>
             <Link href="/dashboard/kitchen/requests">{t("kitchenManager.requestQueue")}</Link>
           </Button>
-          <CreateKitchenRequestPopover onCreated={onRequestCreated} />
+          <CreateKitchenRequestDialog onCreated={onRequestCreated} />
         </>
       }
     />

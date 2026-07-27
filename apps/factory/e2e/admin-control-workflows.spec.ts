@@ -38,7 +38,8 @@ test.describe("admin control workflows", () => {
     await expect(page.getByRole("heading", { name: /finance export status/i })).toBeVisible();
     await expect(page.getByText(/supplier invoice value/i)).toBeVisible();
     await expect(page.getByText(/finance export failures/i)).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Export PDF$/i }).first()).toBeVisible();
+    // Export CSV is the page header's only remaining CTA.
+    await expect(page.getByRole("button", { name: /^Export CSV$/i }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: /mark.*paid|reconcile|edit accounting/i })).toHaveCount(0);
   });
 
@@ -53,17 +54,32 @@ test.describe("admin control workflows", () => {
     const queueName = (await row.locator("td").nth(0).innerText()).trim();
     const record = (await row.locator("td").nth(1).innerText()).trim();
     const pageHeightBefore = await page.evaluate(() => document.documentElement.scrollHeight);
+    const urlBeforeView = page.url();
+    const triggerBounds = await viewButton.boundingBox();
 
     await viewButton.click();
     const details = page.getByRole("dialog", { name: /dead-letter detail/i });
     await expect(details).toBeVisible();
+    await expect(details).toHaveAttribute("data-view-details-dialog", "");
     await expect(details).toHaveAttribute("dir", "ltr");
     const detailsBounds = await details.boundingBox();
     const viewport = page.viewportSize();
+    expect(triggerBounds).not.toBeNull();
     expect(detailsBounds).not.toBeNull();
     expect(viewport).not.toBeNull();
-    expect(detailsBounds!.x + detailsBounds!.width / 2).toBeCloseTo(viewport!.width / 2, 0);
-    expect(detailsBounds!.y + detailsBounds!.height / 2).toBeCloseTo(viewport!.height / 2, 0);
+    expect(detailsBounds!.x).toBeGreaterThanOrEqual(0);
+    expect(detailsBounds!.y).toBeGreaterThanOrEqual(0);
+    expect(detailsBounds!.x + detailsBounds!.width).toBeLessThanOrEqual(viewport!.width);
+    expect(detailsBounds!.y + detailsBounds!.height).toBeLessThanOrEqual(viewport!.height);
+    expect(Math.abs(
+      detailsBounds!.x + detailsBounds!.width -
+      (triggerBounds!.x + triggerBounds!.width),
+    )).toBeLessThanOrEqual(24);
+    expect(Math.min(
+      Math.abs(detailsBounds!.y - (triggerBounds!.y + triggerBounds!.height)),
+      Math.abs(detailsBounds!.y + detailsBounds!.height - triggerBounds!.y),
+    )).toBeLessThanOrEqual(24);
+    expect(page.url()).toBe(urlBeforeView);
     await expect(details.getByText(/Message ID/i)).toBeVisible();
     await expect(details.getByText(/Queue name/i)).toBeVisible();
     await expect(details.getByText(/Error reason/i)).toBeVisible();
@@ -89,7 +105,7 @@ test.describe("admin control workflows", () => {
     await expect(viewButton).toBeFocused();
 
     await viewButton.click();
-    await page.locator('[data-slot="dialog-overlay"]').click({ position: { x: 8, y: 8 } });
+    await page.mouse.click(4, 4);
     await expect(details).toBeHidden();
 
     await viewButton.click();
@@ -110,7 +126,7 @@ test.describe("admin control workflows", () => {
     expect(rtlBounds).not.toBeNull();
     expect(rtlBounds!.x).toBeGreaterThanOrEqual(0);
     expect(rtlBounds!.x + rtlBounds!.width).toBeLessThanOrEqual(360);
-    const mobileGridColumns = await rtlDetails.locator('[data-slot="details-popover-grid"]').first().evaluate((grid) => (
+    const mobileGridColumns = await rtlDetails.locator('[data-slot="details-dialog-grid"]').first().evaluate((grid) => (
       getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length
     ));
     expect(mobileGridColumns).toBe(1);

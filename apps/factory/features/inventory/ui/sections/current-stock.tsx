@@ -4,7 +4,23 @@ import * as React from "react";
 import { Eye, PackageSearch } from "lucide-react";
 import { DataTableScroll, SearchInput, SectionCard, TableActionButton, TableActionCell, TableActionHead, TableEmptyRow, TablePagination } from "@/components";
 import { formatGrams, formatMoney, translateKey, usePagination } from "@/lib";
-import { CardHeaderFilters, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@maharaja/ui";
+import {
+  CardHeaderFilters,
+  DetailsDialogGrid,
+  DetailsDialogItem,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  ViewDetailsDialog,
+} from "@maharaja/ui";
 import { pickLanguage, type CurrentStockItem, type LanguageCode } from "../../domain/types";
 
 const ALL_LOCATIONS = "__all_locations__";
@@ -16,7 +32,6 @@ export function CurrentStockSection({
   onLocationChange,
   search: controlledSearch,
   onSearchChange,
-  onRowOpen,
 }: {
   rows: CurrentStockItem[];
   language: LanguageCode;
@@ -24,7 +39,6 @@ export function CurrentStockSection({
   onLocationChange?: (locationId: string) => void;
   search?: string;
   onSearchChange?: (value: string) => void;
-  onRowOpen?: (row: CurrentStockItem) => void;
 }) {
   const isRtl = language === "ar";
   const t = (key: string, params?: Record<string, string | number>) => translateKey(isRtl ? "ar" : "en", key, params);
@@ -107,12 +121,12 @@ export function CurrentStockSection({
               <TableHead className="min-w-28 text-end">{t("inventory.quantity")}</TableHead>
               <TableHead className="hidden min-w-28 text-end md:table-cell">{t("inventory.wacPerGram")}</TableHead>
               <TableHead className="hidden min-w-32 pe-4 text-end md:table-cell">{t("inventory.stockValue")}</TableHead>
-              {onRowOpen ? <TableActionHead actionCount={1}>{t("inventory.action")}</TableActionHead> : null}
+              <TableActionHead actionCount={1}>{t("inventory.action")}</TableActionHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {visibleRows.length === 0 ? (
-              <TableEmptyRow colSpan={onRowOpen ? 7 : 6} message={search || activeLocationId !== ALL_LOCATIONS ? t("inventory.noCurrentStockMatches") : t("inventory.noCurrentStock")} />
+              <TableEmptyRow colSpan={7} message={search || activeLocationId !== ALL_LOCATIONS ? t("inventory.noCurrentStockMatches") : t("inventory.noCurrentStock")} />
             ) : null}
             {pagination.pageItems.map((row) => (
               <TableRow key={`${row.skuId}-${row.locationId}`}>
@@ -130,16 +144,51 @@ export function CurrentStockSection({
                 <TableCell className="hidden pe-4 text-end font-mono text-xs tabular-nums text-muted-foreground md:table-cell">
                   <span dir="ltr">{formatMoney(row.stockValue)}</span>
                 </TableCell>
-                {onRowOpen ? (
-                  <TableActionCell actionCount={1}>
-                    <TableActionButton
-                      label={t("inventory.review")}
-                      onClick={() => onRowOpen(row)}
-                    >
-                      <Eye aria-hidden="true" />
-                    </TableActionButton>
-                  </TableActionCell>
-                ) : null}
+                <TableActionCell actionCount={1}>
+                  <ViewDetailsDialog
+                    trigger={(
+                      <TableActionButton label={t("inventory.viewStockDetails")}>
+                        <Eye aria-hidden="true" />
+                      </TableActionButton>
+                    )}
+                    title={t("inventory.viewStockDetails")}
+                    description={`${row.skuCode} · ${row.locationCode}`}
+                    closeLabel={t("inventory.closeStockDetails")}
+                    dir={isRtl ? "rtl" : "ltr"}
+                  >
+                    <DetailsDialogGrid>
+                      <DetailsDialogItem
+                        label={t("inventory.sku")}
+                        value={<bdi>{row.skuCode}</bdi>}
+                        valueClassName="font-mono text-xs"
+                      />
+                      <DetailsDialogItem
+                        label={t("inventory.item")}
+                        value={pickLanguage(row.skuName, language)}
+                      />
+                      <DetailsDialogItem
+                        label={t("inventory.location")}
+                        value={<bdi>{row.locationCode}</bdi>}
+                        valueClassName="font-mono text-xs"
+                      />
+                      <DetailsDialogItem
+                        label={t("inventory.quantity")}
+                        value={<bdi>{formatGrams(row.quantityG)}</bdi>}
+                        valueClassName="font-mono tabular-nums"
+                      />
+                      <DetailsDialogItem
+                        label={t("inventory.wacPerGram")}
+                        value={<bdi>{formatMoney(row.currentWacPerG, "EGP", 4)}</bdi>}
+                        valueClassName="font-mono tabular-nums"
+                      />
+                      <DetailsDialogItem
+                        label={t("inventory.stockValue")}
+                        value={<bdi>{formatMoney(row.stockValue)}</bdi>}
+                        valueClassName="font-mono tabular-nums"
+                      />
+                    </DetailsDialogGrid>
+                  </ViewDetailsDialog>
+                </TableActionCell>
               </TableRow>
             ))}
           </TableBody>

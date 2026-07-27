@@ -30,7 +30,7 @@ Maharaja-Operating-System/
 │   │   │   ├── data-display/                 # Metric/MetricGrid, SummaryItem/SummaryGrid, OutcomeRow,
 │   │   │   │                                 # ValidationItem, FieldBlock, DatePicker
 │   │   │   ├── data-table/                   # DataTableScroll, StickyActions, TableEmptyRow
-│   │   │   ├── filters/                      # FilterBar, FilterField, SearchInput, TogglePill
+│   │   │   ├── filters/                      # FilterBar, FilterField, SearchInput
 │   │   │   ├── forms/                        # FormGrid
 │   │   │   ├── workflow/                     # ValidationPanel, OutcomeList, ApprovalStatusBadge, approval-state
 │   │   │   ├── dialogs/                      # ConfirmDialog
@@ -361,7 +361,7 @@ The framework is organized by intent, not by domain. Each category exports throu
 | `cards/`        | `SectionCard`, `MiniKpi`                                             |
 | `data-display/` | `Metric`/`MetricGrid`, `SummaryItem`/`SummaryGrid`, `OutcomeRow`, `ValidationItem`, `FieldBlock`, `DatePicker` |
 | `data-table/`   | `DataTableScroll`, `StickyActionsHead`, `StickyActionsCell`, `TableEmptyRow` |
-| `filters/`      | `FilterBar`, `FilterField`, `SearchInput`, `TogglePill`              |
+| `filters/`      | `FilterBar`, `FilterField`, `SearchInput` (multi-value refinements use `FilterMultiSelect` from `@maharaja/ui`; a `Switch` is never a filter) |
 | `forms/`        | `FormGrid`                                                           |
 | `workflow/`     | `ValidationPanel`, `OutcomeList`, `ApprovalStatusBadge`, `approvalStateVisual` |
 | `dialogs/`      | `ConfirmDialog`                                                      |

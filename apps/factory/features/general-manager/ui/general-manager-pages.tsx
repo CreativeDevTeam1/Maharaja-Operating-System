@@ -5,7 +5,6 @@ import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Activity,
-  BarChart3,
   Boxes,
   CalendarClock,
   CheckCircle2,
@@ -26,9 +25,9 @@ import type { PermissionCheck } from "@maharaja/auth";
 import {
   Badge,
   Button,
-  DetailsPopoverGrid,
-  DetailsPopoverItem,
-  DetailsPopoverSection,
+  DetailsDialogGrid,
+  DetailsDialogItem,
+  DetailsDialogSection,
   Input,
   Table,
   TableBody,
@@ -37,7 +36,7 @@ import {
   TableHeader,
   TableRow,
   Textarea,
-  ViewDetailsPopover,
+  ViewDetailsDialog,
 } from "@maharaja/ui";
 import {
   ConfirmDialog,
@@ -197,7 +196,7 @@ function ApprovalsTable({
   onApprovePartial?: (row: GmApproval) => void;
   onReject?: (row: GmApproval) => void;
 }) {
-  const { t, dir, isRtl } = useFactoryTranslation();
+  const { t, dir } = useFactoryTranslation();
   const { can, user } = useSession();
   return (
     <SectionCard
@@ -235,32 +234,30 @@ function ApprovalsTable({
                 <TableCell><ToneBadge label={t(riskKey[row.risk])} tone={riskTone[row.risk]} /></TableCell>
                 <TableCell><ToneBadge label={t(approvalStatusKey[row.status])} tone={approvalTone[row.status]} /></TableCell>
                 <TableActionCell actionCount={4}>
-                  <ViewDetailsPopover
+                  <ViewDetailsDialog
                     trigger={<TableActionButton label={t(`View ${row.id}`, `عرض ${row.id}`)} tooltip={t("generalManager.openRecord")}><Eye className="size-3" /></TableActionButton>}
                     title={t("Record details", "تفاصيل السجل")}
                     description={row.id}
                     closeLabel={t("Close details", "إغلاق التفاصيل")}
-                    side={isRtl ? "left" : "right"}
-                    align="start"
                     dir={dir}
                   >
-                    <DetailsPopoverGrid>
-                      <DetailsPopoverItem label={t("generalManager.reference")} value={row.id} />
-                      <DetailsPopoverItem label={t("generalManager.type")} value={t(typeKey[row.type])} />
-                      <DetailsPopoverItem label={t("generalManager.requester")} value={row.requester} />
-                      <DetailsPopoverItem label={t("generalManager.department")} value={t(departmentKey[row.department])} />
-                      <DetailsPopoverItem label={t("generalManager.quantity")} value={formatGrams(row.quantityGrams)} />
-                      <DetailsPopoverItem label={t("generalManager.impact")} value={formatMoney(row.amountImpact)} />
-                      <DetailsPopoverItem label={t("generalManager.risk")} value={t(riskKey[row.risk])} />
-                      <DetailsPopoverItem label={t("generalManager.status")} value={t(approvalStatusKey[row.status])} />
-                      <DetailsPopoverItem label={t("generalManager.slaAge")} value={row.age} />
-                      <DetailsPopoverItem label={t("generalManager.sourceLocation")} value={row.sourceLocationId ?? t("generalManager.notAvailable")} />
-                      <DetailsPopoverItem wide label={t("generalManager.summary")} value={row.summary} />
-                      <DetailsPopoverItem wide label={t("generalManager.evidence")} value={row.evidenceStatus ?? t("generalManager.notAvailable")} />
-                      <DetailsPopoverItem wide label={t("generalManager.notes")} value={row.notes ?? t("generalManager.noNotes")} />
-                    </DetailsPopoverGrid>
+                    <DetailsDialogGrid>
+                      <DetailsDialogItem label={t("generalManager.reference")} value={row.id} />
+                      <DetailsDialogItem label={t("generalManager.type")} value={t(typeKey[row.type])} />
+                      <DetailsDialogItem label={t("generalManager.requester")} value={row.requester} />
+                      <DetailsDialogItem label={t("generalManager.department")} value={t(departmentKey[row.department])} />
+                      <DetailsDialogItem label={t("generalManager.quantity")} value={formatGrams(row.quantityGrams)} />
+                      <DetailsDialogItem label={t("generalManager.impact")} value={formatMoney(row.amountImpact)} />
+                      <DetailsDialogItem label={t("generalManager.risk")} value={t(riskKey[row.risk])} />
+                      <DetailsDialogItem label={t("generalManager.status")} value={t(approvalStatusKey[row.status])} />
+                      <DetailsDialogItem label={t("generalManager.slaAge")} value={row.age} />
+                      <DetailsDialogItem label={t("generalManager.sourceLocation")} value={row.sourceLocationId ?? t("generalManager.notAvailable")} />
+                      <DetailsDialogItem wide label={t("generalManager.summary")} value={row.summary} />
+                      <DetailsDialogItem wide label={t("generalManager.evidence")} value={row.evidenceStatus ?? t("generalManager.notAvailable")} />
+                      <DetailsDialogItem wide label={t("generalManager.notes")} value={row.notes ?? t("generalManager.noNotes")} />
+                    </DetailsDialogGrid>
                     {row.lines?.length ? (
-                      <DetailsPopoverSection title={t("Line details", "تفاصيل البنود")} icon={Boxes}>
+                      <DetailsDialogSection title={t("Line details", "تفاصيل البنود")} icon={Boxes}>
                         <div className="space-y-2">
                           {row.lines.map((line) => (
                             <div key={line.lineId ?? line.skuId} className="rounded-lg border border-border bg-muted/20 p-3 text-xs">
@@ -274,9 +271,9 @@ function ApprovalsTable({
                             </div>
                           ))}
                         </div>
-                      </DetailsPopoverSection>
+                      </DetailsDialogSection>
                     ) : null}
-                  </ViewDetailsPopover>
+                  </ViewDetailsDialog>
                   <TableActionButton
                     label={t(`Approve ${row.id}`, `اعتماد ${row.id}`)}
                     tooltip={t("generalManager.approve")}
@@ -488,29 +485,6 @@ export function GeneralManagerDashboardPage() {
           iconTone="primary"
           title={t("dashboard.title")}
           description={t("generalManager.crossFunctionalVisibilityAndApprovalControl")}
-          badges={
-            <Badge variant="outline" className={toneBadge[data.approvals.length > 0 ? "warning" : "success"]}>
-              {t("generalManager.approvalQueue_2")}: {data.approvals.length}
-            </Badge>
-          }
-          actions={
-            <>
-              <Button variant="outline" size="sm" asChild>
-                <Link href="/dashboard/general-manager/analytics">
-                  <BarChart3 className="size-3.5" />
-                  {t("generalManager.executiveMetrics")}
-                </Link>
-              </Button>
-              {data.approvals.length > 0 ? (
-                <Button size="sm" asChild>
-                  <Link href="#approval-workspace">
-                    <ClipboardCheck className="size-3.5" />
-                    {t("generalManager.reviewApprovals")}
-                  </Link>
-                </Button>
-              ) : null}
-            </>
-          }
         />
         <MiniKpiGrid data-testid="dashboard-kpi-section">
           {[...data.kpis]

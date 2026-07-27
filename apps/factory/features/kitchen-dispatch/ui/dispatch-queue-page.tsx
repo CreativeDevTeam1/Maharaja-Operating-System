@@ -3,13 +3,10 @@
 import * as React from "react";
 import Link from "next/link";
 import {
-  AlertTriangle,
-  ArrowLeft,
   BookOpen,
   Clock,
   Eye,
   FileWarning,
-  Filter,
   PackageSearch,
   ReceiptText,
   Send,
@@ -17,15 +14,17 @@ import {
 } from "lucide-react";
 import {
   Badge,
-  Button,
-  DetailsPopoverGrid,
-  DetailsPopoverItem,
+  Card,
+  CardContent,
+  CardHeaderFilters,
+  CardHeaderLayout,
+  DetailsDialogGrid,
+  DetailsDialogItem,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Separator,
   Table,
   TableBody,
   TableCell,
@@ -37,7 +36,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
-  ViewDetailsPopover,
+  ViewDetailsDialog,
   Progress,
 } from "@maharaja/ui";
 import { ProtectedRoute } from "@maharaja/auth";
@@ -45,31 +44,24 @@ import { cn } from "@maharaja/ui/lib/utils";
 import {
   DataTableScroll,
   FilterField,
-  MiniKpi,
-  MiniKpiGrid,
   PageContainer,
   PageHeader,
-  SearchInput,
-  SectionCard,
-  StatusBanner,
   TableActionButton,
   TableActionCell,
   TableActionHead,
-  TogglePill,
 } from "@/components";
 import { toneRowBg, useFactoryTranslation, useLocationNames } from "../../../lib";
 import { useDispatchQueue } from "../application/use-dispatch-queue";
-import { filterDispatchQueue, summarizeDispatchQueue } from "../domain/filters";
+import { filterDispatchQueue } from "../domain/filters";
 import { formatGrams } from "../domain/formatting";
 import {
   BLOCKED_DISPATCH_STATUSES,
   type DispatchQueueRow,
   type DispatchQueueFilters,
   type Kitchen,
-  type Priority,
-  type RequestStatus,
 } from "../domain/types";
 import { kitchenLabel, priorityClass, priorityLabel, statusClass, statusLabel } from "./labels";
+import { DispatchMegaFilter, type DispatchAdvancedFilters } from "./dispatch-mega-filter";
 
 function fulfillmentPercent(approved: number, dispatched: number) {
   if (approved <= 0) return 0;
@@ -77,7 +69,7 @@ function fulfillmentPercent(approved: number, dispatched: number) {
 }
 
 function DispatchRecordView({ row, kind }: { row: DispatchQueueRow; kind: "request" | "ledger" | "voucher" }) {
-  const { t, dir, isRtl } = useFactoryTranslation();
+  const { t, dir } = useFactoryTranslation();
   const locations = useLocationNames();
   const kitchen = row.destinationLocationId ? locations.resolve(row.destinationLocationId) : kitchenLabel(row.kitchen, t);
   const Icon = kind === "request" ? Eye : kind === "ledger" ? BookOpen : ReceiptText;
@@ -88,51 +80,49 @@ function DispatchRecordView({ row, kind }: { row: DispatchQueueRow; kind: "reque
       : t("kitchenDispatch.viewTransfervoucher");
 
   return (
-    <ViewDetailsPopover
+    <ViewDetailsDialog
       trigger={<TableActionButton label={title}><Icon className="size-3" /></TableActionButton>}
       title={title}
       description={row.requestId}
       closeLabel={t("Close details", "إغلاق التفاصيل")}
-      side={isRtl ? "left" : "right"}
-      align="start"
       dir={dir}
     >
       {kind === "request" ? (
-        <DetailsPopoverGrid>
-          <DetailsPopoverItem label={t("kitchenDispatch.requestId")} value={row.requestId} />
-          <DetailsPopoverItem label={t("kitchenDispatch.kitchen")} value={kitchen} />
-          <DetailsPopoverItem label={t("kitchenDispatch.requester")} value={row.requester} />
-          <DetailsPopoverItem label={t("kitchenDispatch.approvedBy")} value={row.approvedBy ?? t("Not available", "غير متاح")} />
-          <DetailsPopoverItem label={t("kitchenDispatch.requestStatus")} value={statusLabel(row.status, t)} />
-          <DetailsPopoverItem label={t("kitchenDispatch.priority")} value={priorityLabel(row.priority, t)} />
-          <DetailsPopoverItem label={t("kitchenDispatch.approvedQuantityInGrams")} value={formatGrams(row.approvedQuantityGrams)} />
-          <DetailsPopoverItem label={t("kitchenDispatch.alreadyDispatchedQuantity")} value={formatGrams(row.dispatchedQuantityGrams)} />
-          <DetailsPopoverItem label={t("kitchenDispatch.classification")} value={row.classification} />
-          <DetailsPopoverItem label={t("kitchenDispatch.lastUpdateTime")} value={row.lastUpdateTime} />
-          <DetailsPopoverItem wide label={t("kitchenDispatch.earliestExpiryFefoBatchHint")} value={`${row.fefoBatchHint} · ${row.earliestExpiry}`} />
-        </DetailsPopoverGrid>
+        <DetailsDialogGrid>
+          <DetailsDialogItem label={t("kitchenDispatch.requestId")} value={row.requestId} />
+          <DetailsDialogItem label={t("kitchenDispatch.kitchen")} value={kitchen} />
+          <DetailsDialogItem label={t("kitchenDispatch.requester")} value={row.requester} />
+          <DetailsDialogItem label={t("kitchenDispatch.approvedBy")} value={row.approvedBy ?? t("Not available", "غير متاح")} />
+          <DetailsDialogItem label={t("kitchenDispatch.requestStatus")} value={statusLabel(row.status, t)} />
+          <DetailsDialogItem label={t("kitchenDispatch.priority")} value={priorityLabel(row.priority, t)} />
+          <DetailsDialogItem label={t("kitchenDispatch.approvedQuantityInGrams")} value={formatGrams(row.approvedQuantityGrams)} />
+          <DetailsDialogItem label={t("kitchenDispatch.alreadyDispatchedQuantity")} value={formatGrams(row.dispatchedQuantityGrams)} />
+          <DetailsDialogItem label={t("kitchenDispatch.classification")} value={row.classification} />
+          <DetailsDialogItem label={t("kitchenDispatch.lastUpdateTime")} value={row.lastUpdateTime} />
+          <DetailsDialogItem wide label={t("kitchenDispatch.earliestExpiryFefoBatchHint")} value={`${row.fefoBatchHint} · ${row.earliestExpiry}`} />
+        </DetailsDialogGrid>
       ) : kind === "ledger" ? (
-        <DetailsPopoverGrid>
-          <DetailsPopoverItem label={t("kitchenDispatch.requestId")} value={row.requestId} />
-          <DetailsPopoverItem label={t("Delivery ledger", "سجل التسليم")} value={row.deliveryLedgerId} />
-          <DetailsPopoverItem label={t("kitchenDispatch.kitchen")} value={kitchen} />
-          <DetailsPopoverItem label={t("kitchenDispatch.requestStatus")} value={statusLabel(row.status, t)} />
-          <DetailsPopoverItem label={t("kitchenDispatch.approvedQuantityInGrams")} value={formatGrams(row.approvedQuantityGrams)} />
-          <DetailsPopoverItem label={t("kitchenDispatch.dispatchedQuantityInGrams")} value={formatGrams(row.dispatchedQuantityGrams)} />
-          <DetailsPopoverItem label={t("kitchenDispatch.remainingBalance")} value={formatGrams(Math.max(0, row.approvedQuantityGrams - row.dispatchedQuantityGrams))} />
-          <DetailsPopoverItem label={t("kitchenDispatch.lastUpdateTime")} value={row.lastUpdateTime} />
-        </DetailsPopoverGrid>
+        <DetailsDialogGrid>
+          <DetailsDialogItem label={t("kitchenDispatch.requestId")} value={row.requestId} />
+          <DetailsDialogItem label={t("Delivery ledger", "سجل التسليم")} value={row.deliveryLedgerId} />
+          <DetailsDialogItem label={t("kitchenDispatch.kitchen")} value={kitchen} />
+          <DetailsDialogItem label={t("kitchenDispatch.requestStatus")} value={statusLabel(row.status, t)} />
+          <DetailsDialogItem label={t("kitchenDispatch.approvedQuantityInGrams")} value={formatGrams(row.approvedQuantityGrams)} />
+          <DetailsDialogItem label={t("kitchenDispatch.dispatchedQuantityInGrams")} value={formatGrams(row.dispatchedQuantityGrams)} />
+          <DetailsDialogItem label={t("kitchenDispatch.remainingBalance")} value={formatGrams(Math.max(0, row.approvedQuantityGrams - row.dispatchedQuantityGrams))} />
+          <DetailsDialogItem label={t("kitchenDispatch.lastUpdateTime")} value={row.lastUpdateTime} />
+        </DetailsDialogGrid>
       ) : (
-        <DetailsPopoverGrid>
-          <DetailsPopoverItem label={t("kitchenDispatch.requestId")} value={row.requestId} />
-          <DetailsPopoverItem label={t("kitchenDispatch.dispatchVoucherId")} value={row.transferVoucherId} />
-          <DetailsPopoverItem label={t("kitchenDispatch.kitchen")} value={kitchen} />
-          <DetailsPopoverItem label={t("kitchenDispatch.requestStatus")} value={statusLabel(row.status, t)} />
-          <DetailsPopoverItem label={t("kitchenDispatch.dispatchedAt")} value={row.dispatchedAt ?? t("Not available", "غير متاح")} />
-          <DetailsPopoverItem label={t("kitchenDispatch.dispatchedQuantityInGrams")} value={formatGrams(row.dispatchedQuantityGrams)} />
-        </DetailsPopoverGrid>
+        <DetailsDialogGrid>
+          <DetailsDialogItem label={t("kitchenDispatch.requestId")} value={row.requestId} />
+          <DetailsDialogItem label={t("kitchenDispatch.dispatchVoucherId")} value={row.transferVoucherId} />
+          <DetailsDialogItem label={t("kitchenDispatch.kitchen")} value={kitchen} />
+          <DetailsDialogItem label={t("kitchenDispatch.requestStatus")} value={statusLabel(row.status, t)} />
+          <DetailsDialogItem label={t("kitchenDispatch.dispatchedAt")} value={row.dispatchedAt ?? t("Not available", "غير متاح")} />
+          <DetailsDialogItem label={t("kitchenDispatch.dispatchedQuantityInGrams")} value={formatGrams(row.dispatchedQuantityGrams)} />
+        </DetailsDialogGrid>
       )}
-    </ViewDetailsPopover>
+    </ViewDetailsDialog>
   );
 }
 
@@ -156,7 +146,6 @@ export function DispatchQueuePage() {
     () => filterDispatchQueue(queue.dispatchedRows, filters, { includeCompleted: true }),
     [queue.dispatchedRows, filters],
   );
-  const summary = React.useMemo(() => summarizeDispatchQueue(filteredRows), [filteredRows]);
   const kitchenOptions = React.useMemo(() => {
     const rows = [...queue.rows, ...queue.dispatchedRows];
     const byKey = new Map<string, string>();
@@ -170,6 +159,34 @@ export function DispatchQueuePage() {
     setFilters((current) => ({ ...current, [key]: value }));
   }
 
+  /**
+   * Commits the mega filter's staged advanced dimensions. Kitchen stays under
+   * the header control, so it is preserved here.
+   */
+  function applyAdvanced(next: DispatchAdvancedFilters) {
+    setFilters((current) => ({ ...next, kitchen: current.kitchen }));
+  }
+
+  // One filter cluster, shared by both tab cards so the header never diverges.
+  const queueFilters = (
+    <CardHeaderFilters columns={2} aria-label={t("kitchenDispatch.filters")}>
+      <FilterField label={t("kitchenDispatch.kitchen")} width="auto">
+        <Select value={filters.kitchen} onValueChange={(value) => patchFilter("kitchen", value as Kitchen | "all")}>
+          <SelectTrigger aria-label={t("kitchenDispatch.kitchenFilter")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t("kitchenDispatch.allKitchens")}</SelectItem>
+            {kitchenOptions.map((option) => (
+              <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </FilterField>
+      <DispatchMegaFilter filters={filters} onApply={applyAdvanced} />
+    </CardHeaderFilters>
+  );
+
   return (
     <ProtectedRoute check={{ roles: ["general_manager", "inventory_manager"] }}>
     <PageContainer>
@@ -178,104 +195,7 @@ export function DispatchQueuePage() {
         iconTone="info"
         title={t("kitchenDispatch.kitchenDispatchQueue")}
         description={t("kitchenDispatch.approvedOrPartiallyFulfilledKitchenRequests")}
-        actions={
-          <Button variant="outline" size="sm" asChild>
-            <a href="/dashboard/inventory">
-              <ArrowLeft className="size-3.5" />
-              {t("kitchenDispatch.backToGoodsReceiving")}
-            </a>
-          </Button>
-        }
       />
-
-      <StatusBanner
-        tone="warning"
-        icon={AlertTriangle}
-        title={t("kitchenDispatch.dispatchGuardrail")}
-        description={t("kitchenDispatch.dispatchIsDisabledForCancelledFulfilled")}
-      />
-
-      <MiniKpiGrid>
-        <MiniKpi label={t("kitchenDispatch.queuedRequests")} value={summary.total} />
-        <MiniKpi label={t("kitchenDispatch.partiallyFulfilled")} value={summary.partialCount} tone="warning" />
-        <MiniKpi label={t("kitchenDispatch.over48h")} value={summary.overdueCount} tone="danger" />
-        <MiniKpi label={t("kitchenDispatch.remainingBalance")} value={formatGrams(summary.totalRemaining)} />
-      </MiniKpiGrid>
-
-      <SectionCard
-        icon={Filter}
-        title={t("kitchenDispatch.filters")}
-        description={t("kitchenDispatch.filterByKitchenStatusSkuPriority")}
-        contentClassName="space-y-3"
-      >
-        <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <FilterField label={t("kitchenDispatch.kitchen")} width="auto">
-            <Select value={filters.kitchen} onValueChange={(value) => patchFilter("kitchen", value as Kitchen | "all")}>
-              <SelectTrigger aria-label={t("kitchenDispatch.kitchenFilter")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t("kitchenDispatch.allKitchens")}</SelectItem>
-                {kitchenOptions.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </FilterField>
-
-          <FilterField label={t("kitchenDispatch.status")} width="auto">
-            <Select value={filters.status} onValueChange={(value) => patchFilter("status", value as RequestStatus | "all")}>
-              <SelectTrigger aria-label={t("kitchenDispatch.statusFilter")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t("kitchenDispatch.allStatuses")}</SelectItem>
-                <SelectItem value="APPROVED">{t("kitchenDispatch.approved")}</SelectItem>
-                <SelectItem value="PARTIALLY_FULFILLED">{t("kitchenDispatch.partiallyFulfilled_2")}</SelectItem>
-              </SelectContent>
-            </Select>
-          </FilterField>
-
-          <FilterField label={t("kitchenDispatch.sku")} width="auto">
-            <SearchInput
-              value={filters.sku}
-              onChange={(event) => patchFilter("sku", event.target.value)}
-              placeholder={t("kitchenDispatch.searchSku")}
-              ariaLabel={t("kitchenDispatch.skuSearch")}
-            />
-          </FilterField>
-
-          <FilterField label={t("kitchenDispatch.priority")} width="auto">
-            <Select value={filters.priority} onValueChange={(value) => patchFilter("priority", value as Priority | "all")}>
-              <SelectTrigger aria-label={t("kitchenDispatch.priorityFilter")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t("kitchenDispatch.allPriorities")}</SelectItem>
-                <SelectItem value="Critical">{t("kitchenDispatch.critical")}</SelectItem>
-                <SelectItem value="High">{t("kitchenDispatch.high")}</SelectItem>
-                <SelectItem value="Normal">{t("kitchenDispatch.normal")}</SelectItem>
-                <SelectItem value="Low">{t("kitchenDispatch.low")}</SelectItem>
-              </SelectContent>
-            </Select>
-          </FilterField>
-        </div>
-
-        <Separator />
-
-        <div className="flex flex-wrap items-center gap-4">
-          <TogglePill
-            label={t("kitchenDispatch.partialOnly")}
-            checked={filters.partialOnly}
-            onCheckedChange={(checked) => patchFilter("partialOnly", checked)}
-          />
-          <TogglePill
-            label={t("kitchenDispatch.over48hOnly")}
-            checked={filters.over48Only}
-            onCheckedChange={(checked) => patchFilter("over48Only", checked)}
-          />
-        </div>
-      </SectionCard>
 
       <Tabs value={tab} onValueChange={setTab} className="min-w-0">
         <TabsList>
@@ -283,14 +203,17 @@ export function DispatchQueuePage() {
           <TabsTrigger value="dispatched">{t("kitchenDispatch.awaitingKitchenConfirmation")} ({filteredDispatchedRows.length})</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="approved" className="mt-4">
-      <SectionCard
-        icon={Truck}
-        title={t("kitchenDispatch.approvedDispatchRequests")}
-        description={t("kitchenDispatch.remainingBalanceAndFefoPickGuidance")}
-        contentPadding="bare"
-      >
-          <DataTableScroll>
+      <TabsContent value="approved" className="mt-4">
+        <Card>
+          <CardHeaderLayout
+            leading={<Truck aria-hidden="true" className="size-4 text-muted-foreground" />}
+            title={t("kitchenDispatch.approvedDispatchRequests")}
+            description={t("kitchenDispatch.remainingBalanceAndFefoPickGuidance")}
+            controlsLabel={t("kitchenDispatch.filters")}
+            controls={queueFilters}
+          />
+          <CardContent className="p-0">
+          <DataTableScroll divider>
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
@@ -418,17 +341,21 @@ export function DispatchQueuePage() {
               </TableBody>
             </Table>
           </DataTableScroll>
-      </SectionCard>
-        </TabsContent>
+          </CardContent>
+        </Card>
+      </TabsContent>
 
-        <TabsContent value="dispatched" className="mt-4">
-          <SectionCard
-            icon={ReceiptText}
+      <TabsContent value="dispatched" className="mt-4">
+        <Card>
+          <CardHeaderLayout
+            leading={<ReceiptText aria-hidden="true" className="size-4 text-muted-foreground" />}
             title={t("kitchenDispatch.dispatchedAwaitingKitchenConfirmation")}
             description={t("kitchenDispatch.dispatchedRequestsAreReadOnlyForInventory")}
-            contentPadding="bare"
-          >
-              <DataTableScroll>
+            controlsLabel={t("kitchenDispatch.filters")}
+            controls={queueFilters}
+          />
+          <CardContent className="p-0">
+          <DataTableScroll divider>
                 <Table>
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
@@ -474,10 +401,11 @@ export function DispatchQueuePage() {
                     )) : null}
                   </TableBody>
                 </Table>
-              </DataTableScroll>
-          </SectionCard>
-        </TabsContent>
-      </Tabs>
+          </DataTableScroll>
+          </CardContent>
+        </Card>
+      </TabsContent>
+    </Tabs>
     </PageContainer>
     </ProtectedRoute>
   );

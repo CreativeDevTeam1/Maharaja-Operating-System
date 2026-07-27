@@ -3,7 +3,12 @@ import type { Meta, StoryObj } from "@storybook/react"
 import { expect, screen, userEvent, within } from "@storybook/test"
 
 import { Button } from "./button"
-import { AppToaster, NotificationEffect, notify } from "./toast"
+import {
+  AppToaster,
+  NotificationEffect,
+  PendingChangesToast,
+  notify,
+} from "./toast"
 
 function NotificationStory({
   children,
@@ -250,6 +255,90 @@ export const DeclarativePageAlert: Story = {
         The notification reserves no page space.
       </span>
     </NotificationStory>
+  ),
+}
+
+function AggregatedPendingChangesDemo({ rtl }: { rtl: boolean }) {
+  const [count, setCount] = React.useState(0)
+  const [saving, setSaving] = React.useState(false)
+
+  const copy = rtl
+    ? {
+        actions: "إجراءات التغييرات المعلّقة",
+        add: "إضافة تغيير صلاحية",
+        description: "احفظ مسودة الصلاحيات أو تجاهلها.",
+        dismiss: "تجاهل",
+        one: "تغيير واحد معلّق",
+        other: (value: number) => `${value} تغييرات معلّقة`,
+        revert: "التراجع عن تغيير صلاحية",
+        save: "حفظ التغييرات",
+        saving: "جارٍ حفظ التغييرات…",
+      }
+    : {
+        actions: "Pending change actions",
+        add: "Add permission change",
+        description: "Save or dismiss the permission draft.",
+        dismiss: "Dismiss",
+        one: "1 pending change",
+        other: (value: number) => `${value} pending changes`,
+        revert: "Revert permission change",
+        save: "Save changes",
+        saving: "Saving changes…",
+      }
+
+  function save() {
+    if (saving || count === 0) return
+    setSaving(true)
+    window.setTimeout(() => {
+      setCount(0)
+      setSaving(false)
+    }, 100)
+  }
+
+  return (
+    <NotificationStory>
+      <PendingChangesToast
+        id="storybook-pending-changes"
+        testId="storybook-pending-changes"
+        count={count}
+        title={count === 1 ? copy.one : copy.other(count)}
+        description={copy.description}
+        saveLabel={copy.save}
+        savingLabel={copy.saving}
+        dismissLabel={copy.dismiss}
+        actionsLabel={copy.actions}
+        saving={saving}
+        onSave={save}
+        onDismiss={() => setCount(0)}
+      />
+      <Button onClick={() => setCount((current) => current + 1)}>
+        {copy.add}
+      </Button>
+      <Button
+        variant="outline"
+        disabled={count === 0}
+        onClick={() => setCount((current) => Math.max(0, current - 1))}
+      >
+        {copy.revert}
+      </Button>
+      <output data-testid="pending-count" className="self-center text-sm">
+        {count}
+      </output>
+    </NotificationStory>
+  )
+}
+
+export const AggregatedPendingChanges: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "The reusable bulk-edit pattern updates one stable, persistent toast as a draft changes. Saving or dismissing resolves the notification and resets the count.",
+      },
+    },
+  },
+  render: (_, context) => (
+    <AggregatedPendingChangesDemo rtl={context.globals.direction === "rtl"} />
   ),
 }
 

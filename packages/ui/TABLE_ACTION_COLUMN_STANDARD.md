@@ -18,6 +18,8 @@ System contract for row-level table commands.
 - Use the `actions` definition array for simple command sets. The `render`
   callback composes a generated action button with a shared popover, dialog,
   or menu trigger.
+- A record-level **View** definition must use `render` to compose its generated
+  button with `ViewDetailsDialog`; an unwrapped View icon is forbidden.
 
 ```tsx
 <TableActionHead actionCount={3}>{t("actions")}</TableActionHead>
@@ -26,7 +28,24 @@ System contract for row-level table commands.
   actionCount={3}
   label={t("actionsFor", { name: row.name })}
   actions={[
-    { id: "view", label: t("view"), icon: <EyeIcon /> },
+    {
+      id: "view",
+      label: t("view"),
+      icon: <EyeIcon />,
+      render: (button) => (
+        <ViewDetailsDialog
+          trigger={button}
+          title={t("recordDetails")}
+          description={row.id}
+          closeLabel={t("closeDetails")}
+          dir={dir}
+        >
+          <DetailsDialogGrid>
+            <DetailsDialogItem label={t("status")} value={row.status} />
+          </DetailsDialogGrid>
+        </ViewDetailsDialog>
+      ),
+    },
     {
       id: "approve",
       label: t("approve"),
@@ -66,4 +85,3 @@ the represented value, such as a role `Select` in the Role column or an active
 status `Switch` in the Status column. It is not an action-column command.
 Navigation, dialogs, popovers, mutations, lifecycle operations, retries,
 downloads, and record views are row actions and must use this standard.
-

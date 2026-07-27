@@ -81,7 +81,11 @@ export function InventoryWorkspace() {
       <InventoryAdjustmentsSection slice={data.inventoryAdjustments} language={lang} />
       <CurrentStockSection rows={data.currentStock} language={lang} />
       <AlertsMonitoringSection slice={data.alerts} language={lang} />
-      <DocumentsSection slice={data.documents} language={lang} />
+      <DocumentsSection
+        slice={data.documents}
+        financeFailures={data.alerts.financeFailures}
+        language={lang}
+      />
     </div>
   );
 }

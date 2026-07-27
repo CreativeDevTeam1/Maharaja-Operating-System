@@ -117,6 +117,7 @@ async function stubRoleManagementApi(page: Page): Promise<StubState> {
     usersListRequests: 0,
   };
   let users = [...initialUsers];
+  let currentRoles = roles.map((role) => ({ ...role, permissions: [...role.permissions] }));
 
   await page.route("**/api/factory/users**", async (route) => {
     const request = route.request();
@@ -124,7 +125,7 @@ async function stubRoleManagementApi(page: Page): Promise<StubState> {
     const path = url.pathname;
     const method = request.method();
 
-    if (method === "GET" && path.endsWith("/roles")) return fulfill(route, roles);
+    if (method === "GET" && path.endsWith("/roles")) return fulfill(route, currentRoles);
     if (method === "GET" && path.endsWith("/permissions")) return fulfill(route, permissions);
     if (method === "GET" && path.endsWith("/users")) {
       state.usersListRequests += 1;
@@ -134,7 +135,7 @@ async function stubRoleManagementApi(page: Page): Promise<StubState> {
     if (method === "POST" && path.endsWith("/users")) {
       const body = request.postDataJSON() as CreateUserPayload;
       state.createdUser = body;
-      const role = roles.find((candidate) => candidate.id === body.roleId) ?? roles[0];
+      const role = currentRoles.find((candidate) => candidate.id === body.roleId) ?? currentRoles[0];
       const created: typeof initialUsers[number] = {
         id: "user-created",
         username: body.username,
@@ -153,7 +154,10 @@ async function stubRoleManagementApi(page: Page): Promise<StubState> {
     if (method === "PUT" && rolePermissionMatch) {
       const body = request.postDataJSON() as { permissions: string[] };
       state.rolePermissionUpdates.push({ id: rolePermissionMatch[1] ?? "", permissions: body.permissions });
-      return fulfill(route, { id: rolePermissionMatch[1], name: "Updated role", permissions: body.permissions });
+      currentRoles = currentRoles.map((role) => role.id === rolePermissionMatch[1]
+        ? { ...role, permissions: body.permissions }
+        : role);
+      return fulfill(route, currentRoles.find((role) => role.id === rolePermissionMatch[1]));
     }
 
     const userPermissionMatch = path.match(/\/users\/([^/]+)\/permissions$/);
@@ -167,7 +171,7 @@ async function stubRoleManagementApi(page: Page): Promise<StubState> {
     const userRoleMatch = path.match(/\/users\/([^/]+)\/role$/);
     if (method === "PUT" && userRoleMatch) {
       const body = request.postDataJSON() as { roleId: string };
-      const role = roles.find((candidate) => candidate.id === body.roleId) ?? roles[0];
+      const role = currentRoles.find((candidate) => candidate.id === body.roleId) ?? currentRoles[0];
       users = users.map((user) => user.id === userRoleMatch[1] ? { ...user, roleId: role.id, role: role.name } : user);
       return fulfill(route, users.find((user) => user.id === userRoleMatch[1]));
     }
@@ -293,6 +297,151 @@ test.describe("Role Management", () => {
       roleId: "role-inventory",
     });
     await expect(page.getByText("New Operator", { exact: true })).toBeVisible();
+  });
+
+  test("aggregates permission drafts into one persistent, accessible toast", async ({ page }) => {
+    const state = await stubRoleManagementApi(page);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await openRoleManagement(page);
+
+    const rolesCard = page.getByRole("region", { name: "Roles & Permissions" });
+    const resetRoles = rolesCard.getByRole("button", { name: "Reset changes" });
+    const saveRoles = rolesCard.getByRole("button", { name: "Save role changes" });
+    const inventoryManageRoles = rolesCard.getByRole("checkbox", {
+      name: "Inventory Manager: Manage role permissions",
+    });
+    const inventoryManageUsers = rolesCard.getByRole("checkbox", {
+      name: "Inventory Manager: Manage users",
+    });
+    const generalManagerInventory = rolesCard.getByRole("checkbox", {
+      name: "General Manager: View inventory",
+    });
+    const toast = page.getByTestId("role-permission-pending-changes");
+    const alertToasts = page.locator(
+      ".maharaja-notification-alert-toaster [data-sonner-toast]",
+    );
+    const toggleWithKeyboard = async (checkbox: typeof inventoryManageRoles) => {
+      await checkbox.focus();
+      await page.keyboard.press("Space");
+    };
+
+    await expect(toast).toHaveCount(0);
+    await expect(resetRoles).toBeDisabled();
+    await expect(saveRoles).toBeDisabled();
+    await expect(rolesCard.getByText(/unsaved role changes/i)).toHaveCount(0);
+
+    await toggleWithKeyboard(inventoryManageRoles);
+    await expect(inventoryManageRoles).toBeChecked();
+    await expect(inventoryManageRoles).toBeFocused();
+    await expect(toast).toContainText("1 pending change");
+    await expect(alertToasts).toHaveCount(1);
+    await expect(
+      toast.locator("xpath=ancestor::section[@aria-live='polite']"),
+    ).toHaveCount(1);
+    await toast.evaluate((element) => {
+      element.dataset.pendingToastInstance = "stable";
+    });
+
+    await toggleWithKeyboard(inventoryManageUsers);
+    await expect(toast).toContainText("2 pending changes");
+    await expect(toast).toHaveAttribute("data-pending-toast-instance", "stable");
+    await expect(alertToasts).toHaveCount(1);
+
+    await toggleWithKeyboard(inventoryManageRoles);
+    await expect(toast).toContainText("1 pending change");
+    await expect(alertToasts).toHaveCount(1);
+
+    await expect.poll(async () => {
+      const bounds = await toast.boundingBox();
+      if (!bounds) return Number.POSITIVE_INFINITY;
+      return Math.max(0, -bounds.x, bounds.x + bounds.width - 360);
+    }).toBeLessThanOrEqual(1);
+
+    await injectAxe(page);
+    await checkA11y(page, '[data-testid="role-permission-pending-changes"]', {
+      axeOptions: {
+        runOnly: {
+          type: "tag",
+          values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
+        },
+      },
+      includedImpacts: ["serious", "critical"],
+    });
+
+    await toast.getByRole("button", { name: "Dismiss" }).click();
+    await expect(toast).toHaveCount(0);
+    await expect(inventoryManageUsers).not.toBeChecked();
+    await expect(inventoryManageRoles).not.toBeChecked();
+    await expect(saveRoles).toBeDisabled();
+    expect(state.rolePermissionUpdates).toEqual([]);
+
+    await toggleWithKeyboard(inventoryManageRoles);
+    await toggleWithKeyboard(inventoryManageUsers);
+    await toggleWithKeyboard(generalManagerInventory);
+    await expect(toast).toContainText("3 pending changes");
+    await expect(alertToasts).toHaveCount(1);
+
+    await toast.getByRole("button", { name: "Save changes" }).click();
+    await expect.poll(() => state.rolePermissionUpdates).toHaveLength(2);
+    await expect(toast).toHaveCount(0);
+    await expect(saveRoles).toBeDisabled();
+    await expect(inventoryManageRoles).toBeChecked();
+    await expect(inventoryManageUsers).toBeChecked();
+    await expect(generalManagerInventory).toBeChecked();
+
+    await toggleWithKeyboard(inventoryManageRoles);
+    await expect(toast).toContainText("1 pending change");
+    await toast.getByRole("button", { name: "Dismiss" }).click();
+    await expect(toast).toHaveCount(0);
+    await expect(inventoryManageRoles).toBeChecked();
+  });
+
+  test("keeps the same pending toast actionable when saving fails", async ({ page }) => {
+    const state = await stubRoleManagementApi(page);
+    let failNextSave = true;
+    await page.route("**/api/factory/users/roles/*/permissions", async (route) => {
+      if (route.request().method() !== "PUT" || !failNextSave) {
+        await route.fallback();
+        return;
+      }
+      failNextSave = false;
+      await new Promise((resolve) => setTimeout(resolve, 1_500));
+      await fulfill(route, { message: "Permission changes could not be saved." }, 500);
+    });
+    await openRoleManagement(page);
+
+    const rolePermission = page.getByRole("checkbox", {
+      name: "Inventory Manager: Manage role permissions",
+    });
+    await rolePermission.check();
+    const toast = page.getByTestId("role-permission-pending-changes");
+    await expect(toast).toContainText("1 pending change");
+    await toast.evaluate((element) => {
+      element.dataset.pendingToastInstance = "stable";
+    });
+
+    const save = toast.getByRole("button", { name: "Save changes" });
+    const dismiss = toast.getByRole("button", { name: "Dismiss" });
+    await save.click();
+    const saving = toast.getByRole("button", { name: "Saving changes\u2026" });
+    await expect(saving).toBeDisabled({ timeout: 1_000 });
+    await expect(saving).toHaveAttribute("aria-busy", "true");
+    await expect(dismiss).toBeDisabled({ timeout: 1_000 });
+
+    await expect(toast).toContainText("Permission changes could not be saved.");
+    await expect(toast).toHaveAttribute("data-type", "error");
+    await expect(toast).toHaveAttribute("data-pending-toast-instance", "stable");
+    await expect(
+      page.locator(".maharaja-notification-alert-toaster [data-sonner-toast]"),
+    ).toHaveCount(1);
+    await expect(rolePermission).toBeChecked();
+    await expect(save).toBeEnabled();
+    expect(state.rolePermissionUpdates).toEqual([]);
+
+    await save.click();
+    await expect.poll(() => state.rolePermissionUpdates).toHaveLength(1);
+    await expect(toast).toHaveCount(0);
+    await expect(rolePermission).toBeChecked();
   });
 
   test("updates role inheritance and direct user permissions", async ({ page }) => {
@@ -421,7 +570,7 @@ test.describe("Role Management", () => {
     await expect(pageHeader.getByRole("button", { name: "Create New User" })).toBeVisible();
 
     const directory = page.getByRole("region", { name: "User Directory" });
-    const headerActions = directory.locator('[data-slot="section-card-header-actions"]');
+    const headerActions = directory.locator('[data-slot="card-header-controls"]');
     const search = headerActions.getByRole("searchbox", { name: "Search users by name, username, email, or role" });
     await expect(search).toBeVisible();
     await search.fill("Inactive Operator");
@@ -447,6 +596,26 @@ test.describe("Role Management", () => {
       await expect(page.getByText(permission.description, { exact: true })).toHaveCount(0);
     }
     await expect(page.locator("code")).toHaveCount(0);
+
+    const rolePermissionName = arMessages[permissionTranslationKey("roles.manage", "name")];
+    const rolePermission = page.getByRole("checkbox", {
+      name: `Inventory Manager: ${rolePermissionName}`,
+    });
+    await rolePermission.focus();
+    await page.keyboard.press("Space");
+    const pendingToast = page.getByTestId("role-permission-pending-changes");
+    await expect(pendingToast).toContainText(arCatalog["admin.pendingPermissionChange"]);
+    await expect(pendingToast).toHaveAttribute("data-x-position", "left");
+    await expect(pendingToast).toHaveCSS("direction", "rtl");
+    await expect(pendingToast.locator('[data-slot="notification-actions"]')).toContainText(
+      arCatalog["admin.saveChanges"],
+    );
+    await expect(
+      pendingToast.locator("xpath=ancestor::section[@aria-live='polite']"),
+    ).toHaveCount(1);
+    await pendingToast.getByRole("button", { name: arCatalog["admin.dismiss"] }).click();
+    await expect(pendingToast).toHaveCount(0);
+    await expect(rolePermission).not.toBeChecked();
 
     const editorTrigger = page.getByRole("button", { name: arCatalog["admin.editPermissions"] }).first();
     await editorTrigger.click();
