@@ -140,12 +140,15 @@ export function RoleManagementPage() {
   const canManageUsers = can({ allOf: ["users.manage"] });
   const canManageRoles = can({ allOf: ["roles.manage"] });
   const effectiveRoleId = draft.roleId || access.roles[0]?.id || "";
-  const canCreate = Boolean(
-    draft.username.trim()
-    && draft.fullName.trim()
-    && draft.password
-    && effectiveRoleId,
-  );
+  // What the form is still waiting for. Drives both the disabled submit and the hint beside it,
+  // so a dead Create button always states which fields are keeping it dead.
+  const missingUserFields = [
+    draft.fullName.trim() ? null : t("admin.fullName"),
+    draft.username.trim() ? null : t("admin.username"),
+    draft.password ? null : t("admin.password"),
+    effectiveRoleId ? null : t("admin.role"),
+  ].filter((label): label is string => label !== null);
+  const canCreate = missingUserFields.length === 0;
 
   async function run(action: () => Promise<void>) {
     setActionError(null);
@@ -326,6 +329,11 @@ export function RoleManagementPage() {
                     </FieldBlock>
                   </FormGrid>
                   {createError ? <FieldError message={createError} /> : null}
+                  {!canCreate ? (
+                    <p role="status" className="text-xs text-muted-foreground">
+                      {t("Still needed:", "ما زال مطلوبًا:")} {missingUserFields.join(t(", ", "، "))}
+                    </p>
+                  ) : null}
                   <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
                     <Button type="button" variant="outline" disabled={creating} onClick={() => setCreateOpen(false)}>{t("admin.cancel")}</Button>
                     <Button type="submit" disabled={!canCreate || creating}>
