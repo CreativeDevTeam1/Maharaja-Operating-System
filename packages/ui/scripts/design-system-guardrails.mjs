@@ -31,6 +31,30 @@ function walk(directory) {
   })
 }
 
+/**
+ * A record View action must be handed to a record-View Dialog as its `trigger`.
+ * The owner is either the shared `ViewDetailsDialog` or a feature wrapper built
+ * on it (any `<SomethingDetailsDialog>`), so modules may compose a richer detail
+ * view without re-implementing the modal.
+ */
+function lastIndexOfPattern(source, pattern, matchIndex) {
+  let found = -1
+  for (const match of source.slice(0, matchIndex).matchAll(pattern)) {
+    found = match.index ?? found
+  }
+  return found
+}
+
+function isViewDetailsTrigger(source, matchIndex) {
+  const prefix = source.slice(Math.max(0, matchIndex - 160), matchIndex)
+  const viewDetailsStart = lastIndexOfPattern(source, /<\w*DetailsDialog\b/g, matchIndex)
+  const viewDetailsEnd = lastIndexOfPattern(source, /<\/\w*DetailsDialog>/g, matchIndex)
+  return (
+    viewDetailsStart > viewDetailsEnd &&
+    /trigger=\{\s*(?:\(\s*)?$/.test(prefix)
+  )
+}
+
 const rawPalette =
   /\b(?:bg|text|border|ring|outline|fill|stroke|from|via|to)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|100|200|300|400|500|600|700|800|900|950)\b/
 const rawMotionDuration = /\bduration-(?:\d+|\[[^\]]+\])\b/
@@ -105,12 +129,50 @@ for (const file of productionApplicationViews) {
   const source = fs.readFileSync(file, "utf8")
   const approvedRecoverySurface = relative === "apps/factory/app/not-found.tsx"
 
+  // Popovers are for lightweight contextual content only. Forms, record detail
+  // views, and multi-step workflows are modal Dialogs.
+  for (const match of source.matchAll(/<PopoverContent\b[\s\S]*?<\/PopoverContent>/g)) {
+    const block = match[0]
+    const openingTag = block.slice(0, block.indexOf(">") + 1)
+    const modalIntent =
+      (/\brole=["']dialog["']/.test(openingTag) && "role=\"dialog\"") ||
+      (/\baria-modal=/.test(openingTag) && "aria-modal") ||
+      (/\bsize=["'](?:lg|xl)["']/.test(openingTag) && "size=lg|xl") ||
+      (/<form\b/.test(block) && "<form>") ||
+      (/<FormGrid\b|<FieldBlock\b/.test(block) && "form fields")
+    if (modalIntent) {
+      report(
+        file,
+        "Popover must not host a form, record detail view, or workflow; use the shared Dialog (ViewDetailsDialog / WorkflowDialogContent)",
+        modalIntent,
+      )
+    }
+  }
+
   if (/StickyActions(?:Head|Cell)/.test(source)) {
     report(file, "legacy sticky action wrappers are forbidden; use the shared fixed-slot table action column")
   }
 
   if (relative.startsWith("apps/factory/") && /<CardHeader\b/.test(source)) {
     report(file, "Factory cards must use the shared CardHeaderLayout instead of composing CardHeader directly")
+  }
+
+  if (
+    source.includes("<ViewDetailsDialog") &&
+    !/\bfrom\s+["']@maharaja\/ui["']/.test(source)
+  ) {
+    report(
+      file,
+      "record View interactions must import the single Design System ViewDetailsDialog implementation",
+      "<ViewDetailsDialog",
+    )
+  }
+
+  if (/\bfunction\s+ViewDetailsDialog\b|\bconst\s+ViewDetailsDialog\b/.test(source)) {
+    report(
+      file,
+      "applications must not define a local ViewDetailsDialog; use the Design System implementation",
+    )
   }
 
   if (relative.startsWith("apps/factory/")) {
@@ -137,6 +199,35 @@ for (const file of productionApplicationViews) {
     }
     if (/\bsize=/.test(match[0])) {
       report(file, "table action buttons must inherit the shared Design System size", match[0].split(/\r?\n/)[0])
+    }
+
+    const recordViewAction =
+      /<(?:Eye|EyeIcon)\b/.test(match[0]) ||
+      /\blabel=\{t\(\s*["'][^"']*\.view(?:[A-Z_][^"']*)?["']/.test(match[0]) ||
+      /\blabel=\{t\(\s*`View \$\{/.test(match[0])
+    if (recordViewAction) {
+      const matchIndex = match.index ?? 0
+      if (!isViewDetailsTrigger(source, matchIndex)) {
+        report(
+          file,
+          "record-level View icon actions must be the trigger of ViewDetailsDialog",
+          match[0].split(/\r?\n/)[0],
+        )
+      }
+    }
+  }
+
+  for (const match of source.matchAll(/<Button\b[\s\S]*?<\/Button>/g)) {
+    const recordViewAction =
+      /t\(\s*["'][^"']*\.view(?!All)(?:[A-Z_][^"']*)?["']/.test(match[0]) ||
+      />\s*View(?:\s+details)?\s*</i.test(match[0])
+
+    if (recordViewAction && !isViewDetailsTrigger(source, match.index ?? 0)) {
+      report(
+        file,
+        "record-level View buttons must be the trigger of ViewDetailsDialog",
+        match[0].split(/\r?\n/)[0],
+      )
     }
   }
 
@@ -173,6 +264,31 @@ for (const file of productionApplicationViews) {
     )
   }
 
+  // Switches express entity state or settings, never a filter. Anything that
+  // narrows a data set must use Select, SearchInput, or FilterMultiSelect.
+  for (const match of source.matchAll(/<Switch\b[\s\S]*?\/>/g)) {
+    const filterIntent = match[0].match(
+      /\b(?:filter|Filter)\b|\b(?:unread|partial|discrepancy|overdue|pending|expiring|critical)Only\b|showInactive|includeInactive|\bonly\b/i,
+    )
+    if (filterIntent) {
+      report(
+        file,
+        "Switch must not be used as a filter; use Select, SearchInput, or the shared FilterMultiSelect",
+        filterIntent[0],
+      )
+    }
+  }
+
+  // Structural backstop: no Switch may live inside a filter surface, whatever
+  // its props are named.
+  for (const match of source.matchAll(
+    /<FilterField\b[\s\S]*?<\/FilterField>|<CardHeaderFilters\b[\s\S]*?<\/CardHeaderFilters>/g,
+  )) {
+    if (/<Switch\b/.test(match[0])) {
+      report(file, "filter surfaces must not contain a Switch", match[0].split(/\r?\n/)[0])
+    }
+  }
+
   for (const match of source.matchAll(/<(?:SelectTrigger|NativeSelect)\b[\s\S]*?>/g)) {
     const localWidth = match[0].match(/\b(?:w|min-w|max-w|basis)-(?:full|fit|min|max|auto|\d+|\[[^\]]+\])/)
     if (localWidth) {
@@ -206,19 +322,6 @@ for (const file of productionApplicationViews) {
     }
   }
 
-  source.split(/\r?\n/).forEach((line, index) => {
-    const isRecordViewAction = line.includes("TableActionButton") && (
-      /label=\{t\(\s*["'][^"']*\.view(?:[A-Z_]|["'])/.test(line) ||
-      /label=\{t\(\s*`View \$\{/.test(line)
-    )
-    if (
-      isRecordViewAction &&
-      !line.includes("trigger={<TableActionButton") &&
-      !line.includes("data-record-view-trigger")
-    ) {
-      report(file, `record-level View action on line ${index + 1} must be the trigger of ViewDetailsPopover`, line.trim())
-    }
-  })
 }
 
 const notificationManagerFile = path.join(componentRoot, "toast.tsx")
@@ -239,6 +342,10 @@ for (const contract of [
   "lifecycleGenerationRef",
   "const locationAtMount = readNavigationLocation()",
   "readNavigationLocation() === locationAtMount",
+  "function PendingChangesToast",
+  "preserveOnNavigation={false}",
+  "dismissible={false}",
+  "closeButton={false}",
 ]) {
   if (!notificationManagerSource.includes(contract)) {
     report(
@@ -246,6 +353,32 @@ for (const contract of [
       `shared notification manager is missing required contract: ${contract}`,
     )
   }
+}
+
+const roleManagementFile = path.join(
+  factoryRoot,
+  "features/admin-control/ui/role-management-page.tsx",
+)
+const roleManagementSource = fs.readFileSync(roleManagementFile, "utf8")
+for (const contract of [
+  "<PendingChangesToast",
+  'id="role-permission-pending-changes"',
+  "count={pendingPermissionChangeCount}",
+  "countPermissionChanges(access.roles, rolePermissionValue)",
+]) {
+  if (!roleManagementSource.includes(contract)) {
+    report(
+      roleManagementFile,
+      `Role Management permission drafts must use the aggregated pending-changes notification contract: ${contract}`,
+    )
+  }
+}
+if (roleManagementSource.includes("unsavedRoleChanges")) {
+  report(
+    roleManagementFile,
+    "Role Management permission drafts must not render an inline unsaved-changes status",
+    "unsavedRoleChanges",
+  )
 }
 
 for (const adapterRelative of [
@@ -324,17 +457,67 @@ if (!approvalQueueSource.includes('notificationId="general-manager-approval-queu
   )
 }
 
-const detailsPopoverFile = path.join(componentRoot, "details-popover.tsx")
-const detailsPopoverSource = fs.readFileSync(detailsPopoverFile, "utf8")
+const detailsDialogFile = path.join(componentRoot, "details-dialog.tsx")
+const detailsDialogSource = fs.readFileSync(detailsDialogFile, "utf8")
 for (const contract of [
-  "function ViewDetailsPopover",
-  "<PopoverTrigger asChild>",
-  "<DetailsPopoverContent data-view-details-popover",
-  "function DetailsPopoverState",
+  "function ViewDetailsDialog",
+  '<DialogTrigger asChild data-view-details-trigger="">',
+  'data-view-details-dialog=""',
+  '| "onEscapeKeyDown"',
+  '| "onInteractOutside"',
+  '| "onCloseAutoFocus"',
+  '| "role"',
+  "function DetailsDialogState",
   'state: "loading" | "empty" | "error"',
 ]) {
-  if (!detailsPopoverSource.includes(contract)) {
-    report(detailsPopoverFile, `shared record View abstraction is missing required contract: ${contract}`)
+  if (!detailsDialogSource.includes(contract)) {
+    report(detailsDialogFile, `shared record View abstraction is missing required contract: ${contract}`)
+  }
+}
+if (/export\s*\{[\s\S]*?\bDetailsDialogContent\b/.test(detailsDialogSource)) {
+  report(
+    detailsDialogFile,
+    "the low-level details shell must remain private; applications use ViewDetailsDialog",
+  )
+}
+// Record views and multi-field workflows are modal Dialogs, never Popovers.
+for (const [modalFile, label] of [
+  [detailsDialogFile, "record View"],
+  [path.join(componentRoot, "workflow-dialog.tsx"), "workflow"],
+]) {
+  const modalSource = fs.readFileSync(modalFile, "utf8")
+  if (/from "#components\/popover"/.test(modalSource) || /<Popover\b/.test(modalSource)) {
+    report(modalFile, `the shared ${label} modal must be built on the Design System Dialog, not a Popover`)
+  }
+}
+
+const workflowDialogFile = path.join(componentRoot, "workflow-dialog.tsx")
+const workflowDialogSource = fs.readFileSync(workflowDialogFile, "utf8")
+for (const contract of [
+  "function WorkflowDialogContent",
+  "<DialogContent",
+  'data-slot="workflow-dialog-body"',
+  "closeDisabled",
+  "onInteractOutside",
+  "onEscapeKeyDown",
+]) {
+  if (!workflowDialogSource.includes(contract)) {
+    report(workflowDialogFile, `shared workflow modal is missing required contract: ${contract}`)
+  }
+}
+
+const dialogFile = path.join(componentRoot, "dialog.tsx")
+const dialogSource = fs.readFileSync(dialogFile, "utf8")
+for (const contract of [
+  'size?: "default" | "sm" | "lg" | "xl"',
+  "data-[size=lg]:sm:max-w-2xl",
+  "data-[size=xl]:sm:max-w-5xl",
+  // Centered, focus-trapped, and correct under RTL.
+  "fixed top-1/2 start-1/2",
+  "rtl:translate-x-1/2",
+]) {
+  if (!dialogSource.includes(contract)) {
+    report(dialogFile, `shared Dialog is missing required modal contract: ${contract}`)
   }
 }
 
@@ -366,6 +549,8 @@ for (const contract of [
   'data-layout="interactive"',
   'data-slot="card-header-heading"',
   'data-slot="card-header-controls"',
+  "items-start gap-3 sm:min-w-48",
+  'className="shrink-0 self-start"',
   "sm:flex-row",
   "sm:flex-nowrap",
 ]) {
@@ -403,6 +588,55 @@ for (const contract of [
   if (!selectSource.includes(contract)) {
     report(selectFile, `shared Select width contract is missing: ${contract}`)
   }
+}
+
+const filterMultiSelectFile = path.join(componentRoot, "filter-multi-select.tsx")
+const filterMultiSelectSource = fs.readFileSync(filterMultiSelectFile, "utf8")
+for (const contract of [
+  "function FilterMultiSelect",
+  'data-slot="filter-multi-select-trigger"',
+  'data-slot="filter-multi-select-content"',
+  'role="group"',
+  'width === "full" ? "w-full" : "w-fit"',
+]) {
+  if (!filterMultiSelectSource.includes(contract)) {
+    report(
+      filterMultiSelectFile,
+      `shared multi-select filter abstraction is missing required contract: ${contract}`,
+    )
+  }
+}
+if (/<Switch\b/.test(filterMultiSelectSource)) {
+  report(filterMultiSelectFile, "the shared filter control must not be built on a Switch")
+}
+
+const megaFilterFile = path.join(componentRoot, "mega-filter.tsx")
+const megaFilterSource = fs.readFileSync(megaFilterFile, "utf8")
+for (const contract of [
+  "function MegaFilter",
+  "function MegaFilterSection",
+  'data-slot="mega-filter-trigger"',
+  'data-slot="mega-filter-content"',
+  'data-slot="mega-filter-actions"',
+  'role="group"',
+  // Mirrors the shared Select width API so filter rows stay aligned.
+  'width === "full" ? "w-full" : "w-fit"',
+  // Values are staged and committed, never applied per keystroke.
+  "onApply()",
+  "onReset",
+  // The panel always opens downward from its trigger.
+  'side="bottom"',
+]) {
+  if (!megaFilterSource.includes(contract)) {
+    report(megaFilterFile, `shared mega-filter abstraction is missing required contract: ${contract}`)
+  }
+}
+// A mega filter is a contextual filter surface, so it stays a Popover.
+if (!megaFilterSource.includes('from "#components/popover"')) {
+  report(megaFilterFile, "the shared mega filter must be built on the Design System Popover")
+}
+if (/\b(?:pl|pr|ml|mr)-\d/.test(megaFilterSource)) {
+  report(megaFilterFile, "mega filter must use logical properties so RTL needs no overrides")
 }
 
 const nativeSelectFile = path.join(componentRoot, "native-select.tsx")

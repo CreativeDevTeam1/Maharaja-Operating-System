@@ -23,7 +23,7 @@ import {
   TrendingUp,
   Truck,
 } from "lucide-react";
-import { Badge, Button, DetailsPopoverGrid, DetailsPopoverItem, ViewDetailsPopover } from "@maharaja/ui";
+import { Badge, Button, DetailsDialogGrid, DetailsDialogItem, ViewDetailsDialog } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import {
   ActionGroup,
@@ -42,6 +42,7 @@ import {
   categoryIconClass,
   categoryMeta,
   detailCategoryLabel,
+  moduleLabel,
   priorityBadgeClass,
   priorityLabel,
   statusBadgeClass,
@@ -56,17 +57,6 @@ export function AlertDetailPage() {
   const Icon = meta.icon;
   const isResolved = alert.status === "resolved";
   const canResolve = canMarkResolved(alert);
-
-  function moduleLabel(value: string): string {
-    const map: Record<string, string> = {
-      SKUs: t("alertsMonitoring.skus"),
-      "Kitchen Dispatch Queue": t("alertsMonitoring.kitchenDispatchQueue"),
-      "Inventory Adjustment": t("alertsMonitoring.inventoryAdjustment"),
-      "Goods Receipts": t("alertsMonitoring.goodsReceipts"),
-      "Branch Direct Distribution": t("alertsMonitoring.branchDirectDistribution"),
-    };
-    return map[value] ?? value;
-  }
 
   return (
     <PageContainer>
@@ -92,7 +82,7 @@ export function AlertDetailPage() {
               {" · "}
               {t("alertsMonitoring.created")} {alert.createdAt}
               {" · "}
-              {t("alertsMonitoring.linkedModule")} {moduleLabel(alert.linkedModule)}
+              {t("alertsMonitoring.linkedModule")} {moduleLabel(alert.linkedModule, t)}
             </p>
           </div>
         </div>
@@ -265,25 +255,23 @@ export function AlertDetailPage() {
             <Metric icon={TrendingUp} label={t("alertsMonitoring.retryCount")} value={alert.retryCount ?? 0} tone="danger" />
           </MetricGrid>
           <OutcomeRow icon={AlertCircle} label={t("alertsMonitoring.errorMessage")} value={alert.errorMessage ?? t("alertsMonitoring.noErrorMessageCaptured")} />
-          <ViewDetailsPopover
+          <ViewDetailsDialog
             trigger={<Button className="w-full gap-1.5 sm:w-auto"><ExternalLink className="size-3.5" />{t("alertsMonitoring.viewDocument")}</Button>}
             title={t("alertsMonitoring.viewDocument")}
             description={alert.failedRecord ?? alert.linkedRecord}
             closeLabel={t("Close details", "إغلاق التفاصيل")}
-            side={isRtl ? "left" : "right"}
-            align="start"
             dir={dir}
           >
-            <DetailsPopoverGrid>
-              <DetailsPopoverItem label={t("alertsMonitoring.failedRecordType")} value={alert.failedRecordType ?? t("Not available", "غير متاح")} />
-              <DetailsPopoverItem label={t("alertsMonitoring.recordId")} value={alert.failedRecord ?? t("Not available", "غير متاح")} />
-              <DetailsPopoverItem label={t("alertsMonitoring.linkedModule")} value={moduleLabel(alert.linkedModule)} />
-              <DetailsPopoverItem label={t("alertsMonitoring.status")} value={statusLabel(alert.status, t)} />
-              <DetailsPopoverItem label={t("alertsMonitoring.retryCount")} value={String(alert.retryCount ?? 0)} />
-              <DetailsPopoverItem label={t("alertsMonitoring.createdTime")} value={alert.createdAt} />
-              <DetailsPopoverItem wide label={t("alertsMonitoring.errorMessage")} value={alert.errorMessage ?? t("alertsMonitoring.noErrorMessageCaptured")} />
-            </DetailsPopoverGrid>
-          </ViewDetailsPopover>
+            <DetailsDialogGrid>
+              <DetailsDialogItem label={t("alertsMonitoring.failedRecordType")} value={alert.failedRecordType ?? t("Not available", "غير متاح")} />
+              <DetailsDialogItem label={t("alertsMonitoring.recordId")} value={alert.failedRecord ?? t("Not available", "غير متاح")} />
+              <DetailsDialogItem label={t("alertsMonitoring.linkedModule")} value={moduleLabel(alert.linkedModule, t)} />
+              <DetailsDialogItem label={t("alertsMonitoring.status")} value={statusLabel(alert.status, t)} />
+              <DetailsDialogItem label={t("alertsMonitoring.retryCount")} value={String(alert.retryCount ?? 0)} />
+              <DetailsDialogItem label={t("alertsMonitoring.createdTime")} value={alert.createdAt} />
+              <DetailsDialogItem wide label={t("alertsMonitoring.errorMessage")} value={alert.errorMessage ?? t("alertsMonitoring.noErrorMessageCaptured")} />
+            </DetailsDialogGrid>
+          </ViewDetailsDialog>
         </SectionCard>
       ) : null}
 

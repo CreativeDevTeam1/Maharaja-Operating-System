@@ -51,7 +51,12 @@ function DialogContent({
   size = "default",
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
-  size?: "default" | "sm"
+  /**
+   * Shared modal width scale. `sm`/`default` cover confirmations and short
+   * forms; `lg` covers record detail views; `xl` covers multi-step and
+   * multi-column workflows. Mobile stays edge-to-edge at every size.
+   */
+  size?: "default" | "sm" | "lg" | "xl"
 }) {
   return (
     <DialogPortal>
@@ -60,7 +65,7 @@ function DialogContent({
         data-slot="dialog-content"
         data-size={size}
         className={cn(
-          "group/dialog-content fixed top-1/2 start-1/2 z-50 grid w-[calc(100%-2rem)] -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 gap-6 rounded-xl bg-popover p-4 text-popover-foreground ring-1 ring-foreground/10 duration-motion-fast outline-none sm:p-6 data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-lg data-open:motion-enter data-closed:motion-exit data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          "group/dialog-content fixed top-1/2 start-1/2 z-50 grid w-[calc(100%-2rem)] -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 gap-6 rounded-xl bg-popover p-4 text-popover-foreground ring-1 ring-foreground/10 duration-motion-fast outline-none sm:p-6 data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=lg]:max-w-xs data-[size=xl]:max-w-xs data-[size=default]:sm:max-w-lg data-[size=lg]:sm:max-w-2xl data-[size=xl]:sm:max-w-5xl data-open:motion-enter data-closed:motion-exit data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           className
         )}
         {...props}

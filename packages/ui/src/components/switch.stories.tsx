@@ -7,6 +7,16 @@ const meta: Meta<typeof Switch> = {
   title: "UI/Switch",
   component: Switch,
   tags: ["autodocs"],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          "Switch expresses an entity state or setting that the user is turning on or off — " +
+          "Active/Inactive, Enable/Disable, feature flags, preferences. It is never a filter. " +
+          "To narrow a data set use Select, SearchInput, or FilterMultiSelect.",
+      },
+    },
+  },
   argTypes: {
     size: {
       control: "select",
@@ -51,8 +61,8 @@ export const WithLabel: Story = {
     const isRtl = context.globals.direction === "rtl"
     return (
       <div className="flex items-center gap-2">
-        <Switch id="unread" />
-        <Label htmlFor="unread">{isRtl ? "غير المقروءة فقط" : "Unread only"}</Label>
+        <Switch id="location-active" defaultChecked />
+        <Label htmlFor="location-active">{isRtl ? "الموقع نشط" : "Location active"}</Label>
       </div>
     )
   },

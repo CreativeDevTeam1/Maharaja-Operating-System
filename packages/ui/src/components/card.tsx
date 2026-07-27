@@ -222,10 +222,10 @@ function CardHeaderLayout({
     >
       <div
         data-slot="card-header-heading"
-        className="flex min-w-0 items-center gap-3 sm:min-w-48 sm:max-w-[45%]"
+        className="flex min-w-0 items-start gap-3 sm:min-w-48 sm:max-w-[45%]"
       >
         {leading ? (
-          <div data-slot="card-header-leading" className="shrink-0">
+          <div data-slot="card-header-leading" className="shrink-0 self-start">
             {leading}
           </div>
         ) : null}

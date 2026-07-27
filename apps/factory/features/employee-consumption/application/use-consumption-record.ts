@@ -8,6 +8,11 @@ import { employeeConsumptionService } from "../infrastructure";
 
 const INITIAL_LOOKUPS: ConsumptionLookups = { employees: [], skus: [] };
 
+/** A blank line for the dialog to start editing from. */
+export function blankConsumptionLine(employees: string[], skus: ConsumptionSkuOption[]): ConsumptionLine {
+  return newLine(employees, skus);
+}
+
 function newLine(employees: string[], skus: ConsumptionSkuOption[]): ConsumptionLine {
   return {
     id: newConsumptionLineId(),
@@ -40,6 +45,7 @@ export type ConsumptionRecordController = {
   error: string | null;
   updateLine(id: string, patch: Partial<ConsumptionLine>): void;
   addLine(): void;
+  upsertLines(lines: ConsumptionLine[]): void;
   removeLine(id: string): void;
   saveDraft(): void;
   submit(): Promise<ConsumptionResult | null>;
@@ -62,7 +68,8 @@ export function useConsumptionRecord(): ConsumptionRecordController {
       .then((next) => {
         if (cancelled) return;
         setLookups(next);
-        setLines([newLine(next.employees, next.skus)]);
+        // The workflow starts empty; lines are added through the dialog.
+        setLines([]);
         setLoading(false);
       })
       .catch((cause) => {
@@ -89,7 +96,25 @@ export function useConsumptionRecord(): ConsumptionRecordController {
   }, [lookups.employees, lookups.skus]);
 
   const removeLine = React.useCallback((id: string) => {
-    setLines((current) => (current.length === 1 ? current : current.filter((line) => line.id !== id)));
+    // Removing the last line is allowed: the page falls back to its empty state.
+    setLines((current) => current.filter((line) => line.id !== id));
+  }, []);
+
+  /**
+   * Commits a batch of dialog-staged lines. Lines the record already knows are
+   * replaced in place (edit); the rest are appended (add).
+   */
+  const upsertLines = React.useCallback((incoming: ConsumptionLine[]) => {
+    setSubmitted(false);
+    setDraftSaved(false);
+    setLines((current) => {
+      const byId = new Map(incoming.map((line) => [line.id, line]));
+      const known = new Set(current.map((line) => line.id));
+      return [
+        ...current.map((line) => byId.get(line.id) ?? line),
+        ...incoming.filter((line) => !known.has(line.id)),
+      ];
+    });
   }, []);
 
   const saveDraft = React.useCallback(() => setDraftSaved(true), []);
@@ -132,6 +157,7 @@ export function useConsumptionRecord(): ConsumptionRecordController {
     error,
     updateLine,
     addLine,
+    upsertLines,
     removeLine,
     saveDraft,
     submit,

@@ -15,7 +15,8 @@ search, filters, reporting periods, tabs, button groups, or contextual actions.
 - Use `CardHeaderFilters` for filter clusters. Set `columns` to `2`, `3`, `4`,
   or `6`; do not create page-specific responsive filter grids.
 - Use `leading` for an optional icon or status visual. Decorative icons must
-  use `aria-hidden="true"`.
+  use `aria-hidden="true"`. The shared layout top-aligns this visual with the
+  first title line; consumers must not override its vertical alignment.
 - Factory feature code must not compose `CardHeader` directly. `SectionCard`
   delegates its title, description, and `headerActions` to this layout.
 

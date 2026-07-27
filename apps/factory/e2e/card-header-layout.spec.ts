@@ -74,6 +74,8 @@ test("the shared library owns card-header layout and sticky-row background contr
     'data-layout="interactive"',
     'data-slot="card-header-heading"',
     'data-slot="card-header-controls"',
+    "items-start gap-3 sm:min-w-48",
+    'className="shrink-0 self-start"',
     "sm:flex-row",
     "sm:flex-nowrap",
     "sm:gap-4",

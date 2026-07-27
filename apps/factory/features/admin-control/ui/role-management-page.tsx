@@ -11,14 +11,15 @@ import {
   DestructiveActionDialog,
   Input,
   notify,
+  PendingChangesToast,
   PermissionChecklist,
   PermissionMatrix,
-  Popover,
-  PopoverContent,
-  PopoverDescription,
-  PopoverHeader,
-  PopoverTitle,
-  PopoverTrigger,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
   Select,
   SelectContent,
   SelectItem,
@@ -53,7 +54,7 @@ import {
   TableEmptyRow,
   TablePagination,
 } from "@/components";
-import { localizePermission, toneBadge, useFactoryTranslation, usePagination } from "@/lib";
+import { localizePermission, useFactoryTranslation, usePagination } from "@/lib";
 import { useRoleManagement } from "../application/use-admin-control";
 
 const EMPTY_USER_DRAFT = {
@@ -78,6 +79,19 @@ function samePermissions(left: string[], right: string[]) {
   const normalizedRight = normalizePermissions(right);
   return normalizedLeft.length === normalizedRight.length
     && normalizedLeft.every((value, index) => value === normalizedRight[index]);
+}
+
+function countPermissionChanges(
+  roles: ReadonlyArray<{ id: string; permissions: string[] }>,
+  value: Record<string, string[]>,
+) {
+  return roles.reduce((total, role) => {
+    const saved = new Set(role.permissions);
+    const draft = new Set(value[role.id] ?? []);
+    const removed = role.permissions.filter((permission) => !draft.has(permission)).length;
+    const added = [...draft].filter((permission) => !saved.has(permission)).length;
+    return total + removed + added;
+  }, 0);
 }
 
 function initials(name: string) {
@@ -106,6 +120,7 @@ export function RoleManagementPage() {
   const [lifecycleConfirmation, setLifecycleConfirmation] = React.useState<LifecycleConfirmation | null>(null);
   const lifecycleTrigger = React.useRef<HTMLElement | null>(null);
   const [savingRoles, setSavingRoles] = React.useState(false);
+  const [roleSaveError, setRoleSaveError] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
 
   const filteredUsers = React.useMemo(() => {
@@ -130,12 +145,10 @@ export function RoleManagementPage() {
     .filter((role) => !samePermissions(role.permissions, rolePermissionValue[role.id] ?? []))
     .map((role) => role.id), [access.roles, rolePermissionValue]);
 
-  if (access.status === "loading") {
-    return <ProtectedRoute check={{ allOf: ["users.read"] }}><PageLoading variant="table" /></ProtectedRoute>;
-  }
-  if (access.status === "error") {
-    return <ProtectedRoute check={{ allOf: ["users.read"] }}><PageError title={t("admin.roleManagementLoadFailed")} message={access.error ?? ""} /></ProtectedRoute>;
-  }
+  const pendingPermissionChangeCount = React.useMemo(
+    () => countPermissionChanges(access.roles, rolePermissionValue),
+    [access.roles, rolePermissionValue],
+  );
 
   const canManageUsers = can({ allOf: ["users.manage"] });
   const canManageRoles = can({ allOf: ["roles.manage"] });
@@ -189,19 +202,24 @@ export function RoleManagementPage() {
   }
 
   function resetRoleChanges() {
+    setRoleSaveError(null);
     setSelectedRolePermissions({});
   }
 
   async function saveRoleChanges() {
     if (dirtyRoleIds.length === 0 || savingRoles) return;
     setSavingRoles(true);
-    const saved = await run(async () => {
+    setRoleSaveError(null);
+    try {
       for (const roleId of dirtyRoleIds) {
         await access.updateRolePermissions(roleId, rolePermissionValue[roleId] ?? []);
       }
-    });
-    if (saved) setSelectedRolePermissions({});
-    setSavingRoles(false);
+      setSelectedRolePermissions({});
+    } catch (cause) {
+      setRoleSaveError(cause instanceof Error ? cause.message : t("admin.actionFailed"));
+    } finally {
+      setSavingRoles(false);
+    }
   }
 
   function setUserPermissionEditor(row: UserResponse, open: boolean) {
@@ -271,9 +289,49 @@ export function RoleManagementPage() {
     });
   }
 
+  const pendingChangesToast = (
+    <PendingChangesToast
+      id="role-permission-pending-changes"
+      testId="role-permission-pending-changes"
+      count={pendingPermissionChangeCount}
+      title={t(
+        pendingPermissionChangeCount === 1
+          ? "admin.pendingPermissionChange"
+          : "admin.pendingPermissionChanges",
+        { count: pendingPermissionChangeCount },
+      )}
+      description={roleSaveError ?? t("admin.pendingPermissionChangesDescription")}
+      variant={roleSaveError ? "error" : "info"}
+      saveLabel={t("admin.saveChanges")}
+      savingLabel={t("admin.savingChanges")}
+      dismissLabel={t("admin.dismiss")}
+      actionsLabel={t("admin.pendingPermissionChangeActions")}
+      saving={savingRoles}
+      onSave={() => void saveRoleChanges()}
+      onDismiss={resetRoleChanges}
+    />
+  );
+
+  if (access.status === "loading") {
+    return (
+      <ProtectedRoute check={{ allOf: ["users.read"] }}>
+        <>{pendingChangesToast}<PageLoading variant="table" /></>
+      </ProtectedRoute>
+    );
+  }
+  if (access.status === "error") {
+    return (
+      <ProtectedRoute check={{ allOf: ["users.read"] }}>
+        <>{pendingChangesToast}<PageError title={t("admin.roleManagementLoadFailed")} message={access.error ?? ""} /></>
+      </ProtectedRoute>
+    );
+  }
+
   return (
     <ProtectedRoute check={{ allOf: ["users.read"] }}>
-      <PageContainer spacing="loose">
+      <>
+        {pendingChangesToast}
+        <PageContainer spacing="loose">
         <PageHeader
           icon={ShieldCheck}
           iconTone="primary"
@@ -287,29 +345,25 @@ export function RoleManagementPage() {
             </>
           }
           actions={canManageUsers ? (
-            <Popover
-              modal
+            <Dialog
               open={createOpen}
               onOpenChange={(open) => {
                 setCreateOpen(open);
                 if (!open && !creating) resetCreateFlow();
               }}
             >
-              <PopoverTrigger asChild>
+              <DialogTrigger asChild>
                 <Button size="sm"><UserPlus className="size-3.5" />{t("admin.createNewUser")}</Button>
-              </PopoverTrigger>
-              <PopoverContent
+              </DialogTrigger>
+              <DialogContent
                 size="lg"
-                align={isRtl ? "start" : "end"}
                 dir={isRtl ? "rtl" : "ltr"}
-                sideOffset={8}
-                aria-label={t("admin.createNewUser")}
-                className="max-h-[calc(100vh-2rem)] overflow-y-auto"
+                className="max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto"
               >
-                <PopoverHeader className="items-start text-start">
-                  <PopoverTitle>{t("admin.createNewUser")}</PopoverTitle>
-                  <PopoverDescription>{t("admin.createUserDescription")}</PopoverDescription>
-                </PopoverHeader>
+                <DialogHeader className="flex-col items-start text-start">
+                  <DialogTitle>{t("admin.createNewUser")}</DialogTitle>
+                  <DialogDescription>{t("admin.createUserDescription")}</DialogDescription>
+                </DialogHeader>
                 <form className="space-y-4" onSubmit={createUser}>
                   <FormGrid columns={2}>
                     <FieldBlock label={t("admin.fullName")} required>
@@ -342,8 +396,8 @@ export function RoleManagementPage() {
                     </Button>
                   </div>
                 </form>
-              </PopoverContent>
-            </Popover>
+              </DialogContent>
+            </Dialog>
           ) : null}
         />
 
@@ -356,7 +410,6 @@ export function RoleManagementPage() {
           contentPadding="bare"
           headerActions={canManageRoles ? (
             <>
-              {dirtyRoleIds.length > 0 ? <Badge variant="outline" className={toneBadge.warning}>{t("admin.unsavedRoleChanges", { count: dirtyRoleIds.length })}</Badge> : null}
               <Button variant="outline" size="sm" disabled={dirtyRoleIds.length === 0 || savingRoles} onClick={resetRoleChanges}>
                 <RotateCcw className="size-3.5" />{t("admin.resetChanges")}
               </Button>
@@ -378,15 +431,18 @@ export function RoleManagementPage() {
               scrollLabel={t("admin.rolePermissionMatrix")}
               getCheckboxLabel={(role, permission) => t("admin.permissionToggleLabel", { role: role.name, permission: permission.name })}
               showCodes={!isRtl}
-              onPermissionChange={(roleId, permissionCode, checked) => setSelectedRolePermissions((current) => {
-                const existing = current[roleId] ?? rolePermissionValue[roleId] ?? [];
-                return {
-                  ...current,
-                  [roleId]: checked
-                    ? [...new Set([...existing, permissionCode])]
-                    : existing.filter((code) => code !== permissionCode),
-                };
-              })}
+              onPermissionChange={(roleId, permissionCode, checked) => {
+                setRoleSaveError(null);
+                setSelectedRolePermissions((current) => {
+                  const existing = current[roleId] ?? rolePermissionValue[roleId] ?? [];
+                  return {
+                    ...current,
+                    [roleId]: checked
+                      ? [...new Set([...existing, permissionCode])]
+                      : existing.filter((code) => code !== permissionCode),
+                  };
+                });
+              }}
             />
           </DataTableScroll>
         </SectionCard>
@@ -456,8 +512,8 @@ export function RoleManagementPage() {
                       actionCount={4}
                       label={t("admin.userActionsFor", { name: row.fullName })}
                     >
-                      <Popover modal open={permissionEditorUserId === row.id} onOpenChange={(open) => setUserPermissionEditor(row, open)}>
-                        <PopoverTrigger asChild>
+                      <Dialog open={permissionEditorUserId === row.id} onOpenChange={(open) => setUserPermissionEditor(row, open)}>
+                        <DialogTrigger asChild>
                           <TableActionButton
                             label={t("admin.editPermissions")}
                             disabled={!canManageUsers}
@@ -465,18 +521,16 @@ export function RoleManagementPage() {
                           >
                             <SlidersHorizontal aria-hidden="true" />
                           </TableActionButton>
-                        </PopoverTrigger>
-                        <PopoverContent
+                        </DialogTrigger>
+                        <DialogContent
                           size="lg"
-                          align={isRtl ? "start" : "end"}
                           dir={isRtl ? "rtl" : "ltr"}
-                          aria-label={t("admin.permissionsForUser", { name: row.fullName })}
-                          className="max-h-[var(--radix-popover-content-available-height)] overflow-hidden"
+                          className="flex max-h-[calc(100dvh-2rem)] flex-col gap-4 overflow-hidden"
                         >
-                          <PopoverHeader className="shrink-0 items-start text-start">
-                            <PopoverTitle>{t("admin.permissionsForUser", { name: row.fullName })}</PopoverTitle>
-                            <PopoverDescription>{t("admin.permissionOverridesDescription")}</PopoverDescription>
-                          </PopoverHeader>
+                          <DialogHeader className="shrink-0 flex-col items-start text-start">
+                            <DialogTitle>{t("admin.permissionsForUser", { name: row.fullName })}</DialogTitle>
+                            <DialogDescription>{t("admin.permissionOverridesDescription")}</DialogDescription>
+                          </DialogHeader>
                           <div className="min-h-0 flex-1 overflow-y-auto pe-1">
                             <PermissionChecklist
                               permissions={matrixPermissions}
@@ -503,8 +557,8 @@ export function RoleManagementPage() {
                               {t("admin.savePermissions")}
                             </Button>
                           </div>
-                        </PopoverContent>
-                      </Popover>
+                        </DialogContent>
+                      </Dialog>
                       <TableActionButton
                         label={t("admin.activateUser", { name: row.fullName })}
                         disabled={!canManageUsers || row.isActive || Boolean(pendingLifecycleActions[row.id])}
@@ -582,7 +636,8 @@ export function RoleManagementPage() {
             }}
           />
         ) : null}
-      </PageContainer>
+        </PageContainer>
+      </>
     </ProtectedRoute>
   );
 }

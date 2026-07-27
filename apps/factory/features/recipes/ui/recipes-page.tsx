@@ -6,11 +6,11 @@ import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
   Badge,
   Button,
-  DetailsPopoverGrid,
-  DetailsPopoverItem,
+  DetailsDialogGrid,
+  DetailsDialogItem,
+  Dialog,
+  DialogTrigger,
   Input,
-  Popover,
-  PopoverTrigger,
   Switch,
   Table,
   TableBody,
@@ -18,8 +18,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  ViewDetailsPopover,
-  WorkflowPopoverContent,
+  ViewDetailsDialog,
+  WorkflowDialogContent,
 } from "@maharaja/ui";
 import {
   ConfirmDialog,
@@ -74,7 +74,7 @@ function sameVersionLine(
 }
 
 export function RecipesPage() {
-  const { t, language, dir, isRtl } = useFactoryTranslation();
+  const { t, language, dir } = useFactoryTranslation();
   const { user } = useSession();
   const workspace = useRecipesWorkspace();
   const pagination = usePagination(workspace.rows ?? []);
@@ -229,21 +229,19 @@ export function RecipesPage() {
           title={t("recipes.title")}
           description={t("recipes.description")}
           actions={(
-            <Popover modal open={createOpen} onOpenChange={requestCreateOpen}>
-              <PopoverTrigger asChild>
+            <Dialog open={createOpen} onOpenChange={requestCreateOpen}>
+              <DialogTrigger asChild>
                 <Button>
                   <Plus className="size-4" aria-hidden="true" />
                   {t("recipes.createTitle")}
                 </Button>
-              </PopoverTrigger>
-              <WorkflowPopoverContent
+              </DialogTrigger>
+              <WorkflowDialogContent
                 title={t("recipes.createTitle")}
                 description={t("recipes.createDescription")}
                 closeLabel={t("Close create recipe form", "إغلاق نموذج إنشاء الوصفة")}
                 closeDisabled={workspace.saving}
                 onClose={() => requestCreateOpen(false)}
-                align={isRtl ? "start" : "end"}
-                sideOffset={8}
                 dir={dir}
                 onInteractOutside={(event) => {
                   if (discardTarget) event.preventDefault();
@@ -327,8 +325,8 @@ export function RecipesPage() {
                     </Button>
                   </div>
                 </form>
-              </WorkflowPopoverContent>
-            </Popover>
+              </WorkflowDialogContent>
+            </Dialog>
           )}
         />
 
@@ -378,44 +376,39 @@ export function RecipesPage() {
                       {row.primaryRecipeFlag ? <CheckCircle2 className="size-4 text-success" aria-label={t("recipes.yes")} /> : "-"}
                     </TableCell>
                     <TableActionCell actionCount={2}>
-                      <ViewDetailsPopover
+                      <ViewDetailsDialog
                         trigger={<TableActionButton label={t("recipes.view")}><Eye className="size-3" aria-hidden="true" /></TableActionButton>}
                         title={t("recipes.view")}
                         description={row.name}
                         closeLabel={t("Close details", "إغلاق التفاصيل")}
-                        side={isRtl ? "left" : "right"}
-                        align="start"
                         dir={dir}
                       >
-                        <DetailsPopoverGrid>
-                          <DetailsPopoverItem label={t("recipes.name")} value={row.name} />
-                          <DetailsPopoverItem label={t("recipes.category")} value={row.category} />
-                          <DetailsPopoverItem label={t("recipes.versionCount")} value={String(row.versionCount)} />
-                          <DetailsPopoverItem label={t("recipes.visibility")} value={row.isPublic ? t("recipes.publicYes") : t("recipes.publicNo")} />
-                          <DetailsPopoverItem label={t("recipes.primary")} value={row.primaryRecipeFlag ? t("recipes.yes") : t("recipes.no")} />
-                          <DetailsPopoverItem label={t("recipes.currentVersionNumber")} value={row.currentVersionId ?? t("Not available", "غير متاح")} />
-                          <DetailsPopoverItem wide label={t("Recipe ID", "معرّف الوصفة")} value={row.id} />
-                        </DetailsPopoverGrid>
-                      </ViewDetailsPopover>
+                        <DetailsDialogGrid>
+                          <DetailsDialogItem label={t("recipes.name")} value={row.name} />
+                          <DetailsDialogItem label={t("recipes.category")} value={row.category} />
+                          <DetailsDialogItem label={t("recipes.versionCount")} value={String(row.versionCount)} />
+                          <DetailsDialogItem label={t("recipes.visibility")} value={row.isPublic ? t("recipes.publicYes") : t("recipes.publicNo")} />
+                          <DetailsDialogItem label={t("recipes.primary")} value={row.primaryRecipeFlag ? t("recipes.yes") : t("recipes.no")} />
+                          <DetailsDialogItem label={t("recipes.currentVersionNumber")} value={row.currentVersionId ?? t("Not available", "غير متاح")} />
+                          <DetailsDialogItem wide label={t("Recipe ID", "معرّف الوصفة")} value={row.id} />
+                        </DetailsDialogGrid>
+                      </ViewDetailsDialog>
 
-                      <Popover
-                        modal
+                      <Dialog
                         open={manageOpen && manageRecipeId === row.id}
                         onOpenChange={(nextOpen) => requestManageOpen(nextOpen, row.id)}
                       >
-                        <PopoverTrigger asChild>
+                        <DialogTrigger asChild>
                           <TableActionButton label={t("Manage recipe versions", "إدارة إصدارات الوصفة")}>
                             <Archive className="size-3" aria-hidden="true" />
                           </TableActionButton>
-                        </PopoverTrigger>
-                        <WorkflowPopoverContent
+                        </DialogTrigger>
+                        <WorkflowDialogContent
                           title={t("Manage recipe versions", "إدارة إصدارات الوصفة")}
                           description={row.name}
                           closeLabel={t("Close recipe management", "إغلاق إدارة الوصفة")}
                           closeDisabled={workspace.saving}
                           onClose={() => requestManageOpen(false, row.id)}
-                          align={isRtl ? "start" : "end"}
-                          sideOffset={8}
                           dir={dir}
                           onInteractOutside={(event) => {
                             if (archiveOpen || discardTarget) event.preventDefault();
@@ -434,14 +427,14 @@ export function RecipesPage() {
                             />
                           ) : (
                             <div className="space-y-5">
-                              <DetailsPopoverGrid>
-                                <DetailsPopoverItem label={t("recipes.name")} value={selected.name} />
-                                <DetailsPopoverItem label={t("recipes.category")} value={selected.category} />
-                                <DetailsPopoverItem label={t("recipes.visibility")} value={selected.isPublic ? t("recipes.publicYes") : t("recipes.publicNo")} />
-                                <DetailsPopoverItem label={t("recipes.primary")} value={selected.primaryRecipeFlag ? t("recipes.yes") : t("recipes.no")} />
-                                <DetailsPopoverItem label={t("recipes.currentVersionNumber")} value={currentVersion ? `v${currentVersion.versionNumber}` : "-"} />
-                                <DetailsPopoverItem label={t("recipes.versions")} value={String(selected.versions.length)} />
-                              </DetailsPopoverGrid>
+                              <DetailsDialogGrid>
+                                <DetailsDialogItem label={t("recipes.name")} value={selected.name} />
+                                <DetailsDialogItem label={t("recipes.category")} value={selected.category} />
+                                <DetailsDialogItem label={t("recipes.visibility")} value={selected.isPublic ? t("recipes.publicYes") : t("recipes.publicNo")} />
+                                <DetailsDialogItem label={t("recipes.primary")} value={selected.primaryRecipeFlag ? t("recipes.yes") : t("recipes.no")} />
+                                <DetailsDialogItem label={t("recipes.currentVersionNumber")} value={currentVersion ? `v${currentVersion.versionNumber}` : "-"} />
+                                <DetailsDialogItem label={t("recipes.versions")} value={String(selected.versions.length)} />
+                              </DetailsDialogGrid>
 
                               {currentVersion?.isArchived ? (
                                 <StatusBanner
@@ -579,8 +572,8 @@ export function RecipesPage() {
                               </div>
                             </div>
                           )}
-                        </WorkflowPopoverContent>
-                      </Popover>
+                        </WorkflowDialogContent>
+                      </Dialog>
                     </TableActionCell>
                   </TableRow>
                 ))}

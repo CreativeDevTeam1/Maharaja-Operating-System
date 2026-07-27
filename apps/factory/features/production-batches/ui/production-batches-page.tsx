@@ -19,10 +19,10 @@ import { ProtectedRoute } from "@maharaja/auth";
 import {
   Badge,
   Button,
+  Dialog,
+  DialogTrigger,
   InlineLoading,
   Input,
-  Popover,
-  PopoverTrigger,
   Select,
   SelectContent,
   SelectItem,
@@ -35,7 +35,7 @@ import {
   TableHeader,
   TableRow,
   Textarea,
-  WorkflowPopoverContent,
+  WorkflowDialogContent,
   WorkflowStepper,
 } from "@maharaja/ui";
 import {
@@ -105,7 +105,7 @@ function StepIndicator({ current }: { current: WizardStep }) {
 }
 
 export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: string }) {
-  const { t, dir, isRtl } = useFactoryTranslation();
+  const { t, dir } = useFactoryTranslation();
   const workspace = useProductionBatchesWorkspace();
   const pagination = usePagination(workspace.rows ?? []);
   const [step, setStep] = useState<WizardStep>("create");
@@ -1002,8 +1002,8 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                 </TableCell>
                 <TableCell className="font-mono text-xs">{formatGrams(row.plannedOutputQtyG)}</TableCell>
                 <TableActionCell actionCount={1}>
-                  <Popover modal open={resumeBatchId === row.id} onOpenChange={(open) => changeResumeOpen(row.id, open)}>
-                    <PopoverTrigger asChild>
+                  <Dialog open={resumeBatchId === row.id} onOpenChange={(open) => changeResumeOpen(row.id, open)}>
+                    <DialogTrigger asChild>
                         <TableActionButton
                           label={t("production.resume")}
                           loading={resumeLoadingId === row.id}
@@ -1011,8 +1011,8 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                       >
                         <Play className="size-3" aria-hidden="true" />
                       </TableActionButton>
-                    </PopoverTrigger>
-                    <WorkflowPopoverContent
+                    </DialogTrigger>
+                    <WorkflowDialogContent
                       data-workflow-mode="resume"
                       title={t("Resume Production Batch", "استئناف دفعة الإنتاج")}
                       description={t(
@@ -1022,8 +1022,6 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                       closeLabel={t("Close batch workflow", "إغلاق سير عمل الدفعة")}
                       closeDisabled={workspace.saving}
                       onClose={() => changeResumeOpen(row.id, false)}
-                      align={isRtl ? "start" : "end"}
-                      sideOffset={8}
                       dir={dir}
                       onInteractOutside={(event) => {
                         if (duplicateConfirmOpen || finalizeOpen || discardConfirmOpen) event.preventDefault();
@@ -1034,8 +1032,8 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                           <InlineLoading label={t("Loading production batch…", "جارٍ تحميل دفعة الإنتاج…")} />
                         </div>
                       ) : workflow}
-                    </WorkflowPopoverContent>
-                  </Popover>
+                    </WorkflowDialogContent>
+                  </Dialog>
                 </TableActionCell>
               </TableRow>
             ))}
@@ -1065,30 +1063,28 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
           title={t("production.title")}
           description={t("production.description")}
           actions={!initialBatchId ? (
-            <Popover modal open={createOpen} onOpenChange={changeCreateOpen}>
-              <PopoverTrigger asChild>
+            <Dialog open={createOpen} onOpenChange={changeCreateOpen}>
+              <DialogTrigger asChild>
                 <Button>
                   <Plus className="size-3.5" aria-hidden="true" />
                   {t("Create New Batch", "إنشاء دفعة جديدة")}
                 </Button>
-              </PopoverTrigger>
-              <WorkflowPopoverContent
+              </DialogTrigger>
+              <WorkflowDialogContent
                 data-workflow-mode="create"
                 title={t("Create New Batch", "إنشاء دفعة جديدة")}
                 description={t("production.description")}
                 closeLabel={t("Close batch workflow", "إغلاق سير عمل الدفعة")}
                 closeDisabled={workspace.saving}
                 onClose={() => changeCreateOpen(false)}
-                align={isRtl ? "start" : "end"}
-                sideOffset={8}
                 dir={dir}
                 onInteractOutside={(event) => {
                   if (duplicateConfirmOpen || finalizeOpen || discardConfirmOpen) event.preventDefault();
                 }}
               >
                 {workflow}
-              </WorkflowPopoverContent>
-            </Popover>
+              </WorkflowDialogContent>
+            </Dialog>
           ) : undefined}
         />
 

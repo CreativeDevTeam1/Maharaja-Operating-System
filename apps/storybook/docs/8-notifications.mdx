@@ -10,7 +10,12 @@ feature modules publish through `notify` or declare state with
 `NotificationEffect`; they must not render alert banners in page layouts.
 
 ```tsx
-import { AppToaster, NotificationEffect, notify } from "@maharaja/ui"
+import {
+  AppToaster,
+  NotificationEffect,
+  PendingChangesToast,
+  notify,
+} from "@maharaja/ui"
 
 // Application root
 <AppToaster />
@@ -32,6 +37,18 @@ notify.resolve(alertId)
   variant="error"
   title="Inventory could not be loaded"
   description={query.error?.message}
+/>
+
+// Bulk-edit draft: one persistent toast whose stable identity is updated
+<PendingChangesToast
+  id="role-permission-draft"
+  count={pendingCount}
+  title={`${pendingCount} pending changes`}
+  description="Save or dismiss the permission draft."
+  saveLabel="Save changes"
+  dismissLabel="Dismiss"
+  onSave={saveChanges}
+  onDismiss={discardChanges}
 />
 ```
 
@@ -69,6 +86,11 @@ channels without a page reload.
 
 - Give persistent business alerts a stable `id`; emitting the same `id` updates
   rather than duplicates the notification.
+- Use `PendingChangesToast` for bulk-edit drafts. Derive `count` from the
+  difference between saved and draft state so reverting an edit decrements the
+  counter. Saving and dismissing must both resolve the draft; the component
+  owns the persistent lifetime, stable identity, shared actions, and route
+  cleanup.
 - Use `NotificationEffect` for page-load or query state. It renders no DOM and
   dismisses an alert when its declaring state resolves on the same route.
   Declarative successes survive condition-component cleanup and finish their

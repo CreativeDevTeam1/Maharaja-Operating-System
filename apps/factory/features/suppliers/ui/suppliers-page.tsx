@@ -8,6 +8,11 @@ import {
   Card,
   CardContent,
   CardHeaderLayout,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Table,
   TableBody,
   TableCell,
@@ -25,7 +30,6 @@ import {
   TableActionHead,
   TableActionButton,
   TablePagination,
-  TogglePill,
 } from "@/components";
 import { useFactoryTranslation, usePagination } from "../../../lib";
 import type { Supplier } from "../domain/types";
@@ -33,12 +37,16 @@ import { useSuppliersList } from "../application/use-suppliers-list";
 import { SupplierFormDialog } from "./supplier-form-dialog";
 import { DeactivateSupplierDialog } from "./deactivate-supplier-dialog";
 
+type SupplierStatusFilter = "active" | "inactive" | "all";
+
 export function SuppliersPage() {
   const { t } = useFactoryTranslation();
 
-  const [includeInactive, setIncludeInactive] = React.useState(false);
+  const [status, setStatus] = React.useState<SupplierStatusFilter>("active");
   const [search, setSearch] = React.useState("");
-  const list = useSuppliersList({ includeInactive });
+  // "active" is served by the list query itself; the other views need the
+  // inactive records loaded before they can be narrowed client-side.
+  const list = useSuppliersList({ includeInactive: status !== "active" });
 
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [dialogMode, setDialogMode] = React.useState<"create" | "edit">("create");
@@ -47,15 +55,17 @@ export function SuppliersPage() {
 
   const filtered = React.useMemo(() => {
     const q = search.toLowerCase();
-    if (!q) return list.items;
-    return list.items.filter(
-      (s) =>
+    return list.items.filter((s) => {
+      if (status === "inactive" && s.isActive) return false;
+      if (!q) return true;
+      return (
         s.code.toLowerCase().includes(q) ||
         s.name.toLowerCase().includes(q) ||
         s.contactPerson.toLowerCase().includes(q) ||
-        s.email.toLowerCase().includes(q),
-    );
-  }, [list.items, search]);
+        s.email.toLowerCase().includes(q)
+      );
+    });
+  }, [list.items, search, status]);
   const pagination = usePagination(filtered);
 
   function openCreate() {
@@ -101,11 +111,18 @@ export function SuppliersPage() {
                   className="h-9"
                 />
               </div>
-              <TogglePill
-                label={t("suppliers.showInactive")}
-                checked={includeInactive}
-                onCheckedChange={setIncludeInactive}
-              />
+              <div className="w-full sm:w-44">
+                <Select value={status} onValueChange={(value) => setStatus(value as SupplierStatusFilter)}>
+                  <SelectTrigger className="h-9" aria-label={t("suppliers.statusFilter")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">{t("suppliers.activeOnly")}</SelectItem>
+                    <SelectItem value="inactive">{t("suppliers.inactiveOnly")}</SelectItem>
+                    <SelectItem value="all">{t("suppliers.allStatuses")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </>
           }
         />

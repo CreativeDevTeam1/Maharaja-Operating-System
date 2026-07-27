@@ -8,6 +8,8 @@ import {
   PackageIcon,
   TruckIcon,
 } from "lucide-react"
+import { Button } from "./button"
+import { DetailsDialogGrid, DetailsDialogItem, ViewDetailsDialog } from "./details-dialog"
 import { KpiCard, KpiCardGrid } from "./kpi-card"
 
 const meta: Meta<typeof KpiCard> = {
@@ -26,6 +28,38 @@ const meta: Meta<typeof KpiCard> = {
 
 export default meta
 type Story = StoryObj<typeof KpiCard>
+
+function KpiViewAction({
+  label,
+  title,
+  description,
+  closeLabel,
+  metricLabel,
+  value,
+  direction,
+}: {
+  label: string
+  title: string
+  description: string
+  closeLabel: string
+  metricLabel: string
+  value: string
+  direction: "ltr" | "rtl"
+}) {
+  return (
+    <ViewDetailsDialog
+      trigger={<Button variant="link" size="xs" className="h-auto px-1">{label}</Button>}
+      title={title}
+      description={description}
+      closeLabel={closeLabel}
+      dir={direction}
+    >
+      <DetailsDialogGrid>
+        <DetailsDialogItem label={metricLabel} value={value} valueClassName="font-mono tabular-nums" />
+      </DetailsDialogGrid>
+    </ViewDetailsDialog>
+  )
+}
 
 export const Default: Story = {
   render: (_, context) => {
@@ -80,7 +114,17 @@ export const WithTrendAndAction: Story = {
             label: t("vs prior period", "مقابل الفترة السابقة"),
             accessibleLabel: t("Up 2.3 percent", "ارتفاع بنسبة 2.3 بالمائة"),
           }}
-          action={<a href="#kpi-details">{t("View details", "عرض التفاصيل")}</a>}
+          action={(
+            <KpiViewAction
+              label={t("View details", "عرض التفاصيل")}
+              title={t("Stock availability details", "تفاصيل توفر المخزون")}
+              description="KPI-STOCK-AVAILABILITY"
+              closeLabel={t("Close details", "إغلاق التفاصيل")}
+              metricLabel={t("Stock availability", "توفر المخزون")}
+              value="96.4%"
+              direction={isRtl ? "rtl" : "ltr"}
+            />
+          )}
         />
       </div>
     )
@@ -88,7 +132,7 @@ export const WithTrendAndAction: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.tab()
-    await expect(canvas.getByRole("link")).toHaveFocus()
+    await expect(canvas.getByRole("button", { name: "View details" })).toHaveFocus()
   },
 }
 
@@ -111,9 +155,15 @@ export const AdaptiveLayout: Story = {
                   sub={t("Adaptive KPI summary", "ملخص مؤشر متكيف")}
                   tone={index === 0 ? "primary" : "default"}
                   action={(
-                    <a href={`#metric-${count}-${index + 1}`}>
-                      {t(`View metric ${index + 1}`, `عرض المؤشر ${index + 1}`)}
-                    </a>
+                    <KpiViewAction
+                      label={t(`View metric ${index + 1}`, `عرض المؤشر ${index + 1}`)}
+                      title={t(`Metric ${index + 1} details`, `تفاصيل المؤشر ${index + 1}`)}
+                      description={`KPI-${count}-${index + 1}`}
+                      closeLabel={t("Close details", "إغلاق التفاصيل")}
+                      metricLabel={t(`Metric ${index + 1}`, `المؤشر ${index + 1}`)}
+                      value={String((index + 1) * 10)}
+                      direction={isRtl ? "rtl" : "ltr"}
+                    />
                   )}
                 />
               ))}

@@ -2,58 +2,41 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import {
-  AlertCircle,
-  ArrowLeft,
-  CheckCircle2,
-  ClipboardList,
-  PackageSearch,
-  Plus,
-  Save,
-  Send,
-  Trash2,
-  UserMinus,
-} from "lucide-react";
+import { AlertCircle, CheckCircle2, Pencil, Plus, Save, Send, Trash2, UserMinus } from "lucide-react";
 import {
   Badge,
   Button,
-  Input,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  Card,
+  CardContent,
+  CardHeaderLayout,
+  DestructiveActionDialog,
+  EmptyState,
+  Spinner,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-  Textarea,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
   DataTableScroll,
-  DatePicker,
   PageContainer,
   PageHeader,
   PageLoading,
-  SectionCard,
   StatusBanner,
-  SummaryGrid,
-  SummaryItem,
   TableActionButton,
   TableActionCell,
   TableActionHead,
-  ValidationItem,
-  ValidationPanel,
+  TablePagination,
 } from "@/components";
-import { toneBadge, useFactoryTranslation } from "../../../lib";
+import { toneBadge, useFactoryTranslation, usePagination } from "../../../lib";
 import { useConsumptionRecord } from "../application/use-consumption-record";
 import { formatGrams, formatMoney } from "../domain/formatting";
-import type { LineErrorKey } from "../domain/types";
+import type { ConsumptionLine, LineErrorKey } from "../domain/types";
+import { ConsumptionLineDialog } from "./consumption-line-dialog";
 
 export function EmployeeConsumptionPage() {
   const { t, dir } = useFactoryTranslation();
@@ -61,6 +44,12 @@ export function EmployeeConsumptionPage() {
   const router = useRouter();
   const controller = useConsumptionRecord();
   const canSubmit = can({ allOf: ["employee_consumption.submit"] });
+
+  const [dialogOpen, setDialogOpen] = React.useState(false);
+  const [editingLine, setEditingLine] = React.useState<ConsumptionLine | null>(null);
+  const [deleteTarget, setDeleteTarget] = React.useState<ConsumptionLine | null>(null);
+  // Bumped on every open so the dialog remounts with freshly seeded lines.
+  const [dialogSession, setDialogSession] = React.useState(0);
 
   const lineErrorLabel = React.useCallback(
     (key: LineErrorKey): string => {
@@ -76,6 +65,21 @@ export function EmployeeConsumptionPage() {
     [t],
   );
 
+  const hasLines = controller.lines.length > 0;
+  const pagination = usePagination(controller.details);
+
+  function openCreate() {
+    setEditingLine(null);
+    setDialogSession((current) => current + 1);
+    setDialogOpen(true);
+  }
+
+  function openEdit(line: ConsumptionLine) {
+    setEditingLine(line);
+    setDialogSession((current) => current + 1);
+    setDialogOpen(true);
+  }
+
   async function handleSubmit() {
     const result = await controller.submit();
     if (result) {
@@ -84,236 +88,209 @@ export function EmployeeConsumptionPage() {
   }
 
   if (controller.loading) {
-    return <ProtectedRoute check={{ allOf: ["employee_consumption.read"] }}><PageLoading variant="form" /></ProtectedRoute>;
+    return (
+      <ProtectedRoute check={{ allOf: ["employee_consumption.read"] }}>
+        <PageLoading variant="form" />
+      </ProtectedRoute>
+    );
   }
 
   return (
     <ProtectedRoute check={{ allOf: ["employee_consumption.read"] }}>
-    <PageContainer>
-      <PageHeader
-        icon={UserMinus}
-        iconTone="info"
-        title={t("employeeConsumption.employeeConsumptionRecord")}
-        description={t("employeeConsumption.inventoryManagerRecordsAuthorizedDailyEmployee")}
-        actions={
-          <Button variant="outline" size="sm" asChild>
-            <a href="/dashboard/inventory">
-              <ArrowLeft className="size-3.5" />
-              {t("employeeConsumption.cancel")}
-            </a>
-          </Button>
-        }
-      />
-
-      {controller.submitted ? (
-        <StatusBanner
-          tone="success"
-          icon={CheckCircle2}
-          title={t("employeeConsumption.submittedForGmApproval")}
-          description={t("employeeConsumption.theEmployeeConsumptionRecordIsAwaiting")}
+      <PageContainer>
+        <PageHeader
+          icon={UserMinus}
+          iconTone="info"
+          title={t("employeeConsumption.employeeConsumptionRecord")}
+          description={t("employeeConsumption.inventoryManagerRecordsAuthorizedDailyEmployee")}
         />
-      ) : null}
 
-      {controller.draftSaved ? (
-        <StatusBanner
-          tone="info"
-          icon={Save}
-          title={t("employeeConsumption.draftSaved")}
-          description={t("employeeConsumption.youCanReturnAndSubmitIt")}
-        />
-      ) : null}
+        {controller.submitted ? (
+          <StatusBanner
+            tone="success"
+            icon={CheckCircle2}
+            title={t("employeeConsumption.submittedForGmApproval")}
+            description={t("employeeConsumption.theEmployeeConsumptionRecordIsAwaiting")}
+          />
+        ) : null}
 
-      {controller.error ? (
-        <StatusBanner
-          tone="danger"
-          icon={AlertCircle}
-          title={t("employeeConsumption.recordHasValidationErrors")}
-          description={controller.error}
-        />
-      ) : null}
+        {controller.draftSaved ? (
+          <StatusBanner
+            tone="info"
+            icon={Save}
+            title={t("employeeConsumption.draftSaved")}
+            description={t("employeeConsumption.youCanReturnAndSubmitIt")}
+          />
+        ) : null}
 
-      <SectionCard icon={ClipboardList} title={t("employeeConsumption.topSummary")}>
-        <SummaryGrid columns={5}>
-          <div className="rounded-md border border-border/60 p-2.5 sm:p-3">
-            <p className="text-[11px] text-muted-foreground sm:text-xs">{t("employeeConsumption.date")}</p>
-            <div className="mt-1.5 sm:mt-2">
-              <DatePicker value={controller.date} onChange={controller.setDate} placeholder={t("employeeConsumption.selectDate")} dir={dir} />
-            </div>
-          </div>
-          <SummaryItem label={t("employeeConsumption.status")} value={t("employeeConsumption.draft")} />
-          <SummaryItem label={t("employeeConsumption.submittedBy")} value={t("employeeConsumption.inventoryManager")} />
-          <SummaryItem label={t("employeeConsumption.approvalRequired")} value={t("employeeConsumption.generalManager")} />
-          <SummaryItem label={t("employeeConsumption.classification")} value="EMPLOYEE_CONSUMPTION" />
-        </SummaryGrid>
-      </SectionCard>
+        {controller.error ? (
+          <StatusBanner
+            tone="danger"
+            icon={AlertCircle}
+            title={t("employeeConsumption.recordHasValidationErrors")}
+            description={controller.error}
+          />
+        ) : null}
 
-      <SectionCard
-        icon={UserMinus}
-        title={t("employeeConsumption.consumptionForm")}
-        description={t("employeeConsumption.addEmployeeGroupSkuQuantityIn")}
-        headerActions={
-          <Button size="sm" className="gap-1.5" onClick={controller.addLine}>
-            <Plus className="size-3.5" />
-            {t("employeeConsumption.addLine")}
-          </Button>
-        }
-        contentClassName="space-y-4"
-      >
-        {controller.lines.map((line, index) => (
-          <div key={line.id} className="rounded-md border border-border bg-muted/20 p-3">
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1fr_1fr_160px_1fr_auto]">
-              <div className="space-y-1.5">
-                <Label className="text-xs">{t("employeeConsumption.employeeOrEmployeeGroup")}</Label>
-                <Select value={line.employeeGroup} onValueChange={(value) => controller.updateLine(line.id, { employeeGroup: value })}>
-                  <SelectTrigger className="bg-background" aria-label={t("employeeConsumption.employee")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {controller.lookups.employees.map((employee) => (
-                      <SelectItem key={employee} value={employee}>
-                        {employee}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs">{t("employeeConsumption.sku")}</Label>
-                <Select value={line.skuId} onValueChange={(value) => controller.updateLine(line.id, { skuId: value })}>
-                  <SelectTrigger className="bg-background" aria-label={t("employeeConsumption.sku")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {controller.lookups.skus.map((sku) => (
-                      <SelectItem key={sku.id} value={sku.id}>
-                        {sku.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs">{t("employeeConsumption.quantityInGrams")}</Label>
-                <Input type="number" min="0" step="1" aria-label={t("employeeConsumption.quantityInGrams")} value={line.quantityGrams} onChange={(event) => controller.updateLine(line.id, { quantityGrams: event.target.value })} className="bg-background font-mono" dir="ltr" />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs">{t("employeeConsumption.notesReason")}</Label>
-                <Textarea aria-label={t("employeeConsumption.notesReason")} value={line.notes} onChange={(event) => controller.updateLine(line.id, { notes: event.target.value })} className="min-h-9 resize-none bg-background" />
-              </div>
-              <div className="flex items-end">
-                <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-destructive" disabled={controller.lines.length === 1} onClick={() => controller.removeLine(line.id)} aria-label={t("employeeConsumption.removeLine")}>
-                  <Trash2 className="size-3.5" />
-                </Button>
-              </div>
-            </div>
-            <p className="mt-2 text-xs text-muted-foreground">
-              {t("employeeConsumption.line")} {index + 1}
-            </p>
-          </div>
-        ))}
-      </SectionCard>
+        {controller.hasErrors ? (
+          <StatusBanner
+            tone="danger"
+            icon={AlertCircle}
+            title={t("employeeConsumption.recordHasValidationErrors")}
+            description={t("employeeConsumption.fixInvalidLinesBeforeSubmittingFor")}
+          />
+        ) : null}
 
-      <SectionCard icon={PackageSearch} title={t("employeeConsumption.lineTable")} contentPadding="bare">
-        <DataTableScroll>
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="min-w-44 ps-4">{t("employeeConsumption.employeeGroup")}</TableHead>
-                <TableHead className="min-w-44">{t("employeeConsumption.sku")}</TableHead>
-                <TableHead className="min-w-36">{t("employeeConsumption.quantityInGrams")}</TableHead>
-                <TableHead className="min-w-44">{t("employeeConsumption.classification")}</TableHead>
-                <TableHead className="min-w-40">{t("employeeConsumption.stockAvailability")}</TableHead>
-                <TableHead className="min-w-36">{t("employeeConsumption.estimatedWacCost")}</TableHead>
-                <TableHead className="min-w-40">{t("employeeConsumption.validationStatus")}</TableHead>
-                <TableActionHead actionCount={1}>
-                  {t("employeeConsumption.remove")}
-                </TableActionHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {controller.details.map(({ line, sku, quantity, estimatedCost, errors }) => (
-                <TableRow key={line.id}>
-                  <TableCell className="ps-4">{line.employeeGroup}</TableCell>
-                  <TableCell>{sku.name}</TableCell>
-                  <TableCell className="font-mono text-xs tabular-nums">{Number.isFinite(quantity) ? formatGrams(quantity) : "-"}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className={cn("h-5 text-[10px]", toneBadge["info"])}>
-                      EMPLOYEE_CONSUMPTION
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="font-mono text-xs tabular-nums">{formatGrams(sku.availableUnexpiredGrams)}</TableCell>
-                  <TableCell className="font-mono text-xs tabular-nums">{formatMoney(estimatedCost)}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className={cn("h-5 text-[10px]", errors.length ? toneBadge["danger"] : toneBadge["success"])}>
-                      {errors.length ? lineErrorLabel(errors[0]) : t("employeeConsumption.valid")}
-                    </Badge>
-                  </TableCell>
-                  <TableActionCell actionCount={1}>
-                    <TableActionButton variant="destructive" disabled={controller.lines.length === 1} onClick={() => controller.removeLine(line.id)} label={t("employeeConsumption.removeLine")}>
-                      <Trash2 className="size-3" />
-                    </TableActionButton>
-                  </TableActionCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </DataTableScroll>
-      </SectionCard>
-
-      <SectionCard icon={ClipboardList} title={t("employeeConsumption.systemPreview")} contentClassName="space-y-4">
-        <SummaryGrid columns={4}>
-          <SummaryItem label={t("employeeConsumption.totalQuantity")} value={formatGrams(controller.totalQuantity)} />
-          <SummaryItem label={t("employeeConsumption.totalEstimatedCost")} value={formatMoney(controller.totalEstimatedCost)} />
-          <SummaryItem label={t("employeeConsumption.fefoDeductionPreview")} value={controller.details.map((item) => item.sku.fefoBatch).join(", ")} />
-          <SummaryItem label={t("employeeConsumption.transfervoucherPreview")} value={`EC-TV-${controller.date.replaceAll("-", "")}-DRAFT`} />
-        </SummaryGrid>
-        <StatusBanner
-          tone="info"
-          icon={PackageSearch}
-          title={t("employeeConsumption.expiredBatchesSkippedByFefo")}
-          description={t(`${controller.expiredSkippedCount} expired batch(es) skipped before deduction.`, `تم تخطي ${controller.expiredSkippedCount} دفعة منتهية قبل الخصم.`)}
-        />
-      </SectionCard>
-
-      <ValidationPanel
-        title={t("employeeConsumption.validationStates")}
-        banner={
-          controller.hasErrors ? (
-            <StatusBanner
-              tone="danger"
-              icon={AlertCircle}
-              title={t("employeeConsumption.recordHasValidationErrors")}
-              description={t("employeeConsumption.fixInvalidLinesBeforeSubmittingFor")}
+        {!hasLines ? (
+          <EmptyState
+            data-testid="consumption-empty-state"
+            className="min-h-[26rem] p-12"
+            icon={UserMinus}
+            title={t("employeeConsumption.noConsumptionLinesYet")}
+            description={t("employeeConsumption.noConsumptionLinesYetDescription")}
+            action={
+              <Button className="gap-1.5" onClick={openCreate}>
+                <Plus aria-hidden="true" className="size-4" />
+                {t("employeeConsumption.addNewLine")}
+              </Button>
+            }
+          />
+        ) : (
+          <Card>
+            <CardHeaderLayout
+              title={t("employeeConsumption.consumptionLines")}
+              description={t("employeeConsumption.consumptionLinesSummary", {
+                lines: controller.details.length,
+                quantity: formatGrams(controller.totalQuantity),
+                value: formatMoney(controller.totalEstimatedCost),
+              })}
+              leading={<UserMinus aria-hidden="true" className="size-4 text-muted-foreground" />}
+              controlsLabel={t("employeeConsumption.actions")}
+              controls={
+                <>
+                  <Button variant="outline" size="sm" className="gap-1.5" onClick={openCreate}>
+                    <Plus aria-hidden="true" className="size-3.5" />
+                    {t("employeeConsumption.addNewLine")}
+                  </Button>
+                  <Button variant="outline" size="sm" className="gap-1.5" onClick={controller.saveDraft}>
+                    <Save aria-hidden="true" className="size-3.5" />
+                    {t("employeeConsumption.saveDraft")}
+                  </Button>
+                  {canSubmit ? (
+                    <Button
+                      size="sm"
+                      className="gap-1.5"
+                      disabled={controller.hasErrors || controller.submitting}
+                      onClick={handleSubmit}
+                    >
+                      {controller.submitting ? (
+                        <Spinner className="size-3.5" />
+                      ) : (
+                        <Send aria-hidden="true" className="size-3.5" />
+                      )}
+                      {t("employeeConsumption.submitForGmApproval")}
+                    </Button>
+                  ) : null}
+                </>
+              }
             />
-          ) : null
-        }
-        actions={
-          <>
-            {canSubmit ? <Button className="w-full gap-1.5" disabled={controller.hasErrors || controller.submitting} onClick={handleSubmit}>
-              <Send className="size-3.5" />
-              {t("employeeConsumption.submitForGmApproval")}
-            </Button> : null}
-            <Button variant="outline" className="w-full gap-1.5" onClick={controller.saveDraft}>
-              <Save className="size-3.5" />
-              {t("employeeConsumption.saveDraft")}
-            </Button>
-            <Button variant="outline" className="w-full gap-1.5" asChild>
-              <a href="/dashboard/inventory">
-                <ArrowLeft className="size-3.5" />
-                {t("employeeConsumption.cancel")}
-              </a>
-            </Button>
-          </>
-        }
-      >
-        <ValidationItem label={t("employeeConsumption.skuMustAllowEmployeeConsumption")} ok={controller.details.every((item) => item.sku.allowsEmployeeConsumption)} detail={t("employeeConsumption.onlyAuthorizedEmployeeConsumptionSkusCan")} />
-        <ValidationItem label={t("employeeConsumption.quantityMustBeInGrams")} ok={controller.details.every((item) => Number.isInteger(item.quantity))} detail={t("employeeConsumption.allQuantitiesAreRecordedAsInteger")} />
-        <ValidationItem label={t("employeeConsumption.quantityMustBeGreaterThanZero")} ok={controller.details.every((item) => Number.isFinite(item.quantity) && item.quantity > 0)} detail={t("employeeConsumption.zeroAndNegativeConsumptionLinesAre")} />
-        <ValidationItem label={t("employeeConsumption.enoughUnexpiredStockMustBeAvailable")} ok={controller.details.every((item) => item.quantity <= item.sku.availableUnexpiredGrams)} detail={t("employeeConsumption.fefoOnlyConsidersUnexpiredStock")} />
-        <ValidationItem label={t("employeeConsumption.expiredBatchesSkippedByFefo")} ok detail={t("employeeConsumption.expiredBatchesAreExcludedFromDeductions")} />
-        <ValidationItem label={t("employeeConsumption.noNegativeStock")} ok={controller.details.every((item) => item.sku.availableUnexpiredGrams - item.quantity >= 0)} detail={t("employeeConsumption.thePreviewBlocksDeductionsThatWould")} />
-      </ValidationPanel>
-    </PageContainer>
+            <CardContent className="p-0">
+              <DataTableScroll divider>
+                <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="min-w-44 ps-4">{t("employeeConsumption.employeeGroup")}</TableHead>
+                      <TableHead className="min-w-44">{t("employeeConsumption.sku")}</TableHead>
+                      <TableHead className="min-w-36">{t("employeeConsumption.quantityInGrams")}</TableHead>
+                      <TableHead className="min-w-40">{t("employeeConsumption.stockAvailability")}</TableHead>
+                      <TableHead className="min-w-36">{t("employeeConsumption.estimatedWacCost")}</TableHead>
+                      <TableHead className="min-w-40">{t("employeeConsumption.notesReason")}</TableHead>
+                      <TableHead className="min-w-40">{t("employeeConsumption.validationStatus")}</TableHead>
+                      <TableActionHead actionCount={2}>{t("employeeConsumption.actions")}</TableActionHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {pagination.pageItems.map(({ line, sku, quantity, estimatedCost, errors }) => (
+                      <TableRow key={line.id}>
+                        <TableCell className="ps-4 text-xs">{line.employeeGroup}</TableCell>
+                        <TableCell className="text-xs">{sku.name}</TableCell>
+                        <TableCell className="font-mono text-xs tabular-nums">
+                          {Number.isFinite(quantity) ? formatGrams(quantity) : "—"}
+                        </TableCell>
+                        <TableCell className="font-mono text-xs tabular-nums">
+                          {formatGrams(sku.availableUnexpiredGrams)}
+                        </TableCell>
+                        <TableCell className="font-mono text-xs font-semibold tabular-nums">
+                          {formatMoney(estimatedCost)}
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground">{line.notes || "—"}</TableCell>
+                        <TableCell>
+                          <Badge
+                            variant="outline"
+                            className={cn("h-5 text-[10px]", errors.length ? toneBadge.danger : toneBadge.success)}
+                          >
+                            {errors.length ? lineErrorLabel(errors[0]) : t("employeeConsumption.valid")}
+                          </Badge>
+                        </TableCell>
+                        <TableActionCell actionCount={2}>
+                          <TableActionButton
+                            label={t("employeeConsumption.editConsumptionLine")}
+                            onClick={() => openEdit(line)}
+                          >
+                            <Pencil className="size-3" />
+                          </TableActionButton>
+                          <TableActionButton
+                            variant="destructive"
+                            label={t("employeeConsumption.removeLine")}
+                            onClick={() => setDeleteTarget(line)}
+                          >
+                            <Trash2 className="size-3" />
+                          </TableActionButton>
+                        </TableActionCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </DataTableScroll>
+              <TablePagination
+                page={pagination.page}
+                totalPages={pagination.totalPages}
+                totalItems={pagination.totalItems}
+                pageSize={pagination.pageSize}
+                onPageChange={pagination.setPage}
+                onPageSizeChange={pagination.setPageSize}
+              />
+            </CardContent>
+          </Card>
+        )}
+
+        <ConsumptionLineDialog
+          key={dialogSession}
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          controller={controller}
+          editingLine={editingLine}
+          lineErrorLabel={lineErrorLabel}
+        />
+
+        <DestructiveActionDialog
+          open={deleteTarget !== null}
+          onOpenChange={(open) => {
+            if (!open) setDeleteTarget(null);
+          }}
+          dir={dir}
+          icon={<Trash2 aria-hidden="true" className="size-5" />}
+          title={t("employeeConsumption.removeLine")}
+          description={t("employeeConsumption.removeLineConfirm")}
+          cancelLabel={t("employeeConsumption.cancel")}
+          confirmLabel={t("employeeConsumption.remove")}
+          fallbackErrorMessage={t("employeeConsumption.recordHasValidationErrors")}
+          onConfirm={() => {
+            if (deleteTarget) controller.removeLine(deleteTarget.id);
+            setDeleteTarget(null);
+          }}
+        />
+      </PageContainer>
     </ProtectedRoute>
   );
 }

@@ -31,19 +31,9 @@ function newReceiptLine(sku?: SkuOption): ReceiptLineInput {
   };
 }
 
-function seedLines(skus: SkuOption[]): ReceiptLineInput[] {
-  if (skus.length === 0) return [newReceiptLine()];
-  const first = skus[0];
-  const second = skus[1] ?? skus[0];
-  return [
-    newReceiptLine(first),
-    {
-      ...newReceiptLine(second),
-      quantityGrams: "12000",
-      unitPrice: "0.101",
-      expiryDate: "2026-06-20",
-    },
-  ];
+/** A blank line for the dialog to start editing from. */
+export function blankReceiptLine(sku?: SkuOption): ReceiptLineInput {
+  return newReceiptLine(sku);
 }
 
 export type InvoiceTypeOption = {
@@ -74,6 +64,7 @@ export type ReceiptDraftController = {
   setAttachment(file: File | null): void;
   updateLine(id: string, patch: Partial<ReceiptLineInput>): void;
   addLine(): void;
+  upsertLines(lines: ReceiptLineInput[]): void;
   removeLine(id: string): void;
   setValidated(value: boolean): void;
   save(invoiceTypeOptions: InvoiceTypeOption[]): Promise<SavedReceiptDetail | null>;
@@ -98,7 +89,8 @@ export function useReceiptDraft(): ReceiptDraftController {
     dueDate: "",
     attachment: null,
     attachmentError: null,
-    lines: [newReceiptLine()],
+    // The workflow starts empty; lines are added through the dialog.
+    lines: [],
   });
   const [validated, setValidated] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
@@ -118,7 +110,7 @@ export function useReceiptDraft(): ReceiptDraftController {
             ...current,
             supplierId: next.suppliers[0]?.id ?? "",
             locationId: next.receivingLocations.find((location) => location.isDefault)?.id ?? next.receivingLocations[0]?.id ?? "",
-            lines: seedLines(next.skus),
+            lines: [],
           };
           setBaseline(draftSignature(initialized));
           return initialized;
@@ -222,11 +214,31 @@ export function useReceiptDraft(): ReceiptDraftController {
   }, []);
 
   const removeLine = React.useCallback((id: string) => {
-    setDraft((current) => ({
-      ...current,
-      lines: current.lines.length === 1 ? current.lines : current.lines.filter((line) => line.id !== id),
-    }));
+    // Removing the last line is allowed: the page falls back to its empty state.
+    setDraft((current) => ({ ...current, lines: current.lines.filter((line) => line.id !== id) }));
   }, []);
+
+  /**
+   * Commits a batch of dialog-staged lines. Lines the draft already knows are
+   * replaced in place (edit); the rest are appended (add).
+   */
+  const upsertLines = React.useCallback(
+    (incoming: ReceiptLineInput[]) => {
+      clearSaveResult();
+      setDraft((current) => {
+        const byId = new Map(incoming.map((line) => [line.id, line]));
+        const known = new Set(current.lines.map((line) => line.id));
+        return {
+          ...current,
+          lines: [
+            ...current.lines.map((line) => byId.get(line.id) ?? line),
+            ...incoming.filter((line) => !known.has(line.id)),
+          ],
+        };
+      });
+    },
+    [clearSaveResult],
+  );
 
   const save = React.useCallback(
     async (invoiceTypeOptions: InvoiceTypeOption[]) => {
@@ -280,6 +292,7 @@ export function useReceiptDraft(): ReceiptDraftController {
     setAttachment,
     updateLine,
     addLine,
+    upsertLines,
     removeLine,
     setValidated,
     save,

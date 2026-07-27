@@ -79,7 +79,7 @@ const environments = [
 ] as const
 
 test("visual contract inventory contains every production component", async () => {
-  expect(componentStories).toHaveLength(73)
+  expect(componentStories).toHaveLength(82)
 })
 
 componentStories.forEach((story, index) => {

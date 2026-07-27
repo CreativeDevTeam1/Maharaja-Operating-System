@@ -22,6 +22,7 @@ import {
   type ToasterProps,
 } from "sonner"
 
+import { Button } from "#components/button"
 import { useDirection } from "#components/direction"
 import { cn } from "#lib/utils"
 import { useTheme } from "#providers/theme-provider"
@@ -56,6 +57,7 @@ type ToastOptions = {
   action?: ToastAction
   /** Use for an existing button row or link supplied by a declarative status. */
   actions?: React.ReactNode
+  closeButton?: boolean
   duration?: number
   id?: string | number
   icon?: React.ReactNode
@@ -83,6 +85,27 @@ type NotificationEffectProps = ToastOptions & {
    * success confirmations so their auto-dismiss timer can finish.
    */
   dismissOnUnmount?: boolean
+  /**
+   * Preserve an emitted notification when route content unmounts. Disable for
+   * draft-only state that no longer exists after leaving its editor.
+   */
+  preserveOnNavigation?: boolean
+}
+
+type PendingChangesToastProps = {
+  count: number
+  title: React.ReactNode
+  description?: React.ReactNode
+  saveLabel: React.ReactNode
+  savingLabel?: React.ReactNode
+  dismissLabel: React.ReactNode
+  actionsLabel?: string
+  onSave: () => void
+  onDismiss: () => void
+  saving?: boolean
+  variant?: Extract<NotificationVariant, "info" | "warning" | "error">
+  id?: string | number
+  testId?: string
 }
 
 const notificationA11yCopy = {
@@ -304,6 +327,7 @@ function emitNotification(
   ) : makeActionPayload(options.action)
   const externalToast: ExternalToast = {
     action,
+    closeButton: options.closeButton,
     description: options.description,
     dismissible: options.dismissible ?? true,
     duration: defaultDuration(variant, options),
@@ -408,6 +432,7 @@ function NotificationEffect({
   active = true,
   action,
   actions,
+  closeButton,
   description,
   dismissible,
   dismissOnUnmount,
@@ -417,6 +442,7 @@ function NotificationEffect({
   onAutoClose,
   onDismiss,
   persistent,
+  preserveOnNavigation = true,
   testId,
   title,
   variant,
@@ -460,6 +486,7 @@ function NotificationEffect({
     const notificationOptions: ToastOptions = {
       action,
       actions,
+      closeButton,
       description: resolvedDescription,
       dismissible,
       duration,
@@ -493,6 +520,7 @@ function NotificationEffect({
     active,
     action,
     actions,
+    closeButton,
     description,
     dismissible,
     duration,
@@ -525,22 +553,93 @@ function NotificationEffect({
         // the notification emitted by the current setup.
         window.setTimeout(() => {
           if (lifecycleGenerationRef.current !== lifecycleGeneration) return
-          if (readNavigationLocation() === locationAtMount) {
+          if (
+            !preserveOnNavigation ||
+            readNavigationLocation() === locationAtMount
+          ) {
             notify.resolve(emittedId)
           }
         }, 0)
       }
     },
-    [shouldDismissOnUnmount],
+    [preserveOnNavigation, shouldDismissOnUnmount],
   )
 
   return null
+}
+
+/**
+ * Shared feedback for bulk-edit drafts. A stable notification is updated as
+ * the count changes, remains present until the draft resolves, and owns the
+ * standard Save/Dismiss actions without moving focus away from the editor.
+ */
+function PendingChangesToast({
+  actionsLabel,
+  count,
+  description,
+  dismissLabel,
+  id,
+  onDismiss,
+  onSave,
+  saveLabel,
+  saving = false,
+  savingLabel,
+  testId,
+  title,
+  variant = "info",
+}: PendingChangesToastProps) {
+  return (
+    <NotificationEffect
+      active={count > 0}
+      variant={variant}
+      id={id}
+      title={title}
+      description={description}
+      persistent
+      dismissible={false}
+      closeButton={false}
+      preserveOnNavigation={false}
+      testId={testId}
+      actions={
+        <div
+          role={actionsLabel ? "group" : undefined}
+          aria-label={actionsLabel}
+          className="flex flex-wrap items-center gap-2"
+        >
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={saving}
+            aria-busy={saving || undefined}
+            onClick={onSave}
+          >
+            {saving ? (
+              <Loader2Icon
+                aria-hidden="true"
+                className="size-3.5 animate-spin motion-status-spin"
+              />
+            ) : null}
+            {saving ? (savingLabel ?? saveLabel) : saveLabel}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={saving}
+            onClick={onDismiss}
+          >
+            {dismissLabel}
+          </Button>
+        </div>
+      }
+    />
+  )
 }
 
 export {
   ALERT_TOASTER_ID,
   AppToaster,
   NotificationEffect,
+  PendingChangesToast,
   SUCCESS_TOASTER_ID,
   notify,
 }
@@ -548,6 +647,7 @@ export type {
   AppToasterProps,
   NotificationEffectProps,
   NotificationVariant,
+  PendingChangesToastProps,
   ToastAction,
   ToastOptions,
 }

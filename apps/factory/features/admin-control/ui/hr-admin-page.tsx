@@ -17,12 +17,12 @@ import {
   AlertDialogTrigger,
   Button,
   Input,
-  Popover,
-  PopoverContent,
-  PopoverDescription,
-  PopoverHeader,
-  PopoverTitle,
-  PopoverTrigger,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
   RadioGroup,
   RadioGroupItem,
   Select,
@@ -268,8 +268,7 @@ export function HrAdminPage() {
           title={t("admin.hrTitle")}
           description={t("admin.hrDescription")}
           actions={
-            <Popover
-                modal
+            <Dialog
                 open={createOpen}
                 onOpenChange={(open) => {
                   setCreateOpen(open);
@@ -277,21 +276,18 @@ export function HrAdminPage() {
                   else if (!creating) setCreateError(null);
                 }}
               >
-                <PopoverTrigger asChild>
+                <DialogTrigger asChild>
                   <Button size="sm"><UserPlus className="size-3.5" />{t("admin.createNewEmployee")}</Button>
-                </PopoverTrigger>
-                <PopoverContent
+                </DialogTrigger>
+                <DialogContent
                   size="lg"
-                  align={isRtl ? "start" : "end"}
                   dir={dir}
-                  sideOffset={8}
-                  aria-label={t("admin.createNewEmployee")}
-                  className="h-[min(44rem,var(--radix-popover-content-available-height))] max-h-[calc(100dvh-2rem)] overflow-hidden"
+                  className="flex h-[min(44rem,calc(100dvh-2rem))] flex-col gap-4 overflow-hidden"
                 >
-                  <PopoverHeader className="shrink-0 items-start text-start">
-                    <PopoverTitle>{t("admin.createNewEmployee")}</PopoverTitle>
-                    <PopoverDescription>{t("admin.createNewEmployeeDescription")}</PopoverDescription>
-                  </PopoverHeader>
+                  <DialogHeader className="shrink-0 flex-col items-start text-start">
+                    <DialogTitle>{t("admin.createNewEmployee")}</DialogTitle>
+                    <DialogDescription>{t("admin.createNewEmployeeDescription")}</DialogDescription>
+                  </DialogHeader>
 
                   <form className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden" onSubmit={createEmployee}>
                     <div
@@ -443,8 +439,8 @@ export function HrAdminPage() {
                       </Button>
                     </div>
                   </form>
-                </PopoverContent>
-            </Popover>
+                </DialogContent>
+            </Dialog>
           }
         />
 

@@ -574,7 +574,7 @@
     align-items: start !important;
     column-gap: 0.75rem !important;
     row-gap: 0 !important;
-    max-width: calc(100vw - 1rem);
+    max-width: calc(100vw - 2rem);
   }
 
   /*

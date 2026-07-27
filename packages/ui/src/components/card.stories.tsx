@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react"
 import { Clock3, PackageSearch } from "lucide-react"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter, CardHeaderFilters, CardHeaderLayout, DetailCard, DetailCardItem } from "./card"
 import { Button } from "./button"
+import { DetailsDialogGrid, DetailsDialogItem, ViewDetailsDialog } from "./details-dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select"
 
 const meta: Meta<typeof Card> = {
@@ -31,7 +32,18 @@ export const Default: Story = {
           <p className="text-sm text-muted-foreground">{t("240 active SKUs · 3 critical", "٢٤٠ منتجاً نشطاً · ٣ حرجة")}</p>
         </CardContent>
         <CardFooter className="border-t">
-          <Button size="sm" variant="outline">{t("View Details", "عرض التفاصيل")}</Button>
+          <ViewDetailsDialog
+            trigger={<Button size="sm" variant="outline">{t("View Details", "عرض التفاصيل")}</Button>}
+            title={t("Stock details", "تفاصيل المخزون")}
+            description="STOCK-SUMMARY"
+            closeLabel={t("Close details", "إغلاق التفاصيل")}
+            dir={isRtl ? "rtl" : "ltr"}
+          >
+            <DetailsDialogGrid>
+              <DetailsDialogItem label={t("Active SKUs", "الأصناف النشطة")} value="240" />
+              <DetailsDialogItem label={t("Critical", "حرج")} value="3" />
+            </DetailsDialogGrid>
+          </ViewDetailsDialog>
         </CardFooter>
       </Card>
     )
@@ -142,6 +154,7 @@ export const ResponsiveInteractiveHeader: Story = {
         <CardHeaderLayout
           title={copy.title}
           description={copy.description}
+          leading={<PackageSearch aria-hidden="true" className="size-4 text-muted-foreground" />}
           controlsLabel={copy.filters}
           controls={
             <CardHeaderFilters columns={3} aria-label={copy.filters}>
@@ -189,6 +202,7 @@ export const LongInteractiveHeader: Story = {
             "A deliberately long heading verifies that copy wraps without displacing edge-anchored controls.",
             "يتحقق هذا العنوان الطويل من التفاف النص دون إزاحة عناصر التحكم المثبتة عند الحافة.",
           )}
+          leading={<PackageSearch aria-hidden="true" className="size-4 text-muted-foreground" />}
           controlsLabel={t("Reporting controls", "عناصر تحكم التقارير")}
           controls={
             <>

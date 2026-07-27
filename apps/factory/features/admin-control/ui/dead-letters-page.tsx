@@ -14,7 +14,6 @@ import {
   RotateCcw,
   Send,
   UserRound,
-  X,
 } from "lucide-react";
 import { ProtectedRoute } from "@maharaja/auth";
 import type { DeadLetterDetail } from "@maharaja/api/factory";
@@ -22,23 +21,17 @@ import {
   Badge,
   Button,
   DetailCard,
-  DetailsPopoverGrid,
-  DetailsPopoverItem,
-  DetailsPopoverSection,
-  DetailsPopoverState,
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
+  DetailsDialogGrid,
+  DetailsDialogItem,
+  DetailsDialogSection,
+  DetailsDialogState,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
+  ViewDetailsDialog,
 } from "@maharaja/ui";
 import { ConfirmDialog, DataTableScroll, PageContainer, PageError, PageHeader, PageLoading, SectionCard, StatusBanner, TableActionButton, TableActionCell, TableActionHead, TableEmptyRow, TablePagination } from "@/components";
 import { useFactoryTranslation, usePagination, type FactoryTranslator } from "@/lib";
@@ -57,27 +50,27 @@ function DeadLetterDetails({ detail, t }: { detail: DeadLetterDetail; t: Factory
 
   return (
     <>
-      <DetailsPopoverSection className="mt-0" title={t("admin.deliveryOverview")} icon={Database}>
-        <DetailsPopoverGrid>
-          <DetailsPopoverItem icon={Mail} label={t("admin.messageId")} value={<bdi>{detail.originalMessageId}</bdi>} valueClassName="font-mono text-xs" />
-          <DetailsPopoverItem icon={Send} label={t("admin.queueName")} value={detail.destination} />
-          <DetailsPopoverItem icon={RefreshCcw} label={t("admin.retryCount")} value={detail.attemptCount} valueClassName="font-mono tabular-nums" />
-          <DetailsPopoverItem
+      <DetailsDialogSection className="mt-0" title={t("admin.deliveryOverview")} icon={Database}>
+        <DetailsDialogGrid>
+          <DetailsDialogItem icon={Mail} label={t("admin.messageId")} value={<bdi>{detail.originalMessageId}</bdi>} valueClassName="font-mono text-xs" />
+          <DetailsDialogItem icon={Send} label={t("admin.queueName")} value={detail.destination} />
+          <DetailsDialogItem icon={RefreshCcw} label={t("admin.retryCount")} value={detail.attemptCount} valueClassName="font-mono tabular-nums" />
+          <DetailsDialogItem
             icon={Database}
             label={t("admin.processingStatus")}
             value={<Badge variant={wasRetried ? "success" : "warning"}>{wasRetried ? t("admin.retried") : t("admin.awaitingRetry")}</Badge>}
           />
-          <DetailsPopoverItem
+          <DetailsDialogItem
             icon={Clock3}
             label={t("admin.failureTimestamp")}
             value={<time dateTime={detail.deadLetteredAt}><bdi>{detail.deadLetteredAt}</bdi></time>}
             valueClassName="font-mono text-xs"
           />
-          <DetailsPopoverItem wide icon={AlertTriangle} label={t("admin.errorReason")} value={detail.finalError} valueClassName="text-danger-foreground" />
-        </DetailsPopoverGrid>
-      </DetailsPopoverSection>
+          <DetailsDialogItem wide icon={AlertTriangle} label={t("admin.errorReason")} value={detail.finalError} valueClassName="text-danger-foreground" />
+        </DetailsDialogGrid>
+      </DetailsDialogSection>
 
-      <DetailsPopoverSection
+      <DetailsDialogSection
         title={t("admin.payloadSummary")}
         description={t("admin.payloadDescription")}
         icon={Braces}
@@ -90,32 +83,32 @@ function DeadLetterDetails({ detail, t }: { detail: DeadLetterDetail; t: Factory
             {formatPayload(detail.payloadJson)}
           </pre>
         </DetailCard>
-      </DetailsPopoverSection>
+      </DetailsDialogSection>
 
-      <DetailsPopoverSection
+      <DetailsDialogSection
         title={t("admin.additionalMetadata")}
         description={t("admin.metadataDescription")}
         icon={FileText}
       >
-        <DetailsPopoverGrid>
-          <DetailsPopoverItem icon={Hash} label={t("admin.deadLetterId")} value={<bdi>{detail.id}</bdi>} valueClassName="font-mono text-xs" />
-          <DetailsPopoverItem icon={FileText} label={t("admin.recordType")} value={detail.recordType} />
-          <DetailsPopoverItem icon={Hash} label={t("admin.recordId")} value={<bdi>{detail.recordId}</bdi>} valueClassName="font-mono text-xs" />
-          <DetailsPopoverItem
+        <DetailsDialogGrid>
+          <DetailsDialogItem icon={Hash} label={t("admin.deadLetterId")} value={<bdi>{detail.id}</bdi>} valueClassName="font-mono text-xs" />
+          <DetailsDialogItem icon={FileText} label={t("admin.recordType")} value={detail.recordType} />
+          <DetailsDialogItem icon={Hash} label={t("admin.recordId")} value={<bdi>{detail.recordId}</bdi>} valueClassName="font-mono text-xs" />
+          <DetailsDialogItem
             icon={Clock3}
             label={t("admin.originalCreatedAt")}
             value={<time dateTime={detail.originalCreatedAt}><bdi>{detail.originalCreatedAt}</bdi></time>}
             valueClassName="font-mono text-xs"
           />
-          <DetailsPopoverItem
+          <DetailsDialogItem
             icon={RefreshCcw}
             label={t("admin.manuallyRetriedAt")}
             value={detail.manuallyRetriedAt ? <time dateTime={detail.manuallyRetriedAt}><bdi>{detail.manuallyRetriedAt}</bdi></time> : t("admin.notAvailable")}
             valueClassName="font-mono text-xs"
           />
-          <DetailsPopoverItem icon={UserRound} label={t("admin.retriedBy")} value={detail.manuallyRetriedByUserId ? <bdi>{detail.manuallyRetriedByUserId}</bdi> : t("admin.notAvailable")} valueClassName="font-mono text-xs" />
-        </DetailsPopoverGrid>
-      </DetailsPopoverSection>
+          <DetailsDialogItem icon={UserRound} label={t("admin.retriedBy")} value={detail.manuallyRetriedByUserId ? <bdi>{detail.manuallyRetriedByUserId}</bdi> : t("admin.notAvailable")} valueClassName="font-mono text-xs" />
+        </DetailsDialogGrid>
+      </DetailsDialogSection>
     </>
   );
 }
@@ -193,49 +186,36 @@ export function DeadLettersPage() {
                     <TableCell className="max-w-96 truncate text-xs text-muted-foreground">{row.finalError}</TableCell>
                     <TableCell className="font-mono text-xs">{row.deadLetteredAt}</TableCell>
                     <TableActionCell actionCount={2}>
-                      <Dialog open={detailsId === row.id} onOpenChange={(open) => setDetailsOpen(row.id, open)}>
-                        <DialogTrigger asChild>
-                          <TableActionButton data-record-view-trigger label={t("admin.view")}><Eye className="size-3" /></TableActionButton>
-                        </DialogTrigger>
-                        <DialogContent
-                          dir={dir}
-                          className="max-h-[min(42rem,calc(100dvh-2rem))] gap-0 overflow-hidden p-0 data-[size=default]:sm:max-w-3xl"
-                          data-testid="dead-letter-details-dialog"
-                        >
-                          <DialogHeader className="shrink-0 border-b border-border bg-muted/20 px-4 py-3.5 pe-14">
-                            <div className="min-w-0">
-                              <DialogTitle className="text-base font-semibold leading-tight">{t("admin.deadLetterDetail")}</DialogTitle>
-                              <DialogDescription className="mt-1 break-all text-xs">{row.originalMessageId}</DialogDescription>
-                            </div>
-                          </DialogHeader>
-                          <DialogClose asChild>
-                            <Button variant="ghost" size="icon-sm" className="absolute end-3 top-2.5 z-10" aria-label={t("admin.closeDetails")}>
-                              <X aria-hidden="true" />
-                            </Button>
-                          </DialogClose>
-                          <div data-slot="dead-letter-details-dialog-body" className="min-h-0 overflow-y-auto overscroll-contain p-4" tabIndex={0}>
-                            {deadLetters.selectionStatus === "loading" ? (
-                              <DetailsPopoverState state="loading" title={t("admin.loadingDetails")} />
-                            ) : null}
-                            {deadLetters.selectionStatus === "error" ? (
-                              <DetailsPopoverState
-                                state="error"
-                                title={t("admin.detailsLoadFailed")}
-                                description={deadLetters.selectionError}
-                                action={
-                                  <Button size="sm" variant="outline" onClick={() => void deadLetters.select(row.id)}>
-                                    <RefreshCcw aria-hidden="true" />
-                                    {t("admin.tryAgain")}
-                                  </Button>
-                                }
-                              />
-                            ) : null}
-                            {deadLetters.selectionStatus === "ready" && deadLetters.selected?.id === row.id ? (
-                              <DeadLetterDetails detail={deadLetters.selected} t={t} />
-                            ) : null}
-                          </div>
-                        </DialogContent>
-                      </Dialog>
+                      <ViewDetailsDialog
+                        trigger={<TableActionButton label={t("admin.view")}><Eye className="size-3" /></TableActionButton>}
+                        open={detailsId === row.id}
+                        onOpenChange={(open) => setDetailsOpen(row.id, open)}
+                        title={t("admin.deadLetterDetail")}
+                        description={row.originalMessageId}
+                        closeLabel={t("admin.closeDetails")}
+                        dir={dir}
+                        data-testid="dead-letter-details-dialog"
+                      >
+                        {deadLetters.selectionStatus === "loading" ? (
+                          <DetailsDialogState state="loading" title={t("admin.loadingDetails")} />
+                        ) : null}
+                        {deadLetters.selectionStatus === "error" ? (
+                          <DetailsDialogState
+                            state="error"
+                            title={t("admin.detailsLoadFailed")}
+                            description={deadLetters.selectionError}
+                            action={
+                              <Button size="sm" variant="outline" onClick={() => void deadLetters.select(row.id)}>
+                                <RefreshCcw aria-hidden="true" />
+                                {t("admin.tryAgain")}
+                              </Button>
+                            }
+                          />
+                        ) : null}
+                        {deadLetters.selectionStatus === "ready" && deadLetters.selected?.id === row.id ? (
+                          <DeadLetterDetails detail={deadLetters.selected} t={t} />
+                        ) : null}
+                      </ViewDetailsDialog>
                       <TableActionButton label={t("admin.retry")} variant="destructive" onClick={() => setRetryId(row.id)}><RotateCcw className="size-3" /></TableActionButton>
                     </TableActionCell>
                   </TableRow>

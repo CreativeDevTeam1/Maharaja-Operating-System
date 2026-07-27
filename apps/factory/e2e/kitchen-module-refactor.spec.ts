@@ -5,7 +5,7 @@ import { checkA11y, injectAxe } from "axe-playwright";
 
 const workspaceRoot = path.resolve(__dirname, "../../..");
 const kitchenPagesPath = "apps/factory/features/kitchen-manager/ui/kitchen-manager-pages.tsx";
-const createPopoverPath = "apps/factory/features/kitchen-manager/ui/create-kitchen-request-popover.tsx";
+const createDialogPath = "apps/factory/features/kitchen-manager/ui/create-kitchen-request-dialog.tsx";
 
 async function fulfill(route: Route, json: unknown, status = 200) {
   await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(json) });
@@ -145,21 +145,6 @@ async function stubKitchenApi(page: Page): Promise<KitchenStubState> {
   return state;
 }
 
-/**
- * Radix re-focuses the selected item once the item-aligned listbox finishes
- * positioning, which can swallow the first navigation key after it opens.
- * Repeat End until focus actually lands on the last option.
- */
-async function pressEndUntilLastOptionFocused(page: Page) {
-  await expect.poll(async () => {
-    await page.keyboard.press("End");
-    return page.evaluate(() => {
-      const options = Array.from(document.querySelectorAll('[role="option"]'));
-      return options.length > 0 && options[options.length - 1] === document.activeElement;
-    });
-  }).toBe(true);
-}
-
 async function expectNoHorizontalOverflow(page: Page) {
   await expect.poll(() => page.evaluate(() => (
     Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - document.documentElement.clientWidth
@@ -182,17 +167,18 @@ test.describe("Kitchen module source contracts", () => {
     expect(fs.existsSync(path.join(workspaceRoot, "apps/factory/app/dashboard/kitchen/new-request/page.tsx"))).toBe(false);
   });
 
-  test("uses shared popovers for request inspection and contextual creation", () => {
+  test("uses shared dialogs for request inspection and creation", () => {
     const source = fs.readFileSync(path.join(workspaceRoot, kitchenPagesPath), "utf8");
-    const createPopover = fs.readFileSync(path.join(workspaceRoot, createPopoverPath), "utf8");
+    const createDialog = fs.readFileSync(path.join(workspaceRoot, createDialogPath), "utf8");
 
     expect(source).toContain("function KitchenRequestView");
-    expect(source).toContain("<ViewDetailsPopover");
+    expect(source).toContain("<ViewDetailsDialog");
     expect(source).toContain("<KitchenRequestView row={row} />");
     expect(source).not.toContain('href="/dashboard/kitchen/new-request"');
-    expect(createPopover).toContain("<Popover modal");
-    expect(createPopover).toContain("<form");
-    expect(createPopover).toContain("useNewKitchenRequest({ enabled: open })");
+    expect(createDialog).toContain("<Dialog open={open}");
+    expect(createDialog).not.toContain("<Popover");
+    expect(createDialog).toContain("<form");
+    expect(createDialog).toContain("useNewKitchenRequest({ enabled: open })");
   });
 });
 
@@ -225,7 +211,7 @@ test.describe("Kitchen module interactions", () => {
     await expect(trigger).toBeFocused();
   });
 
-  test("creates a Kitchen Request from the New request popover", async ({ page }) => {
+  test("creates a Kitchen Request from the New request dialog", async ({ page }) => {
     const state = await stubKitchenApi(page);
     await page.goto("/dashboard/kitchen/requests");
     const trigger = page.locator('[data-slot="page-header"]').getByRole("button", { name: "New request" });
@@ -254,10 +240,11 @@ test.describe("Kitchen module interactions", () => {
     await expect(submit).toBeEnabled();
     await submit.click();
 
-    // Confirmations render in the application-scoped toast host, never inside the popover.
-    const successNotifications = page.getByRole("region", { name: "Success notifications" });
-    await expect(successNotifications.getByText("Request submitted", { exact: true })).toBeVisible();
-    await expect(successNotifications.getByText("KR-E2E-CREATED", { exact: true })).toBeVisible();
+    // Submission feedback is published through the shared global notification
+    // manager, so it lands in the toaster rather than inside the dialog.
+    const notification = page.locator("[data-sonner-toast]").filter({ hasText: "Request submitted" });
+    await expect(notification).toBeVisible();
+    await expect(notification).toContainText("KR-E2E-CREATED");
     expect(page.url()).toBe(url);
     await expect.poll(() => state.createBody).toMatchObject({
       destinationLocationId: null,
@@ -269,7 +256,7 @@ test.describe("Kitchen module interactions", () => {
     expect(state.createBody).not.toHaveProperty("reason");
   });
 
-  test("keeps the creation popover responsive, accessible, and direction-aware", async ({ page }) => {
+  test("keeps the creation dialog responsive, accessible, and direction-aware", async ({ page }) => {
     for (const direction of ["ltr", "rtl"] as const) {
       const language = direction === "rtl" ? "ar" : "en";
       await page.setViewportSize({ width: 390, height: 844 });
@@ -277,12 +264,12 @@ test.describe("Kitchen module interactions", () => {
       await page.addInitScript((nextLanguage) => window.localStorage.setItem("maharaja-language", nextLanguage), language);
       await page.goto("/dashboard/kitchen/requests");
       await expect(page.locator("html")).toHaveAttribute("dir", direction);
-      const trigger = page.locator('[data-slot="page-header"] [data-slot="popover-trigger"]');
+      const trigger = page.locator('[data-slot="page-header"] [data-slot="dialog-trigger"]');
       await trigger.click();
-      const popover = page.locator('[data-slot="popover-content"]');
-      await expect(popover).toBeVisible();
-      await expect(popover).toHaveAttribute("dir", direction);
-      const formSelects = popover.locator('[data-slot="select-trigger"]');
+      const dialog = page.locator('[data-slot="dialog-content"]');
+      await expect(dialog).toBeVisible();
+      await expect(dialog).toHaveAttribute("dir", direction);
+      const formSelects = dialog.locator('[data-slot="select-trigger"]');
       await expect(formSelects).toHaveCount(2);
       for (const select of await formSelects.all()) {
         await expect(select).toHaveAttribute("data-width", "full");
@@ -293,20 +280,20 @@ test.describe("Kitchen module interactions", () => {
         expect(Math.abs(widths.trigger - widths.field)).toBeLessThanOrEqual(1);
       }
       await expectNoHorizontalOverflow(page);
-      const box = await popover.boundingBox();
+      const box = await dialog.boundingBox();
       expect(box).not.toBeNull();
       expect(box!.x).toBeGreaterThanOrEqual(0);
       expect(box!.x + box!.width).toBeLessThanOrEqual(390);
 
       await injectAxe(page);
-      await checkA11y(page, '[data-slot="popover-content"]', {
+      await checkA11y(page, '[data-slot="dialog-content"]', {
         axeOptions: { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } },
         includedImpacts: ["serious", "critical"],
         detailedReport: true,
         detailedReportOptions: { html: false },
       });
       await page.keyboard.press("Escape");
-      await expect(popover).toHaveCount(0);
+      await expect(dialog).toHaveCount(0);
       await expect(trigger).toBeFocused();
     }
   });
@@ -344,7 +331,7 @@ test.describe("Kitchen module interactions", () => {
         await statusFilter.focus();
         await statusFilter.press("Enter");
         await expect(page.getByRole("listbox")).toBeVisible();
-        await pressEndUntilLastOptionFocused(page);
+        await page.keyboard.press("End");
         await page.keyboard.press("Enter");
         await expect(statusFilter).toBeFocused();
         await expect(page.getByRole("listbox")).toHaveCount(0);

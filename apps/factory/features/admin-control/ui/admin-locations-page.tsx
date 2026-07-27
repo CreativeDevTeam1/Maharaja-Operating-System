@@ -7,6 +7,7 @@ import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
   Badge,
   Button,
+  CardHeaderFilters,
   Dialog,
   DialogClose,
   DialogContent,
@@ -31,7 +32,6 @@ import {
 } from "@maharaja/ui";
 import {
   DataTableScroll,
-  FilterBar,
   FilterField,
   MiniKpi,
   MiniKpiGrid,
@@ -50,11 +50,10 @@ import { toneBadge, useFactoryTranslation } from "@/lib";
 import { locationsApi } from "@/lib/api";
 
 const LOCATION_TYPES = ["Factory", "Kitchen", "Branch", "Virtual"] as const;
-const ACTIVE_FILTERS = ["all", "active", "inactive"] as const;
 const FLOW_CRITICAL_CODES = new Set(["FACTORY-MAIN", "KITCHEN-MAIN", "KITCHEN-SPICES"]);
 
 type LocationType = (typeof LOCATION_TYPES)[number];
-type ActiveFilter = (typeof ACTIVE_FILTERS)[number];
+type ActiveFilter = "all" | "active" | "inactive";
 type DialogMode = "create" | "edit";
 
 type PageState =
@@ -274,41 +273,39 @@ export function AdminLocationsPage() {
           icon={MapPin}
           title={t("adminLocations.allLocations")}
           description={t("adminLocations.allLocationsDesc")}
+          headerActionsLabel={t("adminLocations.filters")}
+          headerActions={
+            <CardHeaderFilters columns={2} aria-label={t("adminLocations.filters")}>
+              <FilterField label={t("adminLocations.filterType")} width="md">
+                <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as LocationType | "all")}>
+                  <SelectTrigger aria-label={t("adminLocations.filterType")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t("adminLocations.allTypes")}</SelectItem>
+                    {LOCATION_TYPES.map((type) => (
+                      <SelectItem key={type} value={type}>{type}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </FilterField>
+              <FilterField label={t("adminLocations.filterActive")} width="md">
+                <Select value={activeFilter} onValueChange={(v) => setActiveFilter(v as ActiveFilter)}>
+                  <SelectTrigger aria-label={t("adminLocations.filterActive")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t("adminLocations.allStatuses")}</SelectItem>
+                    <SelectItem value="active">{t("adminLocations.activeOnly")}</SelectItem>
+                    <SelectItem value="inactive">{t("adminLocations.inactiveOnly")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </FilterField>
+            </CardHeaderFilters>
+          }
           contentPadding="bare"
         >
-          <FilterBar
-            primary={
-              <>
-                <FilterField label={t("adminLocations.filterType")} width="md">
-                  <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as LocationType | "all")}>
-                    <SelectTrigger aria-label={t("adminLocations.filterType")}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">{t("adminLocations.allTypes")}</SelectItem>
-                      {LOCATION_TYPES.map((type) => (
-                        <SelectItem key={type} value={type}>{type}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FilterField>
-                <FilterField label={t("adminLocations.filterActive")} width="md">
-                  <Select value={activeFilter} onValueChange={(v) => setActiveFilter(v as ActiveFilter)}>
-                    <SelectTrigger aria-label={t("adminLocations.filterActive")}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">{t("adminLocations.allStatuses")}</SelectItem>
-                      <SelectItem value="active">{t("adminLocations.activeOnly")}</SelectItem>
-                      <SelectItem value="inactive">{t("adminLocations.inactiveOnly")}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </FilterField>
-              </>
-            }
-          />
-
-          <DataTableScroll>
+          <DataTableScroll divider>
             <Table>
               <TableHeader>
                 <TableRow>
