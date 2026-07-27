@@ -46,8 +46,20 @@ type PageState =
 
 /** Rate a batch would carry once the trimmed weight is all it has left to hold its value. */
 function projectedRate(batch: StockBatchResponse, weightOutG: number) {
-  if (!(weightOutG > 0) || weightOutG >= batch.remainingQtyG) return null;
   return (batch.remainingQtyG * batch.unitPricePerG) / weightOutG;
+}
+
+/**
+ * Why the entered weight cannot be recorded, or null when it can. Both the message and the
+ * button's disabled state read this, so a blocked Record button always has a stated reason —
+ * these are the same two rules the domain enforces, said before the request rather than after.
+ */
+function prepRejection(batch: StockBatchResponse, entered: string) {
+  if (entered.trim() === "") return "empty" as const;
+  const weightOutG = Number(entered);
+  if (!Number.isFinite(weightOutG) || weightOutG <= 0) return "not-positive" as const;
+  if (weightOutG >= batch.remainingQtyG) return "not-less" as const;
+  return null;
 }
 
 export function KitchenPrepPage() {
@@ -254,7 +266,20 @@ export function KitchenPrepPage() {
                 ) : (
                   batches.map((batch) => {
                     const entered = weightOut[batch.id] ?? "";
-                    const rateAfter = projectedRate(batch, Number(entered));
+                    const rejection = prepRejection(batch, entered);
+                    const rateAfter = rejection === null ? projectedRate(batch, Number(entered)) : null;
+                    const rejectionMessage =
+                      rejection === "not-positive"
+                        ? t(
+                            "Weigh out more than zero. A batch that comes back with nothing left is a write-off, not a prep loss.",
+                            "يجب أن يكون الوزن الخارج أكبر من صفر. الدفعة التي لا يتبقى منها شيء تُعد إهدارًا لا فقد تجهيز.",
+                          )
+                        : rejection === "not-less"
+                          ? t(
+                              `Weigh out less than the ${formatGrams(batch.remainingQtyG)} that went in — prep takes weight away, it cannot add any.`,
+                              `يجب أن يقل الوزن الخارج عن ${formatGrams(batch.remainingQtyG)} الداخلة، فالتجهيز ينقص الوزن ولا يزيده.`,
+                            )
+                          : null;
                     return (
                       <TableRow key={batch.id}>
                         <TableCell className="font-mono text-xs">
@@ -272,11 +297,22 @@ export function KitchenPrepPage() {
                             step="0.0001"
                             className="max-w-32"
                             aria-label={t("Weight out", "الوزن الخارج")}
+                            aria-invalid={rejectionMessage !== null}
+                            aria-describedby={rejectionMessage ? `${batch.id}-weight-out-error` : undefined}
                             value={entered}
                             onChange={(event) =>
                               setWeightOut((current) => ({ ...current, [batch.id]: event.target.value }))
                             }
                           />
+                          {rejectionMessage ? (
+                            <p
+                              id={`${batch.id}-weight-out-error`}
+                              role="alert"
+                              className="mt-1 max-w-56 text-xs font-medium whitespace-normal text-destructive"
+                            >
+                              {rejectionMessage}
+                            </p>
+                          ) : null}
                         </TableCell>
                         <TableCell className="font-mono text-xs">
                           {rateAfter === null ? "-" : `${formatNumber(rateAfter, 4)} EGP/g`}
