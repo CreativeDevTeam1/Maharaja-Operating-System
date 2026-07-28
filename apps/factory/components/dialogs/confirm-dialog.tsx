@@ -63,12 +63,14 @@ export function ConfirmDialog({
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
-  React.useEffect(() => {
-    if (!open) {
+  function handleOpenChange(next: boolean) {
+    if (submitting) return;
+    if (!next) {
       setSubmitting(false);
       setError(null);
     }
-  }, [open]);
+    onOpenChange(next);
+  }
 
   async function handleConfirm() {
     setSubmitting(true);
@@ -84,7 +86,7 @@ export function ConfirmDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => (submitting ? undefined : onOpenChange(next))}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>

@@ -55,7 +55,13 @@ export function useBranchDispatchDraft(initialRequestId = ""): BranchDispatchCon
 
   React.useEffect(() => {
     if (!initialRequestId.trim()) return;
-    void load(initialRequestId);
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void load(initialRequestId);
+    });
+    return () => {
+      active = false;
+    };
   }, [initialRequestId, load]);
 
   const dispatch = React.useCallback(async () => {

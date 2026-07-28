@@ -19,10 +19,16 @@ export function useBranchDispatchResult(requestId?: string): BranchDispatchSnaps
   });
 
   React.useEffect(() => {
-    const stored = loadStoredBranchDispatch();
-    if (!stored) return;
-    if (requestId && stored.requestId !== requestId) return;
-    setSnapshot(stored);
+    let active = true;
+    queueMicrotask(() => {
+      const stored = loadStoredBranchDispatch();
+      if (!active || !stored) return;
+      if (requestId && stored.requestId !== requestId) return;
+      setSnapshot(stored);
+    });
+    return () => {
+      active = false;
+    };
   }, [requestId]);
 
   return snapshot;

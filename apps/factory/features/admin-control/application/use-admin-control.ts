@@ -46,7 +46,13 @@ export function useRoleManagement() {
   }, []);
 
   React.useEffect(() => {
-    void load();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void load();
+    });
+    return () => {
+      active = false;
+    };
   }, [load]);
 
   return {
@@ -127,7 +133,13 @@ export function useAdminAudit() {
   }, []);
 
   React.useEffect(() => {
-    void load();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void load();
+    });
+    return () => {
+      active = false;
+    };
   }, [load]);
 
   return { audit, status, error, reload: load };
@@ -155,7 +167,13 @@ export function useDeadLettersAdmin() {
   }, []);
 
   React.useEffect(() => {
-    void load();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void load();
+    });
+    return () => {
+      active = false;
+    };
   }, [load]);
 
   const clearSelection = React.useCallback(() => {
@@ -229,7 +247,13 @@ export function useHrAdmin() {
   }, []);
 
   React.useEffect(() => {
-    void load();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void load();
+    });
+    return () => {
+      active = false;
+    };
   }, [load]);
 
   return {

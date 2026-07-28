@@ -114,11 +114,18 @@ export const factoryNavGroups: FactoryNavGroup[] = [
         check: { allOf: ["goods_receipts.record"] },
       },
       {
+        label: "Saved Goods Receipts",
+        labelKey: "nav.savedGoodsReceipts",
+        href: factoryRoutes.savedGoodsReceipts,
+        icon: BookOpen,
+        check: { allOf: ["goods_receipts.record"] },
+      },
+      {
         label: "Kitchen Dispatch",
         labelKey: "nav.dispatchQueue",
         href: factoryRoutes.kitchenDispatch,
         icon: Send,
-        check: { allOf: ["inventory.post"] },
+        check: { roles: ["general_manager", "inventory_manager"] },
       },
       {
         label: "Branch Distribution",

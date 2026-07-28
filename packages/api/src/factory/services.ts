@@ -1,6 +1,5 @@
 import type { ApiClient, RequestOptions } from "../clients";
 import type {
-  AdminDocument,
   AdminDashboardResponse,
   AcknowledgeDeviationsRequest,
   ApprovalQueueParams,

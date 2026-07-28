@@ -647,16 +647,27 @@ export function useDocumentsFinance(): DocumentsFinanceState {
   }, []);
 
   React.useEffect(() => {
-    void load();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void load();
+    });
+    return () => {
+      active = false;
+    };
   }, [load]);
 
   React.useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     const next = params.get("tab");
-    if (next === "invoices" || next === "vouchers" || next === "movements" || next === "ledgers" || next === "push-log") {
-      setTabState(next);
-    }
+    if (next !== "invoices" && next !== "vouchers" && next !== "movements" && next !== "ledgers" && next !== "push-log") return;
+    let active = true;
+    queueMicrotask(() => {
+      if (active) setTabState(next);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   /** Clears every filter dimension back to its neutral value. */

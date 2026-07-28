@@ -149,7 +149,13 @@ export function AdminLocationsPage() {
   }, [activeFilter, typeFilter]);
 
   React.useEffect(() => {
-    void load();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void load();
+    });
+    return () => {
+      active = false;
+    };
   }, [load]);
 
   function openCreate() {
@@ -219,7 +225,7 @@ export function AdminLocationsPage() {
 
   if (state.status === "loading") {
     return (
-      <ProtectedRoute>
+      <ProtectedRoute check={{ roles: ["general_manager", "factory_admin"] }}>
         <PageLoading variant="table" />
       </ProtectedRoute>
     );
@@ -227,7 +233,7 @@ export function AdminLocationsPage() {
 
   if (state.status === "error") {
     return (
-      <ProtectedRoute>
+      <ProtectedRoute check={{ roles: ["general_manager", "factory_admin"] }}>
         <PageError title={t("adminLocations.loadFailed")} message={state.error} />
       </ProtectedRoute>
     );
@@ -240,7 +246,7 @@ export function AdminLocationsPage() {
   const selectedIsFlowCritical = target ? FLOW_CRITICAL_CODES.has(target.code) : false;
 
   return (
-    <ProtectedRoute>
+    <ProtectedRoute check={{ roles: ["general_manager", "factory_admin"] }}>
       <PageContainer>
         <PageHeader
           icon={MapPin}

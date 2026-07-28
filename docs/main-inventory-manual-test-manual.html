@@ -1,0 +1,962 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Maharaja Factory OS — Main Inventory Manual Test Manual</title>
+<style>
+  @page { size: A4; margin: 14mm 12mm 16mm 12mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "DejaVu Sans", "Segoe UI", Arial, sans-serif; font-size: 9.3pt; line-height: 1.42; color: #16181d; margin: 0; }
+  h1 { font-size: 21pt; margin: 0 0 4px; letter-spacing: -.4px; }
+  h2 { font-size: 14pt; margin: 26px 0 8px; padding: 6px 9px; background: #10243f; color: #fff; border-radius: 3px; page-break-after: avoid; }
+  h3 { font-size: 11pt; margin: 18px 0 6px; color: #10243f; border-bottom: 2px solid #d7dee8; padding-bottom: 3px; page-break-after: avoid; }
+  h4 { font-size: 9.6pt; margin: 12px 0 4px; color: #24344a; page-break-after: avoid; }
+  p { margin: 5px 0; }
+  code, .mono { font-family: "DejaVu Sans Mono", Consolas, monospace; font-size: 8.4pt; background: #eef1f6; padding: 0 3px; border-radius: 2px; }
+  pre { font-family: "DejaVu Sans Mono", Consolas, monospace; font-size: 7.9pt; background: #f5f7fa; border: 1px solid #dbe2ec; border-left: 3px solid #10243f; padding: 6px 8px; border-radius: 3px; white-space: pre-wrap; word-break: break-word; margin: 5px 0; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 8.5pt; }
+  th, td { border: 1px solid #c9d3e0; padding: 4px 6px; text-align: left; vertical-align: top; }
+  th { background: #e8edf4; font-weight: 600; }
+  tbody tr:nth-child(even) { background: #fafbfd; }
+  .lead { color: #4a5568; font-size: 9.6pt; margin-bottom: 14px; }
+  .meta { font-size: 8.4pt; color: #5a6472; margin-bottom: 18px; }
+  .case { border: 1px solid #c9d3e0; border-radius: 4px; margin: 10px 0 14px; page-break-inside: avoid; }
+  .case > .hd { background: #eef2f8; border-bottom: 1px solid #c9d3e0; padding: 5px 8px; font-weight: 600; font-size: 9.4pt; }
+  .case > .hd .id { display: inline-block; background: #10243f; color: #fff; border-radius: 3px; padding: 1px 6px; margin-right: 7px; font-family: "DejaVu Sans Mono", monospace; font-size: 8.2pt; }
+  .case > .bd { padding: 7px 9px; }
+  .case .row { display: grid; grid-template-columns: 96px 1fr; gap: 4px 10px; margin-bottom: 4px; }
+  .case .row > .k { font-weight: 600; color: #3a4757; font-size: 8.6pt; }
+  ol, ul { margin: 3px 0 3px 17px; padding: 0; }
+  li { margin: 2px 0; }
+  .tag { display: inline-block; font-size: 7.6pt; font-weight: 700; padding: 1px 6px; border-radius: 9px; letter-spacing: .3px; }
+  .t-block { background: #fde2e2; color: #8d1c1c; }
+  .t-high  { background: #fdead0; color: #8a4b06; }
+  .t-med   { background: #fdf6d0; color: #7a6206; }
+  .t-low   { background: #e2ecfb; color: #1c4b8d; }
+  .t-neg   { background: #f1e3fb; color: #5b1c8d; }
+  .t-pos   { background: #dcf3e4; color: #14602f; }
+  .note { background: #fffbe9; border: 1px solid #ecd98a; border-left: 3px solid #d9a908; padding: 6px 9px; border-radius: 3px; margin: 7px 0; font-size: 8.7pt; }
+  .bug { background: #fdf1f1; border: 1px solid #eeb9b9; border-left: 3px solid #c23c3c; padding: 6px 9px; border-radius: 3px; margin: 7px 0; font-size: 8.7pt; }
+  .pf { font-size: 8.2pt; color: #5a6472; border-top: 1px dashed #c9d3e0; margin-top: 6px; padding-top: 4px; }
+  .toc ol { margin-left: 18px; }
+  .pb { page-break-before: always; }
+  .small { font-size: 8.2pt; color: #5a6472; }
+</style>
+</head>
+<body>
+
+<h1>Main Inventory — Manual Test Manual</h1>
+<p class="lead">Maharaja Factory OS · Inventory Manager module · every scenario, flow and behaviour with expected input and expected output.</p>
+<p class="meta">
+  Version 1.0 · 27 July 2026 · Prepared from a code review of<br>
+  Frontend <span class="mono">Maharaja-Operating-System</span> (<span class="mono">apps/factory</span>, features <span class="mono">inventory</span>, <span class="mono">goods-receipts</span>, <span class="mono">kitchen-dispatch</span>, <span class="mono">branch-distribution</span>, <span class="mono">employee-consumption</span>, <span class="mono">inventory-adjustment</span>, <span class="mono">alerts-monitoring</span>, <span class="mono">documents-finance</span>)<br>
+  Backend <span class="mono">Mahraja</span> (<span class="mono">Mahraja.API/Controllers/FactoryOS</span>, <span class="mono">FactoryOS.Application</span>, <span class="mono">FactoryOS.Domain</span>)
+</p>
+
+<h2>0. How to use this manual</h2>
+<p>Each test case is self-contained: precondition, exact input, expected UI output, expected API/database output. Work top to bottom — later sections reuse records created by earlier ones. Record the result in the <em>Result</em> line of each case.</p>
+<table>
+  <thead><tr><th style="width:78px">Marker</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><span class="tag t-pos">HAPPY</span></td><td>Normal path. Must pass before anything else in that section is meaningful.</td></tr>
+    <tr><td><span class="tag t-neg">NEGATIVE</span></td><td>Invalid input / forbidden action. The system must refuse cleanly, with a readable message and no data change.</td></tr>
+    <tr><td><span class="tag t-block">KNOWN BUG</span></td><td>Already found during code review (Section 12). Expected output below describes <em>current</em> behaviour so you don't file a duplicate — but confirm it still reproduces.</td></tr>
+  </tbody>
+</table>
+
+<h3>0.1 Environment</h3>
+<table>
+  <thead><tr><th style="width:150px">Component</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td>Factory web app</td><td><span class="mono">http://localhost:3000</span></td></tr>
+    <tr><td>Factory API</td><td><span class="mono">http://localhost:5087</span> (Swagger: <span class="mono">http://localhost:5087/swagger</span>)</td></tr>
+    <tr><td>Database</td><td>PostgreSQL 16, container <span class="mono">maharaja-postgres-dev</span>, host port <span class="mono">5433</span>, db <span class="mono">maharaja_dev</span>, user/pass <span class="mono">maharaja / maharaja</span></td></tr>
+    <tr><td>Start backend</td><td><span class="mono">ConnectionStrings__FactoryDatabase='Host=localhost;Port=5433;Database=maharaja_dev;Username=maharaja;Password=maharaja' ASPNETCORE_ENVIRONMENT=Development dotnet run --project Mahraja.API --launch-profile http</span></td></tr>
+    <tr><td>Start frontend</td><td><span class="mono">npm run dev:factory</span> (from repo root)</td></tr>
+    <tr><td>psql shortcut</td><td><span class="mono">PGPASSWORD=maharaja psql -h 127.0.0.1 -p 5433 -U maharaja -d maharaja_dev</span></td></tr>
+  </tbody>
+</table>
+<div class="note"><b>Seed data is re-applied on every API start</b> (<span class="mono">DatabaseSeed.Enabled = true</span> in <span class="mono">appsettings.Development.json</span>) and is idempotent — it adds what is missing, it does not wipe what you created. To get a truly clean run: <span class="mono">docker compose -f docker-compose.dev.yml down -v</span> then restart the API.</div>
+
+<h3>0.2 Test accounts</h3>
+<p>All seeded accounts share the password <span class="mono">P@ssw0rd!2026</span>.</p>
+<table>
+  <thead><tr><th style="width:110px">Username</th><th style="width:120px">Role</th><th>Effective permissions (from JWT)</th></tr></thead>
+  <tbody>
+    <tr><td><span class="mono">inventory</span></td><td>InventoryManager<br><span class="small">Salma Nabil</span></td><td><span class="mono">adjustments.read, adjustments.submit, attachments.manage, employee_consumption.read, employee_consumption.submit, goods_receipts.record, inventory.view, notifications.view, skus.manage, suppliers.manage</span><br><span class="small"><b>Not</b> granted: <span class="mono">inventory.post</span>, <span class="mono">adjustments.approve</span>, <span class="mono">employee_consumption.approve</span>, <span class="mono">stock.recompute</span>, <span class="mono">users.*</span>, <span class="mono">locations.manage</span></span></td></tr>
+    <tr><td><span class="mono">gm</span></td><td>GeneralManager<br><span class="small">Omar Hassan</span></td><td>All permissions. Also passes every permission policy implicitly (<span class="mono">HasPermissionOrGeneralManager</span>).</td></tr>
+    <tr><td><span class="mono">kitchen</span></td><td>KitchenManager<br><span class="small">Karim Adel</span></td><td>Scoped to <span class="mono">KITCHEN-MAIN</span>. Used to confirm receipt of kitchen dispatches.</td></tr>
+    <tr><td><span class="mono">kitchen-spices</span></td><td>KitchenManager<br><span class="small">Layla Mostafa</span></td><td>Scoped to <span class="mono">KITCHEN-SPICES</span>.</td></tr>
+    <tr><td><span class="mono">branch-ops</span></td><td>GeneralManager</td><td>Used for branch-side steps.</td></tr>
+  </tbody>
+</table>
+<p>Get a token for API-level checks:</p>
+<pre>TOKEN=$(curl -s -X POST http://localhost:5087/api/factory/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"inventory","password":"P@ssw0rd!2026"}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["token"])')
+
+curl -s -H "Authorization: Bearer $TOKEN" http://localhost:5087/api/factory/inventory/current-stock</pre>
+
+<h3>0.3 Seeded reference data</h3>
+<h4>Locations</h4>
+<table>
+  <thead><tr><th style="width:130px">Code</th><th style="width:250px">Id</th><th style="width:70px">Type</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td><span class="mono">FACTORY-MAIN</span></td><td><span class="mono">aaaaaaaa-0000-0000-0000-000000000001</span></td><td>Factory</td><td><b>Default receiving location.</b> Only Factory-type locations may receive goods. This is "Main Inventory".</td></tr>
+    <tr><td><span class="mono">KITCHEN-MAIN</span></td><td><span class="mono">aaaaaaaa-0000-0000-0000-000000000002</span></td><td>Kitchen</td><td>Destination for kitchen dispatch.</td></tr>
+    <tr><td><span class="mono">KITCHEN-SPICES</span></td><td><span class="mono">aaaaaaaa-0000-0000-0000-000000000003</span></td><td>Kitchen</td><td></td></tr>
+    <tr><td><span class="mono">VIRTUAL-CONSUME</span></td><td><span class="mono">aaaaaaaa-0000-0000-0000-000000000004</span></td><td>Virtual</td><td>Consumption sink.</td></tr>
+    <tr><td><span class="mono">BRANCH-01 … BRANCH-16</span></td><td><span class="mono">bbbbbbbb-0000-0000-0000-0000000000<i>NN</i></span></td><td>Branch</td><td>Direct-distribution destinations.</td></tr>
+  </tbody>
+</table>
+
+<h4>SKUs — the numbers that drive WAC, low-stock and spike assertions</h4>
+<table>
+  <thead><tr><th>Code</th><th>Name</th><th style="width:78px">Stock (g)</th><th style="width:70px">WAC/g</th><th style="width:78px">Low-stock<br>threshold</th><th style="width:70px">Spike<br>threshold</th></tr></thead>
+  <tbody>
+    <tr><td><span class="mono">RAW-CHICKEN-001</span></td><td>Fresh chicken breast</td><td>125,977</td><td>0.1373</td><td>25,000</td><td>15 %</td></tr>
+    <tr><td><span class="mono">RAW-RICE-001</span></td><td>Egyptian short grain rice</td><td>197,000</td><td>0.0325</td><td>35,000</td><td>12 %</td></tr>
+    <tr><td><span class="mono">RAW-BEEF-001</span></td><td>Lean beef cubes</td><td>102,000</td><td>0.2100</td><td>20,000</td><td>15 %</td></tr>
+    <tr><td><span class="mono">RAW-ONION-001</span></td><td>Red onion</td><td>83,800</td><td>0.0180</td><td>15,000</td><td>10 %</td></tr>
+    <tr><td><span class="mono">RAW-TOMATO-PASTE</span></td><td>Tomato paste</td><td>59,800</td><td>0.0520</td><td>12,000</td><td>12 %</td></tr>
+    <tr><td><span class="mono">RAW-GHEE-001</span></td><td>Clarified butter ghee</td><td>37,800</td><td>0.1200</td><td>8,000</td><td>18 %</td></tr>
+    <tr><td><span class="mono">RAW-FLOUR-001</span></td><td>All-purpose wheat flour</td><td>30,000</td><td>0.0430</td><td><b>30,000</b></td><td>8 %</td></tr>
+    <tr><td><span class="mono">RAW-SPICE-MIX</span></td><td>Maharaja spice mix</td><td>24,400</td><td>0.3800</td><td>5,000</td><td>20 %</td></tr>
+    <tr><td><span class="mono">RAW-SUGAR-001</span></td><td>White granulated sugar</td><td>20,000</td><td>0.0350</td><td><b>20,000</b></td><td>7 %</td></tr>
+    <tr><td><span class="mono">RAW-POTATO-001</span></td><td>Yellow potato</td><td>18,000</td><td>0.0080</td><td><b>25,000</b></td><td>5 %</td></tr>
+    <tr><td><span class="mono">CONS-SANITIZER</span></td><td>Food-safe sanitizer</td><td>12,000</td><td>0.0900</td><td>3,000</td><td>10 %</td></tr>
+    <tr><td><span class="mono">PACK-LABEL-001</span></td><td>Thermal product label</td><td>12,000</td><td>0.2100</td><td>5,000</td><td>10 %</td></tr>
+    <tr><td><span class="mono">RAW-OLIVE-OIL</span></td><td>Extra-virgin olive oil</td><td>12,000</td><td>0.0680</td><td>8,000</td><td>25 %</td></tr>
+    <tr><td><span class="mono">RAW-LEMON-001</span></td><td>Fresh lemon</td><td>10,000</td><td>0.0120</td><td><b>10,000</b></td><td>8 %</td></tr>
+    <tr><td><span class="mono">RAW-GARLIC-001</span></td><td>Fresh garlic</td><td>6,000</td><td>0.0180</td><td><b>6,000</b></td><td>12 %</td></tr>
+    <tr><td><span class="mono">PACK-TRAY-MED</span></td><td>Medium meal tray</td><td>5,700</td><td>1.9500</td><td>2,000</td><td>10 %</td></tr>
+    <tr><td><span class="mono">RAW-HERB-MIX</span></td><td>Mixed fresh herbs</td><td>3,000</td><td>0.0950</td><td><b>3,000</b></td><td>18 %</td></tr>
+    <tr><td><span class="mono">FIN-CHICKEN-BIRYANI</span></td><td>Chicken biryani family pack</td><td>38,700 <span class="small">(at KITCHEN-MAIN)</span></td><td>0.0868</td><td>10,000</td><td>10 %</td></tr>
+    <tr><td><span class="mono">FIN-BEEF-KOFTA</span>, <span class="mono">FIN-LAMB-STEW</span>, <span class="mono">FIN-VEG-SOUP</span>, <span class="mono">PACK-BAG-LRG</span></td><td>—</td><td>0</td><td>0</td><td>varies</td><td>varies</td></tr>
+  </tbody>
+</table>
+<p class="small">SKUs already at or under their low-stock threshold in the seed (<span class="mono">RAW-FLOUR-001</span>, <span class="mono">RAW-SUGAR-001</span>, <span class="mono">RAW-POTATO-001</span>, <span class="mono">RAW-LEMON-001</span>, <span class="mono">RAW-GARLIC-001</span>, <span class="mono">RAW-HERB-MIX</span>) will fire a low-stock notification on <em>any</em> receipt that touches them. Use this deliberately in test C-08.</p>
+
+<h4>Suppliers</h4>
+<p class="small"><span class="mono">SUP-BAKE-CORNER</span> Bakery Corner Egypt · <span class="mono">SUP-COLD-CHAIN</span> Cold Chain Logistics · <span class="mono">SUP-DAIRY-VALLEY</span> Dairy Valley Foods · <span class="mono">PackLine Egypt</span> and others. All seeded suppliers are active. To test the inactive-supplier path you must deactivate one first (see C-09).</p>
+
+<h3>0.4 Module map — what "Main Inventory" contains</h3>
+<table>
+  <thead><tr><th style="width:190px">Screen</th><th style="width:210px">Route</th><th style="width:130px">Nav gate</th><th>Backing API</th></tr></thead>
+  <tbody>
+    <tr><td>Inventory (current stock)</td><td><span class="mono">/dashboard/inventory</span></td><td>GM, IM, KM</td><td><span class="mono">GET /api/factory/inventory/current-stock</span></td></tr>
+    <tr><td>Inventory Manager dashboard</td><td><span class="mono">/dashboard</span></td><td>IM</td><td>10 parallel calls (stock, receipts, kitchen, branch, consumption, adjustments, dead-letters, admin dashboard, locations, SKUs)</td></tr>
+    <tr><td>New Goods Receipt</td><td><span class="mono">/dashboard/inventory/new-goods-receipt</span></td><td><span class="mono">goods_receipts.record</span></td><td><span class="mono">POST /api/factory/goods-receipts</span>, <span class="mono">POST /attachments</span></td></tr>
+    <tr><td>Saved Receipts / detail</td><td><span class="mono">/dashboard/inventory/goods-receipts</span><br><span class="mono">…/goods-receipts/saved</span></td><td><span class="mono">goods_receipts.record</span></td><td><span class="mono">GET /goods-receipts</span>, <span class="mono">GET /goods-receipts/{id}</span>, <span class="mono">POST /goods-receipts/{id}/void</span></td></tr>
+    <tr><td>Kitchen Dispatch Queue</td><td><span class="mono">/dashboard/inventory/kitchen-dispatch-queue</span></td><td><span class="mono">inventory.post</span> <span class="tag t-block">BUG&nbsp;#2</span></td><td><span class="mono">GET /kitchen/requests</span>, <span class="mono">GET /kitchen/requests/{id}/pick-list</span>, <span class="mono">POST /kitchen/requests/{id}/dispatch</span></td></tr>
+    <tr><td>Branch Direct Distribution</td><td><span class="mono">/dashboard/inventory/branch-direct-distribution-queue</span></td><td>GM, IM</td><td><span class="mono">GET /branch-requests</span> <span class="tag t-block">BUG&nbsp;#1</span>, <span class="mono">…/pick-list</span>, <span class="mono">…/dispatch</span>, <span class="mono">…/confirm-receipt</span></td></tr>
+    <tr><td>Employee Consumption</td><td><span class="mono">/dashboard/inventory/employee-consumption-record</span></td><td>GM, IM</td><td><span class="mono">GET/POST /employee-consumptions</span></td></tr>
+    <tr><td>Inventory Adjustment</td><td><span class="mono">/dashboard/inventory/inventory-adjustment</span></td><td><span class="mono">adjustments.submit</span></td><td><span class="mono">GET/POST /inventory-adjustments</span></td></tr>
+    <tr><td>Inventory Alerts</td><td><span class="mono">/dashboard/inventory/alerts-monitoring</span></td><td>GM, IM</td><td><span class="mono">GET /inventory/current-stock</span> + <span class="mono">GET /admin/dead-letters</span></td></tr>
+    <tr><td>Finance Export Status</td><td><span class="mono">/dashboard/inventory/documents-finance-status</span></td><td>GM, IM, Admin</td><td>receipts + vouchers + dead-letters</td></tr>
+  </tbody>
+</table>
+
+<h3>0.5 The business rules being tested</h3>
+<table>
+  <thead><tr><th style="width:150px">Rule</th><th>Definition (as implemented)</th></tr></thead>
+  <tbody>
+    <tr><td>Weighted average cost</td><td><span class="mono">newWac = (oldStockG × oldWac + qtyReceived × unitCost) ÷ (oldStockG + qtyReceived)</span>. Recomputed per SKU on every receipt line, inside one transaction.</td></tr>
+    <tr><td>WAC spike alert</td><td>Fires when <span class="mono">(newWac − oldWac) ÷ oldWac × 100 &gt; sku.WacSpikeThresholdPercent</span> (default 10 %). Only when <span class="mono">oldWac &gt; 0</span>. Notification type <span class="mono">wac_spike_detected</span>, priority <span class="mono">normal</span>, sent to all GMs + IMs.</td></tr>
+    <tr><td>Low-stock alert</td><td>Fires when, after a receipt, <span class="mono">sku.CurrentStockG ≤ sku.LowStockThresholdG</span>. Type <span class="mono">low_stock_detected</span>, priority <span class="mono">urgent</span>, to GMs + IMs.</td></tr>
+    <tr><td>Receiving location</td><td>Must exist, be <span class="mono">IsActive</span>, and be <span class="mono">Type = "Factory"</span>. Anything else → 409.</td></tr>
+    <tr><td>FEFO</td><td>All outbound movements (dispatch, consumption, adjustment) consume batches earliest-expiry-first via <span class="mono">FefoSelector</span>.</td></tr>
+    <tr><td>Void receipt</td><td>Allowed only while <b>every</b> batch created by that receipt is fully untouched (<span class="mono">RemainingQtyG == QuantityG</span>). Creates reversal <span class="mono">Return</span> movements with <span class="mono">ReversalFlag = true</span> and rolls the SKU's WAC back.</td></tr>
+    <tr><td>Approval chain</td><td>Adjustments and employee consumptions are submitted by IM with status <span class="mono">Submitted</span>; only GM approves/rejects. Approval posts the stock exit and generates a Transfer Voucher. Rejection posts nothing.</td></tr>
+    <tr><td>THEFT reason code</td><td>Rejected for anyone who is not GeneralManager (<span class="mono">401/403</span>). The UI hides it from the reason dropdown.</td></tr>
+    <tr><td>Idempotency</td><td><span class="mono">Idempotency-Key</span> header honoured on: goods receipt POST, stock-movement POST, adjustment approve, employee-consumption approve.</td></tr>
+  </tbody>
+</table>
+
+<div class="pb"></div>
+<h2>1. Access, navigation and permissions</h2>
+
+<div class="case"><div class="hd"><span class="id">A-01</span>Log in as Inventory Manager <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Precondition</div><div>API and web app running. Browser at <span class="mono">http://localhost:3000</span>, logged out.</div></div>
+<div class="row"><div class="k">Steps</div><div><ol><li>Open <span class="mono">http://localhost:3000</span> — you are redirected to <span class="mono">/login</span>.</li><li>Enter username and password.</li><li>Submit.</li></ol></div></div>
+<div class="row"><div class="k">Input</div><div>Username <span class="mono">inventory</span> · Password <span class="mono">P@ssw0rd!2026</span></div></div>
+<div class="row"><div class="k">Expected UI</div><div>Redirect to <span class="mono">/dashboard</span> showing the <b>Inventory Manager dashboard</b> (not the GM dashboard). Sidebar shows the <b>Main Inventory</b> group. Header shows "Salma Nabil".</div></div>
+<div class="row"><div class="k">Expected API</div><div><span class="mono">POST /api/factory/auth/login</span> → <b>200</b> with <span class="mono">{ token, id, username, role: "InventoryManager", … }</span>. Token is stored in <span class="mono">sessionStorage</span> under <span class="mono">maharaja_auth_access_token</span>. The JWT <span class="mono">permission</span> claim contains the 10 permissions listed in §0.2.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">A-02</span>Sidebar shows exactly the Main Inventory items the role can use <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>With <span class="mono">inventory</span> logged in, expand the <b>Main Inventory</b> group in the sidebar and list every visible item.</div></div>
+<div class="row"><div class="k">Expected UI</div><div>Visible: Dashboard, Inventory, Suppliers, SKUs, Inventory Alerts, Finance Export Status, New Goods Receipt, Saved Goods Receipts, Branch Distribution, Inventory Adjustment, Employee Consumption, Notifications.</div></div>
+<div class="row"><div class="k">Actual</div><div><b>Kitchen Dispatch Queue is missing.</b> Its nav gate is <span class="mono">allOf: ["inventory.post"]</span> and the InventoryManager role is deliberately not granted <span class="mono">inventory.post</span>.</div></div>
+<div class="row"><div class="k">Verdict</div><div><span class="tag t-block">KNOWN BUG #2</span> Record it, then reach the page by typing the URL directly for section 5.</div></div>
+<div class="pf">Result: ☐ Reproduced ☐ Not reproduced — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">A-03</span>Inventory Manager cannot reach GM-only screens <span class="tag t-neg">NEGATIVE</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>As <span class="mono">inventory</span>, type each URL directly: <span class="mono">/dashboard/admin/hr</span>, <span class="mono">/dashboard/admin/locations</span>, <span class="mono">/dashboard/admin/dead-letters</span>, <span class="mono">/dashboard/gm/analytics</span>.</div></div>
+<div class="row"><div class="k">Expected UI</div><div>Each renders the <b>access denied</b> state from <span class="mono">ProtectedRoute</span> — <em>not</em> a blank page, a crash, or the page content behind a spinner.</div></div>
+<div class="row"><div class="k">Expected API</div><div>Any call these pages still make returns <b>403 Forbidden</b>. No 500s in the API log.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">A-04</span>Expired / tampered session is handled <span class="tag t-neg">NEGATIVE</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div><ol><li>Log in as <span class="mono">inventory</span> and open <span class="mono">/dashboard/inventory</span>.</li><li>DevTools → Application → Session Storage → change <span class="mono">maharaja_auth_access_token</span> to <span class="mono">garbage</span>.</li><li>Navigate to <b>New Goods Receipt</b>.</li></ol></div></div>
+<div class="row"><div class="k">Expected UI</div><div>Redirect to <span class="mono">/login?next=%2Fdashboard%2Finventory%2Fnew-goods-receipt</span> with a "your session expired" message. Auth storage is cleared.</div></div>
+<div class="row"><div class="k">Expected API</div><div>Backing call returns <b>401</b>; the client's <span class="mono">onUnauthorized</span> handler sets <span class="mono">maharaja_session_expired = "1"</span> and replaces the location.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">A-05</span>Arabic / RTL rendering <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>Switch language to Arabic from the header toggle, then walk: Inventory → New Goods Receipt → Inventory Adjustment → Alerts.</div></div>
+<div class="row"><div class="k">Expected UI</div><div>Layout direction flips to RTL. Labels, table headers, buttons, validation and empty-state text are Arabic. Numbers, SKU codes, GUIDs and dates stay left-to-right and are not mirrored. No untranslated <span class="mono">someKey.subKey</span> strings leak through.</div></div>
+<div class="row"><div class="k">Watch for</div><div>Data coming from the API (SKU names, supplier names, statuses like <span class="mono">APPROVED_FULL</span>) is English-only by design — that is not a defect, but note any place where it looks broken in RTL.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<h2>2. Inventory — current stock</h2>
+
+<div class="case"><div class="hd"><span class="id">B-01</span>Current stock loads with correct KPIs <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>Sidebar → <b>Main Inventory → Inventory</b> (<span class="mono">/dashboard/inventory</span>).</div></div>
+<div class="row"><div class="k">Expected UI</div><div>Four KPI tiles: <b>Total SKUs</b> (distinct SKU ids in the filtered rows), <b>Total quantity</b> (formatted as kg once ≥ 1000 g, e.g. <span class="mono">125.98 kg</span>), <b>Locations</b> (distinct location ids), <b>Stock value</b>. Below them a table of SKU × location rows with quantity, WAC/g and stock value.</div></div>
+<div class="row"><div class="k">Expected API</div><div><span class="mono">GET /api/factory/inventory/current-stock</span> → <b>200</b>, array of:
+<pre>{ "skuId": "d899d793-…", "skuCode": "RAW-CHICKEN-001",
+  "skuNameEn": "Fresh chicken breast",
+  "locationId": "aaaaaaaa-0000-0000-0000-000000000001",
+  "locationCode": "FACTORY-MAIN",
+  "quantityG": 125977.0000, "currentWacPerG": 0.1373,
+  "stockValue": 17296.65 }</pre></div></div>
+<div class="row"><div class="k">Cross-check</div><div>Sum of <span class="mono">quantityG</span> for <span class="mono">FACTORY-MAIN</span> in the UI must equal:
+<pre>select sum("QuantityG") from "CurrentStock" where "LocationId"='aaaaaaaa-0000-0000-0000-000000000001';</pre>
+(or the equivalent view/query your build uses — compare against the API JSON if the table name differs).</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">B-02</span>Location filter <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>Use the location selector; pick <span class="mono">KITCHEN-MAIN</span>, then <span class="mono">FACTORY-MAIN</span>, then back to <em>All locations</em>.</div></div>
+<div class="row"><div class="k">Input</div><div>Location = <span class="mono">KITCHEN-MAIN</span></div></div>
+<div class="row"><div class="k">Expected UI</div><div>Table shows only KITCHEN-MAIN rows (seed: <span class="mono">FIN-CHICKEN-BIRYANI</span> 38,700 g). <b>Locations</b> KPI becomes <span class="mono">1</span>. URL gains <span class="mono">?location=aaaaaaaa-0000-0000-0000-000000000002</span> via <span class="mono">history.replaceState</span> — <b>no full page reload</b>. Choosing <em>All locations</em> removes the query param.</div></div>
+<div class="row"><div class="k">Expected API</div><div><b>No new network call.</b> Filtering is client-side over the already-loaded rows.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">B-03</span>Stock search <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Input</div><div>Type <span class="mono">chicken</span> in the stock search box. Then <span class="mono">RAW-</span>. Then <span class="mono">zzzz</span>.</div></div>
+<div class="row"><div class="k">Expected UI</div><div><span class="mono">chicken</span> → chicken-breast and chicken-biryani rows. <span class="mono">RAW-</span> → all raw-material rows. <span class="mono">zzzz</span> → an empty-state row, not a blank table. URL carries <span class="mono">?q=…</span>. Refreshing the page with the query string in place restores the same filter.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">B-04</span>Risk banner reflects real alert state <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Expected UI</div><div>Top banner is <b>warning</b> tone when there is any low-stock, expiry or WAC-spike row; <b>success</b> tone otherwise. With seed data it should be <b>warning</b>, because several SKUs sit at their low-stock threshold.</div></div>
+<div class="row"><div class="k">Note</div><div>The banner's "low stock" input is the <em>five lowest-quantity rows</em>, not each SKU's own threshold — see Bug #11. So the banner is effectively always warning while any stock exists.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">B-05</span>Kitchen Manager sees only their own kitchen <span class="tag t-neg">NEGATIVE</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>Log out, log in as <span class="mono">kitchen</span>, open <span class="mono">/dashboard/inventory</span>. Then also call the API with the kitchen token and an explicit other-location filter:
+<pre>curl -H "Authorization: Bearer $KITCHEN_TOKEN" \
+ "http://localhost:5087/api/factory/inventory/current-stock?locationId=aaaaaaaa-0000-0000-0000-000000000001"</pre></div></div>
+<div class="row"><div class="k">Expected output</div><div>Both the UI and the API return <b>only KITCHEN-MAIN rows</b>. The requested <span class="mono">locationId</span> is silently overridden with the user's own kitchen — no error, no FACTORY-MAIN data. This is deliberate (<span class="mono">GetCurrentStockQueryHandler</span>).</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="pb"></div>
+<h2>3. Goods receipt — recording stock in</h2>
+<p>This is the highest-value flow in the module: it is the only path that <em>increases</em> stock and the only one that moves WAC.</p>
+
+<div class="case"><div class="hd"><span class="id">C-01</span>Page loads with correct defaults <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>As <span class="mono">inventory</span>: <b>Main Inventory → New Goods Receipt</b>.</div></div>
+<div class="row"><div class="k">Expected UI</div><div>Supplier pre-selected to the first supplier. Receiving location pre-selected to the <b>default Factory location</b> (<span class="mono">FACTORY-MAIN</span>). Invoice date = today. Invoice type = <b>Cash with tax</b>. Payment terms = <b>Net 30</b>. <b>Line table is empty</b> with a "No receipt lines yet" empty state and an <b>Add new line</b> button. <b>Save receipt</b> is not offered until at least one line exists.</div></div>
+<div class="row"><div class="k">Expected API</div><div>On mount, four parallel GETs: <span class="mono">/suppliers?includeInactive=true</span>, <span class="mono">/skus?includeInactive=true</span>, <span class="mono">/inventory/current-stock</span>, <span class="mono">/locations?type=Factory&amp;isActive=true</span> — all <b>200</b>. The location dropdown must contain only Factory-type locations (1 row in seed).</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">C-02</span>Add a valid non-perishable line <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>Click <b>Add new line</b>, fill the dialog, confirm.</div></div>
+<div class="row"><div class="k">Input</div><div>SKU <span class="mono">RAW-RICE-001 — Egyptian short grain rice</span> · Quantity <span class="mono">10000</span> g · Unit price <span class="mono">0.04</span> /g · Expiry: field disabled/ignored (non-perishable)</div></div>
+<div class="row"><div class="k">Expected UI</div><div>Row appears: SKU <span class="mono">RAW-RICE-001 - Egyptian short grain rice</span>, Qty <span class="mono">10000</span>, Unit price <span class="mono">0.04</span>, Expiry <span class="mono">No</span>, <b>Line total EGP 400</b>, Validation status <b>Valid</b>. Summary header updates to 1 line. <b>Save receipt</b> becomes available.</div></div>
+<div class="row"><div class="k">Expected calc</div><div>Estimated new WAC preview = <span class="mono">(197000 × 0.0325 + 10000 × 0.04) ÷ 207000 = 0.03286</span> — a <b>+1.1 %</b> change, which is under the SKU's 12 % spike threshold, so <b>no spike warning</b> is shown.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">C-03</span>Perishable SKU requires an expiry date <span class="tag t-neg">NEGATIVE</span></div><div class="bd">
+<div class="row"><div class="k">Input</div><div>SKU <span class="mono">RAW-CHICKEN-001 — Fresh chicken breast</span> · Quantity <span class="mono">5000</span> · Unit price <span class="mono">0.15</span> · <b>leave expiry empty</b></div></div>
+<div class="row"><div class="k">Expected UI</div><div>The expiry field becomes <b>enabled and required</b> as soon as the SKU is chosen (perishability is inferred from the name containing <span class="mono">chicken</span>). Line validation status shows <b>Expiry required</b>. A page-level blocking banner reads <b>"Expiry missing for perishable SKU"</b> and <b>Save receipt</b> does nothing when clicked.</div></div>
+<div class="row"><div class="k">Then</div><div>Set expiry to <span class="mono">2026-08-15</span> → line turns <b>Valid</b>, banner clears.</div></div>
+<div class="row"><div class="k">Note</div><div>Perishability is guessed from keywords in the SKU name (<span class="mono">chicken, meat, fish, cream, dairy, milk, cheese, fresh</span>), not from a data field — see Bug #7. <span class="mono">RAW-LEMON-001 "Fresh lemon"</span> also counts as perishable; <span class="mono">RAW-GHEE-001</span> does not.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">C-04</span>Quantity and price validation <span class="tag t-neg">NEGATIVE</span></div><div class="bd">
+<div class="row"><div class="k">Input / Expected</div><div>
+<table>
+<thead><tr><th style="width:130px">Quantity</th><th style="width:110px">Unit price</th><th>Expected line status / blocking banner</th></tr></thead>
+<tbody>
+<tr><td><span class="mono">0</span></td><td><span class="mono">0.04</span></td><td>"Quantity must be greater than zero" + banner "Quantity less than or equal to zero"</td></tr>
+<tr><td><span class="mono">-500</span></td><td><span class="mono">0.04</span></td><td>Same as above. Save blocked.</td></tr>
+<tr><td><span class="mono">abc</span> (non-numeric)</td><td><span class="mono">0.04</span></td><td>Same as above — <span class="mono">Number("abc")</span> is <span class="mono">NaN</span> and fails the finite check. Line total shows <span class="mono">EGP 0</span>, never <span class="mono">NaN</span>.</td></tr>
+<tr><td><span class="mono">1000</span></td><td><span class="mono">0</span></td><td>"Unit price must be greater than zero". Save blocked <em>client-side</em>? <b>No</b> — this is a line error only, not a blocking error. Verify whether Save is attempted; if it is, the API must reject it with <b>400</b> "Unit cost must be greater than zero."</td></tr>
+<tr><td><span class="mono">1000</span></td><td><span class="mono">-2</span></td><td>Same as the row above.</td></tr>
+<tr><td>no SKU chosen</td><td>—</td><td>"SKU required" + "Invalid supplier/SKU" banner.</td></tr>
+</tbody></table></div></div>
+<div class="row"><div class="k">Key check</div><div>Confirm that a zero/negative <b>unit price</b> can never reach the database. The client treats it as a line-level error only; the server's <span class="mono">GoodsReceiptValidator</span> is the real guard (<span class="mono">UnitCost &gt; 0</span>). If the request goes out, the response must be <b>400</b>, not 200.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">C-05</span>Edit and remove lines <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div><ol><li>Add three lines (rice, chicken, onion).</li><li>Edit the rice line → change quantity to <span class="mono">15000</span>.</li><li>Remove the onion line → confirm in the dialog.</li><li>Remove the remaining two lines.</li></ol></div></div>
+<div class="row"><div class="k">Expected UI</div><div>Edit replaces the row <b>in place</b> (no duplicate row, order preserved). Totals recompute immediately. Remove shows a confirm dialog ("Remove line?") — <b>Cancel</b> keeps the row. After removing every line, the page falls back to the "No receipt lines yet" empty state without error.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">C-06</span>Unsaved-changes guard <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>Add a line, then click a different sidebar item.</div></div>
+<div class="row"><div class="k">Expected UI</div><div>"Unsaved changes" dialog with <b>Leave without saving</b> / <b>Keep editing</b>. "Keep editing" stays on the page with the draft intact. "Leave without saving" navigates away and the draft is discarded.</div></div>
+<div class="row"><div class="k">Also test</div><div>With <b>no</b> changes made, navigation must be silent (no dialog).</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">C-07</span>Save a receipt end to end <span class="tag t-pos">HAPPY</span> — <b>the core test</b></div><div class="bd">
+<div class="row"><div class="k">Precondition</div><div>Note the current values first:
+<pre>select "Code","CurrentStockG","CurrentWacPerG" from "Skus" where "Code"='RAW-RICE-001';
+-- expect 197000.0000 | 0.0325</pre></div></div>
+<div class="row"><div class="k">Input</div><div>Supplier <span class="mono">Bakery Corner Egypt</span> · Location <span class="mono">FACTORY-MAIN</span> · Invoice date <b>today</b> · Invoice type <b>Cash with tax</b> · Payment terms <b>Net 30</b> · Attachment: any small PDF/PNG · One line: <span class="mono">RAW-RICE-001</span>, qty <span class="mono">10000</span>, unit price <span class="mono">0.04</span>. Click <b>Save receipt</b>.</div></div>
+<div class="row"><div class="k">Expected request</div><div><span class="mono">POST /api/factory/attachments</span> first (multipart) → <b>200</b> <span class="mono">{ "id": "&lt;guid&gt;" }</span>, then:
+<pre>POST /api/factory/goods-receipts
+{ "supplierId": "537862c2-fbbc-48e8-9d9f-f9587ad04698",
+  "locationId": "aaaaaaaa-0000-0000-0000-000000000001",
+  "invoiceDate": "2026-07-27T00:00:00.000Z",
+  "vatRate": 14,            // 14 because invoice type ends in "-tax"
+  "notes": null,
+  "attachmentId": "&lt;guid from upload&gt;",
+  "lines": [ { "skuId": "&lt;rice guid&gt;", "quantityReceived": 10000,
+               "unitCost": 0.04, "expiryDate": null } ] }</pre>
+<span class="small">Note: no <span class="mono">invoiceNumber</span> is sent — the UI has no field for it, so the server auto-generates one.</span></div></div>
+<div class="row"><div class="k">Expected response</div><div><b>200 OK</b>
+<pre>{ "purchaseInvoiceId": "&lt;guid&gt;",
+  "invoiceNumber": "GRN-20260727HHMMSSFFF-XXXXXXXX",   // 30 chars, upper-case
+  "supplierId": "…", "supplierName": "Bakery Corner Egypt",
+  "receivedDateUtc": "2026-07-27T…Z",
+  "subtotal": 400.0000, "vatAmount": 56.0000, "totalAmount": 456.0000,
+  "lines": [ { "skuId": "…", "skuCode": "RAW-RICE-001",
+               "skuName": "Egyptian short grain rice",
+               "quantityReceived": 10000.0000, "unitCost": 0.0400,
+               "totalAmount": 400.0000,
+               "inventoryBatchId": "&lt;guid&gt;", "expiryDate": null } ] }</pre></div></div>
+<div class="row"><div class="k">Expected UI</div><div>Navigates to the <b>saved receipt</b> page showing: status <b>Saved</b>, supplier, the generated invoice number, invoice type <b>Cash with tax</b>, payment terms <b>Net 30</b>, attachment name + size (e.g. <span class="mono">invoice.pdf - 42 KB</span>), total quantity <span class="mono">10,000 g</span>, total value <span class="mono">EGP 456</span>, and per line: generated batch id, updated stock quantity <span class="mono">207,000</span>, previous WAC <span class="mono">0.0325</span>, new WAC <span class="mono">≈0.03286</span>, no spike flag.</div></div>
+<div class="row"><div class="k">Expected data</div><div>
+<pre>-- SKU updated
+select "CurrentStockG","CurrentWacPerG" from "Skus" where "Code"='RAW-RICE-001';
+-- expect 207000.0000 | 0.0329 (rounded per column scale)
+
+-- one new batch at FACTORY-MAIN, fully unconsumed
+select "QuantityG","RemainingQtyG","UnitPricePerG","LocationId","ExpiryDate"
+from "InventoryBatches" order by "ReceivedAt" desc limit 1;
+-- expect 10000 | 10000 | 0.0400 | aaaaaaaa-…-0001 | null
+
+-- one Receipt movement, not a reversal
+select "MovementType","QuantityG","UnitCostAtMovement","ReferenceDocumentType","ReversalFlag"
+from "StockMovements" order by "CreatedAt" desc limit 1;
+-- expect Receipt | 10000 | 0.0400 | PurchaseInvoice | false
+
+-- attachment linked
+select * from "AttachmentLinks" order by "LinkedAtUtc" desc limit 1;
+-- expect EntityType='PurchaseInvoice', Purpose='supplier_invoice'</pre></div></div>
+<div class="row"><div class="k">Also verify</div><div>Everything above happens in <b>one transaction</b>: kill the API mid-save (if you can) or simply confirm there is never a batch without its movement, or an invoice without its lines.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">C-08</span>Low-stock notification fires <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Why this SKU</div><div><span class="mono">RAW-HERB-MIX</span> has stock 3,000 g and a low-stock threshold of 3,000 g — it is already at the line, so <em>any</em> receipt keeps it flagged. Better: use <span class="mono">RAW-POTATO-001</span> (18,000 g, threshold 25,000 g) and receive a quantity that keeps it under threshold.</div></div>
+<div class="row"><div class="k">Input</div><div>Line: <span class="mono">RAW-POTATO-001</span>, qty <span class="mono">2000</span>, unit price <span class="mono">0.01</span>. Save.</div></div>
+<div class="row"><div class="k">Expected output</div><div>Receipt saves (<b>200</b>). Stock becomes 20,000 g, still ≤ 25,000 g threshold → a <b>low-stock notification</b> is published.
+<pre>select "Type","Priority","TitleEn","BodyEn" from "Notifications"
+order by "CreatedAtUtc" desc limit 5;
+-- expect Type='low_stock_detected', Priority='urgent',
+--   TitleEn='Low stock detected',
+--   BodyEn like 'SKU RAW-POTATO-001 stock is 20000g, below reorder level 25000g.'</pre>
+One row per recipient: every GeneralManager <b>and</b> every InventoryManager.</div></div>
+<div class="row"><div class="k">Expected UI</div><div>Log in as <span class="mono">gm</span> (or stay as <span class="mono">inventory</span>) → the Notifications bell badge increments and the notification is listed with urgent styling.</div></div>
+<div class="row"><div class="k">Contrast case</div><div>Now receive <span class="mono">8000</span> g of the same SKU → stock 28,000 g &gt; 25,000 g → <b>no new low-stock notification</b>.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">C-09</span>WAC spike notification fires <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Design the input</div><div>Target <span class="mono">RAW-POTATO-001</span>: stock 18,000 g, WAC 0.0080, spike threshold <b>5 %</b>. To push WAC above 0.0084 we need a materially higher unit cost. With qty 10,000 at unit cost 0.02:
+<pre>newWac = (18000×0.008 + 10000×0.02) ÷ 28000 = (144 + 200) ÷ 28000 = 0.012286
+spike  = (0.012286 − 0.008) ÷ 0.008 × 100 = 53.6 %  →  &gt; 5 %  →  FIRES</pre></div></div>
+<div class="row"><div class="k">Input</div><div>Line: <span class="mono">RAW-POTATO-001</span>, qty <span class="mono">10000</span>, unit price <span class="mono">0.02</span>. Save.</div></div>
+<div class="row"><div class="k">Expected UI (before save)</div><div>The receipt page shows an estimated new WAC and a <b>WAC spike</b> indicator on the line (client threshold is a flat &gt; 10 %).</div></div>
+<div class="row"><div class="k">Expected output</div><div><pre>select "Type","Priority","BodyEn","MetadataJson" from "Notifications"
+where "Type"='wac_spike_detected' order by "CreatedAtUtc" desc limit 3;
+-- Priority='normal'
+-- BodyEn like 'SKU RAW-POTATO-001 cost increased by 53.57%.'
+-- Metadata carries oldWac, newWac, spikePercentage</pre></div></div>
+<div class="row"><div class="k">Negative half</div><div>Repeat with unit price <span class="mono">0.0081</span> → change ≈ +0.4 %, under the 5 % threshold → <b>no</b> <span class="mono">wac_spike_detected</span> row. Also confirm: a receipt for a SKU whose <span class="mono">CurrentWacPerG</span> is <b>0</b> (e.g. <span class="mono">FIN-VEG-SOUP</span>) never fires a spike, because the rule requires <span class="mono">oldWac &gt; 0</span>.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">C-10</span>Multi-line receipt and VAT arithmetic <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Input</div><div>Three lines in one receipt: <span class="mono">RAW-RICE-001</span> 5000 @ 0.04 · <span class="mono">RAW-ONION-001</span> 3000 @ 0.02 · <span class="mono">RAW-CHICKEN-001</span> 2000 @ 0.15 with expiry <span class="mono">2026-08-20</span>. Invoice type <b>Cash with tax</b>.</div></div>
+<div class="row"><div class="k">Expected UI totals</div><div>Line totals <span class="mono">EGP 200</span>, <span class="mono">EGP 60</span>, <span class="mono">EGP 300</span>. Total quantity <span class="mono">10,000 g</span>, total value <span class="mono">EGP 560</span>.</div></div>
+<div class="row"><div class="k">Expected response</div><div><span class="mono">subtotal 560.00</span>, <span class="mono">vatRate 14</span>, <span class="mono">vatAmount 78.40</span>, <span class="mono">totalAmount 638.40</span>. Three lines, each with its own <span class="mono">inventoryBatchId</span>; only the chicken line carries <span class="mono">expiryDate: "2026-08-20"</span>.</div></div>
+<div class="row"><div class="k">Expected data</div><div>Three new <span class="mono">InventoryBatches</span> rows and three <span class="mono">StockMovements</span> rows, all referencing the same <span class="mono">PurchaseInvoice</span> id. Three SKUs updated. Everything committed together.</div></div>
+<div class="row"><div class="k">Now repeat</div><div>Same three lines but invoice type <b>Cash without tax</b> → request carries <span class="mono">vatRate: 0</span>, response <span class="mono">vatAmount 0.00</span>, <span class="mono">totalAmount 560.00</span>.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">C-11</span>Postponed invoice types and due date <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Input</div><div>Invoice type <b>Postponed with tax</b>, payment terms <b>Custom</b>, due date <span class="mono">2026-09-30</span>, one valid line. Save.</div></div>
+<div class="row"><div class="k">Expected UI</div><div>Due-date field is enabled and required for the two <b>Postponed</b> types, disabled/ignored for the two <b>Cash</b> types. The saved-receipt page shows Payment terms <b>Custom due date</b> and Due date <span class="mono">2026-09-30</span>.</div></div>
+<div class="row"><div class="k">Expected API</div><div><span class="mono">vatRate: 14</span>. <b>Invoice type, payment terms and due date are not part of the request payload</b> — they exist only in the browser session. Reload the saved-receipt page from the list (section 4) and they will be gone. See Bug #6.</div></div>
+<div class="pf">Result: ☐ Reproduced ☐ Not reproduced — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">C-12</span>Server-side rejections <span class="tag t-neg">NEGATIVE</span></div><div class="bd">
+<div class="row"><div class="k">How</div><div>These are hard or impossible to trigger from the UI. Use curl with an Inventory Manager token.</div></div>
+<div class="row"><div class="k">Cases</div><div>
+<table>
+<thead><tr><th style="width:210px">Input</th><th style="width:70px">Expected status</th><th>Expected body</th></tr></thead>
+<tbody>
+<tr><td>Empty <span class="mono">lines: []</span></td><td>400</td><td><span class="mono">{ "errors": [ … "At least one line item is required." ] }</span></td></tr>
+<tr><td><span class="mono">invoiceDate</span> tomorrow</td><td>400</td><td>"Invoice date cannot be in the future."</td></tr>
+<tr><td><span class="mono">vatRate: 150</span></td><td>400</td><td>"VAT rate must be between 0 and 100."</td></tr>
+<tr><td><span class="mono">invoiceNumber</span> 101+ chars</td><td>400</td><td>"Invoice number cannot exceed 100 characters."</td></tr>
+<tr><td><span class="mono">supplierId</span> = random guid</td><td>404</td><td><span class="mono">{ "message": "Supplier '…' not found." }</span></td></tr>
+<tr><td><span class="mono">skuId</span> = random guid</td><td>404</td><td><span class="mono">{ "message": "SKU '…' not found." }</span></td></tr>
+<tr><td><span class="mono">locationId</span> = <span class="mono">aaaaaaaa-…-0002</span> (KITCHEN-MAIN)</td><td>409</td><td>"Location 'KITCHEN-MAIN' (type: Kitchen) is not a valid receiving location. Only Factory locations can receive goods."</td></tr>
+<tr><td><span class="mono">locationId</span> = <span class="mono">bbbbbbbb-…-0001</span> (BRANCH-01)</td><td>409</td><td>Same shape, type: Branch.</td></tr>
+<tr><td>Reuse an existing <span class="mono">invoiceNumber</span></td><td>409</td><td>"Invoice '&lt;number&gt;' has already been received."</td></tr>
+<tr><td>Inactive supplier</td><td>409</td><td>"Supplier '&lt;name&gt;' is inactive."</td></tr>
+<tr><td>Inactive SKU</td><td>409</td><td>"SKU '&lt;code&gt;' is inactive."</td></tr>
+<tr><td>No <span class="mono">Authorization</span> header</td><td>401</td><td>—</td></tr>
+<tr><td>Token of <span class="mono">kitchen</span> (KitchenManager)</td><td>403</td><td>Lacks <span class="mono">goods_receipts.record</span>.</td></tr>
+</tbody></table></div></div>
+<div class="row"><div class="k">Sample</div><div><pre>curl -i -X POST http://localhost:5087/api/factory/goods-receipts \
+ -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+ -d '{"supplierId":"537862c2-fbbc-48e8-9d9f-f9587ad04698",
+      "locationId":"aaaaaaaa-0000-0000-0000-000000000002",
+      "invoiceDate":"2026-07-27T00:00:00Z","vatRate":14,
+      "lines":[{"skuId":"&lt;rice guid&gt;","quantityReceived":100,"unitCost":0.04}]}'</pre></div></div>
+<div class="row"><div class="k">Critical</div><div>After every rejection, re-check the SKU's <span class="mono">CurrentStockG</span> and the batch/movement counts — <b>nothing must have changed</b>. A partially-applied receipt is a stop-ship defect.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">C-13</span>Idempotency key prevents a double receipt <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>Send the same valid receipt twice with the same <span class="mono">Idempotency-Key</span> header <b>and the same explicit <span class="mono">invoiceNumber</span></b>:
+<pre>curl -i -X POST http://localhost:5087/api/factory/goods-receipts \
+ -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+ -H 'Idempotency-Key: manual-test-c13' \
+ -d '{"invoiceNumber":"MANUAL-C13-001", …}'</pre></div></div>
+<div class="row"><div class="k">Expected</div><div>First call <b>200</b>. Second call <b>409</b> "Invoice 'MANUAL-C13-001' has already been received." Exactly <b>one</b> batch and <b>one</b> movement exist. Stock increased once.</div></div>
+<div class="row"><div class="k">Watch for</div><div>The UI never sends an <span class="mono">Idempotency-Key</span> and never sends an invoice number, so a double-click on <b>Save receipt</b> in the browser could create <em>two</em> receipts with two different auto-generated numbers. Test this explicitly: double-click Save and count the rows in <span class="mono">PurchaseInvoices</span>.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="pb"></div>
+<h2>4. Saved receipts and voiding</h2>
+
+<div class="case"><div class="hd"><span class="id">D-01</span>Saved receipts list <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div><b>Main Inventory → Saved Goods Receipts</b> (<span class="mono">/dashboard/inventory/goods-receipts</span>).</div></div>
+<div class="row"><div class="k">Expected UI</div><div>Table of receipts: invoice number, supplier, invoice date, received date, status, line count, total quantity, total value. The receipts you created in section 3 are present, newest visible.</div></div>
+<div class="row"><div class="k">Expected API</div><div><span class="mono">GET /api/factory/goods-receipts?limit=100&amp;offset=0</span> → <b>200</b>, array of detail objects with a nested <span class="mono">lines[]</span>.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">D-02</span>List filters and paging bounds <span class="tag t-neg">NEGATIVE</span></div><div class="bd">
+<div class="row"><div class="k">Input / Expected</div><div>
+<table><thead><tr><th style="width:230px">Query</th><th style="width:70px">Status</th><th>Expected</th></tr></thead><tbody>
+<tr><td><span class="mono">?supplierId=&lt;valid guid&gt;</span></td><td>200</td><td>Only that supplier's receipts.</td></tr>
+<tr><td><span class="mono">?invoiceNumber=GRN-…</span></td><td>200</td><td>Matching receipt(s) only.</td></tr>
+<tr><td><span class="mono">?from=2026-07-01&amp;to=2026-07-31</span></td><td>200</td><td>Only July receipts.</td></tr>
+<tr><td><span class="mono">?status=Received</span></td><td>200</td><td>Non-voided receipts.</td></tr>
+<tr><td><span class="mono">?limit=0</span></td><td><b>400</b></td><td>"Limit must be between 1 and 500 and offset cannot be negative."</td></tr>
+<tr><td><span class="mono">?limit=501</span></td><td><b>400</b></td><td>Same message.</td></tr>
+<tr><td><span class="mono">?offset=-1</span></td><td><b>400</b></td><td>Same message.</td></tr>
+<tr><td><span class="mono">?limit=500&amp;offset=0</span></td><td>200</td><td>Accepted (upper bound is inclusive).</td></tr>
+</tbody></table></div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">D-03</span>Open a saved receipt detail <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>Click a receipt row → detail page.</div></div>
+<div class="row"><div class="k">Expected API</div><div><span class="mono">GET /api/factory/goods-receipts/{id}</span> → <b>200</b>. Unknown id → <b>404</b>, and the page shows a not-found state, not a crash.</div></div>
+<div class="row"><div class="k">Expected UI</div><div>Header fields, per-line SKU code/name, quantity, unit cost, line total, batch id, expiry.</div></div>
+<div class="row"><div class="k">Known degradation</div><div><span class="tag t-block">BUG #6/#10</span> When loaded from the list (rather than straight after saving), the detail shows Invoice type <b>"Recorded receipt"</b>, Payment terms <b>"Not available"</b>, Due date <b>empty</b>, Previous WAC <b>0</b>, and Financial push status hardcoded <b>"Pushed"</b>. Confirm this and note it — the data was never persisted.</div></div>
+<div class="pf">Result: ☐ Reproduced ☐ Not reproduced — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">D-04</span>Void an untouched receipt <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Precondition</div><div>Create a fresh receipt (C-07 recipe) and do <b>not</b> dispatch, consume or adjust any of its stock. Record the SKU's stock and WAC before voiding.</div></div>
+<div class="row"><div class="k">Steps</div><div>Open the receipt detail → <b>Void</b> → confirm.</div></div>
+<div class="row"><div class="k">Expected API</div><div><span class="mono">POST /api/factory/goods-receipts/{id}/void</span> → <b>200</b>, receipt returned with status <b>Cancelled</b>.</div></div>
+<div class="row"><div class="k">Expected data</div><div><pre>-- SKU rolled back to its pre-receipt values
+select "CurrentStockG","CurrentWacPerG" from "Skus" where "Code"='RAW-RICE-001';
+-- expect 197000.0000 | 0.0325  (exactly the pre-C-07 numbers)
+
+-- batch fully deducted
+select "QuantityG","RemainingQtyG" from "InventoryBatches" where "Id"='&lt;batch&gt;';
+-- expect 10000 | 0
+
+-- a reversal movement now exists
+select "MovementType","QuantityG","ReversalFlag","ReversedMovementId"
+from "StockMovements" where "ReferenceDocumentId"='&lt;invoiceId&gt;';
+-- expect a Receipt row (ReversalFlag=false) AND a Return row (ReversalFlag=true)
+--   whose ReversedMovementId points at the Receipt row</pre>
+Note the original Receipt movement is <b>kept</b>, not deleted — the audit trail is append-only.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">D-05</span>Void is refused once stock has moved <span class="tag t-neg">NEGATIVE</span></div><div class="bd">
+<div class="row"><div class="k">Precondition</div><div>Create a receipt for <span class="mono">RAW-RICE-001</span>, then consume some of it — the easiest route is an employee consumption (section 7) or a GM-approved adjustment (section 8) that draws that batch via FEFO. Confirm <span class="mono">RemainingQtyG &lt; QuantityG</span> on that batch.</div></div>
+<div class="row"><div class="k">Steps</div><div>Try to void that receipt.</div></div>
+<div class="row"><div class="k">Expected</div><div><b>409 Conflict</b> — <span class="mono">{ "message": "Cannot void goods receipt because received stock has already been consumed or transferred." }</span>. UI shows the message in an error banner. <b>No</b> data changes: invoice status stays <span class="mono">Received</span>, no reversal movements created, SKU stock unchanged.</div></div>
+<div class="row"><div class="k">Also</div><div>Void an already-voided receipt → expect a conflict/refusal, never a second reversal. Void a non-existent id → <b>404</b>.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="pb"></div>
+<h2>5. Kitchen dispatch queue</h2>
+<div class="note">Reach this page by typing <span class="mono">http://localhost:3000/dashboard/inventory/kitchen-dispatch-queue</span> — the nav link is hidden from the Inventory Manager (Bug #2).</div>
+
+<div class="case"><div class="hd"><span class="id">E-01</span>Prepare an approved kitchen request <span class="tag t-pos">SETUP</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div><ol><li>Log in as <span class="mono">kitchen</span>. Submit a kitchen request for a SKU that has stock at FACTORY-MAIN (e.g. <span class="mono">RAW-RICE-001</span>, 4,000 g).</li><li>Log in as <span class="mono">gm</span>. Approve it — <b>Approve full</b> for the first request; create a second one and use <b>Approve partial</b> (e.g. approve 2,000 of 4,000) for E-05.</li></ol>API equivalents: <span class="mono">POST /kitchen/requests</span>, then <span class="mono">POST /kitchen/requests/{id}/approve-full</span> or <span class="mono">…/approve-partial</span> with <span class="mono">{ "approvedQtyByLineId": { "&lt;lineId&gt;": 2000 }, "reason": "partial stock" }</span>.</div></div>
+<div class="row"><div class="k">Expected</div><div>Request status moves <span class="mono">SUBMITTED → APPROVED_FULL</span> (or <span class="mono">APPROVED_PARTIAL</span>). Note the request id — you need it for E-03.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">E-02</span>Dispatch queue lists approved requests <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>As <span class="mono">inventory</span>, open the dispatch queue URL.</div></div>
+<div class="row"><div class="k">Expected API</div><div>Two calls: <span class="mono">GET /kitchen/requests?status=APPROVED_FULL&amp;limit=100&amp;offset=0</span> and <span class="mono">…status=APPROVED_PARTIAL…</span>, both <b>200</b>.</div></div>
+<div class="row"><div class="k">Expected UI</div><div>One row per approved request, <b>sorted oldest-approved first</b>. Each row shows: request id, kitchen (destination location), requester, approved quantity (sum of <span class="mono">approvedQtyG</span>), status <b>APPROVED</b> or <b>PARTIALLY_FULFILLED</b>, waiting hours, priority (<b>High</b> when waiting &gt; 48 h, else <b>Normal</b>), transfer voucher <b>"Not generated"</b>.</div></div>
+<div class="row"><div class="k">Edge</div><div>A request with no destination location shows the "main kitchen" fallback rather than a blank cell.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">E-03</span>Load the FEFO pick list <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>From the queue click <b>Record dispatch</b> (or open <span class="mono">…/kitchen-dispatch-queue/record-dispatch?requestId=&lt;id&gt;</span>). If you land there with no id, paste the request id and click <b>Load</b>.</div></div>
+<div class="row"><div class="k">Expected API</div><div><span class="mono">GET /kitchen/requests/{id}/pick-list</span> → <b>200</b> with the batches the dispatch will consume, <b>earliest expiry first</b>.</div></div>
+<div class="row"><div class="k">Expected UI</div><div>Pick list table: SKU, batch id, expiry date, quantity to pick from each batch. Total picked equals the approved quantity. The <b>Dispatch</b> action is enabled only once a pick list is loaded.</div></div>
+<div class="row"><div class="k">Verify FEFO</div><div>Create two batches of the same SKU with different expiry dates (two receipts, expiry <span class="mono">2026-08-05</span> and <span class="mono">2026-12-31</span>), then load a pick list — the <b>August</b> batch must be consumed first, regardless of receipt order.</div></div>
+<div class="row"><div class="k">Negative</div><div>Empty request id → inline "Request ID is required." Unknown id → <b>404</b> surfaced as a readable error, pick list cleared. Request not in an approved state → <b>409</b>.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">E-04</span>Dispatch <span class="tag t-pos">HAPPY</span> — <b>stock leaves the store here</b></div><div class="bd">
+<div class="row"><div class="k">Precondition</div><div>Record <span class="mono">RAW-RICE-001</span> stock and the source batch's <span class="mono">RemainingQtyG</span> before dispatching.</div></div>
+<div class="row"><div class="k">Steps</div><div>With the pick list loaded, click <b>Dispatch</b>.</div></div>
+<div class="row"><div class="k">Expected API</div><div><span class="mono">POST /kitchen/requests/{id}/dispatch</span> (no body) → <b>200</b>, request returned with <span class="mono">status: "DISPATCHED"</span>, <span class="mono">dispatchedAt</span> set, <span class="mono">dispatchVoucherId</span> populated.</div></div>
+<div class="row"><div class="k">Expected UI</div><div>Navigates to the dispatch-result page: status <b>DISPATCHED</b>, request id, kitchen, dispatched quantity, transfer voucher reference (no longer "Not generated"), delivery-ledger reference, and a "waiting kitchen confirmation" state.</div></div>
+<div class="row"><div class="k">Expected data</div><div><pre>-- SKU deducted by the full approved quantity
+select "CurrentStockG" from "Skus" where "Code"='RAW-RICE-001';
+
+-- source batch(es) deducted FEFO-first
+select "Id","ExpiryDate","QuantityG","RemainingQtyG" from "InventoryBatches"
+where "SkuId"='&lt;rice&gt;' order by "ExpiryDate";
+
+-- one outbound movement per batch consumed
+select "MovementType","Classification","QuantityG","SourceLocationId","IdempotencyKey"
+from "StockMovements" where "ReferenceDocumentId"='&lt;voucherId&gt;';
+-- expect MovementType='KitchenDispatch', Classification='KitchenDispatch',
+--   SourceLocationId = FACTORY-MAIN, IdempotencyKey like 'kd:&lt;requestId&gt;:&lt;lineId&gt;:&lt;batchId&gt;'
+
+-- transfer voucher created
+select "VoucherNumber","VoucherType" from "TransferVouchers" order by "CreatedAt" desc limit 1;</pre>
+<b>No kitchen batch is created yet</b> — stock is "in transit" until the Kitchen Manager confirms receipt (E-06).</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">E-05</span>Partial-approval dispatch — quantity is <b>not</b> negotiable at dispatch <span class="tag t-block">KNOWN BUG #3</span></div><div class="bd">
+<div class="row"><div class="k">Precondition</div><div>The <span class="mono">APPROVED_PARTIAL</span> request from E-01 (4,000 requested, 2,000 approved).</div></div>
+<div class="row"><div class="k">Steps</div><div>Load its pick list and dispatch.</div></div>
+<div class="row"><div class="k">Expected</div><div>The system dispatches exactly the <b>approved</b> quantity (2,000 g) — the approval is what limits it, not any dispatch-time input. Status becomes <span class="mono">DISPATCHED</span> in one shot.</div></div>
+<div class="row"><div class="k">Bug to confirm</div><div>The API endpoint takes <b>no body</b>: it always dispatches <span class="mono">ApprovedQtyG</span> in full and immediately marks the request <span class="mono">DISPATCHED</span>. There is no way to dispatch 1,000 now and 1,000 later, even though the UI domain model carries <span class="mono">PARTIALLY_DISPATCHED</span>, a "dispatched quantity" field and "remaining balance" copy. Check whether any dispatch-quantity input is rendered; if it is, changing it must have <b>zero</b> effect on the posted quantity.</div></div>
+<div class="pf">Result: ☐ Reproduced ☐ Not reproduced — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">E-06</span>Kitchen confirms receipt — full and short <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Steps (full)</div><div>Log in as <span class="mono">kitchen</span>, confirm receipt of the E-04 dispatch with the full dispatched quantity.</div></div>
+<div class="row"><div class="k">Expected</div><div><span class="mono">POST /kitchen/requests/{id}/confirm-receipt</span> with <span class="mono">{ "receivedQtyByLineId": { "&lt;lineId&gt;": 4000 } }</span> → <b>200</b>, status <span class="mono">RECEIVED</span>, <span class="mono">receivedAt</span> set. A kitchen-side batch now exists for the accepted quantity at <span class="mono">KITCHEN-MAIN</span> — verify with <span class="mono">GET /inventory/current-stock</span> as the kitchen user.</div></div>
+<div class="row"><div class="k">Steps (short)</div><div>Repeat on a second dispatch, confirming <b>less</b> than dispatched (e.g. 1,500 of 2,000).</div></div>
+<div class="row"><div class="k">Expected</div><div>Status becomes <span class="mono">DISCREPANCY_REVIEW</span>. Back in the Inventory Manager dashboard, this request now appears under <b>delivery exceptions</b>. Only a GM can close it (<span class="mono">POST /kitchen/requests/{id}/close-discrepancy</span>).</div></div>
+<div class="row"><div class="k">Negative</div><div>Confirm <b>more</b> than dispatched (e.g. 9,999) → expect <b>400</b> with a readable message, not a silent accept that creates stock out of nothing. <b>Test this deliberately</b> — it is the most dangerous input in the flow.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">E-07</span>Concurrency: two dispatches of the same request <span class="tag t-neg">NEGATIVE</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>Open the record-dispatch page in two browser tabs on the same request id. Click <b>Dispatch</b> in both, as close together as you can. Or fire two curl calls in parallel.</div></div>
+<div class="row"><div class="k">Expected</div><div>First → <b>200</b>. Second → <b>409 Conflict</b>. The UI must catch the conflict, <b>automatically reload the pick list</b>, and show a message ending in "Pick list refreshed. Review the updated batches and retry dispatch." Stock is deducted <b>exactly once</b>; exactly one transfer voucher exists.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">E-08</span>Insufficient stock at dispatch <span class="tag t-neg">NEGATIVE</span></div><div class="bd">
+<div class="row"><div class="k">Setup</div><div>Approve a kitchen request for more than FACTORY-MAIN holds (e.g. 500,000 g of <span class="mono">RAW-GARLIC-001</span>, which has 6,000 g).</div></div>
+<div class="row"><div class="k">Expected</div><div>Dispatch must fail with a clear error (<b>409</b>/<b>400</b>) and change nothing. <b>Stock must never go negative</b> — re-check <span class="mono">Skus.CurrentStockG</span> and every batch's <span class="mono">RemainingQtyG</span> afterwards; all must be ≥ 0. Record the exact status code and message you get.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="pb"></div>
+<h2>6. Branch direct distribution</h2>
+<div class="bug"><b>Read this first.</b> <span class="tag t-block">KNOWN BUG #1</span> <span class="mono">GET /api/factory/branch-requests</span> is restricted to <b>GeneralManager</b>, but the Branch Distribution screen belongs to the Inventory Manager. The frontend swallows the 403 (<span class="mono">.catch(() =&gt; [])</span>), so as <span class="mono">inventory</span> the queue renders <b>empty with no error</b> — indistinguishable from "nothing to dispatch". Confirm with F-01, then perform F-02…F-05 as <span class="mono">gm</span> so the rest of the flow can still be verified.</div>
+
+<div class="case"><div class="hd"><span class="id">F-01</span>Queue is silently empty for the Inventory Manager <span class="tag t-block">KNOWN BUG #1</span></div><div class="bd">
+<div class="row"><div class="k">Setup</div><div>As <span class="mono">gm</span>: create a branch request for <span class="mono">BRANCH-01</span> and approve it full (<span class="mono">POST /branch-requests</span> then <span class="mono">…/approve-full</span>).</div></div>
+<div class="row"><div class="k">Steps</div><div>Log in as <span class="mono">inventory</span> → <b>Main Inventory → Branch Distribution</b>. Open DevTools → Network.</div></div>
+<div class="row"><div class="k">Expected (current)</div><div>Three <span class="mono">GET /api/factory/branch-requests?status=…</span> calls all return <b>403</b>. The page shows an <b>empty queue and no error message</b>. Direct API check:
+<pre>curl -i -H "Authorization: Bearer $INVENTORY_TOKEN" \
+  "http://localhost:5087/api/factory/branch-requests?limit=5"
+# HTTP/1.1 403 Forbidden</pre></div></div>
+<div class="row"><div class="k">Should be</div><div>Either the endpoint allows InventoryManager (it already does for <span class="mono">/dispatch</span> and <span class="mono">/pick-list</span>), or the UI surfaces the 403 as an access error instead of an empty list.</div></div>
+<div class="pf">Result: ☐ Reproduced ☐ Not reproduced — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">F-02</span>Queue content and derived columns <span class="tag t-pos">HAPPY</span> <span class="small">(run as <span class="mono">gm</span>)</span></div><div class="bd">
+<div class="row"><div class="k">Expected API</div><div>Three parallel calls with <span class="mono">status=APPROVED_FULL</span>, <span class="mono">APPROVED_PARTIAL</span>, <span class="mono">DISCREPANCY_REVIEW</span>, plus <span class="mono">GET /locations</span>. All <b>200</b>.</div></div>
+<div class="row"><div class="k">Expected UI per row</div><div>Branch name = external request number if present, otherwise <span class="mono">CODE - Name</span> (e.g. <span class="mono">BRANCH-01 - Branch 01</span>). Source location fixed at <b>Main Inventory</b>, dispatch owner <b>Inventory Manager</b>. Status mapping: <span class="mono">APPROVED_FULL → GM_APPROVED</span>, <span class="mono">APPROVED_PARTIAL → PARTIALLY_DISPATCHED</span>, <span class="mono">DISPATCHED → DISPATCHED</span>, <span class="mono">DISCREPANCY_REVIEW → DISCREPANCY</span>. SLA 48 h; priority <b>High</b> when waiting &gt; 48 h. Confirmation status <b>PENDING</b> until <span class="mono">receivedAt</span> is set, then <b>CONFIRMED</b>; <b>DISCREPANCY</b> overrides both.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">F-03</span>Filters <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>Exercise every filter: branch, SKU text, status, <b>partial only</b>, <b>waiting confirmation</b>, <b>discrepancy only</b>. Combine two at once, then clear.</div></div>
+<div class="row"><div class="k">Expected UI</div><div>Filtering is client-side and instant. Combined filters intersect (AND). Clearing restores the full list. A filter that matches nothing shows an empty state, not a blank panel.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">F-04</span>Load pick list and dispatch to a branch <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>From an approved row → <b>Record dispatch</b> → the pick list loads → <b>Dispatch</b>.</div></div>
+<div class="row"><div class="k">Expected API</div><div><span class="mono">GET /branch-requests/{id}/pick-list</span> → <b>200</b> (FEFO ordered). <span class="mono">POST /branch-requests/{id}/dispatch</span> → <b>200</b>, status <span class="mono">DISPATCHED</span>, <span class="mono">dispatchVoucherId</span> set.</div></div>
+<div class="row"><div class="k">Expected UI</div><div>Dispatch-result page: status <b>DISPATCHED</b>, branch name, dispatched quantity, transfer voucher reference, branch confirmation <b>Waiting confirmation</b>, delivery status <b>In transit</b>.</div></div>
+<div class="row"><div class="k">Expected data</div><div>FACTORY-MAIN stock deducted; FEFO batches consumed; outbound movements written; a branch transfer voucher created; an <b>outbound integration message queued</b> for the financial destination (this is what later shows up in Finance Export Status / dead letters).</div></div>
+<div class="row"><div class="k">Same limitation as E-05</div><div>Dispatch takes no quantity — always the full approved amount.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">F-05</span>Branch receipt confirmation <span class="tag t-pos">HAPPY</span> / <span class="tag t-neg">NEGATIVE</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>Open <b>Branch Distribution → Receipt confirmation</b>. It lists <span class="mono">DISPATCHED</span> requests with a per-line received-quantity input pre-filled with the dispatched quantity.</div></div>
+<div class="row"><div class="k">Input A (match)</div><div>Leave the pre-filled quantities → <b>Confirm</b>.</div></div>
+<div class="row"><div class="k">Expected A</div><div><span class="mono">POST /branch-requests/{id}/confirm-receipt</span> with <span class="mono">{ "receivedQtyByLineId": { "&lt;lineId&gt;": &lt;qty&gt; } }</span> → <b>200</b>. Row disappears from the pending list; confirmation status becomes <b>CONFIRMED</b>; <span class="mono">receivedAt</span> is set.</div></div>
+<div class="row"><div class="k">Input B (short)</div><div>Reduce a line to half the dispatched quantity → <b>Confirm</b>.</div></div>
+<div class="row"><div class="k">Expected B</div><div>Status becomes <span class="mono">DISCREPANCY_REVIEW</span>; the row shows in the queue with the <b>DISCREPANCY</b> badge; only a GM can close it via <span class="mono">…/close-discrepancy</span>.</div></div>
+<div class="row"><div class="k">Input C (invalid)</div><div>Enter a negative number; enter text; enter a quantity larger than dispatched.</div></div>
+<div class="row"><div class="k">Expected C</div><div>Non-numeric input <b>silently falls back</b> to the dispatched quantity (client behaviour — confirm this and judge whether it is acceptable). Negative and over-dispatch values must be rejected by the API with <b>400</b> and a readable message; the page must show <span class="mono">actionError</span> rather than failing quietly.</div></div>
+<div class="row"><div class="k">Access note</div><div><span class="mono">confirm-receipt</span> for branch requests is <b>GeneralManager only</b>. As <span class="mono">inventory</span> this returns <b>403</b> — part of Bug #1.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="pb"></div>
+<h2>7. Employee consumption</h2>
+
+<div class="case"><div class="hd"><span class="id">G-01</span>Page loads with only in-stock SKUs <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>As <span class="mono">inventory</span>: <b>Main Inventory → Employee Consumption</b>.</div></div>
+<div class="row"><div class="k">Expected API</div><div><span class="mono">GET /api/factory/inventory/current-stock</span> → <b>200</b>.</div></div>
+<div class="row"><div class="k">Expected UI</div><div>Date defaults to today. Line table <b>starts empty</b> with an <b>Add line</b> action. The SKU dropdown contains <b>only rows with <span class="mono">quantityG &gt; 0</span></b> — so <span class="mono">FIN-BEEF-KOFTA</span>, <span class="mono">FIN-LAMB-STEW</span>, <span class="mono">FIN-VEG-SOUP</span>, <span class="mono">PACK-BAG-LRG</span> must <b>not</b> appear. Employee group dropdown offers exactly: Production Shift A, Production Shift B, Warehouse Team, Maintenance Team.</div></div>
+<div class="row"><div class="k">Note</div><div>Those four employee groups are a <b>hardcoded client-side list</b>, not real employees, and they are never sent to the API — see Bug #4.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">G-02</span>Add lines and check the running totals <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Input</div><div>Line 1: Production Shift A · <span class="mono">RAW-RICE-001</span> · 1,500 g · note "lunch". Line 2: Warehouse Team · <span class="mono">RAW-ONION-001</span> · 800 g.</div></div>
+<div class="row"><div class="k">Expected UI</div><div>Total quantity <span class="mono">2,300 g</span>. Total estimated cost = <span class="mono">1500 × 0.0325 + 800 × 0.0180 = 48.75 + 14.40 = EGP 63.15</span> (uses the location's current WAC/g). Editing a line replaces it in place; removing the last line returns to the empty state.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">G-03</span>Line validation <span class="tag t-neg">NEGATIVE</span></div><div class="bd">
+<div class="row"><div class="k">Input / Expected</div><div>
+<table><thead><tr><th style="width:230px">Input</th><th>Expected</th></tr></thead><tbody>
+<tr><td>Quantity <span class="mono">0</span> or <span class="mono">-100</span></td><td>Line error "Quantity must be greater than zero". <b>Submit</b> disabled/no-op.</td></tr>
+<tr><td>Quantity <span class="mono">abc</span></td><td>Same. Totals show 0, never <span class="mono">NaN</span>.</td></tr>
+<tr><td>Quantity greater than available (e.g. 999,999 g of <span class="mono">RAW-GARLIC-001</span>, which has 6,000 g)</td><td>"Enough unexpired stock must be available" / "No negative stock". Submit blocked.</td></tr>
+<tr><td>Quantity exactly equal to available (6,000 g of garlic)</td><td><b>Allowed</b> — this is the boundary. Submitting it should later drive stock to exactly 0, never below.</td></tr>
+</tbody></table></div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">G-04</span>Submit for approval <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>With the G-02 lines, click <b>Submit</b>.</div></div>
+<div class="row"><div class="k">Expected request</div><div><pre>POST /api/factory/employee-consumptions
+{ "consumptionDate": "2026-07-27",
+  "sourceLocationId": "aaaaaaaa-0000-0000-0000-000000000001",
+  "notes": "lunch",
+  "lines": [ { "skuId": "&lt;rice&gt;",  "quantityG": 1500, "notes": "lunch" },
+             { "skuId": "&lt;onion&gt;", "quantityG": 800,  "notes": null } ] }</pre>
+<span class="small"><span class="mono">sourceLocationId</span> is derived from the <b>first line's</b> location — see Bug #9.</span></div></div>
+<div class="row"><div class="k">Expected response</div><div><b>201 Created</b>
+<pre>{ "id": "&lt;guid&gt;", "consumptionNumber": "CON-…",
+  "consumptionDate": "2026-07-27",
+  "sourceLocationId": "aaaaaaaa-…-0001",
+  "status": "Submitted", "transferVoucherId": null,
+  "lines": [ … ],
+  "approvedByUserId": null, "approvedAt": null,
+  "rejectedByUserId": null, "rejectedAt": null, "rejectionReason": null }</pre></div></div>
+<div class="row"><div class="k">Expected UI</div><div>Approval-status page: record id = the <span class="mono">consumptionNumber</span>, status <b>Pending GM Approval</b>, decided-by blank, financial push status <b>"Not triggered until approval"</b>.</div></div>
+<div class="row"><div class="k">Expected data — the critical assertion</div><div><b>Stock has NOT moved.</b> Re-check <span class="mono">Skus.CurrentStockG</span> for rice and onion: unchanged. No new <span class="mono">StockMovements</span> rows. No <span class="mono">TransferVoucher</span>. Submission alone must never deduct stock.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">G-05</span>GM approves — stock is posted here <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>Log in as <span class="mono">gm</span>, find the pending consumption, approve it. API: <span class="mono">POST /employee-consumptions/{id}/approve</span> (optionally with an <span class="mono">Idempotency-Key</span> header).</div></div>
+<div class="row"><div class="k">Expected response</div><div><b>200</b>, status <span class="mono">Approved</span>, <span class="mono">approvedByUserId</span> and <span class="mono">approvedAt</span> set, <span class="mono">transferVoucherId</span> now a guid.</div></div>
+<div class="row"><div class="k">Expected data</div><div><pre>-- stock deducted by exactly the submitted quantities
+select "Code","CurrentStockG" from "Skus" where "Code" in ('RAW-RICE-001','RAW-ONION-001');
+
+-- consumption movements, FEFO batches
+select "MovementType","Classification","QuantityG" from "StockMovements"
+where "ReferenceDocumentId"='&lt;transferVoucherId&gt;';
+-- expect MovementType='Consumption', Classification='EmployeeConsumption'
+
+-- transfer voucher of type Consumption
+select "VoucherNumber","VoucherType" from "TransferVouchers" where "Id"='&lt;transferVoucherId&gt;';</pre></div></div>
+<div class="row"><div class="k">Idempotency</div><div>Call approve twice with the <b>same</b> <span class="mono">Idempotency-Key</span> → stock deducted <b>once</b>. Call approve twice with <b>no</b> key → the second must fail (<b>409</b>, already approved), not double-deduct. Verify both.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">G-06</span>GM rejects <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Input</div><div>Submit a second consumption as <span class="mono">inventory</span>, then as <span class="mono">gm</span>: <span class="mono">POST /employee-consumptions/{id}/reject</span> with <span class="mono">{ "reason": "Not authorised for this shift" }</span>.</div></div>
+<div class="row"><div class="k">Expected</div><div><b>200</b>, status <span class="mono">Rejected</span>, <span class="mono">rejectedByUserId</span>/<span class="mono">rejectedAt</span> set, <span class="mono">rejectionReason</span> = the text. <span class="mono">transferVoucherId</span> stays <b>null</b>. <b>Stock unchanged, no movements.</b> The IM's approval-status page shows status <b>Rejected</b> with the reason.</div></div>
+<div class="row"><div class="k">Negative</div><div>Reject an already-approved record → <b>409</b>. Approve an already-rejected record → <b>409</b>. Approve/reject with the <span class="mono">inventory</span> token → <b>403</b> (lacks <span class="mono">employee_consumption.approve</span>). Reject with an empty reason → expect <b>400</b>; record the actual behaviour.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">G-07</span>Mixed-location lines post to one location <span class="tag t-block">KNOWN BUG #9</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>Only possible when the same account can see stock at two locations. As <span class="mono">gm</span>, build a consumption whose first line is a FACTORY-MAIN SKU and whose second line is a KITCHEN-MAIN SKU (<span class="mono">FIN-CHICKEN-BIRYANI</span>). Submit.</div></div>
+<div class="row"><div class="k">Expected (current)</div><div>The request carries a <b>single</b> <span class="mono">sourceLocationId</span> taken from the <b>first</b> line. The kitchen line is therefore posted against the factory location. On approval, FEFO will fail to find batches there or will consume the wrong stock.</div></div>
+<div class="row"><div class="k">Record</div><div>Exact status code and message on approve, and whether any stock moved at the wrong location.</div></div>
+<div class="pf">Result: ☐ Reproduced ☐ Not reproduced — Notes: ______________________________</div>
+</div></div>
+
+<div class="pb"></div>
+<h2>8. Inventory adjustment</h2>
+
+<div class="case"><div class="hd"><span class="id">H-01</span>Page loads with SKU and batch lookups <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>As <span class="mono">inventory</span>: <b>Main Inventory → Inventory Adjustment</b>.</div></div>
+<div class="row"><div class="k">Expected API</div><div><span class="mono">GET /api/factory/inventory/current-stock</span> → <b>200</b>.</div></div>
+<div class="row"><div class="k">Expected UI</div><div>SKU dropdown lists only SKUs with <span class="mono">quantityG &gt; 0</span>, first one pre-selected. Batch dropdown pre-selects the first <b>Main Inventory</b> batch. Quantity pre-filled with <span class="mono">1200</span>. Reason defaults to <b>SPOILAGE</b>. Reason options: <b>SPOILAGE, COUNT_VARIANCE, EXPIRY, OTHER</b> — <b>THEFT must not be offered</b> to an Inventory Manager. Evidence attachment field present. Estimated cost impact recalculates live.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">H-02</span>Cost impact calculation <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Input</div><div>SKU <span class="mono">RAW-SPICE-MIX</span> (WAC 0.3800) · batch = the FACTORY-MAIN batch · quantity <span class="mono">2000</span></div></div>
+<div class="row"><div class="k">Expected UI</div><div>Remaining quantity shows the batch's available grams. Estimated cost impact = <span class="mono">2000 × 0.38 = EGP 760</span>. Change quantity to <span class="mono">500</span> → <span class="mono">EGP 190</span>. Clear the quantity → <span class="mono">EGP 0</span>, no <span class="mono">NaN</span>.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">H-03</span>Validation rules <span class="tag t-neg">NEGATIVE</span></div><div class="bd">
+<div class="row"><div class="k">Input / Expected</div><div>
+<table><thead><tr><th style="width:260px">Input</th><th>Expected</th></tr></thead><tbody>
+<tr><td>Quantity <span class="mono">0</span> / <span class="mono">-5</span> / <span class="mono">abc</span></td><td>Invalid; <b>Submit</b> blocked.</td></tr>
+<tr><td>Quantity &gt; the batch's remaining grams</td><td>"Quantity within remaining" fails; Submit blocked.</td></tr>
+<tr><td>Quantity <b>exactly</b> equal to remaining</td><td><b>Allowed</b> (boundary). After GM approval, stock for that batch must land at exactly 0.</td></tr>
+<tr><td><b>No evidence attachment</b></td><td>Submit blocked with an evidence-required error.</td></tr>
+<tr><td>Batch id that no longer exists</td><td>"Batch exists" fails; Submit blocked.</td></tr>
+</tbody></table></div></div>
+<div class="row"><div class="k">Bug to confirm</div><div><span class="tag t-block">#4</span> The evidence attachment is enforced <b>only in the browser</b>. It is never uploaded and never linked to the adjustment — the POST body contains no attachment id. Confirm by inspecting the request payload in DevTools, and by checking that no row is added to <span class="mono">Attachments</span>/<span class="mono">AttachmentLinks</span> when you submit with a file selected.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">H-04</span>Submit an adjustment <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Input</div><div>SKU <span class="mono">RAW-SPICE-MIX</span> · batch = FACTORY-MAIN · quantity <span class="mono">2000</span> · reason <b>SPOILAGE</b> · evidence file attached · notes "Water damage in bay 3". Submit.</div></div>
+<div class="row"><div class="k">Expected request</div><div><pre>POST /api/factory/inventory-adjustments
+{ "reasonCode": "SPOILAGE",
+  "sourceLocationId": "aaaaaaaa-0000-0000-0000-000000000001",
+  "notes": "Water damage in bay 3",
+  "lines": [ { "skuId": "&lt;spice mix&gt;", "quantityG": 2000,
+               "notes": "Water damage in bay 3" } ] }</pre>
+<span class="small">The UI always sends exactly <b>one</b> line, even though the API accepts many.</span></div></div>
+<div class="row"><div class="k">Expected response</div><div><b>201 Created</b>
+<pre>{ "id": "&lt;guid&gt;", "adjustmentNumber": "ADJ-…",
+  "reasonCode": "SPOILAGE",
+  "sourceLocationId": "aaaaaaaa-…-0001",
+  "status": "Submitted", "notes": "Water damage in bay 3",
+  "transferVoucherId": null, "lines": [ … ],
+  "approvedByUserId": null, "rejectedByUserId": null }</pre></div></div>
+<div class="row"><div class="k">Expected UI</div><div>Approval-status page: adjustment id = <span class="mono">adjustmentNumber</span>, status <b>Pending GM Approval</b>, estimated cost impact <span class="mono">EGP 760</span>, financial push <b>"Not triggered until approval"</b>.</div></div>
+<div class="row"><div class="k">Expected data</div><div><b>Stock unchanged.</b> No movements, no voucher — same rule as G-04.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">H-05</span>Each reason code <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>Submit one adjustment per reason: <b>SPOILAGE</b>, <b>COUNT_VARIANCE</b>, <b>EXPIRY</b>, <b>OTHER</b>.</div></div>
+<div class="row"><div class="k">Expected</div><div>All four → <b>201</b>, each with its <span class="mono">reasonCode</span> echoed back. The IM's list and the GM's pending queue group them correctly by reason.</div></div>
+<div class="row"><div class="k">Negative</div><div>Send an unknown reason via curl, e.g. <span class="mono">"reasonCode": "SHRINKAGE"</span> → <b>400</b> <span class="mono">{ "message": "Reason code is not permitted." }</span>.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">H-06</span>THEFT is GM-only <span class="tag t-neg">NEGATIVE</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>The UI never offers THEFT, so send it directly:
+<pre>curl -i -X POST http://localhost:5087/api/factory/inventory-adjustments \
+ -H "Authorization: Bearer $INVENTORY_TOKEN" -H 'Content-Type: application/json' \
+ -d '{"reasonCode":"THEFT",
+      "sourceLocationId":"aaaaaaaa-0000-0000-0000-000000000001",
+      "notes":"test",
+      "lines":[{"skuId":"&lt;spice mix&gt;","quantityG":100,"notes":null}]}'</pre></div></div>
+<div class="row"><div class="k">Expected</div><div>As <span class="mono">inventory</span> → <b>403 Forbidden</b> ("THEFT adjustments require GeneralManager role"), nothing persisted. As <span class="mono">gm</span> → <b>201 Created</b> with <span class="mono">reasonCode: "THEFT"</span>.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">H-07</span>GM approves — stock is posted here <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Precondition</div><div>Record <span class="mono">RAW-SPICE-MIX</span> stock (24,400 g) and the batch's remaining grams.</div></div>
+<div class="row"><div class="k">Steps</div><div>As <span class="mono">gm</span>: <span class="mono">POST /inventory-adjustments/{id}/approve</span>.</div></div>
+<div class="row"><div class="k">Expected response</div><div><b>200</b>, status <span class="mono">Approved</span>, <span class="mono">approvedAt</span> and <span class="mono">transferVoucherId</span> set.</div></div>
+<div class="row"><div class="k">Expected data</div><div><pre>select "CurrentStockG" from "Skus" where "Code"='RAW-SPICE-MIX';
+-- expect 22400.0000  (24400 − 2000)
+
+select "MovementType","Classification","QuantityG","SourceLocationId"
+from "StockMovements" where "ReferenceDocumentId"='&lt;transferVoucherId&gt;';
+-- expect MovementType='Adjustment', Classification='InternalTransfer'
+
+select "VoucherType" from "TransferVouchers" where "Id"='&lt;transferVoucherId&gt;';
+-- expect 'Adjustment'</pre>
+Batches consumed FEFO-first.</div></div>
+<div class="row"><div class="k">Idempotency</div><div>Same as G-05: repeat approve with the same <span class="mono">Idempotency-Key</span> → single deduction. Repeat without a key → <b>409</b> on the second call.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">H-08</span>GM rejects <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Input</div><div><span class="mono">POST /inventory-adjustments/{id}/reject</span> with <span class="mono">{ "reason": "Recount before writing off" }</span>.</div></div>
+<div class="row"><div class="k">Expected</div><div><b>200</b>, status <span class="mono">Rejected</span>, reason stored, <span class="mono">transferVoucherId</span> null, <b>stock unchanged</b>. The IM's approval-status page shows <b>Rejected</b> with the reason and no cost impact posted.</div></div>
+<div class="row"><div class="k">Negative</div><div>Approve/reject as <span class="mono">inventory</span> → <b>403</b> (no <span class="mono">adjustments.approve</span>). Approve a rejected record, or reject an approved one → <b>409</b>. Unknown id → <b>404</b>.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">H-09</span>Adjustment list filters <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Input / Expected</div><div><span class="mono">GET /inventory-adjustments</span> with <span class="mono">?status=Submitted</span>, <span class="mono">?reasonCode=SPOILAGE</span>, <span class="mono">?sourceLocationId=aaaaaaaa-…-0001</span>, <span class="mono">?from=…&amp;to=…</span> → each <b>200</b> with a correctly narrowed set. <span class="mono">?limit=0</span> / <span class="mono">?limit=501</span> / <span class="mono">?offset=-1</span> → <b>400</b> with the standard paging message.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="pb"></div>
+<h2>9. Alerts and monitoring</h2>
+
+<div class="case"><div class="hd"><span class="id">I-01</span>Alerts feed loads <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div><b>Main Inventory → Inventory Alerts</b>.</div></div>
+<div class="row"><div class="k">Expected API</div><div><span class="mono">GET /inventory/current-stock</span> and <span class="mono">GET /admin/dead-letters?limit=50</span>, both <b>200</b>.</div></div>
+<div class="row"><div class="k">Expected UI</div><div>Two alert families only:
+<ul>
+<li><b>LOW_STOCK</b> — every stock row at or under a <b>flat 5,000 g</b>, up to 12 rows, lowest first. Priority <b>Critical</b> at or under 2,500 g, otherwise <b>High</b>. Message: "Stock at 3,000 g — at or below the 5,000 g reorder threshold." Links to the SKUs page.</li>
+<li><b>FINANCE_PUSH_FAILURE</b> — one per dead-letter row. Priority <b>Critical</b> once <span class="mono">attemptCount ≥ 3</span>. Status <b>resolved</b> if manually retried, else <b>active</b>. Links to the Dead-Letter Queue.</li>
+</ul>
+With seed data expect <span class="mono">RAW-HERB-MIX</span> (3,000 g) to appear and <span class="mono">RAW-FLOUR-001</span> (30,000 g) <b>not</b> to — even though flour is at its own threshold.</div></div>
+<div class="row"><div class="k">Bug to confirm</div><div><span class="tag t-block">#11</span> The 5,000 g threshold is hardcoded and ignores each SKU's <span class="mono">LowStockThresholdG</span>. The categories NEAR_EXPIRY, EXPIRED, WAC_SPIKE, DELIVERY_PARTIAL_48H and DELIVERY_EXCEPTION exist in the type system but are <b>never produced</b>. Verify that no alert of those categories can be made to appear, even after triggering a real WAC spike in C-09.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">I-02</span>Alert filters and summary <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>Filter by priority (Critical/High), by status (active/resolved), by location; toggle <b>unread only</b>.</div></div>
+<div class="row"><div class="k">Expected UI</div><div>Summary counters (unread / critical / active / resolved) stay consistent with the filtered rows. An empty result shows an empty state.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">I-03</span>Alert detail and deep link <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>Open a LOW_STOCK alert's detail, then a FINANCE_PUSH_FAILURE alert's detail. Use the "linked record" link on each.</div></div>
+<div class="row"><div class="k">Expected UI</div><div>Detail shows trigger reason, business impact, current value vs threshold, affected entity. Finance alerts additionally show the failed record type/id, the error message and the retry count. The link navigates to the SKUs page or the Dead-Letter Queue respectively.</div></div>
+<div class="row"><div class="k">Negative</div><div>Open <span class="mono">/dashboard/inventory/alerts-monitoring/alert-detail</span> directly in a <b>fresh</b> tab (nothing in session storage) → must show a graceful "no alert selected" state, not a crash.</div></div>
+<div class="row"><div class="k">Note</div><div>As <span class="mono">inventory</span>, the Dead-Letter Queue link leads to a GM-only page → access denied. Record this as a UX finding.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<h2>10. Finance export status / documents</h2>
+
+<div class="case"><div class="hd"><span class="id">J-01</span>Documents page loads <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div><b>Main Inventory → Finance Export Status</b>.</div></div>
+<div class="row"><div class="k">Expected UI</div><div>Panels for purchase invoices (with push status), transfer vouchers, stock-movement counters, delivery ledgers, and a financial push log. The stock-movement counters should reflect what you created: receipts count, kitchen dispatches, branch dispatches, adjustments, failed finance pushes.</div></div>
+<div class="row"><div class="k">Caution</div><div>Purchase-invoice push status is shown as <b>"pushed"</b> unless the invoice id appears in the dead-letter list — the UI has no genuine "pending" state. Treat a green "pushed" as unverified.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">J-02</span>Finance filters <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>Exercise the document-type, status and date filters. Combine, then clear.</div></div>
+<div class="row"><div class="k">Expected UI</div><div>Filters narrow the panels consistently; clearing restores everything; no panel shows stale counts after a filter change.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">J-03</span>A real failed push surfaces <span class="tag t-neg">NEGATIVE</span></div><div class="bd">
+<div class="row"><div class="k">Setup</div><div>Outbound integrations are stubbed in development (<span class="mono">OutboundIntegrations.Enabled = false</span>, <span class="mono">EnableLocalStubs = true</span>, base URL <span class="mono">http://localhost:5000</span>). To create a genuine dead letter, enable outbound integrations and point <span class="mono">FinancialBaseUrl</span> at a dead port, then perform a branch dispatch (F-04).</div></div>
+<div class="row"><div class="k">Expected</div><div>A row appears in <span class="mono">GET /admin/dead-letters</span> and therefore: a <b>FINANCE_PUSH_FAILURE</b> alert in section 9, a <b>failed</b> entry in the Finance Export Status log, and a non-zero "Failed finance pushes" counter on the Inventory Manager dashboard.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<h2>11. Inventory Manager dashboard (aggregate view)</h2>
+
+<div class="case"><div class="hd"><span class="id">K-01</span>Dashboard aggregates match the detail screens <span class="tag t-pos">HAPPY</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>Log in as <span class="mono">inventory</span> and open <span class="mono">/dashboard</span> <b>after</b> completing sections 3–8, so there is real data behind every panel.</div></div>
+<div class="row"><div class="k">Expected API</div><div>Ten parallel calls fire on load. In DevTools confirm each one's status. Expect <b>403</b> on <span class="mono">/branch-requests</span> and on <span class="mono">/admin/dead-letters</span> (both GM-scoped) — and note that the page still renders as if those returned empty.</div></div>
+<div class="row"><div class="k">Expected UI</div><div>Panels: goods receiving (receipt lines, invoice uploads, WAC updates, finance push), kitchen dispatch (approved / partial / pending / delivery ledger), branch distribution, employee consumption (with Total / Approved / Pending / Rejected quantity tiles), inventory adjustments (pending / approved / rejected), alerts, documents.</div></div>
+<div class="row"><div class="k">Cross-check</div><div>Employee-consumption tiles must sum correctly: Total = Approved + Pending + Rejected across all lines returned by <span class="mono">GET /employee-consumptions?limit=100</span>. Adjustment "pending" count must equal the number of <span class="mono">Submitted</span> adjustments. Receipt count must equal what section 4 lists.</div></div>
+<div class="row"><div class="k">Bug to confirm</div><div><span class="tag t-block">#8</span> Every one of the ten calls is wrapped in <span class="mono">.catch(() =&gt; [])</span>. Stop the API and reload the dashboard: it should render <b>all zeros with no error</b>. That means a real outage or a 403 is indistinguishable from "no data" — confirm and record.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">K-02</span>Dashboard while the API is down <span class="tag t-neg">NEGATIVE</span></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>Stop the backend. Reload <span class="mono">/dashboard</span>, then <span class="mono">/dashboard/inventory</span>, then <b>New Goods Receipt</b>.</div></div>
+<div class="row"><div class="k">Expected</div><div><b>/dashboard/inventory</b> and <b>New Goods Receipt</b> must show a readable error state (they do not swallow failures). <b>/dashboard</b> currently shows zeros — Bug #8. Nothing anywhere may show a raw stack trace, an infinite spinner, or a white screen.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="case"><div class="hd"><span class="id">K-03</span>End-to-end reconciliation <span class="tag t-pos">HAPPY</span> — <b>run this last</b></div><div class="bd">
+<div class="row"><div class="k">Steps</div><div>Pick one SKU you touched throughout (<span class="mono">RAW-RICE-001</span> is a good choice). Reconstruct its ledger by hand:
+<pre>select "MovementType","QuantityG","ReversalFlag","ReferenceDocumentType","CreatedAt"
+from "StockMovements" m
+join "Skus" s on s."Id" = m."SkuId"
+where s."Code" = 'RAW-RICE-001'
+order by m."CreatedAt";</pre></div></div>
+<div class="row"><div class="k">Expected</div><div>Starting stock (197,000 g) + every <span class="mono">Receipt</span> − every outbound (<span class="mono">KitchenDispatch</span>, <span class="mono">Consumption</span>, <span class="mono">Adjustment</span>) − every <span class="mono">Return</span> reversal = the <span class="mono">CurrentStockG</span> shown in <span class="mono">Skus</span> <b>and</b> the quantity shown on the Inventory screen. Any mismatch is a stop-ship defect — capture the full movement list.</div></div>
+<div class="row"><div class="k">Also</div><div>Sum of <span class="mono">RemainingQtyG</span> across that SKU's batches at FACTORY-MAIN must equal the current-stock quantity for that SKU/location.</div></div>
+<div class="pf">Result: ☐ Pass ☐ Fail — Notes: ______________________________</div>
+</div></div>
+
+<div class="pb"></div>
+<h2>12. Defects found during the code review</h2>
+<p>Found by reading the code before testing. Confirm each one reproduces; do not raise duplicates.</p>
+
+<table>
+<thead><tr><th style="width:34px">#</th><th style="width:74px">Severity</th><th style="width:180px">Area</th><th>Finding and evidence</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><span class="tag t-block">BLOCKER</span></td><td>Branch distribution</td><td><b>The whole screen is dead for its own owner.</b> <span class="mono">BranchRequestsController.List</span> and <span class="mono">ConfirmReceipt</span> are <span class="mono">[Authorize(Roles = "GeneralManager")]</span>, while <span class="mono">Dispatch</span> and <span class="mono">PickList</span> allow <span class="mono">InventoryManager</span>. The Inventory Manager therefore gets 403 on the list and the queue renders empty — the repository catches the error and returns <span class="mono">[]</span>. Verified live: <span class="mono">GET /api/factory/branch-requests</span> with the <span class="mono">inventory</span> token → <b>403</b>. <br><i>Fix:</i> add <span class="mono">InventoryManager</span> to List/ConfirmReceipt (matching Dispatch), and stop swallowing 403 in <span class="mono">ApiBranchDistributionRepository.listQueue</span>.</td></tr>
+<tr><td>2</td><td><span class="tag t-block">BLOCKER</span></td><td>Navigation / kitchen dispatch</td><td>The <b>Kitchen Dispatch Queue</b> nav item is gated on <span class="mono">allOf: ["inventory.post"]</span> (<span class="mono">apps/factory/config/navigation.ts</span>), but the seeder deliberately withholds <span class="mono">inventory.post</span> from InventoryManager ("raw stock-movement posting bypasses the adjustment approval workflow, so it stays GM-only"). The Inventory Manager — the role that <em>performs</em> dispatch — cannot see the link. Confirmed in the JWT permission claim. <br><i>Fix:</i> gate the nav item on the role, or on a permission the role actually holds.</td></tr>
+<tr><td>3</td><td><span class="tag t-high">HIGH</span></td><td>Kitchen + branch dispatch</td><td><b>Partial dispatch is modelled but not implemented.</b> <span class="mono">POST …/dispatch</span> takes no body and always dispatches <span class="mono">ApprovedQtyG</span> in full, marking the request <span class="mono">DISPATCHED</span> immediately. Meanwhile the UI domain carries <span class="mono">PARTIALLY_DISPATCHED</span>, <span class="mono">dispatchedQuantity</span>, <span class="mono">remainingBalance</span> and <span class="mono">willBePartial</span> validation. Any dispatch-quantity input on screen is decorative. <br><i>Fix:</i> either accept a quantity server-side or remove the partial affordances from the UI.</td></tr>
+<tr><td>4</td><td><span class="tag t-high">HIGH</span></td><td>Adjustment + consumption</td><td><b>Evidence and attribution are never persisted.</b> The adjustment form requires an evidence attachment (<span class="mono">evidenceAttached</span> in <span class="mono">validateAdjustment</span>) but the file is never uploaded and no attachment id is sent. Likewise the employee-consumption "employee group" is a hardcoded four-item client list (<span class="mono">Production Shift A/B, Warehouse Team, Maintenance Team</span>) that never reaches the API. Write-offs and staff consumption are therefore unauditable. <br><i>Fix:</i> upload via <span class="mono">/attachments</span> and link, as the goods-receipt flow already does; model employee/group as real data.</td></tr>
+<tr><td>5</td><td><span class="tag t-med">MEDIUM</span></td><td>Goods receipt</td><td>The blocking-error key <span class="mono">"Missing invoice attachment"</span> is defined and translated but <b>never raised</b> — <span class="mono">calculateBlockingErrors</span> has no such check, so receipts save with no invoice document. Separately, the form has no invoice-number field, so the server always auto-generates one and the duplicate-invoice guard is unreachable from the UI; <span class="mono">duplicateInvoiceNumbers</span> is hardcoded to <span class="mono">[]</span>.</td></tr>
+<tr><td>6</td><td><span class="tag t-med">MEDIUM</span></td><td>Goods receipt</td><td><b>Invoice type, payment terms and due date are never sent to the API.</b> They shape only the VAT rate (<span class="mono">14</span> vs <span class="mono">0</span>) and live in session storage. Reloading a saved receipt from the list shows <span class="mono">"Recorded receipt"</span> / <span class="mono">"Not available"</span> / <span class="mono">null</span>. <span class="mono">financialPushStatus</span> is hardcoded <span class="mono">"Pushed"</span> and reflects nothing.</td></tr>
+<tr><td>7</td><td><span class="tag t-med">MEDIUM</span></td><td>Goods receipt</td><td><b>Perishability is guessed from the SKU name.</b> <span class="mono">isLikelyPerishable</span> keyword-matches <span class="mono">chicken, meat, fish, cream, dairy, milk, cheese, fresh</span> against name + classification. So "Fresh lemon" demands an expiry date and "Clarified butter ghee" does not. Expiry enforcement — and therefore FEFO correctness — rests on a string match.</td></tr>
+<tr><td>8</td><td><span class="tag t-med">MEDIUM</span></td><td>IM dashboard</td><td>All ten dashboard fetches use <span class="mono">.catch(() =&gt; [])</span>. An outage, a 403 or a 500 renders identically to "no data": zeros everywhere, no error. Combined with #1, the branch panel is permanently and silently empty.</td></tr>
+<tr><td>9</td><td><span class="tag t-med">MEDIUM</span></td><td>Consumption + adjustment</td><td>Both derive a single <span class="mono">sourceLocationId</span> from the <b>first</b> line (parsed out of a synthetic <span class="mono">"CODE:guid"</span> string). Lines from different locations are silently posted against the first line's location. The adjustment form additionally only ever submits one line despite the API accepting many.</td></tr>
+<tr><td>10</td><td><span class="tag t-low">LOW</span></td><td>Goods receipt result</td><td>Previous/new WAC on the saved-receipt page are <b>recomputed in the browser</b> from pre-save stock, not read back from the server, and the spike flag uses a flat 10 % rather than the SKU's own <span class="mono">WacSpikeThresholdPercent</span>. When the same receipt is fetched by id, <span class="mono">previousWac</span> is hardcoded <span class="mono">0</span>.</td></tr>
+<tr><td>11</td><td><span class="tag t-low">LOW</span></td><td>Alerts</td><td>Low-stock alerts use a hardcoded <b>5,000 g</b> threshold and ignore each SKU's <span class="mono">LowStockThresholdG</span> — so <span class="mono">RAW-FLOUR-001</span> at 30,000 g (its own threshold) never alerts, while a 4,000 g SKU with a 1,000 g threshold always does. NEAR_EXPIRY, EXPIRED, WAC_SPIKE and the delivery categories are typed but never generated, even though the backend genuinely publishes <span class="mono">wac_spike_detected</span> and <span class="mono">low_stock_detected</span> notifications that could feed them.</td></tr>
+<tr><td>12</td><td><span class="tag t-low">LOW</span></td><td>Dead code</td><td><span class="mono">features/kitchen-dispatch/application/use-dispatch-draft.ts</span> is unused and wired to <span class="mono">MockKitchenDispatchRepository</span>. It is a live trap for the next person who edits dispatch. Delete it.</td></tr>
+</tbody>
+</table>
+
+<h3>12.1 Suggested test order</h3>
+<ol>
+<li><b>Section 1</b> — access. If A-01 fails nothing else is meaningful.</li>
+<li><b>Section 3</b> — goods receipt. This creates the stock everything else consumes. Do C-07 carefully and record the numbers.</li>
+<li><b>Section 2</b> — verify current stock now reflects section 3.</li>
+<li><b>Section 8</b> then <b>7</b> — adjustment and consumption (approval flows, GM handover).</li>
+<li><b>Section 5</b> then <b>6</b> — dispatch flows (need a kitchen/branch request set up first).</li>
+<li><b>Section 4</b> — void, including D-05 which needs consumed stock from the steps above.</li>
+<li><b>Sections 9, 10, 11</b> — alerts, finance and the dashboard, which only become interesting once real data exists.</li>
+<li><b>K-03</b> last — the reconciliation that proves the ledger balances.</li>
+</ol>
+
+<h3>12.2 Test summary sheet</h3>
+<table>
+<thead><tr><th style="width:110px">Section</th><th style="width:60px">Cases</th><th style="width:60px">Pass</th><th style="width:60px">Fail</th><th style="width:70px">Blocked</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>1 Access</td><td>5</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>2 Current stock</td><td>5</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>3 Goods receipt</td><td>13</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>4 Saved / void</td><td>5</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>5 Kitchen dispatch</td><td>8</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>6 Branch distribution</td><td>5</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>7 Employee consumption</td><td>7</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>8 Adjustment</td><td>9</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>9 Alerts</td><td>3</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>10 Finance</td><td>3</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>11 Dashboard</td><td>3</td><td></td><td></td><td></td><td></td></tr>
+<tr><td><b>Total</b></td><td><b>66</b></td><td></td><td></td><td></td><td></td></tr>
+</tbody>
+</table>
+
+<p class="small" style="margin-top:22px">Tester: ______________________  Build / commit: ______________________  Date: ______________________</p>
+
+</body>
+</html>

@@ -48,6 +48,7 @@ export function NewGoodsReceiptPage() {
   const [deleteTarget, setDeleteTarget] = React.useState<ReceiptLineInput | null>(null);
   // Bumped on every open so the dialog remounts with freshly seeded lines.
   const [dialogSession, setDialogSession] = React.useState(0);
+  const dialogTriggerRef = React.useRef<HTMLElement | null>(null);
 
   const invoiceTypeOptions: InvoiceTypeOption[] = React.useMemo(
     () => [
@@ -91,13 +92,15 @@ export function NewGoodsReceiptPage() {
   const hasLines = controller.draft.lines.length > 0;
   const pagination = usePagination(controller.details);
 
-  function openCreate() {
+  function openCreate(event: React.MouseEvent<HTMLElement>) {
+    dialogTriggerRef.current = event.currentTarget;
     setEditingLine(null);
     setDialogSession((current) => current + 1);
     setDialogOpen(true);
   }
 
-  function openEdit(line: ReceiptLineInput) {
+  function openEdit(line: ReceiptLineInput, trigger: HTMLElement) {
+    dialogTriggerRef.current = trigger;
     setEditingLine(line);
     setDialogSession((current) => current + 1);
     setDialogOpen(true);
@@ -228,7 +231,10 @@ export function NewGoodsReceiptPage() {
                         </Badge>
                       </TableCell>
                       <TableActionCell actionCount={2}>
-                        <TableActionButton label={t("goodsReceipts.editReceiptLine")} onClick={() => openEdit(line)}>
+                        <TableActionButton
+                          label={t("goodsReceipts.editReceiptLine")}
+                          onClick={(event) => openEdit(line, event.currentTarget)}
+                        >
                           <Pencil className="size-3" />
                         </TableActionButton>
                         <TableActionButton
@@ -265,6 +271,7 @@ export function NewGoodsReceiptPage() {
         invoiceTypeOptions={invoiceTypeOptions}
         editingLine={editingLine}
         lineErrorLabel={lineErrorLabel}
+        returnFocusRef={dialogTriggerRef}
       />
 
       <DestructiveActionDialog

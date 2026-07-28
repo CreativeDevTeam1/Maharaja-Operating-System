@@ -58,7 +58,13 @@ export function RecordDispatchPage({ initialRequestId = "" }: { initialRequestId
   const [draftRequestId, setDraftRequestId] = React.useState(controller.requestId || initialRequestId);
 
   React.useEffect(() => {
-    setDraftRequestId(controller.requestId || initialRequestId);
+    let active = true;
+    queueMicrotask(() => {
+      if (active) setDraftRequestId(controller.requestId || initialRequestId);
+    });
+    return () => {
+      active = false;
+    };
   }, [controller.requestId, initialRequestId]);
 
   async function handleLoad() {

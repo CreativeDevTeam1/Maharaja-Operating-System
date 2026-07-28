@@ -13,12 +13,13 @@ function toStatus(status: string): AdjustmentResult["status"] {
 }
 
 export function useAdjustmentResult(): AdjustmentResult {
-  const [result, setResult] = React.useState<AdjustmentResult>(demoAdjustmentResult);
+  const [result, setResult] = React.useState<AdjustmentResult>(
+    () => inventoryAdjustmentService.loadLastResult() ?? demoAdjustmentResult,
+  );
 
   React.useEffect(() => {
     const stored = inventoryAdjustmentService.loadLastResult();
     if (!stored) return;
-    setResult(stored);
     void inventoryAdjustmentsApi
       .list({ limit: 500 })
       .then((rows) => {

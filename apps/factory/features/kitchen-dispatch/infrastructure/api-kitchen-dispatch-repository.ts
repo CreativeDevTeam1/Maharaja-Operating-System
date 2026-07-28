@@ -4,7 +4,7 @@ import type {
   KitchenRequestDispatchRepository,
   StoredKitchenDispatch,
 } from "../application/kitchen-dispatch-service";
-import type { DispatchQueueRow, Kitchen, RequestStatus } from "../domain/types";
+import type { DispatchQueueRow, RequestStatus } from "../domain/types";
 
 const STORAGE_KEY = "maharaja_last_kitchen_dispatch";
 const DISPATCHABLE_STATUSES = new Set(["APPROVED_FULL", "APPROVED_PARTIAL"]);

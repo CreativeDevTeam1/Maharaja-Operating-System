@@ -14,7 +14,7 @@ test.describe("Milestone 1 navigation contracts", () => {
   test.skip(!password, "Set FACTORY_E2E_PASSWORD for the dedicated role accounts.");
 
   test("Inventory Manager has one accessible Main Inventory navigation with all P0 entries", async ({ page }) => {
-    await loginAs(page, "inventory", /\/dashboard\/inventory$/);
+    await loginAs(page, "inventory", /\/dashboard$/);
 
     const primaryNav = page.getByRole("navigation", { name: "Primary navigation" });
     await expect(primaryNav).toHaveCount(1);
@@ -23,12 +23,20 @@ test.describe("Milestone 1 navigation contracts", () => {
       "href",
       "/dashboard/inventory/employee-consumption-record",
     );
+    await expect(primaryNav.getByRole("link", { name: "Kitchen Dispatch Queue" })).toHaveAttribute(
+      "href",
+      "/dashboard/inventory/kitchen-dispatch-queue",
+    );
+    await expect(primaryNav.getByRole("link", { name: "Saved Goods Receipts" })).toHaveAttribute(
+      "href",
+      "/dashboard/inventory/goods-receipts",
+    );
     await expect(primaryNav.getByText("Workspace", { exact: true })).toHaveCount(0);
     await expect(primaryNav.getByText("Control", { exact: true })).toHaveCount(0);
     await expect(primaryNav.getByText("Quick Actions", { exact: true })).toHaveCount(0);
     await expect(page.locator("main")).toHaveCount(1);
     await expect(primaryNav.getByRole("link", { name: "Maharaja Factory OS" })).toBeVisible();
-    await expect(page).toHaveTitle("Inventory — Maharaja Factory OS");
+    await expect(page).toHaveTitle("Dashboard — Maharaja Factory OS");
   });
 
   test("Kitchen Manager sees Kitchen Operations only and Recipes has valid scope and parent", async ({ page }) => {

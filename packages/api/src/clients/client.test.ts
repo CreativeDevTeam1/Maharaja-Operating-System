@@ -4,7 +4,6 @@ import {
   ApiError,
   ConflictError,
   UnauthorizedError,
-  ValidationError,
 } from "../errors";
 
 type Recorded = { url: string; init: RequestInit };

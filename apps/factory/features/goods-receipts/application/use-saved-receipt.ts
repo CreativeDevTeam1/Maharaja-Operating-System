@@ -22,8 +22,6 @@ export function useSavedReceipt(id?: string | null): SavedReceiptDetail {
       };
     }
 
-    const stored = goodsReceiptService.loadLastSaved();
-    if (stored) setReceipt(stored);
     return () => {
       cancelled = true;
     };
@@ -58,7 +56,13 @@ export function useSavedReceiptDetail(id?: string | null) {
   }, [id]);
 
   React.useEffect(() => {
-    void reload();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void reload();
+    });
+    return () => {
+      active = false;
+    };
   }, [reload]);
 
   const voidReceipt = React.useCallback(async () => {

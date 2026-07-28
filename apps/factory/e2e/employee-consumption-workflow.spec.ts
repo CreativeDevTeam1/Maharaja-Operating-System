@@ -118,7 +118,7 @@ async function openConsumption(
   await page.locator("#email").fill("inventory");
   await page.locator("#password").fill(password);
   await page.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/dashboard\/inventory$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto("/dashboard/inventory/employee-consumption-record");
   return page;
 }
@@ -126,7 +126,7 @@ async function openConsumption(
 /** Sets the quantity on the nth staged line editor inside the open dialog. */
 async function setQuantity(page: Page, index: number, quantity: string) {
   const editor = page.locator('[data-slot="consumption-line-editor"]').nth(index);
-  await editor.getByRole("spinbutton", { name: "Quantity (grams)" }).fill(quantity);
+  await editor.getByRole("spinbutton", { name: "Quantity in grams" }).fill(quantity);
 }
 
 test.describe("Employee consumption workflow behaves end to end", () => {
@@ -191,7 +191,7 @@ test.describe("Employee consumption workflow behaves end to end", () => {
     form = page.getByRole("dialog", { name: "Edit consumption line" });
     await expect(form).toBeVisible();
 
-    const quantity = form.getByRole("spinbutton", { name: "Quantity (grams)" });
+    const quantity = form.getByRole("spinbutton", { name: "Quantity in grams" });
     await expect(quantity).toHaveValue("500");
     await expect(page.locator('[data-slot="consumption-line-editor"]')).toHaveCount(1);
 

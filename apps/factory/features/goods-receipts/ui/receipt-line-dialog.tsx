@@ -33,6 +33,7 @@ export type ReceiptLineDialogProps = {
   /** Line being edited, or `null` to start a fresh batch. */
   editingLine: ReceiptLineInput | null;
   lineErrorLabel: (key: LineErrorKey) => string;
+  returnFocusRef: React.RefObject<HTMLElement | null>;
 };
 
 /**
@@ -53,6 +54,7 @@ export function ReceiptLineDialog({
   invoiceTypeOptions,
   editingLine,
   lineErrorLabel,
+  returnFocusRef,
 }: ReceiptLineDialogProps) {
   const { t, dir, isRtl } = useFactoryTranslation();
   // Seeded once per mount. The parent remounts this component on every open
@@ -62,6 +64,7 @@ export function ReceiptLineDialog({
     editingLine ? [{ ...editingLine }] : [blankReceiptLine()],
   );
   const [attempted, setAttempted] = React.useState(false);
+  const contentRef = React.useRef<HTMLDivElement>(null);
 
   const isEditing = editingLine !== null;
 
@@ -99,8 +102,15 @@ export function ReceiptLineDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        ref={contentRef}
         size="xl"
         dir={dir}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          requestAnimationFrame(() => {
+            if (returnFocusRef.current?.isConnected) returnFocusRef.current.focus();
+          });
+        }}
         className="grid max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 sm:p-0"
       >
         <DialogHeader className="shrink-0 flex-col items-start gap-1.5 border-b border-border bg-muted/20 px-4 py-3.5 text-start sm:px-5 sm:py-4">
@@ -131,6 +141,7 @@ export function ReceiptLineDialog({
                   placeholder={t("goodsReceipts.selectSupplier")}
                   ariaLabel={t("goodsReceipts.supplierDropdown")}
                   emptyLabel={t("goodsReceipts.noSuppliersFound")}
+                  portalContainer={contentRef}
                 />
               </FieldBlock>
 
@@ -277,6 +288,7 @@ export function ReceiptLineDialog({
                         placeholder={t("goodsReceipts.chooseSku")}
                         ariaLabel={t("goodsReceipts.skuDropdown")}
                         emptyLabel={t("goodsReceipts.noSkusFound")}
+                        portalContainer={contentRef}
                       />
                     </FieldBlock>
 

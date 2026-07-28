@@ -8,7 +8,6 @@ import { useSession } from "../session/auth-session-provider";
 // promote to a shared lookup if a third consumer needs it.
 function homeRouteForRole(role?: AuthRole): string {
   if (role === "kitchen_manager") return "/dashboard/kitchen";
-  if (role === "inventory_manager") return "/dashboard/inventory";
   return "/dashboard";
 }
 
@@ -32,19 +31,26 @@ export function ProtectedRoute({
       const currentPath = `${window.location.pathname}${window.location.search}`;
       const separator = loginPath.includes("?") ? "&" : "?";
       window.location.replace(`${loginPath}${separator}next=${encodeURIComponent(currentPath)}`);
-    } else if (denied) {
-      window.location.replace(homeRouteForRole(user?.role));
     }
-  }, [denied, loginPath, status, user?.role]);
+  }, [loginPath, status]);
 
   if (status === "loading") return fallback;
   if (status === "anonymous") return fallback;
   if (denied) {
-    // Rendered only for the instant before the redirect above fires; role="alert"
-    // ensures screen readers announce the denial rather than the page going silently blank.
     return (
-      <div role="alert" className="sr-only">
-        You do not have permission to view this page. Redirecting…
+      <div className="flex min-h-[50vh] items-center justify-center p-6">
+        <div role="alert" className="w-full max-w-lg rounded-lg border border-border bg-card p-6 text-card-foreground shadow-sm">
+          <h1 className="text-xl font-semibold">Access denied</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            You do not have permission to view this page.
+          </p>
+          <a
+            className="mt-4 inline-flex text-sm font-medium text-primary underline-offset-4 hover:underline"
+            href={homeRouteForRole(user?.role)}
+          >
+            Return to your dashboard
+          </a>
+        </div>
       </div>
     );
   }

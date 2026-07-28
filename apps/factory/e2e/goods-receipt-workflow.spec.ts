@@ -131,7 +131,7 @@ async function openReceipt(
   await page.locator("#email").fill("inventory");
   await page.locator("#password").fill(password);
   await page.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/dashboard\/inventory$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto("/dashboard/inventory/new-goods-receipt");
   return page;
 }
@@ -143,7 +143,7 @@ async function fillLine(page: Page, index: number, sku: string, quantity: string
   await picker.click();
   await picker.fill(sku);
   await page.getByRole("option").first().click();
-  await editor.getByRole("spinbutton", { name: "Quantity (grams)" }).fill(quantity);
+  await editor.getByRole("spinbutton", { name: "Quantity in grams" }).fill(quantity);
   await editor.getByRole("spinbutton", { name: "Unit price per gram" }).fill(price);
 }
 
@@ -213,7 +213,7 @@ test.describe("Goods receipt workflow behaves end to end", () => {
     await expect(form).toBeVisible();
 
     // Prepopulated with the selected row, and only that row is editable.
-    const quantity = form.getByRole("spinbutton", { name: "Quantity (grams)" });
+    const quantity = form.getByRole("spinbutton", { name: "Quantity in grams" });
     await expect(quantity).toHaveValue("1000");
     await expect(page.locator('[data-slot="receipt-line-editor"]')).toHaveCount(1);
 

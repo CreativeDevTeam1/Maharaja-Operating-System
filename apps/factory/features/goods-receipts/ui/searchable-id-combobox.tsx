@@ -28,6 +28,7 @@ export function SearchableIdCombobox({
   ariaLabel,
   emptyLabel,
   className,
+  portalContainer,
 }: {
   value: string;
   options: SearchableOption[];
@@ -36,6 +37,7 @@ export function SearchableIdCombobox({
   ariaLabel: string;
   emptyLabel: string;
   className?: string;
+  portalContainer?: React.RefObject<HTMLElement | null>;
 }) {
   const [query, setQuery] = React.useState("");
   const selectedLabel = options.find((option) => option.value === value)?.label ?? "";
@@ -61,7 +63,7 @@ export function SearchableIdCombobox({
       }}
     >
       <ComboboxInput className={className} placeholder={placeholder} aria-label={ariaLabel} />
-      <ComboboxContent>
+      <ComboboxContent container={portalContainer}>
         <ComboboxList>
           {filteredOptions.length === 0 ? (
             <div role="status" className="w-full py-2 text-center text-sm text-muted-foreground">

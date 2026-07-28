@@ -13,12 +13,13 @@ function toStatus(status: string): ConsumptionResult["status"] {
 }
 
 export function useConsumptionResult(): ConsumptionResult {
-  const [result, setResult] = React.useState<ConsumptionResult>(demoConsumptionResult);
+  const [result, setResult] = React.useState<ConsumptionResult>(
+    () => employeeConsumptionService.loadLastResult() ?? demoConsumptionResult,
+  );
 
   React.useEffect(() => {
     const stored = employeeConsumptionService.loadLastResult();
     if (!stored) return;
-    setResult(stored);
     void employeeConsumptionsApi
       .list({ limit: 500 })
       .then((rows) => {

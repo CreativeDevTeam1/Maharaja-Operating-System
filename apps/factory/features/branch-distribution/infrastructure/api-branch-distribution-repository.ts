@@ -67,9 +67,9 @@ function toQueueRow(request: BranchRequestResponse, branchNames: Record<string, 
 export class ApiBranchDistributionRepository implements BranchRequestDispatchRepository {
   async listQueue(): Promise<BranchLine[]> {
     const [full, partial, discrepancy, locations] = await Promise.all([
-      branchRequestsApi.list({ status: "APPROVED_FULL", limit: 100, offset: 0 }).catch(() => [] as BranchRequestResponse[]),
-      branchRequestsApi.list({ status: "APPROVED_PARTIAL", limit: 100, offset: 0 }).catch(() => [] as BranchRequestResponse[]),
-      branchRequestsApi.list({ status: "DISCREPANCY_REVIEW", limit: 100, offset: 0 }).catch(() => [] as BranchRequestResponse[]),
+      branchRequestsApi.list({ status: "APPROVED_FULL", limit: 100, offset: 0 }),
+      branchRequestsApi.list({ status: "APPROVED_PARTIAL", limit: 100, offset: 0 }),
+      branchRequestsApi.list({ status: "DISCREPANCY_REVIEW", limit: 100, offset: 0 }),
       locationsApi.list().catch(() => [] as LocationResponse[]),
     ]);
 

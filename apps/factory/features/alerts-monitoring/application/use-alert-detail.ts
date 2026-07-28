@@ -6,12 +6,9 @@ import { alertsService } from "../infrastructure";
 import { demoSelectedAlert } from "../infrastructure/demo-selected-alert";
 
 export function useAlertDetail() {
-  const [alert, setAlert] = React.useState<AlertRow>(demoSelectedAlert);
-
-  React.useEffect(() => {
-    const stored = alertsService.loadSelected();
-    if (stored) setAlert(stored);
-  }, []);
+  const [alert, setAlert] = React.useState<AlertRow>(
+    () => alertsService.loadSelected() ?? demoSelectedAlert,
+  );
 
   const setStatus = React.useCallback((next: AlertStatus) => {
     setAlert((current) => {

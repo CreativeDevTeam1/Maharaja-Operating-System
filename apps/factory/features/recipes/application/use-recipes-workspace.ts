@@ -114,7 +114,13 @@ export function useRecipesWorkspace() {
   }, []);
 
   React.useEffect(() => {
-    void load();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void load();
+    });
+    return () => {
+      active = false;
+    };
   }, [load]);
 
   const selectRecipe = React.useCallback(async (id: string) => {

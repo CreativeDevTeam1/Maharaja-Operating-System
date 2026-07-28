@@ -19,10 +19,16 @@ export function useDispatchResult(requestId?: string): DispatchSnapshot | null {
   });
 
   React.useEffect(() => {
-    const stored = loadStoredDispatch();
-    if (!stored) return;
-    if (requestId && stored.requestId !== requestId) return;
-    setSnapshot(stored);
+    let active = true;
+    queueMicrotask(() => {
+      const stored = loadStoredDispatch();
+      if (!active || !stored) return;
+      if (requestId && stored.requestId !== requestId) return;
+      setSnapshot(stored);
+    });
+    return () => {
+      active = false;
+    };
   }, [requestId]);
 
   return snapshot;

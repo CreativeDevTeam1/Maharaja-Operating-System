@@ -31,6 +31,7 @@ export type ConsumptionLineDialogProps = {
   /** Line being edited, or `null` to start a fresh batch. */
   editingLine: ConsumptionLine | null;
   lineErrorLabel: (key: LineErrorKey) => string;
+  returnFocusRef: React.RefObject<HTMLElement | null>;
 };
 
 /**
@@ -50,6 +51,7 @@ export function ConsumptionLineDialog({
   controller,
   editingLine,
   lineErrorLabel,
+  returnFocusRef,
 }: ConsumptionLineDialogProps) {
   const { t, dir } = useFactoryTranslation();
   // Seeded once per mount. The parent remounts this component on every open
@@ -86,6 +88,12 @@ export function ConsumptionLineDialog({
       <DialogContent
         size="xl"
         dir={dir}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          requestAnimationFrame(() => {
+            if (returnFocusRef.current?.isConnected) returnFocusRef.current.focus();
+          });
+        }}
         className="grid max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 sm:p-0"
       >
         <DialogHeader className="shrink-0 flex-col items-start gap-1.5 border-b border-border bg-muted/20 px-4 py-3.5 text-start sm:px-5 sm:py-4">

@@ -9,6 +9,34 @@
       "dependsOn": ["^build"],
       "outputs": [".next/**", "!.next/cache/**", "dist/**"]
     },
+    "@maharaja/api#build": {
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
+    "@maharaja/auth#build": {
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
+    "@maharaja/config#build": {
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
+    "@maharaja/design-system#build": {
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
+    "@maharaja/types#build": {
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
+    "@maharaja/ui#build": {
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
+    "@maharaja/utils#build": {
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
     "lint": {
       "dependsOn": ["^lint"]
     },

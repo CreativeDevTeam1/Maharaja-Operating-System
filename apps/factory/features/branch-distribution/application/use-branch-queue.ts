@@ -28,7 +28,13 @@ export function useBranchQueue() {
   }, []);
 
   React.useEffect(() => {
-    load();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) load();
+    });
+    return () => {
+      active = false;
+    };
   }, [load]);
 
   const closeDiscrepancy = React.useCallback(async (requestId: string) => {

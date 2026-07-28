@@ -50,6 +50,7 @@ export function EmployeeConsumptionPage() {
   const [deleteTarget, setDeleteTarget] = React.useState<ConsumptionLine | null>(null);
   // Bumped on every open so the dialog remounts with freshly seeded lines.
   const [dialogSession, setDialogSession] = React.useState(0);
+  const dialogTriggerRef = React.useRef<HTMLElement | null>(null);
 
   const lineErrorLabel = React.useCallback(
     (key: LineErrorKey): string => {
@@ -68,13 +69,15 @@ export function EmployeeConsumptionPage() {
   const hasLines = controller.lines.length > 0;
   const pagination = usePagination(controller.details);
 
-  function openCreate() {
+  function openCreate(event: React.MouseEvent<HTMLElement>) {
+    dialogTriggerRef.current = event.currentTarget;
     setEditingLine(null);
     setDialogSession((current) => current + 1);
     setDialogOpen(true);
   }
 
-  function openEdit(line: ConsumptionLine) {
+  function openEdit(line: ConsumptionLine, trigger: HTMLElement) {
+    dialogTriggerRef.current = trigger;
     setEditingLine(line);
     setDialogSession((current) => current + 1);
     setDialogOpen(true);
@@ -235,7 +238,7 @@ export function EmployeeConsumptionPage() {
                         <TableActionCell actionCount={2}>
                           <TableActionButton
                             label={t("employeeConsumption.editConsumptionLine")}
-                            onClick={() => openEdit(line)}
+                            onClick={(event) => openEdit(line, event.currentTarget)}
                           >
                             <Pencil className="size-3" />
                           </TableActionButton>
@@ -271,6 +274,7 @@ export function EmployeeConsumptionPage() {
           controller={controller}
           editingLine={editingLine}
           lineErrorLabel={lineErrorLabel}
+          returnFocusRef={dialogTriggerRef}
         />
 
         <DestructiveActionDialog

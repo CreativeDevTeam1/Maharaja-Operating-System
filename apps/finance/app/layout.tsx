@@ -1,17 +1,9 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { Geist, Cairo } from "next/font/google";
 import { AppPreferencesProvider, AppToaster, ThemeProvider } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import "@maharaja/ui/globals.css";
 import "./globals.css";
-
-const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
-const cairo = Cairo({
-  subsets: ["arabic", "latin"],
-  weight: ["300", "400", "500", "600", "700", "800"],
-  variable: "--font-arabic",
-});
 
 export const metadata: Metadata = {
   title: "Maharaja Finance",
@@ -35,7 +27,7 @@ export default async function RootLayout({
     <html
       lang={lang}
       dir={dir}
-      className={cn(theme, "font-sans", geist.variable, cairo.variable)}
+      className={cn(theme, "font-sans")}
       style={{ colorScheme: theme }}
       suppressHydrationWarning
     >

@@ -1,8 +1,5 @@
 import type { Preview, Decorator } from "@storybook/react"
 import React, { useEffect } from "react"
-import "@fontsource-variable/geist"
-import "@fontsource-variable/geist-mono"
-import "@fontsource-variable/cairo"
 import "@maharaja/ui/globals.css"
 import { DirectionProvider } from "@maharaja/ui/components/direction"
 import { AppPreferencesProvider } from "@maharaja/ui/providers/app-preferences-provider"
@@ -24,9 +21,6 @@ const withThemeAndDirection: Decorator = (Story, context) => {
     html.classList.toggle("reduced-motion-preview", motion === "reduced")
     html.dir = direction
     html.lang = direction === "rtl" ? "ar" : "en"
-    html.style.setProperty("--font-sans", "'Geist Variable', sans-serif")
-    html.style.setProperty("--font-mono", "'Geist Mono Variable', monospace")
-    html.style.setProperty("--font-arabic", "'Cairo Variable', sans-serif")
   }, [theme, direction, contrast, pointer, motion])
 
   return (

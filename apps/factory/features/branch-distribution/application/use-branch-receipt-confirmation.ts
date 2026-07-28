@@ -34,7 +34,13 @@ export function useBranchReceiptConfirmation() {
   }, []);
 
   React.useEffect(() => {
-    void load();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void load();
+    });
+    return () => {
+      active = false;
+    };
   }, [load]);
 
   const updateReceivedQty = React.useCallback((lineId: string, value: string) => {

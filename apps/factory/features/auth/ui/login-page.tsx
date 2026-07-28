@@ -120,7 +120,6 @@ export function LoginPage() {
       }
       const home =
         role === "kitchen_manager" ? "/dashboard/kitchen"
-        : role === "inventory_manager" ? "/dashboard/inventory"
         : "/dashboard";
       router.replace(home);
     },

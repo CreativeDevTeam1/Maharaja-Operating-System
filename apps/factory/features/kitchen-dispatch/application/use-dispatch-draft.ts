@@ -38,6 +38,7 @@ function defaultTime(): string {
 }
 
 export function useDispatchDraft(requestId: string): DispatchDraftController {
+  const uniqueId = React.useId().replaceAll(":", "");
   const [loading, setLoading] = React.useState(true);
   const [request, setRequest] = React.useState<DispatchRequest | null>(null);
   const [batches, setBatches] = React.useState<FefoBatch[]>([]);
@@ -95,10 +96,7 @@ export function useDispatchDraft(requestId: string): DispatchDraftController {
     return validateDispatch(draft, request, selectedBatch);
   }, [draft, request, selectedBatch]);
 
-  const idempotencyReference = React.useMemo(
-    () => (request ? `IDEMP-${request.requestId}-${Date.now().toString().slice(-6)}` : ""),
-    [request],
-  );
+  const idempotencyReference = request ? `IDEMP-${request.requestId}-${uniqueId}` : "";
 
   const setDraft = React.useCallback(<K extends keyof DispatchDraft>(key: K, value: DispatchDraft[K]) => {
     setDraftState((current) => ({ ...current, [key]: value }));

@@ -1,10 +1,5 @@
 import type {
-  BranchRequestResponse,
   CurrentStockResponse,
-  EmployeeConsumptionResponse,
-  GoodsReceiptDetailResponse,
-  InventoryAdjustmentResponse,
-  KitchenRequestResponse,
   LocationResponse,
   Sku,
 } from "@maharaja/api/factory";
@@ -107,16 +102,16 @@ function sum<T>(rows: T[], selector: (row: T) => number) {
 export class ApiFactoryInventoryRepository implements FactoryInventoryRepository {
   async getWorkspaceOverview(): Promise<InventoryWorkspaceOverview> {
     const [stockRows, receiptRows, kitchenRows, branchRows, consumptionRows, adjustmentRows, deadLetters, dashboard, locations, skus] = await Promise.all([
-      inventoryApi.currentStock().catch(() => [] as CurrentStockResponse[]),
-      goodsReceiptsApi.list({ limit: 100, offset: 0 }).catch(() => [] as GoodsReceiptDetailResponse[]),
-      kitchenRequestsApi.list({ limit: 100, offset: 0 }).catch(() => [] as KitchenRequestResponse[]),
-      branchRequestsApi.list({ limit: 100, offset: 0 }).catch(() => [] as BranchRequestResponse[]),
-      employeeConsumptionsApi.list({ limit: 100, offset: 0 }).catch(() => [] as EmployeeConsumptionResponse[]),
-      inventoryAdjustmentsApi.list({ limit: 100, offset: 0 }).catch(() => [] as InventoryAdjustmentResponse[]),
+      inventoryApi.currentStock(),
+      goodsReceiptsApi.list({ limit: 100, offset: 0 }),
+      kitchenRequestsApi.list({ limit: 100, offset: 0 }),
+      branchRequestsApi.list({ limit: 100, offset: 0 }),
+      employeeConsumptionsApi.list({ limit: 100, offset: 0 }),
+      inventoryAdjustmentsApi.list({ limit: 100, offset: 0 }),
       deadLettersApi.list({ destination: "Financial", limit: 100 }).catch(() => []),
       factoryAdminApi.dashboard().catch(() => null),
-      locationsApi.list({ isActive: true }).catch(() => [] as LocationResponse[]),
-      skusApi.list({ includeInactive: true }).catch(() => [] as Sku[]),
+      locationsApi.list({ isActive: true }),
+      skusApi.list({ includeInactive: true }),
     ]);
 
     const currentStock = stockRows.map(mapCurrentStock);
@@ -142,7 +137,7 @@ export class ApiFactoryInventoryRepository implements FactoryInventoryRepository
       .filter((row) => Number.isFinite(row.rawDelta) && row.rawDelta > 0)
       .sort((a, b) => b.rawDelta - a.rawDelta)
       .slice(0, 4)
-      .map(({ rawDelta, ...row }) => row);
+      .map(({ rawDelta: _rawDelta, ...row }) => row);
 
     const deliveryExceptions = [
       ...kitchenRows.filter((row) => row.status.toLowerCase().includes("discrep") || row.status.toLowerCase().includes("partial")),
