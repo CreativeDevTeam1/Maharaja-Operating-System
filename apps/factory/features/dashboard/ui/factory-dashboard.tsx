@@ -28,7 +28,7 @@ import {
 } from "@/components";
 import { ProtectedRoute, useSession } from "@maharaja/auth";
 import type { PermissionCheck } from "@maharaja/auth";
-import { useFactoryTranslation } from "@/lib";
+import { formatDuration, useFactoryTranslation } from "@/lib";
 import { useDashboardOverview } from "../application/use-dashboard-overview";
 import type { WorkQueueItem } from "../domain/types";
 import { GeneralManagerDashboardPage } from "../../general-manager/ui/general-manager-pages";
@@ -111,9 +111,9 @@ function GeneralFactoryDashboard() {
           <KpiCard
             key={metric.id}
             icon={metric.icon}
-            label={metric.label}
+            label={t(metric.labelKey)}
             value={metric.value}
-            sub={metric.description}
+            sub={t(metric.descriptionKey, metric.descriptionParams)}
             tone={metric.tone}
             trend={metric.trend}
           />
@@ -145,10 +145,14 @@ function GeneralFactoryDashboard() {
                   <TableRow key={item.id}>
                     <TableCell className="ps-6 font-mono text-xs font-medium">{item.reference}</TableCell>
                     <TableCell>
-                      <div className="font-medium">{item.title}</div>
-                      <div className="text-xs text-muted-foreground">{item.source}</div>
+                      <div className="font-medium">
+                        {item.reasonKey
+                          ? t("workQueue.titleWithReason", { reference: item.title, reason: t(item.reasonKey) })
+                          : item.title}
+                      </div>
+                      <div className="text-xs text-muted-foreground">{t(item.sourceKey)}</div>
                     </TableCell>
-                    <TableCell className="font-mono text-xs">{item.age}</TableCell>
+                    <TableCell className="font-mono text-xs">{formatDuration(item.ageMinutes, t)}</TableCell>
                     <TableCell className={cn("text-xs font-medium", priorityClass[item.priority])}>
                       {t(priorityKey[item.priority])}
                     </TableCell>

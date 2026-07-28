@@ -192,12 +192,12 @@ export function BranchQueuePage() {
                             {formatGrams(remaining)}
                           </span>
                           <Progress
-                            aria-label={`${fulfillmentPercent(line.approvedQuantityGrams, line.dispatchedQuantityGrams)}% complete toward full delivery`}
+                            aria-label={t("dispatch.percentCompleteAria", { percent: fulfillmentPercent(line.approvedQuantityGrams, line.dispatchedQuantityGrams) })}
                             value={fulfillmentPercent(line.approvedQuantityGrams, line.dispatchedQuantityGrams)}
                             className="h-1.5"
                           />
                           <p className="text-[11px] text-muted-foreground">
-                            {fulfillmentPercent(line.approvedQuantityGrams, line.dispatchedQuantityGrams)}% complete
+                            {t("dispatch.percentComplete", { percent: fulfillmentPercent(line.approvedQuantityGrams, line.dispatchedQuantityGrams) })}
                           </p>
                         </div>
                       </TableCell>

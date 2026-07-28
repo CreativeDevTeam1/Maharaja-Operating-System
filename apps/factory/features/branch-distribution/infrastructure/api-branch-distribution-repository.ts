@@ -1,5 +1,6 @@
 import type { BranchRequestResponse, LocationResponse } from "@maharaja/api/factory";
 import { branchRequestsApi, locationsApi } from "../../../lib/api";
+import { localizedCodeLabel, type FactoryLocale } from "../../../lib";
 import type {
   BranchRequestDispatchRepository,
   StoredBranchDispatch,
@@ -65,7 +66,7 @@ function toQueueRow(request: BranchRequestResponse, branchNames: Record<string, 
 }
 
 export class ApiBranchDistributionRepository implements BranchRequestDispatchRepository {
-  async listQueue(): Promise<BranchLine[]> {
+  async listQueue(locale: FactoryLocale): Promise<BranchLine[]> {
     const [full, partial, discrepancy, locations] = await Promise.all([
       branchRequestsApi.list({ status: "APPROVED_FULL", limit: 100, offset: 0 }),
       branchRequestsApi.list({ status: "APPROVED_PARTIAL", limit: 100, offset: 0 }),
@@ -73,7 +74,7 @@ export class ApiBranchDistributionRepository implements BranchRequestDispatchRep
       locationsApi.list().catch(() => [] as LocationResponse[]),
     ]);
 
-    const branchNames = Object.fromEntries(locations.map((l) => [l.id, `${l.code} - ${l.nameEn}`]));
+    const branchNames = Object.fromEntries(locations.map((l) => [l.id, localizedCodeLabel(l, locale)]));
     return [...full, ...partial, ...discrepancy].map((request) => toQueueRow(request, branchNames));
   }
 

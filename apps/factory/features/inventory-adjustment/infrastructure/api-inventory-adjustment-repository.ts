@@ -36,7 +36,7 @@ function toResult(response: InventoryAdjustmentResponse, input?: SubmitAdjustmen
     decisionTime: response.status === "Submitted" ? null : new Date().toLocaleString("en-GB"),
     rejectionReason: null,
     location: response.sourceLocationId,
-    sku: sku?.name ?? firstLine?.skuId ?? "Unknown SKU",
+    sku: sku?.nameEn ?? firstLine?.skuId ?? "Unknown SKU",
     batchId: batch?.id ?? null,
     quantityGrams: quantity,
     reasonCode: response.reasonCode as AdjustmentResult["reasonCode"],
@@ -82,7 +82,8 @@ export class ApiInventoryAdjustmentRepository implements InventoryAdjustmentRepo
       } else {
         bySku.set(item.skuId, {
           id: item.skuId,
-          name: item.skuNameEn || item.skuCode,
+          nameEn: item.skuNameEn || item.skuCode,
+          nameAr: item.skuNameAr || item.skuNameEn || item.skuCode,
           currentWac: item.currentWacPerG,
           batches: [batch],
         });

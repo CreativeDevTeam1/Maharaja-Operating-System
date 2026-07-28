@@ -130,7 +130,7 @@ const mockBatches: DistributionBatch[] = [
 ];
 
 export class MockBranchDistributionRepository implements BranchDistributionRepository {
-  async listQueue() {
+  async listQueue(_locale?: string) {
     return allLines;
   }
 

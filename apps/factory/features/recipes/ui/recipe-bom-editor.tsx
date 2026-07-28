@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from "@maharaja/ui";
 import { FieldBlock, FormGrid } from "@/components";
-import { useFactoryTranslation } from "@/lib";
+import { localizedCodeLabel, useFactoryTranslation } from "@/lib";
 import type { RecipeDraftErrors, RecipeDraftLine, RecipeLossExpectations } from "../application/use-recipes-workspace";
 
 function FieldError({ id, message }: { id: string; message?: string }) {
@@ -59,7 +59,7 @@ export function RecipeBomEditor({
   onExpectationsChange,
   expectationErrors = {},
 }: RecipeBomEditorProps) {
-  const { t } = useFactoryTranslation();
+  const { t, language } = useFactoryTranslation();
 
   return (
     <fieldset className="space-y-3" disabled={disabled}>
@@ -152,7 +152,7 @@ export function RecipeBomEditor({
                   <SelectContent>
                     {skus.map((sku) => (
                       <SelectItem key={sku.id} value={sku.id}>
-                        {sku.code} - {sku.nameEn}
+                        {localizedCodeLabel(sku, language)}
                       </SelectItem>
                     ))}
                   </SelectContent>

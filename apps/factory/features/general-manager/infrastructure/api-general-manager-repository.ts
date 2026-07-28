@@ -22,6 +22,7 @@ import {
   productionBatchesApi,
   skusApi,
 } from "@/lib/api";
+import { parseSummary } from "@/lib";
 import type { GeneralManagerRepository } from "../application/general-manager-service";
 import type { GeneralManagerWorkspace, GmApproval, GmApprovalType, GmDiscrepancy, GmRisk } from "../domain/types";
 import { generalManagerWorkspace } from "./mock-general-manager-repository";
@@ -48,14 +49,11 @@ function departmentFor(item: ApprovalQueueItem): GmApproval["department"] {
   return "Inventory";
 }
 
+/** Age in minutes — the unit words are chosen at render time by `formatDuration`. */
 function ageSince(value: string) {
   const then = new Date(value).getTime();
-  if (!Number.isFinite(then)) return "—";
-  const minutes = Math.max(0, Math.floor((Date.now() - then) / 60_000));
-  if (minutes < 60) return `${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  const remainder = minutes % 60;
-  return remainder ? `${hours} h ${remainder} min` : `${hours} h`;
+  if (!Number.isFinite(then)) return 0;
+  return Math.max(0, Math.floor((Date.now() - then) / 60_000));
 }
 
 function sumQuantity(lines: Array<{ quantityG: number }>) {
@@ -91,12 +89,12 @@ function toKitchenApproval(
     type: "Kitchen Request",
     requester: item.submittedByUserId,
     department: "Main Kitchen",
-    summary: item.summary,
+    ...parseSummary(item.summary),
     amountImpact,
     quantityGrams: lines.reduce((total, line) => total + line.quantityGrams, 0),
     risk: riskFor(item),
     status: item.status === "SUBMITTED" || item.status === "Submitted" ? "Pending" : "Escalated",
-    age: ageSince(item.submittedAt),
+    ageMinutes: ageSince(item.submittedAt),
     sourceLocationId: MAIN_INVENTORY_CODE,
     notes: null,
     evidenceStatus: "Not applicable",
@@ -144,12 +142,12 @@ function toBranchApproval(
     type: "Branch Distribution",
     requester: item.submittedByUserId,
     department: "Inventory",
-    summary: item.summary,
+    ...parseSummary(item.summary),
     amountImpact,
     quantityGrams: lines.reduce((total, line) => total + line.quantityGrams, 0),
     risk: riskFor(item),
     status: item.status === "SUBMITTED" || item.status === "Submitted" ? "Pending" : "Escalated",
-    age: ageSince(item.submittedAt),
+    ageMinutes: ageSince(item.submittedAt),
     sourceLocationId: sourceCodes.join(", ") || MAIN_INVENTORY_CODE,
     notes: null,
     evidenceStatus: "Not applicable",
@@ -201,12 +199,12 @@ function toApproval(
     type: typeFromBackend(item.requestType),
     requester: item.submittedByUserId,
     department: departmentFor(item),
-    summary: reference && !item.summary.includes(reference) ? `${item.summary} (${reference})` : item.summary,
+    ...parseSummary(reference && !item.summary.includes(reference) ? `${item.summary} (${reference})` : item.summary),
     amountImpact,
     quantityGrams,
     risk: riskFor(item),
     status: item.status === "Submitted" ? "Pending" : "Escalated",
-    age: ageSince(item.submittedAt),
+    ageMinutes: ageSince(item.submittedAt),
     sourceLocationId,
     notes: detail?.notes ?? null,
     evidenceStatus: item.requestType === "InventoryAdjustment" || item.requestType === "inventory_adjustment" ? "Not provided" : "Not applicable",
@@ -266,8 +264,7 @@ async function safeList<T>(loader: () => Promise<T[]>): Promise<T[]> {
 }
 
 function ageSinceIso(value: string | undefined | null) {
-  if (!value) return "—";
-  return ageSince(value);
+  return value ? ageSince(value) : 0;
 }
 
 function toDiscrepancy(
@@ -279,9 +276,9 @@ function toDiscrepancy(
     id: item.id,
     source,
     reference,
-    summary: `Delivered quantity did not match approved quantity`,
+    summaryKey: "generalManager.discrepancy.quantityMismatch",
     submittedBy: item.requestedByUserId,
-    age: ageSinceIso(item.submittedAt),
+    ageMinutes: ageSinceIso(item.submittedAt),
     closeDiscrepancyPath:
       source === "Kitchen"
         ? `/api/factory/kitchen/requests/${item.id}/close-discrepancy`
@@ -294,9 +291,9 @@ function toBranchDiscrepancy(item: BranchRequestResponse): GmDiscrepancy {
     id: item.id,
     source: "Branch",
     reference: item.externalRequestNumber ?? item.id.slice(0, 8),
-    summary: `Branch delivery discrepancy pending GM closure`,
+    summaryKey: "generalManager.discrepancy.branchPendingClosure",
     submittedBy: item.submittedByUserId,
-    age: ageSinceIso(item.submittedAt),
+    ageMinutes: ageSinceIso(item.submittedAt),
     closeDiscrepancyPath: `/api/factory/branch-requests/${item.id}/close-discrepancy`,
   };
 }
@@ -324,16 +321,16 @@ function toKpis(
   const partialFulfillments = queueItems.filter(isPartial).length;
   const slaBreaches = approvals.filter(isSlaBreach).length;
   return [
-    { id: "inventory-value", iconKey: "exposure" as const, label: "Inventory value", value: inventoryValue.toLocaleString("en-US", { maximumFractionDigits: 0 }), sub: `${inventoryValue > 0 ? "Live stock valuation" : "No stock value loaded"}`, tone: "info" as const },
-    { id: "pending-approvals", iconKey: "approvals" as const, label: "Pending approvals", value: String(approvals.length), sub: `${approvals.filter((item) => item.risk === "Critical").length} critical`, tone: approvals.length > 0 ? "danger" as const : "default" as const },
-    { id: "active-batches", iconKey: "activeBatches" as const, label: "Active batches", value: String(activeBatches.length), sub: "Production batches in progress", tone: activeBatches.length > 0 ? "warning" as const : "default" as const },
-    { id: "attendance-per-shift", iconKey: "attendance" as const, label: "Attendance per shift", value: String(attendanceRows.length), sub: `${uniqueShifts.size} shifts today`, tone: attendanceRows.length > 0 ? "default" as const : "warning" as const },
-    { id: "discrepancies", iconKey: "discrepancies" as const, label: "Discrepancies", value: String(discrepancies.length), sub: `${discrepancies.length} open exceptions`, tone: discrepancies.length > 0 ? "warning" as const : "default" as const },
-    { id: "sla-breaches", iconKey: "slaBreaches" as const, label: "SLA breaches", value: String(slaBreaches), sub: "Critical/high queue items", tone: slaBreaches > 0 ? "danger" as const : "default" as const },
-    { id: "partial-fulfillments", iconKey: "partialFulfillments" as const, label: "Partial fulfillments", value: String(partialFulfillments), sub: "Requests awaiting completion", tone: partialFulfillments > 0 ? "warning" as const : "default" as const },
-    { id: "expiry-alerts", iconKey: "expiryAlerts" as const, label: "Expiry alerts", value: String(expiringBatchCount), sub: `${expiringBatchCount} near-expiry batches`, tone: expiringBatchCount > 0 ? "warning" as const : "default" as const },
-    { id: "ap-balances", iconKey: "apBalances" as const, label: "AP balances", value: String(pendingFinancialOutboundCount), sub: `${pendingFinancialOutboundCount} pending outbounds`, tone: pendingFinancialOutboundCount > 0 ? "warning" as const : "default" as const },
-    { id: "financial-push-log", iconKey: "financialPushLog" as const, label: "Financial push log", value: String(financialDeadLetters.length), sub: `${financialDeadLetters.length} dead letters`, tone: financialDeadLetters.length > 0 ? "danger" as const : "default" as const },
+    { id: "inventory-value", iconKey: "exposure" as const, labelKey: "dashboardKpi.inventoryValue", value: inventoryValue.toLocaleString("en-US", { maximumFractionDigits: 0 }), subKey: inventoryValue > 0 ? "gmKpi.inventoryValueLive" : "gmKpi.inventoryValueEmpty", tone: "info" as const },
+    { id: "pending-approvals", iconKey: "approvals" as const, labelKey: "dashboardKpi.pendingApprovals", value: String(approvals.length), subKey: "gmKpi.criticalCount", subParams: { count: approvals.filter((item) => item.risk === "Critical").length }, tone: approvals.length > 0 ? "danger" as const : "default" as const },
+    { id: "active-batches", iconKey: "activeBatches" as const, labelKey: "dashboardKpi.activeBatches", value: String(activeBatches.length), subKey: "gmKpi.batchesInProgress", tone: activeBatches.length > 0 ? "warning" as const : "default" as const },
+    { id: "attendance-per-shift", iconKey: "attendance" as const, labelKey: "dashboardKpi.attendance", value: String(attendanceRows.length), subKey: "gmKpi.shiftsToday", subParams: { count: uniqueShifts.size }, tone: attendanceRows.length > 0 ? "default" as const : "warning" as const },
+    { id: "discrepancies", iconKey: "discrepancies" as const, labelKey: "dashboardKpi.discrepancies", value: String(discrepancies.length), subKey: "dashboardKpi.discrepanciesDesc", subParams: { count: discrepancies.length }, tone: discrepancies.length > 0 ? "warning" as const : "default" as const },
+    { id: "sla-breaches", iconKey: "slaBreaches" as const, labelKey: "dashboardKpi.slaBreaches", value: String(slaBreaches), subKey: "gmKpi.slaSub", tone: slaBreaches > 0 ? "danger" as const : "default" as const },
+    { id: "partial-fulfillments", iconKey: "partialFulfillments" as const, labelKey: "dashboardKpi.partialFulfillments", value: String(partialFulfillments), subKey: "gmKpi.partialSub", tone: partialFulfillments > 0 ? "warning" as const : "default" as const },
+    { id: "expiry-alerts", iconKey: "expiryAlerts" as const, labelKey: "dashboardKpi.expiryAlerts", value: String(expiringBatchCount), subKey: "dashboardKpi.expiryAlertsDesc", subParams: { count: expiringBatchCount }, tone: expiringBatchCount > 0 ? "warning" as const : "default" as const },
+    { id: "ap-balances", iconKey: "apBalances" as const, labelKey: "dashboardKpi.apBalances", value: String(pendingFinancialOutboundCount), subKey: "dashboardKpi.apBalancesDesc", subParams: { count: pendingFinancialOutboundCount }, tone: pendingFinancialOutboundCount > 0 ? "warning" as const : "default" as const },
+    { id: "financial-push-log", iconKey: "financialPushLog" as const, labelKey: "dashboardKpi.financialPushLog", value: String(financialDeadLetters.length), subKey: "dashboardKpi.financialPushLogDesc", subParams: { count: financialDeadLetters.length }, tone: financialDeadLetters.length > 0 ? "danger" as const : "default" as const },
   ];
 }
 

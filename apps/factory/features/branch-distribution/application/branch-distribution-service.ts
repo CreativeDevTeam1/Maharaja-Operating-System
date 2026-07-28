@@ -9,6 +9,7 @@ import type {
   BranchLine,
   DistributionBatch,
 } from "../domain/types";
+import type { FactoryLocale } from "../../../lib";
 
 export type ConfirmBranchDispatchInput = {
   draft: BranchDispatchDraft;
@@ -32,7 +33,7 @@ export type StoredBranchDispatch = {
 };
 
 export interface BranchRequestDispatchRepository {
-  listQueue(): Promise<BranchLine[]>;
+  listQueue(locale: FactoryLocale): Promise<BranchLine[]>;
   listReceiptQueue(): Promise<BranchRequestResponse[]>;
   loadPickList(requestId: string): Promise<FefoPickListResponse>;
   dispatch(requestId: string): Promise<BranchRequestResponse>;
@@ -65,8 +66,8 @@ export class BranchDistributionService {
 export class BranchRequestDispatchService {
   constructor(private readonly repository: BranchRequestDispatchRepository) {}
 
-  listQueue() {
-    return this.repository.listQueue();
+  listQueue(locale: FactoryLocale) {
+    return this.repository.listQueue(locale);
   }
 
   listReceiptQueue() {

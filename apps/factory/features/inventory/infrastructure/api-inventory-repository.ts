@@ -15,11 +15,75 @@ import {
   locationsApi,
   skusApi,
 } from "../../../lib/api";
+import { translateKey } from "../../../lib/i18n";
+import { localizedCodeLabel, localizedName } from "../../../lib/localized-name";
 import type { FactoryInventoryRepository } from "../application/inventory-service";
 import type { Bilingual, CurrentStockItem, InventoryWorkspaceOverview, LowStockItem } from "../domain/types";
 
 function bilingual(en: string, ar = en): Bilingual {
   return { en, ar };
+}
+
+/**
+ * Both sides of a label resolved from the shared catalogue. The workspace maps
+ * API rows to `Bilingual` pairs up front (the UI picks a side at render time),
+ * so any fixed copy has to be resolved for both locales here — filling `.ar`
+ * with English is what left Arabic screens showing English labels.
+ */
+function catalog(key: string, params?: Record<string, string | number>): Bilingual {
+  return { en: translateKey("en", key, params), ar: translateKey("ar", key, params) };
+}
+
+/** Bilingual name of an API record that carries `nameEn` / `nameAr`. */
+function namePair(record: { nameEn?: string | null; nameAr?: string | null } | undefined | null): Bilingual {
+  return { en: localizedName(record, "en"), ar: localizedName(record, "ar") };
+}
+
+function codePair(
+  record: { code?: string | null; nameEn?: string | null; nameAr?: string | null } | undefined | null,
+): Bilingual {
+  return { en: localizedCodeLabel(record, "en"), ar: localizedCodeLabel(record, "ar") };
+}
+
+const statusKeys: Record<string, string> = {
+  DRAFT: "workflowStatus.draft",
+  SUBMITTED: "workflowStatus.submitted",
+  APPROVED_FULL: "workflowStatus.approvedFull",
+  APPROVED_PARTIAL: "workflowStatus.approvedPartial",
+  APPROVED: "workflowStatus.approved",
+  REJECTED: "workflowStatus.rejected",
+  DISPATCHED: "workflowStatus.dispatched",
+  RECEIVED: "workflowStatus.received",
+  CLOSED: "workflowStatus.closed",
+  DISCREPANCY_REVIEW: "workflowStatus.discrepancyReview",
+  PENDING: "workflowStatus.pending",
+  VOIDED: "workflowStatus.voided",
+  ACTIVE: "workflowStatus.active",
+  EXPIRED: "workflowStatus.expired",
+  DEPLETED: "workflowStatus.depleted",
+};
+
+const reasonKeys: Record<string, string> = {
+  SPOILAGE: "reasonCode.spoilage",
+  COUNT_VARIANCE: "reasonCode.countVariance",
+  EXPIRY: "reasonCode.expiry",
+  THEFT: "reasonCode.theft",
+  OTHER: "reasonCode.other",
+};
+
+/** Backend status/reason codes are stable identifiers — translate, don't prettify. */
+function codeLabel(map: Record<string, string>, value: string | null | undefined): Bilingual {
+  if (!value) return bilingual("-");
+  const key = map[value.trim().toUpperCase().replaceAll(" ", "_")];
+  return key ? catalog(key) : bilingual(value.replaceAll("_", " "));
+}
+
+const statusPair = (value: string | null | undefined) => codeLabel(statusKeys, value);
+const reasonPair = (value: string | null | undefined) => codeLabel(reasonKeys, value);
+
+/** A note that falls back to the translated status when the row carries none. */
+function notePair(note: string | null | undefined, status: string): Bilingual {
+  return note?.trim() ? bilingual(note) : statusPair(status);
 }
 
 function formatQuantityG(value: number) {
@@ -36,21 +100,24 @@ function shortRef(prefix: string, value: string) {
   return `${prefix}-${value.slice(0, 8).toUpperCase()}`;
 }
 
-function ageLabel(value?: string | null) {
-  if (!value) return "-";
+function agePair(value?: string | null): Bilingual {
+  if (!value) return bilingual("-");
   const then = new Date(value).getTime();
-  if (Number.isNaN(then)) return "-";
+  if (Number.isNaN(then)) return bilingual("-");
   const hours = Math.max(0, Math.round((Date.now() - then) / 3_600_000));
-  if (hours >= 24) return `${Math.floor(hours / 24)} d`;
-  if (hours >= 1) return `${hours} h`;
-  return "<1 h";
+  if (hours >= 24) return catalog("duration.days", { count: Math.floor(hours / 24) });
+  if (hours >= 1) return catalog("duration.hours", { count: hours });
+  return catalog("duration.lessThanHour");
 }
+
+/** English side only — for the few fields typed as a plain string. */
+const ageLabel = (value?: string | null) => agePair(value).en;
 
 function mapCurrentStock(row: CurrentStockResponse): CurrentStockItem {
   return {
     skuId: row.skuId,
     skuCode: row.skuCode,
-    skuName: bilingual(row.skuNameEn),
+    skuName: bilingual(row.skuNameEn, row.skuNameAr || row.skuNameEn),
     locationId: row.locationId,
     locationCode: row.locationCode,
     quantityG: row.quantityG,
@@ -64,21 +131,28 @@ function stockToLowStock(items: CurrentStockItem[]): LowStockItem[] {
     .sort((a, b) => a.quantityG - b.quantityG)
     .slice(0, 5)
     .map((item) => ({
-      name: bilingual(`${item.skuName.en} · ${item.locationCode}`),
+      name: bilingual(
+        `${item.skuName.en} · ${item.locationCode}`,
+        `${item.skuName.ar} · ${item.locationCode}`,
+      ),
       value: formatQuantityG(item.quantityG),
-      reorder: item.quantityG <= 0 ? "Review" : formatQuantityG(item.quantityG * 2),
+      reorder: item.quantityG <= 0 ? translateKey("en", "inventory.review") : formatQuantityG(item.quantityG * 2),
     }));
 }
 
-function locationLabel(locations: Map<string, LocationResponse>, id?: string | null, fallback = "Factory") {
-  if (!id) return fallback;
+function locationLabel(
+  locations: Map<string, LocationResponse>,
+  id?: string | null,
+  fallbackKey = "inventory.factory",
+): Bilingual {
+  if (!id) return catalog(fallbackKey);
   const row = locations.get(id);
-  return row ? `${row.code} - ${row.nameEn}` : fallback;
+  return row ? codePair(row) : catalog(fallbackKey);
 }
 
-function skuLabel(skus: Map<string, Sku>, skuId: string) {
+function skuLabel(skus: Map<string, Sku>, skuId: string): Bilingual {
   const row = skus.get(skuId);
-  return row ? `${row.code} - ${row.nameEn}` : skuId;
+  return row ? codePair(row) : bilingual(skuId);
 }
 
 function statusTone(status: string) {
@@ -127,7 +201,9 @@ export class ApiFactoryInventoryRepository implements FactoryInventoryRepository
           const currentWac = stock.quantity > 0 ? stock.value / stock.quantity : 0;
           const delta = currentWac > 0 ? ((line.unitCost - currentWac) / currentWac) * 100 : 0;
           return {
-            name: bilingual(line.skuName),
+            // Receipt lines carry only an English sku name; the SKU catalogue
+            // already loaded above has both, so prefer it.
+            name: skusById.has(line.skuId) ? namePair(skusById.get(line.skuId)) : bilingual(line.skuName),
             delta: `${delta >= 0 ? "+" : ""}${delta.toFixed(1)}%`,
             previousWac: formatMoney(currentWac),
             rawDelta: Math.abs(delta),
@@ -146,10 +222,10 @@ export class ApiFactoryInventoryRepository implements FactoryInventoryRepository
       .slice(0, 5)
       .map((row) => ({
         ref: shortRef("branchLocationId" in row ? "BR" : "KR", row.id),
-        party: bilingual("branchLocationId" in row ? locationLabel(locationsById, row.branchLocationId, "Branch") : "Kitchen"),
+        party: "branchLocationId" in row ? locationLabel(locationsById, row.branchLocationId, "inventory.branch") : catalog("inventory.kitchen"),
         age: ageLabel(row.dispatchedAt ?? row.approvedAt ?? row.submittedAt),
         lines: String(row.lines.length),
-        note: bilingual(row.status.replaceAll("_", " ")),
+        note: statusPair(row.status),
       }));
 
     const financeFailures = (deadLetters as Array<{ id: string; recordId: string; destination: string; finalError: string }>).slice(0, 5).map((row) => ({
@@ -189,28 +265,28 @@ export class ApiFactoryInventoryRepository implements FactoryInventoryRepository
     const kitchenDispatch = {
       approved: kitchenRows.filter((row) => row.approvedAt && !row.dispatchedAt).slice(0, 5).map((row) => ({
         ref: shortRef("KR", row.id),
-        station: bilingual("Kitchen"),
+        station: catalog("inventory.kitchen"),
         lines: row.lines.length,
         age: ageLabel(row.approvedAt),
         aged: ageLabel(row.approvedAt).includes("d"),
       })),
       partial: kitchenRows.filter((row) => row.status.toLowerCase().includes("partial") || row.status.toLowerCase().includes("discrep")).slice(0, 5).map((row) => ({
         ref: shortRef("KR", row.id),
-        station: bilingual("Kitchen"),
+        station: catalog("inventory.kitchen"),
         issued: Math.round(row.lines.reduce((sum, line) => sum + (line.approvedQtyG ?? 0), 0)),
         total: Math.round(row.lines.reduce((sum, line) => sum + line.requestedQtyG, 0)),
-        missing: bilingual(row.status.replaceAll("_", " ")),
+        missing: statusPair(row.status),
       })),
       pending: kitchenRows.filter((row) => row.approvedAt && !row.dispatchedAt).slice(0, 4).map((row) => ({
         ref: shortRef("KR", row.id),
-        station: bilingual("Kitchen"),
+        station: catalog("inventory.kitchen"),
         lines: row.lines.length,
-        approved: bilingual(ageLabel(row.approvedAt)),
+        approved: agePair(row.approvedAt),
       })),
       deliveryLedger: kitchenRows.filter((row) => row.dispatchedAt).slice(0, 3).map((row) => ({
         ref: shortRef("DL", row.id),
-        station: bilingual("Kitchen"),
-        balance: bilingual(row.receivedAt ? "Settled" : "Open"),
+        station: catalog("inventory.kitchen"),
+        balance: catalog(row.receivedAt ? "inventory.settled" : "inventory.open"),
         tone: row.receivedAt ? "success" as const : "warning" as const,
       })),
     };
@@ -218,16 +294,16 @@ export class ApiFactoryInventoryRepository implements FactoryInventoryRepository
     const branchDistribution = {
       gmApproved: branchRows.filter((row) => row.approvedAt).slice(0, 5).map((row) => ({
         ref: row.externalRequestNumber ?? shortRef("BR", row.id),
-        branch: bilingual(locationLabel(locationsById, row.branchLocationId, "Branch")),
+        branch: locationLabel(locationsById, row.branchLocationId, "inventory.branch"),
         lines: row.lines.length,
-        approved: bilingual(ageLabel(row.approvedAt)),
+        approved: agePair(row.approvedAt),
       })),
       dispatchQty: branchRows.filter((row) => row.dispatchedAt).slice(0, 3).map((row) => {
         const approved = sum(row.lines, (line) => line.approvedQtyG ?? 0);
         const dispatched = sum(row.lines, (line) => line.dispatchedQtyG ?? line.approvedQtyG ?? 0);
         return {
           ref: row.externalRequestNumber ?? shortRef("BR", row.id),
-          branch: bilingual(locationLabel(locationsById, row.branchLocationId, "Branch")),
+          branch: locationLabel(locationsById, row.branchLocationId, "inventory.branch"),
           approved: formatQuantityG(approved),
           dispatched: formatQuantityG(dispatched),
           variance: formatQuantityG(dispatched - approved),
@@ -236,9 +312,9 @@ export class ApiFactoryInventoryRepository implements FactoryInventoryRepository
       }),
       confirmation: branchRows.filter((row) => row.dispatchedAt).slice(0, 4).map((row) => ({
         ref: row.externalRequestNumber ?? shortRef("BR", row.id),
-        branch: bilingual(locationLabel(locationsById, row.branchLocationId, "Branch")),
+        branch: locationLabel(locationsById, row.branchLocationId, "inventory.branch"),
         confirmed: Boolean(row.receivedAt),
-        note: bilingual(row.receivedAt ? "Confirmed" : row.status.replaceAll("_", " ")),
+        note: row.receivedAt ? catalog("inventory.confirmed") : statusPair(row.status),
       })),
     };
 
@@ -254,50 +330,50 @@ export class ApiFactoryInventoryRepository implements FactoryInventoryRepository
     const employeeConsumption = {
       todays: employeeLines.slice(0, 5).map(({ row, line }) => ({
         employee: bilingual(row.consumptionNumber),
-        sku: bilingual(skuLabel(skusById, line.skuId)),
+        sku: skuLabel(skusById, line.skuId),
         grams: formatQuantityG(line.quantityG),
         status: row.status.toLowerCase().includes("approved") ? "approved" as const : row.status.toLowerCase().includes("reject") ? "rejected" as const : "pending" as const,
       })),
       pendingGm: pendingConsumption.slice(0, 6).map(({ row, line }) => ({
         employee: bilingual(row.consumptionNumber),
-        sku: bilingual(skuLabel(skusById, line.skuId)),
+        sku: skuLabel(skusById, line.skuId),
         grams: formatQuantityG(line.quantityG),
         submitted: ageLabel(row.consumptionDate),
       })),
       approvedToday: approvedConsumption.slice(0, 5).map(({ row, line }) => ({
         employee: bilingual(row.consumptionNumber),
-        sku: bilingual(skuLabel(skusById, line.skuId)),
+        sku: skuLabel(skusById, line.skuId),
         grams: formatQuantityG(line.quantityG),
       })),
       totals: [
-        { label: bilingual("Total"), value: formatQuantityG(totalConsumptionQty), tone: "default" as const },
-        { label: bilingual("Approved"), value: formatQuantityG(approvedConsumptionQty), tone: "success" as const },
-        { label: bilingual("Pending"), value: formatQuantityG(pendingConsumptionQty), tone: "warning" as const },
-        { label: bilingual("Rejected"), value: formatQuantityG(rejectedConsumptionQty), tone: "danger" as const },
+        { label: catalog("inventory.total"), value: formatQuantityG(totalConsumptionQty), tone: "default" as const },
+        { label: catalog("inventory.approved"), value: formatQuantityG(approvedConsumptionQty), tone: "success" as const },
+        { label: catalog("inventory.pending"), value: formatQuantityG(pendingConsumptionQty), tone: "warning" as const },
+        { label: catalog("inventory.rejected"), value: formatQuantityG(rejectedConsumptionQty), tone: "danger" as const },
       ],
     };
 
     const inventoryAdjustments = {
       pending: adjustmentRows.filter((row) => row.status.toLowerCase().includes("pending")).slice(0, 9).map((row) => ({
         ref: row.adjustmentNumber,
-        type: bilingual(row.reasonCode),
-        description: bilingual(row.notes || row.status.replaceAll("_", " ")),
+        type: reasonPair(row.reasonCode),
+        description: notePair(row.notes, row.status),
         qty: formatQuantityG(sum(row.lines, (line) => Math.abs(line.quantityG))),
         tone: statusTone(row.status),
       })),
       approvedWeek: adjustmentRows.filter((row) => row.status.toLowerCase().includes("approved")).slice(0, 3).map((row) => ({
         ref: row.adjustmentNumber,
-        type: bilingual(row.reasonCode),
-        description: bilingual(row.notes || "Approved adjustment"),
+        type: reasonPair(row.reasonCode),
+        description: notePair(row.notes, "APPROVED"),
         qty: formatQuantityG(sum(row.lines, (line) => Math.abs(line.quantityG))),
         approvedBy: "GM",
       })),
       rejectedWeek: adjustmentRows.filter((row) => row.status.toLowerCase().includes("reject")).slice(0, 3).map((row) => ({
         ref: row.adjustmentNumber,
-        type: bilingual(row.reasonCode),
-        description: bilingual(row.notes || "Rejected adjustment"),
+        type: reasonPair(row.reasonCode),
+        description: notePair(row.notes, "REJECTED"),
         qty: formatQuantityG(sum(row.lines, (line) => Math.abs(line.quantityG))),
-        reason: bilingual(row.notes || row.status.replaceAll("_", " ")),
+        reason: notePair(row.notes, row.status),
       })),
     };
 
@@ -306,42 +382,42 @@ export class ApiFactoryInventoryRepository implements FactoryInventoryRepository
       transferVouchers: [
         ...branchRows.filter((row) => row.dispatchVoucherId).slice(0, 2).map((row) => ({
           ref: shortRef("TV", row.dispatchVoucherId as string),
-          branch: bilingual(locationLabel(locationsById, row.branchLocationId, "Branch")),
+          branch: locationLabel(locationsById, row.branchLocationId, "inventory.branch"),
           lines: row.lines.length,
           status: row.receivedAt ? "issued" as const : "pending" as const,
         })),
         ...kitchenRows.filter((row) => row.dispatchVoucherId).slice(0, 2).map((row) => ({
           ref: shortRef("TV", row.dispatchVoucherId as string),
-          branch: bilingual("Kitchen"),
+          branch: catalog("inventory.kitchen"),
           lines: row.lines.length,
           status: row.receivedAt ? "issued" as const : "pending" as const,
         })),
       ].slice(0, 4),
       stockMovements: [
-        { label: bilingual("Receipts"), value: String(receiptRows.length), tone: "success" as const },
-        { label: bilingual("Kitchen dispatches"), value: String(kitchenRows.filter((row) => row.dispatchedAt).length), tone: "info" as const },
-        { label: bilingual("Branch dispatches"), value: String(branchRows.filter((row) => row.dispatchedAt).length), tone: "info" as const },
-        { label: bilingual("Adjustments"), value: String(adjustmentRows.length), tone: "warning" as const },
-        { label: bilingual("Failed finance pushes"), value: String(financeFailures.length), tone: "danger" as const },
+        { label: catalog("inventory.receipts"), value: String(receiptRows.length), tone: "success" as const },
+        { label: catalog("inventory.kitchenDispatches"), value: String(kitchenRows.filter((row) => row.dispatchedAt).length), tone: "info" as const },
+        { label: catalog("inventory.branchDispatches"), value: String(branchRows.filter((row) => row.dispatchedAt).length), tone: "info" as const },
+        { label: catalog("inventory.adjustments"), value: String(adjustmentRows.length), tone: "warning" as const },
+        { label: catalog("inventory.failedFinancePushes"), value: String(financeFailures.length), tone: "danger" as const },
       ],
       deliveryLedgers: [
         ...branchRows.filter((row) => row.dispatchedAt).slice(0, 2).map((row) => ({
           ref: shortRef("DL", row.id),
-          party: bilingual(locationLabel(locationsById, row.branchLocationId, "Branch")),
+          party: locationLabel(locationsById, row.branchLocationId, "inventory.branch"),
           open: !row.receivedAt,
           entries: row.lines.length,
         })),
         ...kitchenRows.filter((row) => row.dispatchedAt).slice(0, 2).map((row) => ({
           ref: shortRef("DL", row.id),
-          party: bilingual("Kitchen"),
+          party: catalog("inventory.kitchen"),
           open: !row.receivedAt,
           entries: row.lines.length,
         })),
       ].slice(0, 4),
       financialPushLog: [
-        { label: bilingual("Failed"), value: String(financeFailures.length), tone: financeFailures.length ? "danger" as const : "default" as const },
-        { label: bilingual("Pending outbound"), value: String(dashboard?.pendingFinancialOutboundCount ?? 0), tone: dashboard?.pendingFinancialOutboundCount ? "warning" as const : "default" as const },
-        { label: bilingual("Approved requests"), value: String(dashboard?.pendingApprovalCount ?? 0), tone: "default" as const },
+        { label: catalog("inventory.failed"), value: String(financeFailures.length), tone: financeFailures.length ? "danger" as const : "default" as const },
+        { label: catalog("inventory.pendingOutbound"), value: String(dashboard?.pendingFinancialOutboundCount ?? 0), tone: dashboard?.pendingFinancialOutboundCount ? "warning" as const : "default" as const },
+        { label: catalog("inventory.approvedRequestsShort"), value: String(dashboard?.pendingApprovalCount ?? 0), tone: "default" as const },
       ],
     };
 

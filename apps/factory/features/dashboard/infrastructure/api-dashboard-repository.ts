@@ -11,6 +11,7 @@ import {
   factoryAdminApi,
   productionBatchesApi,
 } from "@/lib/api";
+import { parseSummary, requestTypeKey } from "@/lib";
 import type { FactoryDashboardRepository } from "../application/dashboard-service";
 import type { DashboardMetric, FactoryDashboardOverview, WorkQueueItem } from "../domain/types";
 
@@ -38,24 +39,6 @@ function hoursSince(isoDate: string): number {
   return Math.max(0, Math.floor((Date.now() - then) / 3_600_000));
 }
 
-function formatAge(isoDate: string): string {
-  const h = hoursSince(isoDate);
-  if (h < 1) return "<1h";
-  if (h < 24) return `${h}h`;
-  return `${Math.floor(h / 24)}d`;
-}
-
-function humanizeCode(value: string): string {
-  return value
-    .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .replaceAll("_", " ")
-    .toLowerCase()
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
-
-function humanizeSummary(value: string): string {
-  return value.replace(/\b[A-Z]+(?:_[A-Z]+)+\b/g, (code) => humanizeCode(code));
-}
 
 function requestTypeToRoute(type: string): string {
   if (type === "KitchenRequest") return "/dashboard/inventory/kitchen-dispatch-queue";
@@ -67,12 +50,14 @@ function requestTypeToRoute(type: string): string {
 
 function toWorkQueueItem(item: ApprovalQueueItem): WorkQueueItem {
   const h = hoursSince(item.submittedAt);
+  const { reference, reasonKey } = parseSummary(item.summary);
   return {
     id: item.requestId,
-    reference: item.requestId.slice(0, 12),
-    title: humanizeSummary(item.summary),
-    source: humanizeCode(item.requestType),
-    age: formatAge(item.submittedAt),
+    reference,
+    title: reference,
+    reasonKey,
+    sourceKey: requestTypeKey(item.requestType),
+    ageMinutes: Math.max(0, Math.floor((Date.now() - new Date(item.submittedAt).getTime()) / 60_000)),
     priority: h > 48 ? "high" : h > 24 ? "medium" : "low",
     status: "pending",
     href: requestTypeToRoute(item.requestType),
@@ -101,81 +86,91 @@ function toMetrics(
   return [
     {
       id: "inventory-value",
-      label: "Inventory value",
+      labelKey: "dashboardKpi.inventoryValue",
       value: formatCompactNumber(data.inventoryValue),
-      description: `${data.activeSkuCount} active SKUs`,
+      descriptionKey: "dashboardKpi.inventoryValueDesc",
+      descriptionParams: { count: data.activeSkuCount },
       tone: "default",
       icon: Boxes,
     },
     {
       id: "pending-approvals",
-      label: "Pending approvals",
+      labelKey: "dashboardKpi.pendingApprovals",
       value: String(data.pendingApprovalCount),
-      description: `${queueItems.length} queue items`,
+      descriptionKey: "dashboardKpi.pendingApprovalsDesc",
+      descriptionParams: { count: queueItems.length },
       tone: data.pendingApprovalCount > 0 ? "warning" : "default",
       icon: Truck,
     },
     {
       id: "active-batches",
-      label: "Active batches",
+      labelKey: "dashboardKpi.activeBatches",
       value: String(activeBatches.length),
-      description: `${activeBatches.length} production batches in progress`,
+      descriptionKey: "dashboardKpi.activeBatchesDesc",
+      descriptionParams: { count: activeBatches.length },
       tone: activeBatches.length > 0 ? "warning" : "default",
       icon: PackageOpen,
     },
     {
       id: "attendance-per-shift",
-      label: "Attendance per shift",
+      labelKey: "dashboardKpi.attendance",
       value: String(attendanceRows.length),
-      description: `${attendanceRows.length} records across ${uniqueShifts.size} shifts today`,
+      descriptionKey: "dashboardKpi.attendanceDesc",
+      descriptionParams: { records: attendanceRows.length, shifts: uniqueShifts.size },
       tone: attendanceRows.length > 0 ? "default" : "warning",
       icon: CalendarClock,
     },
     {
       id: "discrepancies",
-      label: "Discrepancies",
+      labelKey: "dashboardKpi.discrepancies",
       value: String(data.discrepancyCount),
-      description: `${data.discrepancyCount} open exceptions`,
+      descriptionKey: "dashboardKpi.discrepanciesDesc",
+      descriptionParams: { count: data.discrepancyCount },
       tone: data.discrepancyCount > 0 ? "danger" : "default",
       icon: FileWarning,
     },
     {
       id: "sla-breaches",
-      label: "SLA breaches",
+      labelKey: "dashboardKpi.slaBreaches",
       value: String(slaBreaches),
-      description: `${slaBreaches} items over 4h`,
+      descriptionKey: "dashboardKpi.slaBreachesDesc",
+      descriptionParams: { count: slaBreaches },
       tone: slaBreaches > 0 ? "danger" : "default",
       icon: Timer,
     },
     {
       id: "partial-fulfillments",
-      label: "Partial fulfillments",
+      labelKey: "dashboardKpi.partialFulfillments",
       value: String(partialFulfillments),
-      description: `${partialFulfillments} partially fulfilled requests`,
+      descriptionKey: "dashboardKpi.partialFulfillmentsDesc",
+      descriptionParams: { count: partialFulfillments },
       tone: partialFulfillments > 0 ? "warning" : "default",
       icon: Truck,
     },
     {
       id: "expiry-alerts",
-      label: "Expiry alerts",
+      labelKey: "dashboardKpi.expiryAlerts",
       value: String(data.expiringBatchCount),
-      description: `${data.expiringBatchCount} near-expiry batches`,
+      descriptionKey: "dashboardKpi.expiryAlertsDesc",
+      descriptionParams: { count: data.expiringBatchCount },
       tone: data.expiringBatchCount > 0 ? "warning" : "default",
       icon: PackageOpen,
     },
     {
       id: "ap-balances",
-      label: "AP balances",
+      labelKey: "dashboardKpi.apBalances",
       value: String(data.pendingFinancialOutboundCount),
-      description: `${data.pendingFinancialOutboundCount} pending outbounds`,
+      descriptionKey: "dashboardKpi.apBalancesDesc",
+      descriptionParams: { count: data.pendingFinancialOutboundCount },
       tone: data.pendingFinancialOutboundCount > 0 ? "warning" : "default",
       icon: Boxes,
     },
     {
       id: "financial-push-log",
-      label: "Financial push log",
+      labelKey: "dashboardKpi.financialPushLog",
       value: String(financialDeadLetters.length),
-      description: `${financialDeadLetters.length} dead letters`,
+      descriptionKey: "dashboardKpi.financialPushLogDesc",
+      descriptionParams: { count: financialDeadLetters.length },
       tone: financialDeadLetters.length > 0 ? "danger" : "default",
       icon: FileWarning,
     },
