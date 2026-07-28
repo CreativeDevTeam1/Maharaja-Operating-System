@@ -75,6 +75,7 @@ export const goodsReceiptsApi = factoryApi.goodsReceipts
 export const inventoryAdjustmentsApi = factoryApi.inventoryAdjustments
 export const inventoryApi = factoryApi.inventory
 export const kitchenRequestsApi = factoryApi.kitchenRequests
+export const kitchenStockApi = factoryApi.kitchenStock
 export const kitchenTransfersApi = factoryApi.kitchenTransfers
 export const locationsApi = factoryApi.locations
 export const notificationsApi = factoryApi.notifications

@@ -472,8 +472,7 @@ Request DTO: `RecordProductionStageRequest`
   "stageName": "RECEIVING",
   "quantityG": 10000,
   "recordedAt": "2026-06-01T09:00:00Z",
-  "notes": "Received into prep",
-  "inputWeightG": 10200
+  "notes": "Received into prep"
 }
 ```
 
@@ -492,6 +491,13 @@ Request DTO:
 `GET /api/factory/production-batches/{id}/deviations`
 
 `POST /api/factory/production-batches/{id}/acknowledge-deviations`
+
+```json
+{ "notes": "Actual chicken trim exceeded the approved specification." }
+```
+
+The explanation is required and retained on the production batch for accountability.
+Deviation rows include the GM-set `tolerancePercent` that was exceeded.
 
 `GET /api/factory/production-batches/{id}/cost`
 
@@ -847,16 +853,20 @@ Request DTO: `CreateRecipeRequest`
   "name": "Base Sauce",
   "category": "Sauce",
   "isPublic": true,
-  "cookingLossFactor": 0.05,
-  "yieldAdjustmentFactor": 1.0,
+  "expectedCookingLossFactor": 0.05,
+  "expectedFreezingLossFactor": 0.02,
   "bomLines": [
     {
       "ingredientItemId": "sku-guid",
-      "quantityPerUnit": 100
+      "quantityPerUnit": 100,
+      "isPrimary": true
     }
   ]
 }
 ```
+
+Exactly one BOM line must be the loss carrier. Ingredient deviation standards are
+configured on the SKU master by the General Manager and cannot be overridden by a recipe.
 
 ### Recipe Detail
 
@@ -916,6 +926,9 @@ Create DTO: `SkuCreateRequest`
 Update DTO: `SkuUpdateRequest`
 
 Response DTO: `SkuResponse`
+
+`deviationTolerancePercent` is the ingredient-specific deviation standard. Only a
+General Manager may set it; other SKU editors must omit it.
 
 Frontend use:
 - Use `GET /skus` for item selectors across goods receipts, requests, recipes, adjustments, consumption, and production.

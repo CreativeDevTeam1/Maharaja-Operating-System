@@ -173,6 +173,27 @@ export function HrAdminPage() {
       && newShift.startsAt
       && newShift.endsAt,
     );
+  // What the form is still waiting for, across both the employee and the shift halves. Drives
+  // the disabled submit and the hint beside it, so a dead Create button always states which
+  // fields are keeping it dead — there are eleven of them across two scrolling fieldsets.
+  const missingFields = [
+    employee.code.trim() ? null : t("admin.employeeCode"),
+    employee.nameEn.trim() ? null : t("admin.nameEn"),
+    employee.nameAr.trim() ? null : t("admin.nameAr"),
+    employee.department ? null : t("admin.department"),
+    employee.jobTitle.trim() ? null : t("admin.jobTitle"),
+    employee.hireDate ? null : t("admin.hireDate"),
+    ...(shiftMode === "existing"
+      ? [shiftId ? null : t("admin.shift")]
+      : [
+        newShift.code.trim() ? null : t("admin.shiftCode"),
+        newShift.nameEn.trim() ? null : t("admin.shiftNameEn"),
+        newShift.nameAr.trim() ? null : t("admin.shiftNameAr"),
+        newShift.startsAt ? null : t("admin.startsAt"),
+        newShift.endsAt ? null : t("admin.endsAt"),
+      ]),
+  ].filter((label): label is string => label !== null);
+  const canCreateEmployee = missingFields.length === 0;
 
   function resetCreationFlow() {
     const firstShiftId = activeShifts[0]?.id ?? "";
@@ -186,7 +207,7 @@ export function HrAdminPage() {
 
   async function createEmployee(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!employeeReady || !shiftReady || creating) return;
+    if (!canCreateEmployee || creating) return;
     setCreating(true);
     setCreateError(null);
     const shiftRequest: ShiftRequest = {
@@ -433,9 +454,14 @@ export function HrAdminPage() {
                     </div>
 
                     {createError ? <FieldError message={createError} /> : null}
+                    {!canCreateEmployee ? (
+                      <p role="status" className="shrink-0 text-xs text-muted-foreground">
+                        {t("Still needed:", "ما زال مطلوبًا:")} {missingFields.join(t(", ", "، "))}
+                      </p>
+                    ) : null}
                     <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
                       <Button type="button" variant="outline" className="w-full sm:w-auto" disabled={creating} onClick={() => setCreateOpen(false)}>{t("admin.cancel")}</Button>
-                      <Button type="submit" className="w-full sm:w-auto" disabled={!employeeReady || !shiftReady || creating}>
+                      <Button type="submit" className="w-full sm:w-auto" disabled={!canCreateEmployee || creating}>
                         {creating ? <Spinner className="size-3.5" /> : <UserPlus className="size-3.5" />}
                         {creating ? t("admin.creatingEmployee") : t("admin.createNewEmployee")}
                       </Button>

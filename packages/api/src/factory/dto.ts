@@ -66,6 +66,7 @@ export type Sku = TimestampedEntity &
     unitOfMeasure: string;
     supplierId: string | null;
     supplierName: string | null;
+    deviationTolerancePercent: number;
     isActive: boolean;
   };
 
@@ -75,12 +76,14 @@ export type SkuCreate = BilingualName & {
   classification: string;
   unitOfMeasure: string;
   supplierId: string | null;
+  deviationTolerancePercent?: number;
 };
 
 export type SkuUpdate = BilingualName & {
   classification: string;
   unitOfMeasure: string;
   supplierId: string | null;
+  deviationTolerancePercent?: number;
 };
 
 export type SkuStatusUpdate = {
@@ -99,6 +102,23 @@ export type CurrentStockResponse = {
   currentWacPerG: number;
   stockValue: number;
   earliestExpiry?: string | null;
+};
+
+/** A single stock batch with the rate it actually carries, which the SKU average hides. */
+export type StockBatchResponse = {
+  id: string;
+  skuId: string;
+  locationId: string;
+  remainingQtyG: number;
+  unitPricePerG: number;
+  remainingValue: number;
+  expiryDate?: string | null;
+  receivedAt: string;
+};
+
+export type StockBatchParams = {
+  skuId: string;
+  locationId: string;
 };
 
 export type CurrentStockParams = {
@@ -269,6 +289,22 @@ export type KitchenTransferLineRequest = {
   skuId: string;
   batchId: string;
   quantityG: number;
+};
+
+/** Trimming takes weight but no money: the batch holds its value and its rate per gram rises. */
+export type PrepLossRequest = {
+  weightOutG: number;
+};
+
+export type PrepLossResponse = {
+  batchId: string;
+  skuId: string;
+  weightInG: number;
+  weightOutG: number;
+  lostQtyG: number;
+  ratePerGBefore: number;
+  ratePerGAfter: number;
+  retainedValue: number;
 };
 
 export type KitchenTransferResponse = {
@@ -859,6 +895,8 @@ export type RecipeVersionResponse = {
   effectiveFrom: string;
   effectiveTo: string | null;
   isArchived: boolean;
+  expectedCookingLossFactor: number;
+  expectedFreezingLossFactor: number;
   bomLines: RecipeBomLineResponse[];
 };
 
@@ -866,8 +904,8 @@ export type RecipeBomLineResponse = {
   id: string;
   ingredientItemId: string;
   quantityPerUnit: number;
-  cookingLossFactor: number;
-  yieldAdjustmentFactor: number;
+  /** The loss carrier: charged with the batch's whole cook-and-freeze shrink. */
+  isPrimary: boolean;
 };
 
 export type RecipeCreateRequest = {
@@ -875,18 +913,22 @@ export type RecipeCreateRequest = {
   category: string;
   isPublic: boolean;
   bomLines: RecipeBomLineRequest[];
+  /** A plan, not a price: measured against what the stages actually weigh. */
+  expectedCookingLossFactor: number;
+  expectedFreezingLossFactor: number;
 };
 
 export type RecipeVersionCreateRequest = {
   effectiveFrom?: string;
   bomLines: RecipeBomLineRequest[];
+  expectedCookingLossFactor: number;
+  expectedFreezingLossFactor: number;
 };
 
 export type RecipeBomLineRequest = {
   ingredientItemId: string;
   quantityPerUnit: number;
-  cookingLossFactor: number;
-  yieldAdjustmentFactor: number;
+  isPrimary: boolean;
 };
 
 // ─── Production Batches ─────────────────────────────────────────────────────
@@ -908,12 +950,12 @@ export type ProductionBatchCreateRequest = {
   plannedOutputQtyG: number;
 };
 
+/**
+ * What the kitchen actually weighed out, keyed by ingredient SKU id. Every BOM line must
+ * appear. The recipe supplies only the expectation these are measured against.
+ */
 export type ProductionBatchConsumeRequest = {
-  consumeLocationId: string;
-};
-
-export type ProductionBatchFinalizeRequest = {
-  actualOutputQtyG: number;
+  actualQtyGByIngredientSkuId: Record<string, number>;
 };
 
 export type ProductionBatchResponse = {
@@ -931,6 +973,9 @@ export type ProductionBatchResponse = {
   hasDeviation: boolean;
   deviationAcknowledgedAt?: string | null;
   deviationAcknowledgedByUserId?: string | null;
+  deviationAcknowledgedNotes?: string | null;
+  /** Shrink the carrier ingredient ran out of weight to absorb; null when attribution balanced. */
+  unabsorbedShrinkG?: number | null;
   stages: ProductionBatchStageResponse[];
   ingredients: ProductionBatchIngredientResponse[];
 };
@@ -950,18 +995,29 @@ export type ProductionBatchIngredientResponse = {
   plannedQuantityG: number;
   consumedQuantityG?: number | null;
   costPerUnitG?: number | null;
+  /** Weight left in the finished output once the batch's shrink was charged to the carrier. */
+  finalQuantityG?: number | null;
+};
+
+/** A stage's measured loss beside the recipe's expectation for it. */
+export type ProductionStageYieldResponse = {
+  stageName: string;
+  inputWeightG: number;
+  outputWeightG: number;
+  actualLossFactor: number;
+  expectedLossFactor?: number | null;
+  varianceFactor?: number | null;
 };
 
 export type ProductionBatchStageRequest = {
-  stageName: "RECEIVING" | "PREPARATION" | "COOKING" | string;
+  stageName: "RECEIVING" | "PREPARATION" | "COOKING" | "FREEZING" | string;
   quantityG: number;
   recordedAt?: string | null;
   notes?: string | null;
-  inputWeightG?: number | null;
 };
 
 export type AcknowledgeDeviationsRequest = {
-  notes?: string | null;
+  notes: string;
 };
 
 export type ProductionBatchCostResponse = {
@@ -977,6 +1033,7 @@ export type ProductionBatchDeviationResponse = {
   expectedQtyG: number;
   actualQtyG: number;
   variancePercent: number;
+  tolerancePercent: number;
   createdAt: string;
 };
 

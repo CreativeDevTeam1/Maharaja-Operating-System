@@ -81,6 +81,7 @@ async function stubRecipesApi(page: Page): Promise<RecipeStubState> {
         quantityPerUnit: 1.25,
         cookingLossFactor: 0.1,
         yieldAdjustmentFactor: 1,
+        isPrimary: true,
       }],
     }],
   };
@@ -227,6 +228,8 @@ test.describe("Recipes Dialog workflows", () => {
     await dialog.getByRole("combobox", { name: "Ingredient SKU 1" }).click();
     await page.getByRole("option", { name: "RM-FLOUR - Flour" }).click();
     await dialog.getByRole("spinbutton", { name: "Quantity per unit" }).fill("2.5");
+    // Exactly one ingredient must be declared as the loss carrier before a recipe can be saved.
+    await dialog.getByRole("radio", { name: "Loss carrier 1" }).check();
     await dialog.getByRole("button", { name: "Create Recipe", exact: true }).click();
 
     await expect(dialog).toBeHidden();
@@ -237,7 +240,13 @@ test.describe("Recipes Dialog workflows", () => {
       name: "Tomato Soup",
       category: "Soup",
       isPublic: false,
-      bomLines: [{ ingredientItemId: "sku-flour", quantityPerUnit: 2.5 }],
+      bomLines: [{
+        ingredientItemId: "sku-flour",
+        quantityPerUnit: 2.5,
+        isPrimary: true,
+      }],
+      expectedCookingLossFactor: 0,
+      expectedFreezingLossFactor: 0,
     });
   });
 
@@ -265,7 +274,10 @@ test.describe("Recipes Dialog workflows", () => {
     await dialog.getByRole("button", { name: "Save as new version" }).click();
     await expect(dialog.getByRole("cell", { name: "v2", exact: true })).toBeVisible();
     expect(state.versionBody).toMatchObject({
-      bomLines: [{ ingredientItemId: "sku-flour", quantityPerUnit: 1.75 }],
+      bomLines: [{
+        ingredientItemId: "sku-flour",
+        quantityPerUnit: 1.75,
+      }],
     });
     expect(page.url()).toBe(originalUrl);
 

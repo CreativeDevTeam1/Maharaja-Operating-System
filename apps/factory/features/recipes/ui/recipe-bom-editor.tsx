@@ -13,7 +13,7 @@ import {
 } from "@maharaja/ui";
 import { FieldBlock, FormGrid } from "@/components";
 import { useFactoryTranslation } from "@/lib";
-import type { RecipeDraftErrors, RecipeDraftLine } from "../application/use-recipes-workspace";
+import type { RecipeDraftErrors, RecipeDraftLine, RecipeLossExpectations } from "../application/use-recipes-workspace";
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
@@ -35,6 +35,9 @@ type RecipeBomEditorProps = {
   onChange: (index: number, patch: Partial<RecipeDraftLine>) => void;
   onAdd: () => void;
   onRemove: (index: number) => void;
+  expectations: RecipeLossExpectations;
+  onExpectationsChange: (patch: Partial<RecipeLossExpectations>) => void;
+  expectationErrors?: Pick<RecipeDraftErrors, "expectedCookingLossFactor" | "expectedFreezingLossFactor">;
 };
 
 /**
@@ -52,6 +55,9 @@ export function RecipeBomEditor({
   onChange,
   onAdd,
   onRemove,
+  expectations,
+  onExpectationsChange,
+  expectationErrors = {},
 }: RecipeBomEditorProps) {
   const { t } = useFactoryTranslation();
 
@@ -60,16 +66,54 @@ export function RecipeBomEditor({
       <legend className="text-sm font-semibold">{t("recipes.bomLines")}</legend>
       <p className="-mt-2 text-xs leading-relaxed text-muted-foreground">
         {t(
-          "Add each ingredient with its per-unit quantity and production factors.",
-          "أضف كل مكوّن مع كميته لكل وحدة ومعاملات الإنتاج الخاصة به.",
+          "Add each ingredient with its per-unit quantity, and mark the one that carries the batch's loss.",
+          "أضف كل مكوّن مع كميته لكل وحدة، وحدّد المكوّن الذي يحمل فقد الدفعة.",
+        )}
+      </p>
+
+      <FormGrid columns={2}>
+        <FieldBlock label={t("Expected cooking loss", "الفقد المتوقع في الطهي")}>
+          <Input
+            id={`${idPrefix}-expected-cooking-loss`}
+            type="number"
+            inputMode="decimal"
+            min="0"
+            max="1"
+            step="0.01"
+            value={expectations.expectedCookingLossFactor}
+            aria-invalid={Boolean(expectationErrors.expectedCookingLossFactor)}
+            aria-describedby={expectationErrors.expectedCookingLossFactor ? `${idPrefix}-expected-cooking-loss-error` : undefined}
+            onChange={(event) => onExpectationsChange({ expectedCookingLossFactor: event.target.value })}
+          />
+          <FieldError id={`${idPrefix}-expected-cooking-loss-error`} message={expectationErrors.expectedCookingLossFactor} />
+        </FieldBlock>
+
+        <FieldBlock label={t("Expected freezing loss", "الفقد المتوقع في التجميد")}>
+          <Input
+            id={`${idPrefix}-expected-freezing-loss`}
+            type="number"
+            inputMode="decimal"
+            min="0"
+            max="1"
+            step="0.01"
+            value={expectations.expectedFreezingLossFactor}
+            aria-invalid={Boolean(expectationErrors.expectedFreezingLossFactor)}
+            aria-describedby={expectationErrors.expectedFreezingLossFactor ? `${idPrefix}-expected-freezing-loss-error` : undefined}
+            onChange={(event) => onExpectationsChange({ expectedFreezingLossFactor: event.target.value })}
+          />
+          <FieldError id={`${idPrefix}-expected-freezing-loss-error`} message={expectationErrors.expectedFreezingLossFactor} />
+        </FieldBlock>
+      </FormGrid>
+      <p className="-mt-1 text-xs leading-relaxed text-muted-foreground">
+        {t(
+          "Fractions of what goes in, for the whole dish rather than any one ingredient. These plan how much to request and flag a batch that loses more than expected — they never price anything. Cost always divides real money by the weight actually recorded.",
+          "كسور مما يدخل، وتخص الطبق كله لا مكوّنًا بعينه. تُستخدم لتقدير ما يُطلب ولتنبيهك عند تجاوز الفقد المتوقع، ولا تُحدد أي تكلفة. تُحسب التكلفة دائمًا بقسمة المال الحقيقي على الوزن المسجل فعليًا.",
         )}
       </p>
 
       {lines.map((line, index) => {
         const skuError = showError(`bom.${index}.ingredientItemId`, errors[index]?.ingredientItemId);
         const quantityError = showError(`bom.${index}.quantityPerUnit`, errors[index]?.quantityPerUnit);
-        const lossError = showError(`bom.${index}.cookingLossFactor`, errors[index]?.cookingLossFactor);
-        const yieldError = showError(`bom.${index}.yieldAdjustmentFactor`, errors[index]?.yieldAdjustmentFactor);
 
         return (
           <div key={`${idPrefix}-${index}`} data-slot="recipe-bom-line" className="rounded-lg border border-border/70 bg-muted/10 p-3 sm:p-4">
@@ -131,35 +175,30 @@ export function RecipeBomEditor({
                 <FieldError id={`${idPrefix}-${index}-quantity-error`} message={quantityError} />
               </FieldBlock>
 
-              <FieldBlock label={t("recipes.cookingLossFactor")} required>
-                <Input
-                  id={`${idPrefix}-${index}-loss`}
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  max="1"
-                  step="0.01"
-                  value={line.cookingLossFactor}
-                  aria-invalid={Boolean(lossError)}
-                  aria-describedby={lossError ? `${idPrefix}-${index}-loss-error` : undefined}
-                  onChange={(event) => onChange(index, { cookingLossFactor: event.target.value })}
-                />
-                <FieldError id={`${idPrefix}-${index}-loss-error`} message={lossError} />
-              </FieldBlock>
-
-              <FieldBlock label={t("recipes.yieldAdjustmentFactor")} required>
-                <Input
-                  id={`${idPrefix}-${index}-yield`}
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  step="0.01"
-                  value={line.yieldAdjustmentFactor}
-                  aria-invalid={Boolean(yieldError)}
-                  aria-describedby={yieldError ? `${idPrefix}-${index}-yield-error` : undefined}
-                  onChange={(event) => onChange(index, { yieldAdjustmentFactor: event.target.value })}
-                />
-                <FieldError id={`${idPrefix}-${index}-yield-error`} message={yieldError} />
+              <FieldBlock
+                label={t("Loss carrier", "المكوّن الحامل للفقد")}
+                className="lg:col-span-2"
+              >
+                <label className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
+                  <input
+                    type="radio"
+                    className="mt-0.5"
+                    name={`${idPrefix}-carrier`}
+                    // Named concisely and described separately: the explanation below is far too
+                    // long to serve as a control's accessible name.
+                    aria-label={`${t("Loss carrier", "المكوّن الحامل للفقد")} ${index + 1}`}
+                    aria-describedby={`${idPrefix}-${index}-carrier-hint`}
+                    checked={line.isPrimary}
+                    disabled={disabled}
+                    onChange={() => onChange(index, { isPrimary: true })}
+                  />
+                  <span id={`${idPrefix}-${index}-carrier-hint`}>
+                    {t(
+                      "Charge this ingredient with the batch's whole cook-and-freeze shrink. Its weight in the finished output drops while every other ingredient keeps what it went in at, so it carries the loss as a higher cost per gram. Pick the ingredient that actually sheds the weight — usually the meat, even when something else weighs more.",
+                      "حمّل هذا المكوّن كامل فقد الطهي والتجميد للدفعة. ينخفض وزنه في المنتج النهائي بينما تحتفظ بقية المكونات بأوزانها، فيحمل الفقد على شكل تكلفة أعلى للجرام. اختر المكوّن الذي يفقد الوزن فعليًا، وغالبًا يكون اللحم حتى لو كان غيره أثقل.",
+                    )}
+                  </span>
+                </label>
               </FieldBlock>
             </FormGrid>
           </div>
