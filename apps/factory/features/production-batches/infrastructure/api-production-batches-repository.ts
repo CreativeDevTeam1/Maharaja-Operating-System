@@ -28,7 +28,7 @@ export class ApiProductionBatchesRepository {
     return productionBatchesApi.consume(id, body);
   }
 
-  acknowledgeDeviations(id: string, body: AcknowledgeDeviationsRequest = {}) {
+  acknowledgeDeviations(id: string, body: AcknowledgeDeviationsRequest) {
     return productionBatchesApi.acknowledgeDeviations(id, body);
   }
 

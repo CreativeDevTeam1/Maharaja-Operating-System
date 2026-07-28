@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Package, Pencil, Plus, Power, PowerOff } from "lucide-react";
+import { useSession } from "@maharaja/auth";
 import {
   Badge,
   Button,
@@ -43,6 +44,7 @@ type SkuStatusFilter = "active" | "inactive" | "all";
 
 export function SkusPage() {
   const { t, language } = useFactoryTranslation();
+  const { user } = useSession();
 
   const [status, setStatus] = React.useState<SkuStatusFilter>("active");
   const [classFilter, setClassFilter] = React.useState("all");
@@ -246,6 +248,7 @@ export function SkusPage() {
         classifications={classifications}
         suppliers={suppliers}
         language={language}
+        canSetDeviationStandards={user?.role === "general_manager"}
         onCreate={list.create}
         onUpdate={list.update}
         t={t}

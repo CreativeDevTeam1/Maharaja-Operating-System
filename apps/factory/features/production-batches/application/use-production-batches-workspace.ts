@@ -31,7 +31,6 @@ export type ProductionDraft = {
 export type StageDraft = {
   stageName: string;
   quantityG: string;
-  inputWeightG: string;
   notes: string;
 };
 
@@ -51,7 +50,6 @@ const emptyDraft: ProductionDraft = {
 const emptyStage: StageDraft = {
   stageName: "RECEIVING",
   quantityG: "",
-  inputWeightG: "",
   notes: "",
 };
 
@@ -87,6 +85,7 @@ export function useProductionBatchesWorkspace() {
   );
   const [stageDraft, setStageDraft] = React.useState<StageDraft>(emptyStage);
   const [consumeDraft, setConsumeDraft] = React.useState<ConsumeDraft>(emptyConsume);
+  const [acknowledgmentReason, setAcknowledgmentReason] = React.useState("");
   const [saving, setSaving] = React.useState(false);
   const [actionError, setActionError] = React.useState<string | null>(null);
   const [actionMessage, setActionMessage] = React.useState<string | null>(null);
@@ -187,7 +186,6 @@ export function useProductionBatchesWorkspace() {
       await repository.addStage(state.selected.id, {
         stageName: stageDraft.stageName,
         quantityG: Number(stageDraft.quantityG),
-        inputWeightG: stageDraft.inputWeightG ? Number(stageDraft.inputWeightG) : null,
         notes: stageDraft.notes || null,
       });
       setStageDraft(emptyStage);
@@ -210,18 +208,22 @@ export function useProductionBatchesWorkspace() {
         ),
       });
     }
-    if (action === "acknowledge") await repository.acknowledgeDeviations(state.selected.id);
+    if (action === "acknowledge") {
+      await repository.acknowledgeDeviations(state.selected.id, { notes: acknowledgmentReason.trim() });
+      setAcknowledgmentReason("");
+    }
     // Output quantity comes from the recorded stage weight; finalize sends nothing.
     if (action === "finalize") await repository.finalize(state.selected.id);
     const refreshed = await selectBatch(state.selected.id);
     await load();
     return refreshed;
-  }, [consumeDraft, load, selectBatch, state.selected]);
+  }, [acknowledgmentReason, consumeDraft, load, selectBatch, state.selected]);
 
   const resetWorkflow = React.useCallback(() => {
     setDraft(myKitchenLocationId ? { ...emptyDraft, outputLocationId: myKitchenLocationId } : emptyDraft);
     setStageDraft(emptyStage);
     setConsumeDraft(emptyConsume);
+    setAcknowledgmentReason("");
     setActionError(null);
     setActionMessage(null);
     setState((current) => ({ ...current, selected: null, cost: null, deviations: [], stageYields: [] }));
@@ -232,6 +234,7 @@ export function useProductionBatchesWorkspace() {
     draft,
     stageDraft,
     consumeDraft,
+    acknowledgmentReason,
     saving,
     actionError,
     actionMessage,
@@ -240,6 +243,7 @@ export function useProductionBatchesWorkspace() {
     updateStageDraft: (patch: Partial<StageDraft>) => setStageDraft((current) => ({ ...current, ...patch })),
     updateConsumeDraft: (ingredientSkuId: string, quantityG: string) =>
       setConsumeDraft((current) => ({ ...current, [ingredientSkuId]: quantityG })),
+    updateAcknowledgmentReason: setAcknowledgmentReason,
     createBatch,
     addStage,
     selectBatch,

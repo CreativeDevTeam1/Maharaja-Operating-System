@@ -36,6 +36,7 @@ export type SkuFormDialogProps = {
   classifications: string[];
   suppliers: SupplierOption[];
   language: LanguageCode;
+  canSetDeviationStandards: boolean;
   onCreate(data: SkuCreate): Promise<Sku>;
   onUpdate(id: string, data: SkuUpdate): Promise<Sku>;
   t: FactoryTranslator;
@@ -59,6 +60,7 @@ function initialFormFor(mode: DialogMode, target: Sku | null): SkuCreate {
       classification: target.classification,
       unitOfMeasure: target.unitOfMeasure,
       supplierId: target.supplierId,
+      deviationTolerancePercent: target.deviationTolerancePercent,
     };
   }
   return { ...EMPTY_SKU_FORM };
@@ -70,6 +72,7 @@ function SkuFormBody({
   classifications,
   suppliers,
   language,
+  canSetDeviationStandards,
   onCreate,
   onUpdate,
   onClose,
@@ -93,6 +96,7 @@ function SkuFormBody({
         nameAr: ["English name and Arabic name are required.", "الاسم الإنجليزي والعربي مطلوبان."],
         classification: ["Classification is required.", "التصنيف مطلوب."],
         unitOfMeasure: ["Unit of measure is required.", "وحدة القياس مطلوبة."],
+        deviationTolerancePercent: ["Deviation tolerance must be between 0% and 100%.", "يجب أن يكون حد الانحراف بين 0% و100%."],
       };
       const [en, ar] = lookup[first as string] ?? ["Form is invalid.", "النموذج غير صحيح."];
       setError(t(en, ar));
@@ -104,7 +108,9 @@ function SkuFormBody({
       if (mode === "create") {
         // Code is auto-generated server-side — omit it from the create payload.
         const { code: _code, ...createPayload } = form;
-        await onCreate(createPayload);
+        await onCreate(canSetDeviationStandards
+          ? createPayload
+          : { ...createPayload, deviationTolerancePercent: undefined });
       } else if (target) {
         await onUpdate(target.id, {
           nameEn: form.nameEn,
@@ -112,6 +118,9 @@ function SkuFormBody({
           classification: form.classification,
           unitOfMeasure: form.unitOfMeasure,
           supplierId: form.supplierId,
+          deviationTolerancePercent: canSetDeviationStandards
+            ? form.deviationTolerancePercent
+            : undefined,
         });
       }
       onClose();
@@ -205,6 +214,24 @@ function SkuFormBody({
             </SelectContent>
           </Select>
         </div>
+
+        {canSetDeviationStandards ? (
+          <div className="space-y-1.5">
+            <Label htmlFor="sku-deviation-tolerance">
+              {t("Allowed ingredient deviation (%)", "انحراف المكوّن المسموح (%)")}
+            </Label>
+            <Input
+              id="sku-deviation-tolerance"
+              type="number"
+              inputMode="decimal"
+              min="0"
+              max="100"
+              step="0.1"
+              value={form.deviationTolerancePercent ?? 10}
+              onChange={(event) => setField("deviationTolerancePercent", Number(event.target.value))}
+            />
+          </div>
+        ) : null}
 
         <DialogFooter className="pt-2">
           <DialogClose asChild>

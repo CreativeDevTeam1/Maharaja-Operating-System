@@ -568,7 +568,7 @@ export function productionBatchesApi(client: ApiClient) {
       client.post<ProductionBatchResponse>(`/api/factory/production-batches/${id}/stages`, body, opts),
     consume: (id: string, body: ProductionBatchConsumeRequest, opts?: RequestOptions) =>
       client.post<ProductionBatchResponse>(`/api/factory/production-batches/${id}/consume`, body, opts),
-    acknowledgeDeviations: (id: string, body: AcknowledgeDeviationsRequest = {}, opts?: RequestOptions) =>
+    acknowledgeDeviations: (id: string, body: AcknowledgeDeviationsRequest, opts?: RequestOptions) =>
       client.post<ProductionBatchResponse>(`/api/factory/production-batches/${id}/acknowledge-deviations`, body, opts),
     cost: (id: string) => client.get<ProductionBatchCostResponse>(`/api/factory/production-batches/${id}/cost`),
     deviations: (id: string) =>

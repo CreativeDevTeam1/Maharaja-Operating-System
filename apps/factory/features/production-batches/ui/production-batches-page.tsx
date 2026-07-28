@@ -546,16 +546,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                 />
                 <FieldError id="batch-stage-quantity-error" message={showError("stageQuantityG", stageErrors.quantityG)} />
               </FieldBlock>
-              <FieldBlock label={`${t("production.inputWeight")} (g)`}>
-                <Input
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={workspace.stageDraft.inputWeightG}
-                  onChange={(event) => workspace.updateStageDraft({ inputWeightG: event.target.value })}
-                />
-              </FieldBlock>
-              <FieldBlock label={t("production.notes")} className="md:col-span-2 xl:col-span-3">
+              <FieldBlock label={t("production.notes")} className="md:col-span-2">
                 <Textarea
                   rows={3}
                   className="min-h-20 resize-y"
@@ -739,6 +730,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                       <TableHead className="ps-4">{t("production.ingredientSku")}</TableHead>
                       <TableHead>{t("production.expected")}</TableHead>
                       <TableHead>{t("production.actual")}</TableHead>
+                      <TableHead>{t("Allowed deviation", "الانحراف المسموح")}</TableHead>
                       <TableHead>{t("production.variance")}</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -748,21 +740,34 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                         <TableCell className="ps-4 font-mono text-xs">{row.ingredientSkuId}</TableCell>
                         <TableCell className="font-mono text-xs">{formatGrams(row.expectedQtyG)}</TableCell>
                         <TableCell className="font-mono text-xs">{formatGrams(row.actualQtyG)}</TableCell>
+                        <TableCell className="font-mono text-xs">{formatPercent(row.tolerancePercent)}</TableCell>
                         <TableCell className="font-mono text-xs">{formatPercent(row.variancePercent)}</TableCell>
                       </TableRow>
                     ))}
                     {workspace.deviations.length === 0 ? (
-                      <TableEmptyRow colSpan={4} message={t("production.noDeviations")} />
+                      <TableEmptyRow colSpan={5} message={t("production.noDeviations")} />
                     ) : null}
                   </TableBody>
                 </Table>
               </DataTableScroll>
             </div>
 
+            <div className="mt-4">
+              <FieldBlock label={t("production.acknowledgmentReason")} required>
+                <Textarea
+                  rows={3}
+                  className="min-h-20 resize-y"
+                  maxLength={1000}
+                  value={workspace.acknowledgmentReason}
+                  onChange={(event) => workspace.updateAcknowledgmentReason(event.target.value)}
+                />
+              </FieldBlock>
+            </div>
+
             <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
               <Button
                 variant="outline"
-                disabled={!selected.hasDeviation}
+                disabled={!selected.hasDeviation || !workspace.acknowledgmentReason.trim()}
                 onClick={() => void handleAcknowledge()}
               >
                 <ShieldCheck className="size-3.5" />
@@ -824,6 +829,15 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                 className="mt-4"
                 title={t("No output weight recorded", "لم يُسجَّل وزن المخرج")}
                 description={finalizeError}
+              />
+            ) : null}
+
+            {selected.deviationAcknowledgedNotes ? (
+              <StatusBanner
+                tone="warning"
+                className="mt-4"
+                title={t("Deviation explanation", "تفسير الانحراف")}
+                description={selected.deviationAcknowledgedNotes}
               />
             ) : null}
 

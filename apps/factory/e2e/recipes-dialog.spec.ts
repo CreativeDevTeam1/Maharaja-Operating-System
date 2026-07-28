@@ -240,7 +240,11 @@ test.describe("Recipes Dialog workflows", () => {
       name: "Tomato Soup",
       category: "Soup",
       isPublic: false,
-      bomLines: [{ ingredientItemId: "sku-flour", quantityPerUnit: 2.5, isPrimary: true }],
+      bomLines: [{
+        ingredientItemId: "sku-flour",
+        quantityPerUnit: 2.5,
+        isPrimary: true,
+      }],
       expectedCookingLossFactor: 0,
       expectedFreezingLossFactor: 0,
     });
@@ -270,7 +274,10 @@ test.describe("Recipes Dialog workflows", () => {
     await dialog.getByRole("button", { name: "Save as new version" }).click();
     await expect(dialog.getByRole("cell", { name: "v2", exact: true })).toBeVisible();
     expect(state.versionBody).toMatchObject({
-      bomLines: [{ ingredientItemId: "sku-flour", quantityPerUnit: 1.75 }],
+      bomLines: [{
+        ingredientItemId: "sku-flour",
+        quantityPerUnit: 1.75,
+      }],
     });
     expect(page.url()).toBe(originalUrl);
 

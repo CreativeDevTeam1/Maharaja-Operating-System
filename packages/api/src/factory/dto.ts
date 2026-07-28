@@ -66,6 +66,7 @@ export type Sku = TimestampedEntity &
     unitOfMeasure: string;
     supplierId: string | null;
     supplierName: string | null;
+    deviationTolerancePercent: number;
     isActive: boolean;
   };
 
@@ -75,12 +76,14 @@ export type SkuCreate = BilingualName & {
   classification: string;
   unitOfMeasure: string;
   supplierId: string | null;
+  deviationTolerancePercent?: number;
 };
 
 export type SkuUpdate = BilingualName & {
   classification: string;
   unitOfMeasure: string;
   supplierId: string | null;
+  deviationTolerancePercent?: number;
 };
 
 export type SkuStatusUpdate = {
@@ -970,6 +973,7 @@ export type ProductionBatchResponse = {
   hasDeviation: boolean;
   deviationAcknowledgedAt?: string | null;
   deviationAcknowledgedByUserId?: string | null;
+  deviationAcknowledgedNotes?: string | null;
   /** Shrink the carrier ingredient ran out of weight to absorb; null when attribution balanced. */
   unabsorbedShrinkG?: number | null;
   stages: ProductionBatchStageResponse[];
@@ -1010,11 +1014,10 @@ export type ProductionBatchStageRequest = {
   quantityG: number;
   recordedAt?: string | null;
   notes?: string | null;
-  inputWeightG?: number | null;
 };
 
 export type AcknowledgeDeviationsRequest = {
-  notes?: string | null;
+  notes: string;
 };
 
 export type ProductionBatchCostResponse = {
@@ -1030,6 +1033,7 @@ export type ProductionBatchDeviationResponse = {
   expectedQtyG: number;
   actualQtyG: number;
   variancePercent: number;
+  tolerancePercent: number;
   createdAt: string;
 };
 

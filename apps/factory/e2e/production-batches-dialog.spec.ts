@@ -79,6 +79,7 @@ async function stubProductionApi(page: Page): Promise<ProductionStubState> {
     hasDeviation: false,
     deviationAcknowledgedAt: null,
     deviationAcknowledgedByUserId: null,
+    deviationAcknowledgedNotes: null,
     stages: [],
     ingredients: [],
   };
@@ -109,8 +110,16 @@ async function stubProductionApi(page: Page): Promise<ProductionStubState> {
         hasDeviation: false,
         deviationAcknowledgedAt: null,
         deviationAcknowledgedByUserId: null,
+        deviationAcknowledgedNotes: null,
         stages: [],
-        ingredients: [],
+        ingredients: [{
+          id: "ingredient-flour",
+          ingredientSkuId: "sku-flour",
+          plannedQuantityG: 3000,
+          consumedQuantityG: null,
+          costPerUnitG: null,
+          finalQuantityG: null,
+        }],
       };
       batches.push(createdBatch);
       return fulfill(route, createdBatch, 201);
@@ -167,6 +176,7 @@ async function stubProductionApi(page: Page): Promise<ProductionStubState> {
         expectedQtyG: 3000,
         actualQtyG: 3150,
         variancePercent: 5,
+        tolerancePercent: 3,
         createdAt: now,
       }];
       return fulfill(route, createdBatch);
@@ -174,8 +184,10 @@ async function stubProductionApi(page: Page): Promise<ProductionStubState> {
 
     if (createdBatch && method === "POST" && pathname.endsWith(`/${state.createdId}/acknowledge-deviations`)) {
       state.acknowledged = true;
+      const body = request.postDataJSON() as { notes: string };
       createdBatch.deviationAcknowledgedAt = now;
       createdBatch.deviationAcknowledgedByUserId = "e2e-production-manager";
+      createdBatch.deviationAcknowledgedNotes = body.notes;
       return fulfill(route, createdBatch);
     }
 
@@ -201,19 +213,36 @@ async function stubProductionApi(page: Page): Promise<ProductionStubState> {
     currentVersionId: "recipe-version-cake",
     versionCount: 3,
   }]));
-  await page.route("**/api/factory/skus**", (route) => fulfill(route, [{
-    id: "sku-cake",
-    code: "FG-CAKE",
-    nameEn: "Chocolate Cake",
-    nameAr: "كعكة الشوكولاتة",
-    classification: "Finished Good",
-    unitOfMeasure: "g",
-    supplierId: null,
-    supplierName: null,
-    isActive: true,
-    createdAt: now,
-    updatedAt: now,
-  }]));
+  await page.route("**/api/factory/skus**", (route) => fulfill(route, [
+    {
+      id: "sku-cake",
+      code: "FG-CAKE",
+      nameEn: "Chocolate Cake",
+      nameAr: "كعكة الشوكولاتة",
+      classification: "Finished Good",
+      unitOfMeasure: "g",
+      supplierId: null,
+      supplierName: null,
+      deviationTolerancePercent: 10,
+      isActive: true,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: "sku-flour",
+      code: "RM-FLOUR",
+      nameEn: "Flour",
+      nameAr: "دقيق",
+      classification: "Raw",
+      unitOfMeasure: "g",
+      supplierId: null,
+      supplierName: null,
+      deviationTolerancePercent: 3,
+      isActive: true,
+      createdAt: now,
+      updatedAt: now,
+    },
+  ]));
   await page.route("**/api/factory/locations**", (route) => {
     const type = new URL(route.request().url()).searchParams.get("type");
     return fulfill(route, type === "Kitchen" ? [{
@@ -267,8 +296,8 @@ test.describe("Production batch Dialog source contracts", () => {
     expect(source).not.toContain('href="/dashboard/production/batches/new"');
     expect(source).not.toContain("router.push");
     expect(source).toContain('data-workflow-mode="resume"');
-    expect(source).toContain('className="md:col-span-2 xl:col-span-3"');
-    expect(source.indexOf('production.inputWeight')).toBeLessThan(source.indexOf('<FieldBlock label={t("production.notes")}'));
+    expect(source).toContain('className="md:col-span-2"');
+    expect(source).not.toContain("production.inputWeight");
     expect(dialog).toContain('size?: "default" | "sm" | "lg" | "xl"');
     expect(workflowDialog).toContain('size = "xl"');
     expect(workflowDialog).toContain('data-slot="workflow-dialog-body"');
@@ -293,32 +322,26 @@ test.describe("Production batch Dialog interactions", () => {
 
     const stage = workflow.getByRole("combobox", { name: "Stage" });
     const quantity = workflow.getByRole("spinbutton", { name: "Quantity (g)" });
-    const inputWeight = workflow.getByRole("spinbutton", { name: "Input weight (g)" });
     const notes = workflow.getByRole("textbox", { name: "Notes" });
-    const [stageBox, quantityBox, inputWeightBox, notesBox] = await Promise.all([
+    const [stageBox, quantityBox, notesBox] = await Promise.all([
       stage.boundingBox(),
       quantity.boundingBox(),
-      inputWeight.boundingBox(),
       notes.boundingBox(),
     ]);
     expect(stageBox).not.toBeNull();
     expect(quantityBox).not.toBeNull();
-    expect(inputWeightBox).not.toBeNull();
     expect(notesBox).not.toBeNull();
     expect(Math.abs(stageBox!.width - quantityBox!.width)).toBeLessThanOrEqual(1);
-    expect(Math.abs(quantityBox!.width - inputWeightBox!.width)).toBeLessThanOrEqual(1);
-    expect(notesBox!.y).toBeGreaterThan(inputWeightBox!.y + inputWeightBox!.height);
-    expect(notesBox!.width).toBeGreaterThan(inputWeightBox!.width * 2);
+    expect(notesBox!.y).toBeGreaterThan(quantityBox!.y + quantityBox!.height);
+    expect(notesBox!.width).toBeGreaterThan(quantityBox!.width * 1.5);
 
     await quantity.fill("3900");
-    await inputWeight.fill("4000");
     await notes.fill("Resumed after quality check");
     await workflow.getByRole("button", { name: "Add stage" }).click();
     await expect(workflow.getByText("Resumed after quality check", { exact: true })).toBeVisible();
     await expect.poll(() => state.stageBodies).toContainEqual(expect.objectContaining({
       stageName: "RECEIVING",
       quantityG: 3900,
-      inputWeightG: 4000,
       notes: "Resumed after quality check",
     }));
 
@@ -380,13 +403,27 @@ test.describe("Production batch Dialog interactions", () => {
     await workflow.getByRole("spinbutton", { name: "Quantity (g)" }).fill("4800");
     await workflow.getByRole("button", { name: "Add stage" }).click();
     await expect(workflow.getByText("RECEIVING", { exact: true }).first()).toBeVisible();
+    for (const [stage, quantity] of [
+      ["PREPARATION", "4500"],
+      ["COOKING", "4200"],
+      ["FREEZING", "4000"],
+    ] as const) {
+      await workflow.getByRole("combobox", { name: "Stage" }).click();
+      await page.getByRole("option", { name: stage, exact: true }).click();
+      await workflow.getByRole("spinbutton", { name: "Quantity (g)" }).fill(quantity);
+      await workflow.getByRole("button", { name: "Add stage" }).click();
+      await expect(workflow.getByText(stage, { exact: true }).first()).toBeVisible();
+    }
     await workflow.getByRole("button", { name: "Next" }).click();
     await expect(stepper.locator('[aria-current="step"]')).toContainText("Consume Ingredients");
+    await workflow.getByRole("spinbutton", { name: "Actual weight for Flour" }).fill("3150");
     await workflow.getByRole("button", { name: "Consume Ingredients" }).click();
 
     await expect(stepper.locator('[aria-current="step"]')).toContainText("Deviations");
+    await workflow.getByRole("textbox", { name: "Acknowledgment reason" }).fill("Reviewed against the scale ticket");
     await workflow.getByRole("button", { name: "Acknowledge deviations" }).click();
     await expect(stepper.locator('[aria-current="step"]')).toContainText("Finalize");
+    await expect(page.getByText("Reviewed against the scale ticket")).toBeVisible();
     await workflow.getByRole("button", { name: "Finalize" }).click();
     const finalize = page.getByRole("dialog", { name: "Finalize" });
     await finalize.getByRole("button", { name: "Finalize" }).click();
@@ -395,7 +432,7 @@ test.describe("Production batch Dialog interactions", () => {
     await expect(trigger).toBeFocused();
     expect(page.url()).toBe(originalUrl);
     await expect(page.getByText("22222222-222", { exact: true })).toBeVisible();
-    expect(state.stageBodies).toHaveLength(1);
+    expect(state.stageBodies).toHaveLength(4);
     expect(state.consumed).toBe(true);
     expect(state.acknowledged).toBe(true);
     expect(state.finalized).toBe(true);

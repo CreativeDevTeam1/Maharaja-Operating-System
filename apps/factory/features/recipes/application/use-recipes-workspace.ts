@@ -19,7 +19,11 @@ export type RecipeDraftLine = {
   isPrimary: boolean;
 };
 
-const emptyLine = (): RecipeDraftLine => ({ ingredientItemId: "", quantityPerUnit: "", isPrimary: false });
+const emptyLine = (): RecipeDraftLine => ({
+  ingredientItemId: "",
+  quantityPerUnit: "",
+  isPrimary: false,
+});
 
 /** Expected losses describe the whole dish, so they sit on the recipe rather than on a line. */
 export type RecipeLossExpectations = {
@@ -75,8 +79,7 @@ export function validateRecipeDraft(
   const freezing = Number(draft.expectedFreezingLossFactor);
   if (draft.expectedFreezingLossFactor !== undefined && !(freezing >= 0 && freezing <= 1))
     errors.expectedFreezingLossFactor = "Expected freezing loss must be between 0.0 and 1.0.";
-  // Without a carrier the backend falls back to the heaviest line, which is a guess and
-  // usually the wrong one — a rice-heavy dish sheds its weight from the meat.
+  // Production cannot start without an explicitly declared carrier.
   if (draft.bomLines.length > 0 && !draft.bomLines.some((line) => line.isPrimary))
     errors.carrier = "Choose the ingredient that carries the batch's cook-and-freeze loss.";
   return errors;

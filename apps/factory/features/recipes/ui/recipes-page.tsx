@@ -66,7 +66,11 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 function sameVersionLine(
   draft: RecipeDraftLine,
-  current: { ingredientItemId: string; quantityPerUnit: number; isPrimary: boolean },
+  current: {
+    ingredientItemId: string;
+    quantityPerUnit: number;
+    isPrimary: boolean;
+  },
 ) {
   return draft.ingredientItemId === current.ingredientItemId
     && Number(draft.quantityPerUnit) === current.quantityPerUnit
@@ -137,7 +141,8 @@ export function RecipesPage() {
         ))
         || Number(workspace.versionDraft.expectedCookingLossFactor) !== currentVersion.expectedCookingLossFactor
         || Number(workspace.versionDraft.expectedFreezingLossFactor) !== currentVersion.expectedFreezingLossFactor
-      : workspace.versionDraft.bomLines.some((line) => line.ingredientItemId || line.quantityPerUnit)
+      : workspace.versionDraft.bomLines.some((line) =>
+        line.ingredientItemId || line.quantityPerUnit)
   ));
   const skuById = new Map(workspace.skus.map((sku) => [sku.id, sku]));
   const canSetPrimary = user?.role === "general_manager";

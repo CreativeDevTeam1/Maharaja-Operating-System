@@ -1747,6 +1747,7 @@
   "notifications.view": "العرض",
   "notifications.youReAllCaughtUp": "لقد لحقت بكل شيء",
   "production.acknowledge": "اعتماد الاختلافات",
+  "production.acknowledgmentReason": "سبب اعتماد الاختلاف",
   "production.actionFailed": "فشل إجراء الإنتاج",
   "production.actions": "الإجراءات",
   "production.actual": "الفعلي",
