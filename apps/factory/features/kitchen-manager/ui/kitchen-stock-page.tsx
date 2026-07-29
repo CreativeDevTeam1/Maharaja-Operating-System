@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Boxes, Utensils } from "lucide-react";
+import { Boxes, FileSpreadsheet, Utensils } from "lucide-react";
 import type { CurrentStockResponse, LocationResponse } from "@maharaja/api/factory";
 import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
   Badge,
+  Button,
   CardHeaderFilters,
+  notify,
   Select,
   SelectContent,
   SelectItem,
@@ -29,8 +31,8 @@ import {
   StatusBanner,
   TableEmptyRow,
 } from "@/components";
-import { formatGrams, toneBadge, useFactoryTranslation } from "@/lib";
-import { inventoryApi, locationsApi } from "@/lib/api";
+import { downloadBlob, formatGrams, toneBadge, useFactoryTranslation } from "@/lib";
+import { inventoryApi, locationsApi, reportExportApi } from "@/lib/api";
 
 type PageState =
   | { status: "loading"; rows: CurrentStockResponse[]; locations: LocationResponse[] }
@@ -79,6 +81,7 @@ export function KitchenStockPage() {
   const [state, setState] = useState<PageState>({ status: "loading", rows: [], locations: [] });
   const [locationFilter, setLocationFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<KitchenStockStatusFilter>("all");
+  const [isExporting, setIsExporting] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -145,6 +148,35 @@ export function KitchenStockPage() {
   const lowStockCount = state.rows.filter((r) => r.quantityG < LOW_STOCK_THRESHOLD_G).length;
   const stockStatusLabel = (status: KitchenStockLevel) => t(`kitchenStock.${status}`);
 
+  async function exportExcel() {
+    setIsExporting(true);
+    try {
+      const blob = await reportExportApi.xlsx({
+        titleEn: "Kitchen Stock",
+        titleAr: "مخزون المطبخ",
+        columns: [
+          { key: "sku", labelEn: "SKU", labelAr: "رمز الصنف" },
+          { key: "item", labelEn: "Item", labelAr: "الصنف" },
+          { key: "location", labelEn: "Kitchen", labelAr: "المطبخ" },
+          { key: "quantityG", labelEn: "Quantity (g)", labelAr: "الكمية (جم)" },
+          { key: "status", labelEn: "Status", labelAr: "الحالة" },
+        ],
+        rows: filtered.map((row) => [
+          row.skuCode,
+          language === "ar" ? row.skuNameAr : row.skuNameEn,
+          locationNames.get(row.locationId) ?? row.locationCode,
+          String(row.quantityG),
+          stockStatusLabel(getKitchenStockLevel(row)),
+        ]),
+      });
+      downloadBlob(blob, "kitchen-stock.xlsx");
+    } catch {
+      notify.error(t("kitchenStock.exportExcelFailed"));
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
   return (
     <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
       <PageContainer>
@@ -168,45 +200,51 @@ export function KitchenStockPage() {
           title={t("kitchenStock.currentStock")}
           description={t("kitchenStock.currentStockDesc")}
           headerActions={
-            <CardHeaderFilters aria-label={t("kitchenStock.filters")}>
-              <Select value={activeLocationFilter} onValueChange={setLocationFilter}>
-                <SelectTrigger
-                  className="bg-background"
-                  aria-label={t("kitchenStock.filterLocation")}
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {!myKitchenLocationId ? (
-                    <SelectItem value="all">{t("kitchenStock.allLocations")}</SelectItem>
-                  ) : null}
-                  {state.locations.map((location) => (
-                    <SelectItem key={location.id} value={location.id}>
-                      {locationNames.get(location.id) ?? location.code}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <Button size="sm" onClick={() => void exportExcel()} disabled={isExporting || filtered.length === 0}>
+                <FileSpreadsheet aria-hidden="true" />
+                {t("kitchenStock.exportExcel")}
+              </Button>
+              <CardHeaderFilters aria-label={t("kitchenStock.filters")}>
+                <Select value={activeLocationFilter} onValueChange={setLocationFilter}>
+                  <SelectTrigger
+                    className="bg-background"
+                    aria-label={t("kitchenStock.filterLocation")}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {!myKitchenLocationId ? (
+                      <SelectItem value="all">{t("kitchenStock.allLocations")}</SelectItem>
+                    ) : null}
+                    {state.locations.map((location) => (
+                      <SelectItem key={location.id} value={location.id}>
+                        {locationNames.get(location.id) ?? location.code}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
 
-              <Select
-                value={statusFilter}
-                onValueChange={(value) => setStatusFilter(value as KitchenStockStatusFilter)}
-              >
-                <SelectTrigger
-                  className="bg-background"
-                  aria-label={t("kitchenStock.statusFilter")}
+                <Select
+                  value={statusFilter}
+                  onValueChange={(value) => setStatusFilter(value as KitchenStockStatusFilter)}
                 >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t("kitchenStock.allStatuses")}</SelectItem>
-                  <SelectItem value="in_stock">{t("kitchenStock.in_stock")}</SelectItem>
-                  <SelectItem value="low_stock">{t("kitchenStock.low_stock")}</SelectItem>
-                  <SelectItem value="out_of_stock">{t("kitchenStock.out_of_stock")}</SelectItem>
-                  <SelectItem value="expiring_soon">{t("kitchenStock.expiring_soon")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </CardHeaderFilters>
+                  <SelectTrigger
+                    className="bg-background"
+                    aria-label={t("kitchenStock.statusFilter")}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t("kitchenStock.allStatuses")}</SelectItem>
+                    <SelectItem value="in_stock">{t("kitchenStock.in_stock")}</SelectItem>
+                    <SelectItem value="low_stock">{t("kitchenStock.low_stock")}</SelectItem>
+                    <SelectItem value="out_of_stock">{t("kitchenStock.out_of_stock")}</SelectItem>
+                    <SelectItem value="expiring_soon">{t("kitchenStock.expiring_soon")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </CardHeaderFilters>
+            </div>
           }
           contentPadding="bare"
         >
