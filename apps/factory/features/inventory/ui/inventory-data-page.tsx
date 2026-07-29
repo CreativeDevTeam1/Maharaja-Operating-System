@@ -2,9 +2,10 @@
 
 import * as React from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Boxes, MapPin, PackageSearch, TrendingUp } from "lucide-react";
+import { Boxes, FileSpreadsheet, MapPin, PackageSearch, TrendingUp } from "lucide-react";
 import { ProtectedRoute } from "@maharaja/auth";
 import type { PermissionCheck } from "@maharaja/auth";
+import { Button, notify } from "@maharaja/ui";
 import {
   MiniKpi,
   MiniKpiGrid,
@@ -14,10 +15,11 @@ import {
   PageLoading,
   StatusBanner,
 } from "@/components";
-import { formatNumber, useFactoryTranslation } from "@/lib";
+import { downloadBlob, formatNumber, useFactoryTranslation } from "@/lib";
+import { reportExportApi } from "@/lib/api";
 import { useInventoryWorkspace } from "../application/use-inventory-workspace";
 import { type CurrentStockItem, type LanguageCode } from "../domain/types";
-import { CurrentStockSection } from "./sections/current-stock";
+import { CurrentStockSection, filterCurrentStockRows } from "./sections/current-stock";
 
 const inventoryDataAccess: PermissionCheck = { roles: ["general_manager", "inventory_manager", "kitchen_manager"] };
 const ALL_LOCATIONS = "__all_locations__";
@@ -43,6 +45,7 @@ export function InventoryDataPage() {
     () => searchParams.get("location") ?? ALL_LOCATIONS,
   );
   const [stockSearch, setStockSearch] = React.useState(() => searchParams.get("q") ?? "");
+  const [isExporting, setIsExporting] = React.useState(false);
   const lang: LanguageCode = language === "ar" ? "ar" : "en";
 
   const updateQuery = React.useCallback((patch: Record<string, string | null>) => {
@@ -72,6 +75,7 @@ export function InventoryDataPage() {
   }
 
   const { currentStock, alerts } = state.data;
+  const exportRows = filterCurrentStockRows(currentStock, lang, selectedLocationId, stockSearch);
   const filteredStock = selectedLocationId === ALL_LOCATIONS
     ? currentStock
     : currentStock.filter((row) => row.locationId === selectedLocationId);
@@ -79,6 +83,37 @@ export function InventoryDataPage() {
   const skuCount = new Set(filteredStock.map((row) => row.skuId)).size;
   const locationCount = new Set(filteredStock.map((row) => row.locationId)).size;
   const hasRisk = alerts.lowStock.length > 0 || alerts.expiry.length > 0 || alerts.wacSpikes.length > 0;
+
+  async function exportExcel() {
+    setIsExporting(true);
+    try {
+      const blob = await reportExportApi.xlsx({
+        titleEn: "Main Inventory",
+        titleAr: "المخزون الرئيسي",
+        columns: [
+          { key: "sku", labelEn: "SKU", labelAr: "رمز الصنف" },
+          { key: "item", labelEn: "Item", labelAr: "الصنف" },
+          { key: "location", labelEn: "Location", labelAr: "الموقع" },
+          { key: "quantityG", labelEn: "Quantity (g)", labelAr: "الكمية (جم)" },
+          { key: "wacPerG", labelEn: "WAC per gram (EGP)", labelAr: "متوسط التكلفة للجرام (ج.م)" },
+          { key: "stockValue", labelEn: "Stock value (EGP)", labelAr: "قيمة المخزون (ج.م)" },
+        ],
+        rows: exportRows.map((row) => [
+          row.skuCode,
+          lang === "ar" ? row.skuName.ar : row.skuName.en,
+          row.locationCode,
+          String(row.quantityG),
+          String(row.currentWacPerG),
+          String(row.stockValue),
+        ]),
+      });
+      downloadBlob(blob, "main-inventory.xlsx");
+    } catch {
+      notify.error(t("inventory.exportExcelFailed"));
+    } finally {
+      setIsExporting(false);
+    }
+  }
 
   return (
     <ProtectedRoute check={inventoryDataAccess}>
@@ -88,6 +123,12 @@ export function InventoryDataPage() {
           iconTone="primary"
           title={t("inventoryData.title")}
           description={t("inventoryData.description")}
+          actions={
+            <Button size="sm" onClick={() => void exportExcel()} disabled={isExporting || exportRows.length === 0}>
+              <FileSpreadsheet aria-hidden="true" />
+              {t("inventory.exportExcel")}
+            </Button>
+          }
         />
 
         <StatusBanner
