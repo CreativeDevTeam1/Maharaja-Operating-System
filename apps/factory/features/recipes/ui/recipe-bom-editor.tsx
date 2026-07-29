@@ -39,6 +39,7 @@ type RecipeBomEditorProps = {
   expectations: RecipeLossExpectations;
   onExpectationsChange: (patch: Partial<RecipeLossExpectations>) => void;
   expectationErrors?: Pick<RecipeDraftErrors, "expectedCookingLossFactor" | "expectedFreezingLossFactor">;
+  canSetYieldStandards?: boolean;
 };
 
 /**
@@ -59,6 +60,7 @@ export function RecipeBomEditor({
   expectations,
   onExpectationsChange,
   expectationErrors = {},
+  canSetYieldStandards = false,
 }: RecipeBomEditorProps) {
   const { t, language } = useFactoryTranslation();
 
@@ -82,6 +84,7 @@ export function RecipeBomEditor({
             max="1"
             step="0.01"
             value={expectations.expectedCookingLossFactor}
+            disabled={!canSetYieldStandards}
             aria-invalid={Boolean(expectationErrors.expectedCookingLossFactor)}
             aria-describedby={expectationErrors.expectedCookingLossFactor ? `${idPrefix}-expected-cooking-loss-error` : undefined}
             onChange={(event) => onExpectationsChange({ expectedCookingLossFactor: event.target.value })}
@@ -98,6 +101,7 @@ export function RecipeBomEditor({
             max="1"
             step="0.01"
             value={expectations.expectedFreezingLossFactor}
+            disabled={!canSetYieldStandards}
             aria-invalid={Boolean(expectationErrors.expectedFreezingLossFactor)}
             aria-describedby={expectationErrors.expectedFreezingLossFactor ? `${idPrefix}-expected-freezing-loss-error` : undefined}
             onChange={(event) => onExpectationsChange({ expectedFreezingLossFactor: event.target.value })}

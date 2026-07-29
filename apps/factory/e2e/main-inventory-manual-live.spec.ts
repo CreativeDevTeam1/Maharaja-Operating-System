@@ -186,11 +186,6 @@ test.describe("Main Inventory manual live browser coverage", () => {
     await login(page);
     await page.goto("/dashboard/inventory/inventory-adjustment");
     await page.locator('input[type="number"]').fill("1");
-    await page.locator('input[type="file"]').setInputFiles({
-      name: "e2e-adjustment-evidence.txt",
-      mimeType: "text/plain",
-      buffer: Buffer.from("Inventory manual browser test evidence"),
-    });
     const adjustmentResponse = page.waitForResponse((response) =>
       response.request().method() === "POST"
       && new URL(response.url()).pathname === "/api/factory/inventory-adjustments",

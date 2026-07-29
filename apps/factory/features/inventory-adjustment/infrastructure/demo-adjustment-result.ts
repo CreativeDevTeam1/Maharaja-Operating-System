@@ -13,7 +13,6 @@ export const demoAdjustmentResult: AdjustmentResult = {
   batchId: "IB-CR-3398",
   quantityGrams: 1200,
   reasonCode: "SPOILAGE",
-  evidenceAttachment: "spoilage-photo.jpg",
   notes: "Inventory Manager stock adjustment submitted for GM review",
   currentWac: 0.096,
   batchCost: 0.094,

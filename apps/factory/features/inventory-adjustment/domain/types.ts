@@ -27,7 +27,6 @@ export type AdjustmentDraft = {
   batchId: string;
   quantityGrams: string;
   reasonCode: ReturnedReasonCode;
-  evidenceName: string;
   notes: string;
 };
 
@@ -44,7 +43,6 @@ export type AdjustmentResult = {
   batchId: string | null;
   quantityGrams: number;
   reasonCode: ReturnedReasonCode;
-  evidenceAttachment: string;
   notes: string;
   currentWac: number;
   batchCost: number | null;
@@ -56,3 +54,4 @@ export type AdjustmentResult = {
 };
 
 export const ADJUSTMENT_REASON_CODES: AdjustmentReasonCode[] = ["SPOILAGE", "COUNT_VARIANCE", "EXPIRY", "OTHER"];
+export const GM_ADJUSTMENT_REASON_CODES: ReturnedReasonCode[] = [...ADJUSTMENT_REASON_CODES, "THEFT"];

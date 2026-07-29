@@ -165,6 +165,7 @@ export const factoryNavGroups: FactoryNavGroup[] = [
       { label: "Kitchen Consumption", labelKey: "nav.kitchenConsumption", href: factoryRoutes.kitchenConsumption, icon: Utensils, check: { roles: ["general_manager", "kitchen_manager"] } },
       { label: "Kitchen Alerts", labelKey: "nav.kitchenAlerts", href: factoryRoutes.kitchenAlerts, icon: BadgeAlert, badgeKind: "alerts", check: { roles: ["general_manager", "kitchen_manager"] } },
       { label: "Production Batches", labelKey: "nav.productionBatches", href: factoryRoutes.productionBatches, icon: Factory, check: { roles: ["general_manager", "kitchen_manager"] } },
+      { label: "Yield & Discrepancies", labelKey: "nav.productionExceptions", href: factoryRoutes.productionExceptions, icon: ShieldAlert, check: { roles: ["general_manager", "kitchen_manager"] } },
       { label: "Recipes", labelKey: "nav.recipes", href: factoryRoutes.recipes, icon: BookOpen, check: { roles: ["general_manager", "kitchen_manager"] } },
       { label: "Notifications", labelKey: "nav.notifications", href: factoryRoutes.notifications, icon: Bell, badgeKind: "notifications", check: { roles: ["kitchen_manager"] } },
     ],

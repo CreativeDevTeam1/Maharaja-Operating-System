@@ -73,6 +73,8 @@ import type {
   ProductionBatchCostResponse,
   ProductionBatchCreateRequest,
   ProductionBatchDeviationResponse,
+  ProductionExceptionResponse,
+  ReviewProductionDeviationRequest,
   ProductionBatchResponse,
   ProductionBatchStageRequest,
   ProductionStageYieldResponse,
@@ -571,6 +573,12 @@ export function productionBatchesApi(client: ApiClient) {
       client.post<ProductionBatchResponse>(`/api/factory/production-batches/${id}/consume`, body, opts),
     acknowledgeDeviations: (id: string, body: AcknowledgeDeviationsRequest, opts?: RequestOptions) =>
       client.post<ProductionBatchResponse>(`/api/factory/production-batches/${id}/acknowledge-deviations`, body, opts),
+    exceptions: (status?: string) =>
+      client.get<ProductionExceptionResponse[]>(
+        `/api/factory/production-batches/exceptions${qs({ status, limit: 100, offset: 0 })}`,
+      ),
+    reviewDeviations: (id: string, body: ReviewProductionDeviationRequest, opts?: RequestOptions) =>
+      client.post<ProductionBatchResponse>(`/api/factory/production-batches/${id}/review-deviations`, body, opts),
     cost: (id: string) => client.get<ProductionBatchCostResponse>(`/api/factory/production-batches/${id}/cost`),
     deviations: (id: string) =>
       client.get<ProductionBatchDeviationResponse[]>(`/api/factory/production-batches/${id}/deviations`),

@@ -978,6 +978,10 @@ export type ProductionBatchResponse = {
   deviationAcknowledgedAt?: string | null;
   deviationAcknowledgedByUserId?: string | null;
   deviationAcknowledgedNotes?: string | null;
+  deviationStatus?: ProductionExceptionStatus | null;
+  deviationReviewedAt?: string | null;
+  deviationReviewedByUserId?: string | null;
+  deviationReviewNotes?: string | null;
   /** Shrink the carrier ingredient ran out of weight to absorb; null when attribution balanced. */
   unabsorbedShrinkG?: number | null;
   stages: ProductionBatchStageResponse[];
@@ -1011,6 +1015,7 @@ export type ProductionStageYieldResponse = {
   actualLossFactor: number;
   expectedLossFactor?: number | null;
   varianceFactor?: number | null;
+  isOutsideStandard: boolean;
 };
 
 export type ProductionBatchStageRequest = {
@@ -1021,6 +1026,38 @@ export type ProductionBatchStageRequest = {
 };
 
 export type AcknowledgeDeviationsRequest = {
+  notes: string;
+  attachmentIds: string[];
+};
+
+export type ProductionExceptionStatus =
+  | "AWAITING_EXPLANATION"
+  | "AWAITING_GM_REVIEW"
+  | "NEEDS_INFORMATION"
+  | "RESOLVED"
+  | "ESCALATED"
+  | string;
+
+export type ProductionExceptionResponse = {
+  batchId: string;
+  recipeVersionId: string;
+  outputLocationId: string;
+  startedAt: string;
+  batchStatus: string;
+  exceptionStatus: ProductionExceptionStatus;
+  ingredientDeviationCount: number;
+  yieldDeviationCount: number;
+  explainedAt?: string | null;
+  explainedByUserId?: string | null;
+  explanation?: string | null;
+  evidenceAttachmentIds: string[];
+  reviewedAt?: string | null;
+  reviewedByUserId?: string | null;
+  reviewNotes?: string | null;
+};
+
+export type ReviewProductionDeviationRequest = {
+  decision: "RESOLVE" | "REQUEST_INFORMATION" | "ESCALATE";
   notes: string;
 };
 

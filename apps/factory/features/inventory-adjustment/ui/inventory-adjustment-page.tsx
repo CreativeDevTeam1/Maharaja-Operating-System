@@ -34,14 +34,16 @@ import {
 import { useFactoryTranslation } from "../../../lib";
 import { useAdjustmentDraft } from "../application/use-adjustment-draft";
 import { formatGrams, formatMoney } from "../domain/formatting";
-import { ADJUSTMENT_REASON_CODES, type ReturnedReasonCode } from "../domain/types";
+import { ADJUSTMENT_REASON_CODES, GM_ADJUSTMENT_REASON_CODES, type ReturnedReasonCode } from "../domain/types";
 
 export function InventoryAdjustmentPage() {
   const { t, isRtl } = useFactoryTranslation();
-  const { can } = useSession();
+  const { can, user } = useSession();
   const router = useRouter();
-  const controller = useAdjustmentDraft();
+  const canSubmitTheft = user?.role === "general_manager";
+  const controller = useAdjustmentDraft(canSubmitTheft);
   const canSubmit = can({ allOf: ["adjustments.submit"] });
+  const reasonCodes = canSubmitTheft ? GM_ADJUSTMENT_REASON_CODES : ADJUSTMENT_REASON_CODES;
 
   async function handleSubmit() {
     const result = await controller.submit();
@@ -63,7 +65,9 @@ export function InventoryAdjustmentPage() {
         icon={SlidersHorizontal}
         iconTone="warning"
         title={t("inventoryAdjustment.inventoryAdjustment")}
-        description={t("inventoryAdjustment.recordNonTheftStockAdjustmentsFor")}
+        description={canSubmitTheft
+          ? t("Record stock adjustments, including explained theft discrepancies.", "سجّل تسويات المخزون، بما فيها فروقات السرقة المفسّرة.")
+          : t("inventoryAdjustment.recordNonTheftStockAdjustmentsFor")}
         actions={
           <>
             <Button variant="outline" size="sm" asChild>
@@ -129,7 +133,9 @@ export function InventoryAdjustmentPage() {
       <SectionCard
         icon={SlidersHorizontal}
         title={t("inventoryAdjustment.adjustmentForm")}
-        description={t("inventoryAdjustment.theftIsIntentionallyNotAvailableFor")}
+        description={canSubmitTheft
+          ? t("Theft adjustments require a written explanation.", "تتطلب تسويات السرقة تفسيرًا مكتوبًا.")
+          : t("inventoryAdjustment.theftIsIntentionallyNotAvailableFor")}
         contentClassName="space-y-4"
       >
         <FormGrid columns={2}>
@@ -174,7 +180,7 @@ export function InventoryAdjustmentPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {ADJUSTMENT_REASON_CODES.map((reason) => (
+                {reasonCodes.map((reason) => (
                   <SelectItem key={reason} value={reason}>
                     {reason}
                   </SelectItem>
@@ -183,27 +189,28 @@ export function InventoryAdjustmentPage() {
             </Select>
           </FieldBlock>
 
-          <FieldBlock label={t("inventoryAdjustment.evidenceUpload")} required>
-            <div className="flex items-center gap-2">
-              <Input type="file" aria-label={t("inventoryAdjustment.evidenceUpload")} onChange={(event) => controller.setEvidence(event.target.files?.[0]?.name ?? "")} className="cursor-pointer" />
-            </div>
-            <p className={draft.evidenceName ? "text-xs text-muted-foreground" : "text-xs font-medium text-destructive"}>
-              {draft.evidenceName || t("inventoryAdjustment.evidenceIsRequiredBeforeSubmission")}
-            </p>
-          </FieldBlock>
-
           <FieldBlock label={t("inventoryAdjustment.idempotency")}>
             <div className="flex h-9 items-center rounded-md border border-border/60 px-3 text-xs text-muted-foreground">{t("inventoryAdjustment.handledBySystem")}</div>
           </FieldBlock>
         </FormGrid>
 
-        <FieldBlock label={t("inventoryAdjustment.notes")}>
+        <FieldBlock
+          label={draft.reasonCode === "THEFT"
+            ? t("Theft explanation", "تفسير واقعة السرقة")
+            : t("inventoryAdjustment.notes")}
+          required={draft.reasonCode === "THEFT"}
+        >
           <Textarea
             value={draft.notes}
             onChange={(event) => controller.setNotes(event.target.value)}
             placeholder={t("inventoryAdjustment.addSpoilageCountExpiryOrOther")}
             className="min-h-24 resize-none"
           />
+          {!validation.explanationProvided ? (
+            <p className="text-xs font-medium text-destructive">
+              {t("An explanation is required for theft adjustments.", "التفسير مطلوب لتسويات السرقة.")}
+            </p>
+          ) : null}
         </FieldBlock>
       </SectionCard>
 

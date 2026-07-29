@@ -16,7 +16,6 @@ const INITIAL_DRAFT: AdjustmentDraft = {
   batchId: "",
   quantityGrams: "1200",
   reasonCode: "SPOILAGE",
-  evidenceName: "",
   notes: "",
 };
 
@@ -34,12 +33,11 @@ export type AdjustmentDraftController = {
   setBatch(batchId: string): void;
   setQuantity(value: string): void;
   setReason(value: ReturnedReasonCode): void;
-  setEvidence(name: string): void;
   setNotes(value: string): void;
   submit(): Promise<AdjustmentResult | null>;
 };
 
-export function useAdjustmentDraft(): AdjustmentDraftController {
+export function useAdjustmentDraft(allowTheft = false): AdjustmentDraftController {
   const [loading, setLoading] = React.useState(true);
   const [skus, setSkus] = React.useState<AdjustmentSkuOption[]>([]);
   const [draft, setDraft] = React.useState<AdjustmentDraft>(INITIAL_DRAFT);
@@ -77,8 +75,8 @@ export function useAdjustmentDraft(): AdjustmentDraftController {
   const selectedBatch = React.useMemo(() => selectBatch(draft.batchId, selectedSku), [draft.batchId, selectedSku]);
 
   const validation = React.useMemo(
-    () => validateAdjustment(draft, selectedSku, selectedBatch),
-    [draft, selectedSku, selectedBatch],
+    () => validateAdjustment(draft, selectedSku, selectedBatch, allowTheft),
+    [allowTheft, draft, selectedSku, selectedBatch],
   );
 
   const setSku = React.useCallback(
@@ -103,11 +101,6 @@ export function useAdjustmentDraft(): AdjustmentDraftController {
 
   const setReason = React.useCallback((value: ReturnedReasonCode) => {
     setDraft((current) => ({ ...current, reasonCode: value }));
-    setSubmitted(false);
-  }, []);
-
-  const setEvidence = React.useCallback((name: string) => {
-    setDraft((current) => ({ ...current, evidenceName: name }));
     setSubmitted(false);
   }, []);
 
@@ -152,7 +145,6 @@ export function useAdjustmentDraft(): AdjustmentDraftController {
     setBatch,
     setQuantity,
     setReason,
-    setEvidence,
     setNotes,
     submit,
   };

@@ -40,7 +40,6 @@ function toResult(response: InventoryAdjustmentResponse, input?: SubmitAdjustmen
     batchId: batch?.id ?? null,
     quantityGrams: quantity,
     reasonCode: response.reasonCode as AdjustmentResult["reasonCode"],
-    evidenceAttachment: input?.draft.evidenceName ?? "",
     notes: response.notes ?? input?.draft.notes ?? "",
     currentWac: sku?.currentWac ?? 0,
     batchCost: batch?.batchCost ?? null,

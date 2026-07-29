@@ -193,10 +193,14 @@ function toApproval(
     const stock = currentStock.find((row) => row.skuId === line.skuId && row.locationId === sourceLocationId);
     return total + line.quantityGrams * (stock?.currentWacPerG ?? 0);
   }, 0);
+  const adjustmentType = detail && "adjustmentNumber" in detail
+    && (detail.reasonCode === "THEFT" || detail.reasonCode === "SPOILAGE")
+    ? "Spoilage / Theft"
+    : typeFromBackend(item.requestType);
 
   return {
     id: item.requestId,
-    type: typeFromBackend(item.requestType),
+    type: adjustmentType,
     requester: item.submittedByUserId,
     department: departmentFor(item),
     ...parseSummary(reference && !item.summary.includes(reference) ? `${item.summary} (${reference})` : item.summary),
@@ -207,7 +211,7 @@ function toApproval(
     ageMinutes: ageSince(item.submittedAt),
     sourceLocationId,
     notes: detail?.notes ?? null,
-    evidenceStatus: item.requestType === "InventoryAdjustment" || item.requestType === "inventory_adjustment" ? "Not provided" : "Not applicable",
+    evidenceStatus: "Not applicable",
     lines,
     approvePath: item.approvePath,
     rejectPath: item.rejectPath,

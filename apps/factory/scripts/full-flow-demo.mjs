@@ -26,6 +26,14 @@ function calendarDayLabel(date) {
   return new RegExp(`${weekday}, ${month} ${ordinal(date.getDate())}, ${date.getFullYear()}`);
 }
 
+async function selectCalendarDate(page, date) {
+  const day = page.getByRole("button", { name: calendarDayLabel(date) });
+  if (!(await day.count())) {
+    await page.getByRole("button", { name: /next month/i }).click();
+  }
+  await day.click();
+}
+
 function banner(text) {
   console.log("\n" + "=".repeat(70));
   console.log(text);
@@ -105,7 +113,7 @@ try {
     // Calendar opens on the current month; pick a day a few days out so the
     // batch is a valid, non-expired FEFO candidate.
     const expiryDate = new Date(Date.now() + 4 * 24 * 3600 * 1000);
-    await page.getByRole("button", { name: calendarDayLabel(expiryDate) }).click();
+    await selectCalendarDate(page, expiryDate);
     await pause(500);
   }
 
@@ -171,7 +179,7 @@ try {
   await page.goto(`${BASE}/dashboard/skus`);
   await pause();
 
-  await page.getByRole("textbox", { name: "Search SKUs" }).fill("RAW-CHICKEN-001");
+  await page.getByRole("searchbox", { name: "Search SKUs" }).fill("RAW-CHICKEN-001");
   const chickenSkuRow = page.locator("table tbody tr", { hasText: "RAW-CHICKEN-001" }).first();
   await chickenSkuRow.getByRole("button", { name: "Edit SKU" }).click();
 
@@ -325,15 +333,20 @@ try {
   await nextFinalizeBtn.waitFor({ state: "visible", timeout: 15000 });
   await pause(1000);
 
-  banner("Chicken usage exceeded its allowed 3% deviation. The Kitchen Manager must record why before finalization.");
+  banner("Chicken usage exceeded its allowed 3% deviation. The Kitchen Manager must explain it and attach evidence before finalization.");
   await page.getByLabel("Acknowledgment reason").fill(
     "Chicken usage was 5% below plan; scale ticket and prep-loss record reviewed.",
   );
-  const ackBtn = page.getByRole("button", { name: "Acknowledge deviations" });
+  await page.getByLabel("Supporting evidence").setInputFiles({
+    name: "scale-ticket.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("89504e470d0a1a0a", "hex"),
+  });
+  const ackBtn = page.getByRole("button", { name: "Submit explanation" });
   await ackBtn.waitFor({ state: "visible" });
   await ackBtn.click();
 
-  banner("PHASE 9 — FINALIZE\nAttribute shrink to the mandatory chicken carrier and lock in cost. Stage-yield variance remains a financial report only.");
+  banner("PHASE 9 — FINALIZE\nAttribute shrink to the mandatory chicken carrier and lock in cost. The explanation stays separate from stock and costing.");
   const finalizeBtn = page.getByRole("button", { name: "Finalize", exact: true }).last();
   await finalizeBtn.waitFor({ state: "visible" });
   await pause(1500);
@@ -345,7 +358,27 @@ try {
   }
   await pause(3000);
 
-  banner("FLOW COMPLETE — batch finalized. Leave the browser open to inspect the result, or close it now.");
+  // ───────────────────────────── PHASE 10 — GM Exception Review ─────────────────────────────
+  banner("PHASE 10 — GM EXCEPTION REVIEW\nOpen the yield and discrepancy queue, inspect the Kitchen Manager's explanation and evidence, then resolve the case.");
+  await login(page, "gm");
+  await page.goto(`${BASE}/dashboard/production/exceptions`);
+  await page.getByRole("heading", { name: "Yield & Discrepancy Exceptions" }).waitFor();
+  await pause(1800);
+
+  await page.getByRole("tab", { name: "Awaiting GM review" }).click();
+  const exceptionRow = page.locator("table tbody tr").first();
+  await exceptionRow.getByRole("button", { name: "Review exception" }).click();
+  await page.getByText("Chicken usage was 5% below plan; scale ticket and prep-loss record reviewed.").waitFor();
+  await pause(1800);
+
+  await page.getByLabel("GM review note").fill(
+    "Explanation and scale evidence reviewed; discrepancy is documented and accepted.",
+  );
+  await page.getByRole("button", { name: "Resolve", exact: true }).click();
+  await page.getByText("Explanation and scale evidence reviewed; discrepancy is documented and accepted.").waitFor();
+  await pause(2200);
+
+  banner("FLOW COMPLETE — the batch is finalized and its discrepancy is resolved with a complete Kitchen Manager and GM accountability trail.");
 } catch (err) {
   console.error("\nERROR — the script stopped here so you can see the exact page state:\n", err);
   await pause(60000); // keep the browser open for a minute so you can look around after a failure

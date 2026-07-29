@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Clock,
   FileText,
-  FileUp,
   PackageCheck,
   Plus,
   ReceiptText,
@@ -121,7 +120,6 @@ export function AdjustmentApprovalStatusPage() {
           <Metric icon={PackageCheck} label={t("inventoryAdjustment.batch")} value={result.batchId ?? t("inventoryAdjustment.noBatchSelected")} />
           <Metric icon={PackageCheck} label={t("inventoryAdjustment.quantityInGrams")} value={formatGrams(result.quantityGrams)} />
           <Metric icon={SlidersHorizontal} label={t("inventoryAdjustment.reasonCode")} value={result.reasonCode} tone={result.reasonCode === "THEFT" ? "danger" : "default"} />
-          <Metric icon={FileUp} label={t("inventoryAdjustment.evidenceAttachment")} value={result.evidenceAttachment || t("inventoryAdjustment.missing")} />
           <Metric icon={ReceiptText} label={t("inventoryAdjustment.currentWac")} value={formatMoney(result.currentWac, 4)} />
           <Metric icon={ReceiptText} label={t("inventoryAdjustment.batchSpecificCost")} value={result.batchCost === null ? t("inventoryAdjustment.usingWac") : formatMoney(result.batchCost, 4)} />
           <Metric icon={ReceiptText} label={t("inventoryAdjustment.estimatedCostImpact")} value={formatMoney(result.estimatedCostImpact)} />
@@ -158,21 +156,6 @@ export function AdjustmentApprovalStatusPage() {
                 </DetailsDialogGrid>
               </ViewDetailsDialog>
             ) : null}
-            <ViewDetailsDialog
-              trigger={<Button variant="outline" className="w-full gap-1.5"><FileUp className="size-3.5" />{t("inventoryAdjustment.viewEvidence")}</Button>}
-              title={t("Evidence details", "تفاصيل الدليل")}
-              description={result.adjustmentId}
-              closeLabel={t("common.closeDetails", "إغلاق التفاصيل")}
-              dir={dir}
-            >
-              <DetailsDialogGrid>
-                <DetailsDialogItem wide label={t("inventoryAdjustment.evidenceAttachment")} value={result.evidenceAttachment || t("Not provided", "غير مقدم")} />
-                <DetailsDialogItem label={t("inventoryAdjustment.reasonCode")} value={result.reasonCode} />
-                <DetailsDialogItem label={t("inventoryAdjustment.sku")} value={result.sku} />
-                <DetailsDialogItem label={t("inventoryAdjustment.batch")} value={result.batchId ?? t("inventoryAdjustment.noBatchSelected")} />
-                <DetailsDialogItem wide label={t("inventoryAdjustment.notes")} value={result.notes || t("Not available", "غير متاح")} />
-              </DetailsDialogGrid>
-            </ViewDetailsDialog>
             <Button className="w-full gap-1.5" asChild>
               <a href="/dashboard/inventory/inventory-adjustment">
                 <Plus className="size-3.5" />

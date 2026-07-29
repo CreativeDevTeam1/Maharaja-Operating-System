@@ -16,10 +16,10 @@ async function stubProductionSession(page: Page, baseURL: string) {
   const session = {
     user: {
       id: "e2e-production-manager",
-      name: "Production Manager",
-      email: "production.manager@maharaja.test",
-      role: "general_manager",
-      permissions: [],
+      name: "Kitchen Manager",
+      email: "kitchen.manager@maharaja.test",
+      role: "kitchen_manager",
+      permissions: ["attachments.manage"],
     },
     tokens: { accessToken: "e2e_production_popover_token", tokenType: "Bearer", expiresAt },
     issuedAt,
@@ -37,10 +37,10 @@ async function stubProductionSession(page: Page, baseURL: string) {
   await page.route("**/api/factory/auth/me", (route) => fulfill(route, {
     id: session.user.id,
     username: session.user.name,
-    roleId: "role-general-manager",
-    role: "GeneralManager",
-    permissions: [],
-    kitchenLocationId: null,
+    roleId: "role-kitchen-manager",
+    role: "KitchenManager",
+    permissions: ["attachments.manage"],
+    kitchenLocationId: "location-kitchen-main",
   }));
   await page.route("**/api/factory/notifications/recent**", (route) => fulfill(route, []));
 }
@@ -50,6 +50,7 @@ type ProductionStubState = {
   stageBodies: Record<string, unknown>[];
   consumed: boolean;
   acknowledged: boolean;
+  acknowledgmentBody: { notes: string; attachmentIds: string[] } | null;
   finalized: boolean;
   createdId: string;
 };
@@ -60,6 +61,7 @@ async function stubProductionApi(page: Page): Promise<ProductionStubState> {
     stageBodies: [],
     consumed: false,
     acknowledged: false,
+    acknowledgmentBody: null,
     finalized: false,
     createdId: "22222222-2222-4222-8222-222222222222",
   };
@@ -86,6 +88,16 @@ async function stubProductionApi(page: Page): Promise<ProductionStubState> {
   const batches: Array<Record<string, unknown>> = [existingBatch];
   let createdBatch: Record<string, unknown> | null = null;
   let deviations: Array<Record<string, unknown>> = [];
+
+  await page.route("**/api/factory/attachments", (route) => fulfill(route, {
+    id: "attachment-scale-ticket",
+    storageKey: "test/scale-ticket.png",
+    fileName: "scale-ticket.png",
+    contentType: "image/png",
+    sizeBytes: 68,
+    uploadedByUserId: "e2e-production-manager",
+    uploadedAt: now,
+  }, 201));
 
   await page.route("**/api/factory/production-batches**", async (route) => {
     const request = route.request();
@@ -184,7 +196,8 @@ async function stubProductionApi(page: Page): Promise<ProductionStubState> {
 
     if (createdBatch && method === "POST" && pathname.endsWith(`/${state.createdId}/acknowledge-deviations`)) {
       state.acknowledged = true;
-      const body = request.postDataJSON() as { notes: string };
+      const body = request.postDataJSON() as { notes: string; attachmentIds: string[] };
+      state.acknowledgmentBody = body;
       createdBatch.deviationAcknowledgedAt = now;
       createdBatch.deviationAcknowledgedByUserId = "e2e-production-manager";
       createdBatch.deviationAcknowledgedNotes = body.notes;
@@ -421,7 +434,12 @@ test.describe("Production batch Dialog interactions", () => {
 
     await expect(stepper.locator('[aria-current="step"]')).toContainText("Deviations");
     await workflow.getByRole("textbox", { name: "Acknowledgment reason" }).fill("Reviewed against the scale ticket");
-    await workflow.getByRole("button", { name: "Acknowledge deviations" }).click();
+    await workflow.getByLabel("Supporting evidence").setInputFiles({
+      name: "scale-ticket.png",
+      mimeType: "image/png",
+      buffer: Buffer.from("89504e470d0a1a0a", "hex"),
+    });
+    await workflow.getByRole("button", { name: "Submit explanation" }).click();
     await expect(stepper.locator('[aria-current="step"]')).toContainText("Finalize");
     await expect(page.getByText("Reviewed against the scale ticket")).toBeVisible();
     await workflow.getByRole("button", { name: "Finalize" }).click();
@@ -435,6 +453,10 @@ test.describe("Production batch Dialog interactions", () => {
     expect(state.stageBodies).toHaveLength(4);
     expect(state.consumed).toBe(true);
     expect(state.acknowledged).toBe(true);
+    expect(state.acknowledgmentBody).toEqual({
+      notes: "Reviewed against the scale ticket",
+      attachmentIds: ["attachment-scale-ticket"],
+    });
     expect(state.finalized).toBe(true);
   });
 

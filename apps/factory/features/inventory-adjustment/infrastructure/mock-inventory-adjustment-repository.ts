@@ -61,7 +61,6 @@ export class MockInventoryAdjustmentRepository implements InventoryAdjustmentRep
       batchId: batch?.id ?? null,
       quantityGrams: quantity,
       reasonCode: draft.reasonCode,
-      evidenceAttachment: draft.evidenceName,
       notes: draft.notes || "Inventory Manager stock adjustment submitted for GM review",
       currentWac: sku.currentWac,
       batchCost: batch?.batchCost ?? null,

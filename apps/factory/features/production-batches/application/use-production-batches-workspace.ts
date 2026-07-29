@@ -11,7 +11,7 @@ import type {
   Sku,
 } from "@maharaja/api/factory";
 import { useSession } from "@maharaja/auth";
-import { locationsApi, recipesApi, skusApi } from "@/lib/api";
+import { attachmentsApi, locationsApi, recipesApi, skusApi } from "@/lib/api";
 import { ApiProductionBatchesRepository } from "../infrastructure/api-production-batches-repository";
 
 const repository = new ApiProductionBatchesRepository();
@@ -86,6 +86,7 @@ export function useProductionBatchesWorkspace() {
   const [stageDraft, setStageDraft] = React.useState<StageDraft>(emptyStage);
   const [consumeDraft, setConsumeDraft] = React.useState<ConsumeDraft>(emptyConsume);
   const [acknowledgmentReason, setAcknowledgmentReason] = React.useState("");
+  const [acknowledgmentEvidence, setAcknowledgmentEvidence] = React.useState<File | null>(null);
   const [saving, setSaving] = React.useState(false);
   const [actionError, setActionError] = React.useState<string | null>(null);
   const [actionMessage, setActionMessage] = React.useState<string | null>(null);
@@ -209,21 +210,28 @@ export function useProductionBatchesWorkspace() {
       });
     }
     if (action === "acknowledge") {
-      await repository.acknowledgeDeviations(state.selected.id, { notes: acknowledgmentReason.trim() });
+      if (!acknowledgmentEvidence) throw new Error("Evidence is required.");
+      const attachment = await attachmentsApi.upload(acknowledgmentEvidence);
+      await repository.acknowledgeDeviations(state.selected.id, {
+        notes: acknowledgmentReason.trim(),
+        attachmentIds: [attachment.id],
+      });
       setAcknowledgmentReason("");
+      setAcknowledgmentEvidence(null);
     }
     // Output quantity comes from the recorded stage weight; finalize sends nothing.
     if (action === "finalize") await repository.finalize(state.selected.id);
     const refreshed = await selectBatch(state.selected.id);
     await load();
     return refreshed;
-  }, [acknowledgmentReason, consumeDraft, load, selectBatch, state.selected]);
+  }, [acknowledgmentEvidence, acknowledgmentReason, consumeDraft, load, selectBatch, state.selected]);
 
   const resetWorkflow = React.useCallback(() => {
     setDraft(myKitchenLocationId ? { ...emptyDraft, outputLocationId: myKitchenLocationId } : emptyDraft);
     setStageDraft(emptyStage);
     setConsumeDraft(emptyConsume);
     setAcknowledgmentReason("");
+    setAcknowledgmentEvidence(null);
     setActionError(null);
     setActionMessage(null);
     setState((current) => ({ ...current, selected: null, cost: null, deviations: [], stageYields: [] }));
@@ -235,6 +243,7 @@ export function useProductionBatchesWorkspace() {
     stageDraft,
     consumeDraft,
     acknowledgmentReason,
+    acknowledgmentEvidence,
     saving,
     actionError,
     actionMessage,
@@ -244,6 +253,7 @@ export function useProductionBatchesWorkspace() {
     updateConsumeDraft: (ingredientSkuId: string, quantityG: string) =>
       setConsumeDraft((current) => ({ ...current, [ingredientSkuId]: quantityG })),
     updateAcknowledgmentReason: setAcknowledgmentReason,
+    updateAcknowledgmentEvidence: setAcknowledgmentEvidence,
     createBatch,
     addStage,
     selectBatch,

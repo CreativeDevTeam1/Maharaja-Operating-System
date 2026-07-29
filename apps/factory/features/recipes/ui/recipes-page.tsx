@@ -319,6 +319,7 @@ export function RecipesPage() {
                     expectations={workspace.draft}
                     onExpectationsChange={workspace.updateDraft}
                     expectationErrors={draftErrors}
+                    canSetYieldStandards={canSetPrimary}
                   />
 
                   <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
@@ -467,6 +468,7 @@ export function RecipesPage() {
                                     expectations={workspace.versionDraft}
                                     onExpectationsChange={workspace.updateVersionDraft}
                                     expectationErrors={versionErrors}
+                                    canSetYieldStandards={canSetPrimary}
                                     onChange={workspace.updateVersionLine}
                                     onAdd={workspace.addVersionLine}
                                     onRemove={workspace.removeVersionLine}

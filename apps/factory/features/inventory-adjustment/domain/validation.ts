@@ -5,7 +5,7 @@ export type AdjustmentValidation = {
   locationOwnsStock: boolean;
   quantityValid: boolean;
   quantityWithinRemaining: boolean;
-  evidenceAttached: boolean;
+  explanationProvided: boolean;
   reasonAllowed: boolean;
   theftBlocked: boolean;
   hasErrors: boolean;
@@ -28,6 +28,7 @@ export function validateAdjustment(
   draft: AdjustmentDraft,
   sku: AdjustmentSkuOption | undefined,
   batch: AdjustmentBatch | undefined,
+  allowTheft = false,
 ): AdjustmentValidation {
   const quantity = Number(draft.quantityGrams);
   const quantityValid = Number.isFinite(quantity) && quantity > 0;
@@ -37,19 +38,20 @@ export function validateAdjustment(
   const batchExists = !draft.batchId || Boolean(batch);
   const locationOwnsStock = !batch || batch.location === "Main Inventory";
   const quantityWithinRemaining = quantityValid && quantity <= remainingQuantity;
-  const evidenceAttached = Boolean(draft.evidenceName);
-  const theftBlocked = draft.reasonCode === "THEFT";
-  const reasonAllowed = ADJUSTMENT_REASON_CODES.includes(draft.reasonCode as (typeof ADJUSTMENT_REASON_CODES)[number]);
+  const theftBlocked = draft.reasonCode === "THEFT" && !allowTheft;
+  const reasonAllowed = ADJUSTMENT_REASON_CODES.includes(draft.reasonCode as (typeof ADJUSTMENT_REASON_CODES)[number])
+    || (allowTheft && draft.reasonCode === "THEFT");
+  const explanationProvided = draft.reasonCode !== "THEFT" || Boolean(draft.notes.trim());
   const unitCost = batch?.batchCost ?? sku?.currentWac ?? 0;
   const estimatedCostImpact = quantityValid ? quantity * unitCost : 0;
-  const hasErrors = !batchExists || !locationOwnsStock || !quantityWithinRemaining || !reasonAllowed || !evidenceAttached;
+  const hasErrors = !batchExists || !locationOwnsStock || !quantityWithinRemaining || !reasonAllowed || !explanationProvided;
 
   return {
     batchExists,
     locationOwnsStock,
     quantityValid,
     quantityWithinRemaining,
-    evidenceAttached,
+    explanationProvided,
     reasonAllowed,
     theftBlocked,
     hasErrors,

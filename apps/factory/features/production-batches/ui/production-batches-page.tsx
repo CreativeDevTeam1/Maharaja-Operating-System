@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   ChefHat,
   Factory,
+  FileUp,
   Flame,
   MapPin,
   Play,
@@ -15,7 +16,7 @@ import {
   Scale,
   ShieldCheck,
 } from "lucide-react";
-import { ProtectedRoute } from "@maharaja/auth";
+import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
   Badge,
   Button,
@@ -107,6 +108,7 @@ function StepIndicator({ current }: { current: WizardStep }) {
 
 export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: string }) {
   const { t, dir, language } = useFactoryTranslation();
+  const { user } = useSession();
   const workspace = useProductionBatchesWorkspace();
   const pagination = usePagination(workspace.rows ?? []);
   const [step, setStep] = useState<WizardStep>("create");
@@ -758,27 +760,38 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
               </DataTableScroll>
             </div>
 
-            <div className="mt-4">
-              <FieldBlock label={t("production.acknowledgmentReason")} required>
-                <Textarea
-                  rows={3}
-                  className="min-h-20 resize-y"
-                  maxLength={1000}
-                  value={workspace.acknowledgmentReason}
-                  onChange={(event) => workspace.updateAcknowledgmentReason(event.target.value)}
-                />
-              </FieldBlock>
-            </div>
+            {user?.role === "kitchen_manager" ? (
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <FieldBlock label={t("production.acknowledgmentReason")} required>
+                  <Textarea
+                    rows={3}
+                    className="min-h-20 resize-y"
+                    maxLength={1000}
+                    value={workspace.acknowledgmentReason}
+                    onChange={(event) => workspace.updateAcknowledgmentReason(event.target.value)}
+                  />
+                </FieldBlock>
+                <FieldBlock label={t("Supporting evidence", "الدليل الداعم")} required>
+                  <Input
+                    type="file"
+                    accept="image/png,image/jpeg,application/pdf"
+                    onChange={(event) => workspace.updateAcknowledgmentEvidence(event.target.files?.[0] ?? null)}
+                  />
+                </FieldBlock>
+              </div>
+            ) : null}
 
             <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
-              <Button
-                variant="outline"
-                disabled={!selected.hasDeviation || !workspace.acknowledgmentReason.trim()}
-                onClick={() => void handleAcknowledge()}
-              >
-                <ShieldCheck className="size-3.5" />
-                {t("production.acknowledge")}
-              </Button>
+              {user?.role === "kitchen_manager" ? (
+                <Button
+                  variant="outline"
+                  disabled={!selected.hasDeviation || !workspace.acknowledgmentReason.trim() || !workspace.acknowledgmentEvidence}
+                  onClick={() => void handleAcknowledge()}
+                >
+                  <FileUp className="size-3.5" />
+                  {t("Submit explanation", "إرسال التفسير")}
+                </Button>
+              ) : null}
               <Button onClick={() => setStep("finalize")}>
                 {t("production.nextFinalize")}
               </Button>
