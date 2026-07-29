@@ -37,7 +37,7 @@ import { formatGrams, formatMoney } from "../domain/formatting";
 import { ADJUSTMENT_REASON_CODES, type ReturnedReasonCode } from "../domain/types";
 
 export function InventoryAdjustmentPage() {
-  const { t } = useFactoryTranslation();
+  const { t, isRtl } = useFactoryTranslation();
   const { can } = useSession();
   const router = useRouter();
   const controller = useAdjustmentDraft();
@@ -141,7 +141,7 @@ export function InventoryAdjustmentPage() {
               <SelectContent>
                 {controller.skus.map((sku) => (
                   <SelectItem key={sku.id} value={sku.id}>
-                    {sku.name}
+                    {isRtl ? sku.nameAr ?? sku.name : sku.nameEn ?? sku.name}
                   </SelectItem>
                 ))}
               </SelectContent>

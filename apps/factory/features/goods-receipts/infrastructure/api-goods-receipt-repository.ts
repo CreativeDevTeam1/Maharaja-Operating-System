@@ -42,6 +42,7 @@ function toSkuOption(stockRows: CurrentStockResponse[], sku: Sku): SkuOption {
   return {
     id: sku.id,
     code: sku.code,
+    name: sku.nameEn,
     nameEn: sku.nameEn,
     nameAr: sku.nameAr,
     isActive: sku.isActive,

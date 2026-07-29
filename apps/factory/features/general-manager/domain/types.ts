@@ -20,9 +20,12 @@ export type GmKpiIconKey =
 export type GmKpi = {
   id: string;
   iconKey: GmKpiIconKey;
-  label: string;
+  label?: string;
+  labelKey?: string;
   value: string;
-  sub: string;
+  sub?: string;
+  subKey?: string;
+  subParams?: Record<string, string | number>;
   tone: Tone;
 };
 
@@ -31,12 +34,15 @@ export type GmApproval = {
   type: GmApprovalType;
   requester: string;
   department: "Inventory" | "Main Kitchen" | "Spices" | "Warehouse";
-  summary: string;
+  summary?: string;
+  reference?: string;
+  reasonKey?: string | null;
   amountImpact: number;
   quantityGrams: number;
   risk: GmRisk;
   status: GmApprovalStatus;
-  age: string;
+  age?: string;
+  ageMinutes?: number;
   sourceLocationId?: string | null;
   notes?: string | null;
   decisionReason?: string | null;
@@ -105,9 +111,11 @@ export type GmDiscrepancy = {
   id: string;
   source: GmDiscrepancySource;
   reference: string;
-  summary: string;
+  summary?: string;
+  summaryKey?: string;
   submittedBy: string;
-  age: string;
+  age?: string;
+  ageMinutes?: number;
   closeDiscrepancyPath: string;
 };
 

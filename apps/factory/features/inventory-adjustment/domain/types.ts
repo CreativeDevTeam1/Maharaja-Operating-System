@@ -16,6 +16,8 @@ export type AdjustmentBatch = {
 export type AdjustmentSkuOption = {
   id: string;
   name: string;
+  nameEn?: string;
+  nameAr?: string;
   currentWac: number;
   batches: AdjustmentBatch[];
 };

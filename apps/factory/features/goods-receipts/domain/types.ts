@@ -14,6 +14,8 @@ export type SkuOption = {
   id: string;
   code: string;
   name: string;
+  nameEn?: string;
+  nameAr?: string;
   isActive: boolean;
   perishable: boolean;
   currentWac: number;

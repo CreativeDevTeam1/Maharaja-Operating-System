@@ -5,3 +5,5 @@ export * from "./i18n";
 export * from "./formatting";
 export * from "./tones";
 export * from "./permission-localization";
+export * from "./backend-codes";
+export * from "./localized-name";

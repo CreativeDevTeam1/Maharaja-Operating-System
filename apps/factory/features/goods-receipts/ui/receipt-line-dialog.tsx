@@ -281,7 +281,7 @@ export function ReceiptLineDialog({
                         value={line.skuId}
                         options={controller.lookups.skus.map((item) => ({
                           value: item.id,
-                          label: `${item.code} - ${item.name}`,
+                          label: `${item.code} - ${isRtl ? item.nameAr ?? item.name : item.nameEn ?? item.name}`,
                         }))}
                         onValueChange={(skuId) => patchLine(line.id, { skuId })}
                         className="w-full"

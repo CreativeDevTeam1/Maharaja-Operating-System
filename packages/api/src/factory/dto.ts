@@ -71,8 +71,7 @@ export type Sku = TimestampedEntity &
   };
 
 export type SkuCreate = BilingualName & {
-  /** Optional — when omitted the backend auto-generates a code from the classification (e.g. RAW-0001). */
-  code?: string;
+  code: string;
   classification: string;
   unitOfMeasure: string;
   supplierId: string | null;
@@ -96,6 +95,7 @@ export type CurrentStockResponse = {
   skuId: string;
   skuCode: string;
   skuNameEn: string;
+  skuNameAr: string;
   locationId: string;
   locationCode: string;
   quantityG: number;
@@ -1030,6 +1030,9 @@ export type ProductionBatchCostResponse = {
 export type ProductionBatchDeviationResponse = {
   id: string;
   ingredientSkuId: string;
+  ingredientSkuCode: string;
+  ingredientNameEn: string;
+  ingredientNameAr: string;
   expectedQtyG: number;
   actualQtyG: number;
   variancePercent: number;

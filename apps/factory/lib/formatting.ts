@@ -28,3 +28,13 @@ export function formatNumber(value: number, fractionDigits = 0): string {
 export function formatPercent(value: number, fractionDigits = 1): string {
   return `${formatNumber(value, fractionDigits)}%`;
 }
+
+export function formatDuration(
+  minutes: number,
+  t: (key: string, params?: Record<string, string | number>) => string,
+): string {
+  const value = Math.max(0, Math.floor(minutes));
+  if (value < 60) return t("duration.minutes", { count: value });
+  if (value < 1440) return t("duration.hours", { count: Math.floor(value / 60) });
+  return t("duration.days", { count: Math.floor(value / 1440) });
+}

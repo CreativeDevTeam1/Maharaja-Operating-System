@@ -43,7 +43,9 @@ const initialAssignments = [
   },
 ];
 
-type EmployeePayload = Omit<typeof initialEmployees[number], "id" | "status">;
+type EmployeePayload = Omit<typeof initialEmployees[number], "id" | "status" | "code"> & {
+  code?: string | null;
+};
 type ShiftPayload = Omit<typeof initialShifts[number], "id" | "isActive">;
 type AssignmentFixture = { id: string; employeeId: string; shiftId: string; effectiveFrom: string; effectiveTo?: string | null };
 
@@ -132,7 +134,12 @@ async function stubHrApi(page: Page): Promise<HrStubState> {
     if (method === "POST" && pathname.endsWith("/employees")) {
       const body = request.postDataJSON() as EmployeePayload;
       state.employeePosts.push(body);
-      const created = { ...body, id: `employee-created-${state.employeePosts.length}`, status: "ACTIVE" };
+      const created = {
+        ...body,
+        code: body.code ?? `EMP-${String(state.employeePosts.length + 1).padStart(3, "0")}`,
+        id: `employee-created-${state.employeePosts.length}`,
+        status: "ACTIVE",
+      };
       employees = [...employees, created];
       return fulfill(route, created, 201);
     }
@@ -233,7 +240,7 @@ test.describe("HR Administration", () => {
     await trigger.press("Enter");
     let creation = page.getByRole("dialog", { name: enCatalog["admin.createNewEmployee"] });
     await expect(creation).toBeVisible();
-    await expect(creation.getByRole("textbox", { name: enCatalog["admin.employeeCode"] })).toBeFocused();
+    await expect(creation.getByRole("textbox", { name: enCatalog["admin.nameEn"] })).toBeFocused();
     await expect(creation.locator('input[type="date"]')).toHaveCount(0);
     const creationScroll = creation.locator('[data-slot="employee-creation-scroll"]');
     const scrollMetrics = await creationScroll.evaluate((element) => ({
@@ -253,7 +260,6 @@ test.describe("HR Administration", () => {
 
     await trigger.click();
     creation = page.getByRole("dialog", { name: enCatalog["admin.createNewEmployee"] });
-    await creation.getByRole("textbox", { name: enCatalog["admin.employeeCode"] }).fill("EMP-002");
     await creation.getByRole("textbox", { name: enCatalog["admin.nameEn"] }).fill("Mona Adel");
     await creation.getByRole("textbox", { name: enCatalog["admin.nameAr"] }).fill("منى عادل");
     await creation.getByRole("textbox", { name: enCatalog["admin.phone"] }).fill("+20 111 222 3333");
@@ -286,7 +292,7 @@ test.describe("HR Administration", () => {
     await expect.poll(() => state.shiftPosts.length).toBe(1);
     await expect.poll(() => state.assignmentPosts.length).toBe(1);
     expect(state.employeePosts[0]).toMatchObject({
-      code: "EMP-002",
+      code: null,
       nameEn: "Mona Adel",
       nameAr: "منى عادل",
       email: "mona@maharaja.test",
@@ -354,7 +360,7 @@ test.describe("HR Administration", () => {
     await createTrigger.click();
     const creation = page.getByRole("dialog", { name: arCatalog["admin.createNewEmployee"] });
     await expect(creation).toHaveAttribute("dir", "rtl");
-    await expect(creation.getByRole("textbox", { name: arCatalog["admin.employeeCode"] })).toBeFocused();
+    await expect(creation.getByRole("textbox", { name: arCatalog["admin.nameEn"] })).toBeFocused();
     await creation.getByRole("button", { name: arCatalog["admin.hireDate"] }).click();
     const calendar = page.getByRole("dialog", { name: arCatalog["admin.chooseHireDate"] });
     await expect(calendar).toHaveAttribute("dir", "rtl");
