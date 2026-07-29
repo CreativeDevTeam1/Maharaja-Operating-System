@@ -171,6 +171,30 @@ test.describe("Kitchen Stock inventory management", () => {
     await expect(page.getByText("No stock found in kitchen locations.", { exact: true })).toBeVisible();
   });
 
+  test("exports only the filtered Kitchen Stock rows to Excel", async ({ page }) => {
+    let exportBody: { titleEn: string; rows: string[][] } | null = null;
+    await page.route("**/api/factory/reports/export/xlsx", async (route) => {
+      exportBody = route.request().postDataJSON() as { titleEn: string; rows: string[][] };
+      await route.fulfill({
+        status: 200,
+        contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        body: Buffer.from("mock-xlsx"),
+      });
+    });
+    await openKitchenStock(page);
+
+    await chooseOption(page.getByRole("combobox", { name: "Kitchen" }), "Spices Kitchen");
+    await chooseOption(page.getByRole("combobox", { name: "Status" }), "Low Stock");
+
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Export Excel" }).click();
+    expect((await download).suggestedFilename()).toBe("kitchen-stock.xlsx");
+    expect(exportBody).not.toBeNull();
+    expect(exportBody!.titleEn).toBe("Kitchen Stock");
+    expect(exportBody!.rows).toHaveLength(1);
+    expect(exportBody!.rows[0]).toEqual(["SP-LOW", "SP-LOW ingredient", "Spices Kitchen", "200", "Low Stock"]);
+  });
+
   test("keeps the card header responsive, direction-neutral, and WCAG AA accessible", async ({ page }) => {
     await mockKitchenStock(page);
 

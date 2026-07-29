@@ -75,6 +75,40 @@ test.describe("Main Inventory manual live browser coverage", () => {
     await expect(navigation.locator('a[href="/dashboard/admin/audit"]')).toBeVisible();
   });
 
+  test("Inventory Manager can export the filtered Main Inventory to Excel", async ({ page }) => {
+    let exportBody: { titleEn: string; rows: string[][] } | null = null;
+    await page.route("**/api/factory/reports/export/xlsx", async (route) => {
+      exportBody = route.request().postDataJSON() as { titleEn: string; rows: string[][] };
+      await route.fulfill({
+        status: 200,
+        contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        body: Buffer.from("mock-xlsx"),
+      });
+    });
+
+    await login(page);
+    await page.goto("/dashboard/inventory");
+    const stockTable = page.getByRole("region", { name: "Current Stock" });
+    await expect(stockTable).toBeVisible();
+
+    const firstSku = (await stockTable.locator("tbody tr").first().locator("td").first().innerText()).trim();
+    await page.getByRole("searchbox", { name: "Search stock by SKU, item, or location" }).fill(firstSku);
+    await expect
+      .poll(async () => stockTable.locator("tbody tr").locator("td:first-child").allInnerTexts())
+      .toEqual(expect.arrayContaining([firstSku]));
+    await expect
+      .poll(async () => new Set(await stockTable.locator("tbody tr").locator("td:first-child").allInnerTexts()).size)
+      .toBe(1);
+
+    const download = page.waitForEvent("download");
+    await stockTable.getByRole("button", { name: "Export Excel" }).click();
+    expect((await download).suggestedFilename()).toBe("main-inventory.xlsx");
+    expect(exportBody).not.toBeNull();
+    expect(exportBody!.titleEn).toBe("Main Inventory");
+    expect(exportBody!.rows.length).toBeGreaterThan(0);
+    expect(exportBody!.rows.every((row) => row[0] === firstSku)).toBe(true);
+  });
+
   test("Inventory Manager can create and retrieve supplier and SKU records", async ({ page }) => {
     const unique = Date.now().toString();
     const supplierName = `E2E Manual Supplier ${unique}`;

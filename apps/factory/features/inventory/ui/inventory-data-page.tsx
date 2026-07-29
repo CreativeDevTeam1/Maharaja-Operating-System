@@ -39,8 +39,10 @@ export function InventoryDataPage() {
   const state = useInventoryWorkspace();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const selectedLocationId = searchParams.get("location") ?? ALL_LOCATIONS;
-  const stockSearch = searchParams.get("q") ?? "";
+  const [selectedLocationId, setSelectedLocationId] = React.useState(
+    () => searchParams.get("location") ?? ALL_LOCATIONS,
+  );
+  const [stockSearch, setStockSearch] = React.useState(() => searchParams.get("q") ?? "");
   const lang: LanguageCode = language === "ar" ? "ar" : "en";
 
   const updateQuery = React.useCallback((patch: Record<string, string | null>) => {
@@ -129,9 +131,15 @@ export function InventoryDataPage() {
           rows={currentStock}
           language={lang}
           selectedLocationId={selectedLocationId}
-          onLocationChange={(locationId) => updateQuery({ location: locationId, stockSku: null, stockLocation: null })}
+          onLocationChange={(locationId) => {
+            setSelectedLocationId(locationId);
+            updateQuery({ location: locationId, stockSku: null, stockLocation: null });
+          }}
           search={stockSearch}
-          onSearchChange={(value) => updateQuery({ q: value, stockSku: null, stockLocation: null })}
+          onSearchChange={(value) => {
+            setStockSearch(value);
+            updateQuery({ q: value, stockSku: null, stockLocation: null });
+          }}
         />
       </PageContainer>
     </ProtectedRoute>
