@@ -29,9 +29,21 @@ import { useFactoryTranslation, usePagination } from "../../../lib";
 import { formatMoney, formatNumber } from "../domain/formatting";
 import { useSavedReceipts } from "../application/use-saved-receipts";
 
-function formatDate(value: string) {
+function formatDate(value?: string) {
   if (!value) return "-";
-  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(new Date(value));
+  return new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium",
+    timeZone: "Africa/Cairo",
+  }).format(new Date(value));
+}
+
+function formatDateTime(value?: string) {
+  if (!value) return "-";
+  return new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Africa/Cairo",
+  }).format(new Date(value));
 }
 
 export function SavedReceiptsPage() {
@@ -76,6 +88,7 @@ export function SavedReceiptsPage() {
                   <TableHead className="min-w-44 ps-4">{t("goodsReceipts.invoiceNumber")}</TableHead>
                   <TableHead className="min-w-48">{t("goodsReceipts.supplier")}</TableHead>
                   <TableHead className="min-w-36">{t("goodsReceipts.invoiceDate")}</TableHead>
+                  <TableHead className="min-w-44">{t("goodsReceipts.recordedAt")}</TableHead>
                   <TableHead className="min-w-32">{t("goodsReceipts.receiptStatus")}</TableHead>
                   <TableHead className="min-w-28">{t("goodsReceipts.receiptLines")}</TableHead>
                   <TableHead className="min-w-36">{t("goodsReceipts.totalReceivedQuantity")}</TableHead>
@@ -85,19 +98,27 @@ export function SavedReceiptsPage() {
               </TableHeader>
               <TableBody>
                 {state.status === "loading" ? (
-                  <TableStateRow colSpan={8} state="loading">{t("goodsReceipts.loadingSavedReceipts")}</TableStateRow>
+                  <TableStateRow colSpan={9} state="loading">{t("goodsReceipts.loadingSavedReceipts")}</TableStateRow>
                 ) : null}
                 {state.status === "error" ? (
-                  <TableStateRow colSpan={8} state="error">{state.error}</TableStateRow>
+                  <TableStateRow colSpan={9} state="error">{state.error}</TableStateRow>
                 ) : null}
                 {state.status === "ready" && state.receipts.length === 0 ? (
-                  <TableStateRow colSpan={8}>{t("goodsReceipts.noSavedReceipts")}</TableStateRow>
+                  <TableStateRow colSpan={9}>{t("goodsReceipts.noSavedReceipts")}</TableStateRow>
                 ) : null}
                 {state.status === "ready" ? pagination.pageItems.map((receipt) => (
                   <TableRow key={receipt.purchaseInvoiceId}>
                     <TableCell className="ps-4 font-mono text-xs">{receipt.invoiceNumber}</TableCell>
                     <TableCell className="font-medium">{receipt.supplier}</TableCell>
-                    <TableCell className="font-mono text-xs">{formatDate(receipt.invoiceDate)}</TableCell>
+                    <TableCell>
+                      <p className="font-mono text-xs">{formatDate(receipt.invoiceDate)}</p>
+                      {receipt.backdatedDays > 0 ? (
+                        <p className="text-xs text-warning-foreground">
+                          {t("goodsReceipts.backdatedByDays", { count: receipt.backdatedDays })}
+                        </p>
+                      ) : null}
+                    </TableCell>
+                    <TableCell className="font-mono text-xs">{formatDateTime(receipt.receivedDate)}</TableCell>
                     <TableCell>{receipt.status}</TableCell>
                     <TableCell className="font-mono text-xs tabular-nums">{receipt.lineCount}</TableCell>
                     <TableCell className="font-mono text-xs tabular-nums">{formatNumber(receipt.totalQuantity)} g</TableCell>
@@ -114,6 +135,13 @@ export function SavedReceiptsPage() {
                           <DetailsDialogItem label={t("goodsReceipts.purchaseinvoiceId")} value={<bdi>{receipt.purchaseInvoiceId}</bdi>} valueClassName="font-mono text-xs" />
                           <DetailsDialogItem label={t("goodsReceipts.supplier")} value={receipt.supplier} />
                           <DetailsDialogItem label={t("goodsReceipts.invoiceDate")} value={formatDate(receipt.invoiceDate)} />
+                          <DetailsDialogItem label={t("goodsReceipts.recordedAt")} value={formatDateTime(receipt.receivedDate)} />
+                          <DetailsDialogItem
+                            label={t("goodsReceipts.dateDifference")}
+                            value={receipt.backdatedDays > 0
+                              ? t("goodsReceipts.backdatedByDays", { count: receipt.backdatedDays })
+                              : t("goodsReceipts.recordedSameDay")}
+                          />
                           <DetailsDialogItem label={t("goodsReceipts.receiptStatus")} value={receipt.status} />
                           <DetailsDialogItem label={t("goodsReceipts.receiptLines")} value={receipt.lineCount} valueClassName="font-mono tabular-nums" />
                           <DetailsDialogItem label={t("goodsReceipts.totalReceivedQuantity")} value={`${formatNumber(receipt.totalQuantity)} g`} valueClassName="font-mono tabular-nums" />

@@ -88,6 +88,9 @@ export type SavedReceiptDetail = {
   uploadedInvoiceAttachment: string;
   attachmentId: string | null;
   purchaseInvoiceId: string;
+  invoiceDate: string;
+  receivedDate: string;
+  backdatedDays: number;
   financialPushStatus: FinancialPushStatus;
   auditReference: string;
   totalQuantity: number;
@@ -101,6 +104,7 @@ export type SavedReceiptSummary = {
   supplier: string;
   invoiceDate: string;
   receivedDate: string;
+  backdatedDays: number;
   status: string;
   lineCount: number;
   totalQuantity: number;

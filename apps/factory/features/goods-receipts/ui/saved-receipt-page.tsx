@@ -47,6 +47,23 @@ import { attachmentsApi } from "../../../lib/api";
 import { useSavedReceiptDetail } from "../application/use-saved-receipt";
 import { formatMoney, formatNumber } from "../domain/formatting";
 
+function formatDate(value?: string) {
+  if (!value) return "-";
+  return new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium",
+    timeZone: "Africa/Cairo",
+  }).format(new Date(value));
+}
+
+function formatDateTime(value?: string) {
+  if (!value) return "-";
+  return new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Africa/Cairo",
+  }).format(new Date(value));
+}
+
 export function SavedReceiptPage() {
   const { t, dir } = useFactoryTranslation();
   const router = useRouter();
@@ -226,6 +243,16 @@ export function SavedReceiptPage() {
         contentClassName="space-y-3"
       >
         <Metric icon={ReceiptText} label={t("goodsReceipts.purchaseinvoiceId")} value={receipt.purchaseInvoiceId} />
+        <Metric icon={FileText} label={t("goodsReceipts.invoiceDate")} value={formatDate(receipt.invoiceDate)} />
+        <Metric icon={History} label={t("goodsReceipts.recordedAt")} value={formatDateTime(receipt.receivedDate)} />
+        <Metric
+          icon={History}
+          label={t("goodsReceipts.dateDifference")}
+          value={receipt.backdatedDays > 0
+            ? t("goodsReceipts.backdatedByDays", { count: receipt.backdatedDays })
+            : t("goodsReceipts.recordedSameDay")}
+          tone={receipt.backdatedDays > 0 ? "warning" : "success"}
+        />
         <Metric
           icon={FileText}
           label={t("goodsReceipts.financialPushStatus_2")}
@@ -258,6 +285,14 @@ export function SavedReceiptPage() {
             <DetailsDialogGrid>
               <DetailsDialogItem label={t("goodsReceipts.invoiceNumber")} value={receipt.invoiceNumber} valueClassName="font-mono text-xs" />
               <DetailsDialogItem label={t("goodsReceipts.purchaseinvoiceId")} value={<bdi>{receipt.purchaseInvoiceId}</bdi>} valueClassName="font-mono text-xs" />
+              <DetailsDialogItem label={t("goodsReceipts.invoiceDate")} value={formatDate(receipt.invoiceDate)} />
+              <DetailsDialogItem label={t("goodsReceipts.recordedAt")} value={formatDateTime(receipt.receivedDate)} />
+              <DetailsDialogItem
+                label={t("goodsReceipts.dateDifference")}
+                value={receipt.backdatedDays > 0
+                  ? t("goodsReceipts.backdatedByDays", { count: receipt.backdatedDays })
+                  : t("goodsReceipts.recordedSameDay")}
+              />
               <DetailsDialogItem wide label={t("goodsReceipts.uploadedInvoiceAttachment")} value={receipt.uploadedInvoiceAttachment || t("Not available", "غير متاح")} />
               <DetailsDialogItem label={t("goodsReceipts.financialPushStatus_2")} value={receipt.financialPushStatus} />
               <DetailsDialogItem label={t("goodsReceipts.auditIdempotencyReference")} value={<bdi>{receipt.auditReference}</bdi>} valueClassName="font-mono text-xs" />

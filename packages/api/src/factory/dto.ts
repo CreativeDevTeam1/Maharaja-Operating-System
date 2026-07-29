@@ -629,12 +629,16 @@ export type AuditLogResponse = {
 export type AuditLogItem = {
   id: string;
   actorId: string | null;
+  actorName: string | null;
   action: string;
   area: string;
   affectedEntity: string;
   affectedId: string;
   isSelfApproval: boolean;
   idempotencyKey: string | null;
+  reference: string | null;
+  documentDate: string | null;
+  backdatedDays: number | null;
   occurredAt: string;
 };
 
@@ -1077,7 +1081,9 @@ export type GoodsReceiptResponse = {
   invoiceNumber: string;
   supplierId: string;
   supplierName: string;
+  invoiceDate: string;
   receivedDateUtc: string;
+  backdatedDays: number;
   subtotal: number;
   vatAmount: number;
   totalAmount: number;
@@ -1085,7 +1091,6 @@ export type GoodsReceiptResponse = {
 };
 
 export type GoodsReceiptDetailResponse = GoodsReceiptResponse & {
-  invoiceDate: string;
   status: string;
   vatRate: number;
   notes: string | null;

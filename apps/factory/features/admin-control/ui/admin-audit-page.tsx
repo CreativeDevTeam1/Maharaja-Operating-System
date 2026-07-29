@@ -7,6 +7,21 @@ import { DataTableScroll, PageContainer, PageError, PageHeader, PageLoading, Sec
 import { useFactoryTranslation } from "@/lib";
 import { useAdminAudit } from "../application/use-admin-control";
 
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium",
+    timeZone: "Africa/Cairo",
+  }).format(new Date(value));
+}
+
+function formatDateTime(value: string) {
+  return new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Africa/Cairo",
+  }).format(new Date(value));
+}
+
 export function AdminAuditPage() {
   const { t } = useFactoryTranslation();
   const admin = useAdminAudit();
@@ -37,6 +52,7 @@ export function AdminAuditPage() {
                   <TableHead>{t("admin.area")}</TableHead>
                   <TableHead>{t("admin.entity")}</TableHead>
                   <TableHead>{t("admin.actor")}</TableHead>
+                  <TableHead>{t("admin.documentDetails")}</TableHead>
                   <TableHead>{t("admin.selfApproval")}</TableHead>
                   <TableHead>{t("admin.occurredAt")}</TableHead>
                 </TableRow>
@@ -47,12 +63,30 @@ export function AdminAuditPage() {
                     <TableCell className="ps-4 font-medium">{row.action}</TableCell>
                     <TableCell>{row.area}</TableCell>
                     <TableCell className="font-mono text-xs">{row.affectedEntity} / {row.affectedId}</TableCell>
-                    <TableCell className="font-mono text-xs">{row.actorId ?? "-"}</TableCell>
+                    <TableCell>
+                      <p className="font-medium">{row.actorName ?? "-"}</p>
+                      {row.actorId ? <p className="font-mono text-xs text-muted-foreground">{row.actorId}</p> : null}
+                    </TableCell>
+                    <TableCell>
+                      {row.documentDate ? (
+                        <div className="min-w-40">
+                          <p className="font-medium">{row.reference ?? "-"}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {t("admin.invoiceDate")}: {formatDate(row.documentDate)}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {row.backdatedDays
+                              ? t("admin.backdatedByDays", { count: row.backdatedDays })
+                              : t("admin.recordedSameDay")}
+                          </p>
+                        </div>
+                      ) : "-"}
+                    </TableCell>
                     <TableCell>{row.isSelfApproval ? t("admin.yes") : t("admin.no")}</TableCell>
-                    <TableCell className="font-mono text-xs">{row.occurredAt}</TableCell>
+                    <TableCell className="font-mono text-xs">{formatDateTime(row.occurredAt)}</TableCell>
                   </TableRow>
                 ))}
-                {(admin.audit?.items.length ?? 0) === 0 ? <TableEmptyRow colSpan={6} message={t("admin.noAudit")} /> : null}
+                {(admin.audit?.items.length ?? 0) === 0 ? <TableEmptyRow colSpan={7} message={t("admin.noAudit")} /> : null}
               </TableBody>
             </Table>
           </DataTableScroll>
