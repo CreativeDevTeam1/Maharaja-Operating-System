@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Download,
   ExternalLink,
+  FileSpreadsheet,
   FileText,
   Paperclip,
   PackageSearch,
@@ -128,10 +129,16 @@ export function DocumentsFinancePage() {
             </Badge>
           }
           actions={
-            <Button size="sm" onClick={() => void state.exportReportCsv()} disabled={state.busy}>
-              <Download className="size-3.5" />
-              {t("Export CSV", "تصدير CSV")}
-            </Button>
+            <>
+              <Button variant="outline" size="sm" onClick={() => void state.exportReportCsv()} disabled={state.busy}>
+                <Download className="size-3.5" />
+                {t("Export CSV", "تصدير CSV")}
+              </Button>
+              <Button size="sm" onClick={() => void state.exportReportXlsx()} disabled={state.busy}>
+                <FileSpreadsheet className="size-3.5" />
+                {t("Export Excel", "تصدير Excel")}
+              </Button>
+            </>
           }
         />
 
