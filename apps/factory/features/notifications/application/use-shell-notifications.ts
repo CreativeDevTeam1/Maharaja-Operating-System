@@ -2,8 +2,16 @@
 
 import * as React from "react";
 import type { NotificationItem } from "@maharaja/ui";
+import { useFactoryTranslation } from "@/lib";
 import { notificationsApi } from "@/lib/api";
 import type { FactoryNotification } from "@maharaja/api/factory";
+import {
+  formatRelativeTime,
+  notificationMessage,
+  notificationTitle,
+  priorityLabel,
+  type NotificationLanguage,
+} from "../infrastructure/notification-localization";
 
 function priorityToKind(priority?: string): NotificationItem["kind"] {
   const p = priority?.toLowerCase();
@@ -12,7 +20,7 @@ function priorityToKind(priority?: string): NotificationItem["kind"] {
   return "info";
 }
 
-function toPriority(priority?: string): NotificationItem["priority"] {
+function toPriority(priority?: string): NonNullable<NotificationItem["priority"]> {
   const p = priority?.toLowerCase();
   if (p === "urgent" || p === "critical") return "Critical";
   if (p === "high" || p === "medium") return "High";
@@ -20,42 +28,32 @@ function toPriority(priority?: string): NotificationItem["priority"] {
   return "Normal";
 }
 
-function formatRelativeTime(createdAt?: string): string {
-  if (!createdAt) return "";
-  try {
-    const diffMs = Date.now() - new Date(createdAt).getTime();
-    const diffMin = Math.floor(diffMs / 60_000);
-    if (diffMin < 60) return `${diffMin} min ago`;
-    const diffH = Math.floor(diffMin / 60);
-    if (diffH < 24) return `${diffH} h ago`;
-    return `${Math.floor(diffH / 24)} days ago`;
-  } catch {
-    return "";
-  }
-}
+function toItem(n: FactoryNotification, language: NotificationLanguage): NotificationItem {
+  const priority = toPriority(n.priority);
 
-function toItem(n: FactoryNotification): NotificationItem {
   return {
     id: n.id,
     kind: priorityToKind(n.priority),
-    title: n.titleEn || "Notification",
-    message: n.messageEn || undefined,
-    time: formatRelativeTime(n.createdAt),
+    title: notificationTitle(n, language),
+    message: notificationMessage(n, language),
+    time: formatRelativeTime(n.createdAt, language),
     unread: !n.isRead,
-    priority: toPriority(n.priority),
+    priority,
+    priorityLabel: priorityLabel(priority, language),
     href: `/dashboard/notifications#${encodeURIComponent(n.id)}`,
   };
 }
 
 export function useShellNotifications() {
+  const { language } = useFactoryTranslation();
   const [items, setItems] = React.useState<NotificationItem[]>([]);
 
   React.useEffect(() => {
     notificationsApi
       .recent(20)
-      .then((rows) => setItems(rows.map(toItem)))
+      .then((rows) => setItems(rows.map((row) => toItem(row, language))))
       .catch(() => undefined);
-  }, []);
+  }, [language]);
 
   const markAllRead = React.useCallback(() => {
     setItems((current) => current.map((item) => ({ ...item, unread: false })));

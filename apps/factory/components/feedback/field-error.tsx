@@ -1,4 +1,5 @@
 import { AlertCircle } from "lucide-react";
+import { localizeValidationMessage } from "@/lib";
 
 export type FieldErrorProps = {
   message: string;
@@ -11,10 +12,12 @@ export type FieldErrorProps = {
  * `PageError`; for transient toasts use `notify.error` from `@maharaja/ui`.
  */
 export function FieldError({ message }: FieldErrorProps) {
+  const localizedMessage = localizeValidationMessage(message);
+
   return (
     <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">
       <AlertCircle className="size-4 shrink-0" />
-      {message}
+      {localizedMessage}
     </div>
   );
 }

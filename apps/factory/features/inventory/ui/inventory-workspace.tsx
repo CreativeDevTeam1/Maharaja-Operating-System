@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertOctagon, Hourglass } from "lucide-react";
-import { translateKey } from "@/lib";
+import { localizeValidationMessage, translateKey } from "@/lib";
 import { Badge, NotificationEffect, Skeleton, toneBadge, useLanguagePreference } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import { useInventoryWorkspace } from "../application/use-inventory-workspace";
@@ -37,7 +37,7 @@ export function InventoryWorkspace() {
       <NotificationEffect
         id="inventory-workspace-load-error"
         variant="error"
-        description={state.error}
+        description={localizeValidationMessage(state.error)}
       />
     );
   }

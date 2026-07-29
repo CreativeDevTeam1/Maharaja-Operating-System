@@ -22,6 +22,7 @@ import {
   AUTH_REFRESH_TOKEN_STORAGE_KEY,
   clearSessionCookie,
 } from "@maharaja/auth";
+import { localizeValidationMessage } from "@/lib";
 import { useLoginForm } from "../application/use-login-form";
 
 const copy = {
@@ -127,6 +128,9 @@ export function LoginPage() {
 
   const isRtl = language === "ar";
   const t = isRtl ? copy.ar : copy.en;
+  const formError = form.errors.form ? localizeValidationMessage(form.errors.form, language) : undefined;
+  const emailError = form.errors.email ? localizeValidationMessage(form.errors.email, language) : undefined;
+  const passwordError = form.errors.password ? localizeValidationMessage(form.errors.password, language) : undefined;
 
   return (
     <main className="relative flex min-h-screen flex-col bg-background text-foreground md:flex-row">
@@ -209,10 +213,10 @@ export function LoginPage() {
               testId="login-session-expired"
             />
             <NotificationEffect
-              active={Boolean(form.errors.form)}
+              active={Boolean(formError)}
               id="login-form-error"
               variant="error"
-              description={form.errors.form}
+              description={formError}
               testId="login-form-error"
             />
 
@@ -226,11 +230,11 @@ export function LoginPage() {
                   onChange={(event) => form.updateField("email", event.target.value)}
                   placeholder={t.emailPlaceholder}
                   autoComplete="email"
-                  aria-invalid={Boolean(form.errors.email)}
+                  aria-invalid={Boolean(emailError)}
                   disabled={form.isSubmitting}
                 />
               </InputGroup>
-              <FieldError>{form.errors.email}</FieldError>
+              <FieldError>{emailError}</FieldError>
             </Field>
 
             <Field>
@@ -243,7 +247,7 @@ export function LoginPage() {
                   onChange={(event) => form.updateField("password", event.target.value)}
                   placeholder={t.passwordPlaceholder}
                   autoComplete="current-password"
-                  aria-invalid={Boolean(form.errors.password)}
+                  aria-invalid={Boolean(passwordError)}
                   disabled={form.isSubmitting}
                 />
                 <InputGroupAddon align="inline-end">
@@ -257,7 +261,7 @@ export function LoginPage() {
                   </InputGroupButton>
                 </InputGroupAddon>
               </InputGroup>
-              <FieldError>{form.errors.password}</FieldError>
+              <FieldError>{passwordError}</FieldError>
             </Field>
 
             <Button type="submit" className="w-full" loading={form.isSubmitting} loadingText={t.signing}>

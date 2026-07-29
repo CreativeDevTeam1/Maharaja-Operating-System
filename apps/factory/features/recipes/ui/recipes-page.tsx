@@ -39,7 +39,7 @@ import {
   TablePagination,
   UnsavedChangesGuard,
 } from "@/components";
-import { toneBadge, useFactoryTranslation, usePagination } from "@/lib";
+import { localizeValidationMessage, toneBadge, useFactoryTranslation, usePagination } from "@/lib";
 import {
   hasRecipeDraftErrors,
   type RecipeDraftLine,
@@ -56,10 +56,11 @@ function formatFactor(value: number) {
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
+  const localizedMessage = localizeValidationMessage(message);
 
   return (
     <p id={id} role="alert" className="mt-1 text-xs font-medium text-destructive">
-      {message}
+      {localizedMessage}
     </p>
   );
 }

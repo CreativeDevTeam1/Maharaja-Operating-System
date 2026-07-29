@@ -16,6 +16,15 @@ export type ClientConfig = {
   onUnauthorized?: () => void;
   /** Override fetch — useful for tests. */
   fetchImpl?: typeof fetch;
+  /**
+   * Last chance to rewrite a thrown `ApiError` before it reaches callers.
+   *
+   * The backend composes its messages in English. Apps hand in a function that
+   * swaps `message` for a translation of `code`, so every `catch` block that
+   * renders `error.message` is localised without each one having to know about
+   * the error catalogue.
+   */
+  localizeError?: (error: ApiError) => ApiError;
 };
 
 export type RequestOptions = {
@@ -71,6 +80,7 @@ export class ApiClient {
       getToken: config.getToken,
       onUnauthorized: config.onUnauthorized ?? defaultOnUnauthorized,
       fetchImpl: config.fetchImpl,
+      localizeError: config.localizeError,
     };
   }
 
@@ -108,6 +118,7 @@ export class ApiClient {
       error?: string;
       title?: string;
       code?: string;
+      errorCodes?: string[];
       fieldErrors?: Record<string, string[]>;
       errors?: Record<string, string[]>;
       details?: unknown;
@@ -119,15 +130,30 @@ export class ApiClient {
     }
     const message =
       body.message ?? body.error ?? body.title ?? `Request failed (${res.status})`;
+    // `code` is the localisation key for non-English clients; the message is only a
+    // fallback for codes the client does not know yet. Every branch must carry it
+    // through — dropping it on 401/409/422 was what left those paths English-only.
+    const code = body.code;
+
+    let error: ApiError;
     if (res.status === 401) {
       this.config.onUnauthorized?.();
-      throw new UnauthorizedError(message);
+      error = new UnauthorizedError(message, code ?? "UNAUTHORIZED");
+    } else if (res.status === 409) {
+      error = new ConflictError(message, code ?? "CONFLICT");
+    } else if (res.status === 400 || res.status === 422) {
+      error = new ValidationError(
+        message,
+        body.fieldErrors ?? body.errors,
+        body.details,
+        code ?? "VALIDATION",
+        body.errorCodes,
+      );
+    } else {
+      error = new ApiError(message, res.status, code, body.details);
     }
-    if (res.status === 409) throw new ConflictError(message);
-    if (res.status === 400 || res.status === 422) {
-      throw new ValidationError(message, body.fieldErrors ?? body.errors, body.details);
-    }
-    throw new ApiError(message, res.status, body.code, body.details);
+
+    throw this.config.localizeError?.(error) ?? error;
   }
 
   async request<T = void>(

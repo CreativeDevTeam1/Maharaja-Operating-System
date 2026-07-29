@@ -5,6 +5,10 @@ import * as RechartsPrimitive from "recharts"
 import type { TooltipValueType } from "recharts"
 import { chartColorPreset } from "@maharaja/design-system"
 
+import {
+  useAccessibilityMessages,
+  useLanguagePreference,
+} from "#providers/app-preferences-provider"
 import { cn } from "#lib/utils"
 
 // Format: { THEME_NAME: CSS_SELECTOR }
@@ -114,6 +118,22 @@ ${colorConfig
   )
 }
 
+/**
+ * Group-separated number formatter bound to the active UI language.
+ *
+ * Bare `toLocaleString()` follows the *browser* locale, so an Arabic screen on an
+ * en-US machine kept rendering Latin grouping while every label beside it was
+ * Arabic. Charts must follow the app's language, not the host's.
+ */
+function useChartNumberFormat() {
+  const { language } = useLanguagePreference()
+  const format = React.useMemo(
+    () => new Intl.NumberFormat(language === "ar" ? "ar-EG" : "en-EG"),
+    [language]
+  )
+  return React.useCallback((value: number) => format.format(value), [format])
+}
+
 const ChartTooltip = RechartsPrimitive.Tooltip
 
 function ChartTooltipContent({
@@ -145,6 +165,7 @@ function ChartTooltipContent({
     "accessibilityLayer"
   >) {
   const { config } = useChart()
+  const formatValue = useChartNumberFormat()
 
   const tooltipLabel = React.useMemo(() => {
     if (hideLabel || !payload?.length) {
@@ -256,7 +277,7 @@ function ChartTooltipContent({
                       {item.value != null && (
                         <span className="font-mono font-medium text-[var(--chart-tooltip-foreground)] tabular-nums">
                           {typeof item.value === "number"
-                            ? item.value.toLocaleString()
+                            ? formatValue(item.value)
                             : String(item.value)}
                         </span>
                       )}
@@ -284,6 +305,7 @@ function ChartLegendContent({
   nameKey?: string
 } & RechartsPrimitive.DefaultLegendContentProps) {
   const { config } = useChart()
+  const messages = useAccessibilityMessages()
 
   if (!payload?.length) {
     return null
@@ -291,7 +313,7 @@ function ChartLegendContent({
 
   return (
     <div
-      aria-label="Chart legend"
+      aria-label={messages.chartLegend}
       className={cn(
         "flex items-center justify-center gap-4 text-[var(--chart-legend)]",
         verticalAlign === "top" ? "pb-3" : "pt-3",
