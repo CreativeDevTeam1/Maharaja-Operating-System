@@ -24,6 +24,7 @@ type NotificationItem = {
   time: React.ReactNode
   unread?: boolean
   priority?: "Critical" | "High" | "Normal" | "Low"
+  priorityLabel?: React.ReactNode
   href?: string
   onView?: () => void
 }
@@ -143,7 +144,7 @@ function NotificationDropdown({
                             priorityClass[item.priority],
                           )}
                         >
-                          {item.priority}
+                          {item.priorityLabel ?? item.priority}
                         </span>
                       )}
                       {item.unread && <span className="size-1.5 shrink-0 rounded-full bg-info" aria-hidden />}

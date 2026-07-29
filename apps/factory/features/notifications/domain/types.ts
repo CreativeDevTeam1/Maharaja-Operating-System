@@ -13,11 +13,12 @@ export type Notification = {
   priority: NotificationPriority;
   title: Bilingual;
   message: Bilingual;
-  time: string;
-  timestamp: string;
+  time: string | Bilingual;
+  timestamp: string | Bilingual;
+  createdAt?: string;
   unread: boolean;
   href: string;
-  category?: string;
+  category?: string | Bilingual;
 };
 
 export type NotificationsSummary = {

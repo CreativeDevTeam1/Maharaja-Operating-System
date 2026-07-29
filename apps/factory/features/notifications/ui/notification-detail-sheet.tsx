@@ -22,6 +22,13 @@ import type { FactoryTranslator } from "@/lib";
 import type { Notification, NotificationPriority, NotificationSource } from "../domain/types";
 import { kindIconMap, kindRingClass, priorityBadgeClass, sourceIconMap } from "./styles";
 
+type LocalizedText = string | { en: string; ar: string };
+
+function localized(value: LocalizedText | undefined, language: "en" | "ar"): string {
+  if (!value) return "";
+  return typeof value === "string" ? value : value[language] || value.en;
+}
+
 export function NotificationDetailSheet({
   notification,
   open,
@@ -79,6 +86,8 @@ function NotificationSheetContent({
 }) {
   const title = language === "ar" ? notification.title.ar : notification.title.en;
   const message = language === "ar" ? notification.message.ar : notification.message.en;
+  const timestamp = localized(notification.timestamp, language);
+  const category = localized(notification.category, language);
   const KindIcon = kindIconMap[notification.kind];
   const SourceIcon = sourceIconMap[notification.source];
   const primaryAction = getPrimaryAction(notification, t);
@@ -93,7 +102,7 @@ function NotificationSheetContent({
         <>
           <span dir="ltr">{notification.id}</span>
           <span aria-hidden>·</span>
-          <time>{notification.timestamp}</time>
+          <time>{timestamp}</time>
         </>
       }
       status={
@@ -113,8 +122,8 @@ function NotificationSheetContent({
       contextDescription={t("Source, classification, and delivery details.", "تفاصيل المصدر والتصنيف والتسليم.")}
       contextItems={[
         { icon: SourceIcon, label: t("notifications.source"), value: sourceLabel(notification.source) },
-        { icon: Layers3, label: t("notifications.category"), value: notification.category ?? "—" },
-        { icon: Clock3, label: t("notifications.time"), value: notification.timestamp, mono: true },
+        { icon: Layers3, label: t("notifications.category"), value: category || "—" },
+        { icon: Clock3, label: t("notifications.time"), value: timestamp, mono: true },
         {
           icon: MailOpen,
           label: t("notifications.readState"),

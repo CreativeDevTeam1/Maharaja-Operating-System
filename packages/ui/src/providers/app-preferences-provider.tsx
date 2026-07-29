@@ -19,6 +19,10 @@ type AccessibilityMessages = {
   dismiss: string;
   pagination: string;
   scrollableDataTable: string;
+  chartLegend: string;
+  loadingChart: string;
+  noChartData: string;
+  chartUnavailable: string;
   rowsPerPage: string;
   showingRows: (from: number, to: number, total: number) => string;
   pageOf: (page: number, totalPages: number) => string;
@@ -63,6 +67,10 @@ const ACCESSIBILITY_MESSAGES: Record<Language, AccessibilityMessages> = {
     dismiss: "Dismiss",
     pagination: "Pagination",
     scrollableDataTable: "Scrollable data table",
+    chartLegend: "Chart legend",
+    loadingChart: "Loading chart",
+    noChartData: "No chart data",
+    chartUnavailable: "Chart unavailable",
     rowsPerPage: "Rows per page",
     showingRows: (from, to, total) => `Showing ${from}\u2013${to} of ${total}`,
     pageOf: (page, totalPages) => `Page ${page} of ${totalPages}`,
@@ -102,6 +110,10 @@ const ACCESSIBILITY_MESSAGES: Record<Language, AccessibilityMessages> = {
     dismiss: "تجاهل",
     pagination: "ترقيم الصفحات",
     scrollableDataTable: "جدول بيانات قابل للتمرير",
+    chartLegend: "مفتاح الرسم البياني",
+    loadingChart: "جارٍ تحميل الرسم البياني",
+    noChartData: "لا توجد بيانات للرسم البياني",
+    chartUnavailable: "الرسم البياني غير متاح",
     rowsPerPage: "صفوف لكل صفحة",
     showingRows: (from, to, total) => `عرض ${from}\u2013${to} من ${total}`,
     pageOf: (page, totalPages) => `الصفحة ${page} من ${totalPages}`,

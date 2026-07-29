@@ -26,6 +26,12 @@ import type { FactoryTranslator } from "@/lib";
 type LanguageCode = "en" | "ar";
 type TabCounts = Record<NotificationTab, number>;
 type FeedStatus = "loading" | "ready" | "error";
+type LocalizedText = string | { en: string; ar: string };
+
+function localized(value: LocalizedText | undefined, language: LanguageCode): string {
+  if (!value) return "";
+  return typeof value === "string" ? value : value[language] || value.en;
+}
 
 export function NotificationsFeed({
   rows,
@@ -166,6 +172,9 @@ export function NotificationsFeed({
               const isSelected = row.id === selectedId;
               const title = language === "ar" ? row.title.ar : row.title.en;
               const message = language === "ar" ? row.message.ar : row.message.en;
+              const time = localized(row.time, language);
+              const timestamp = localized(row.timestamp, language);
+              const category = localized(row.category, language);
 
               return (
                 <li key={row.id}>
@@ -196,14 +205,14 @@ export function NotificationsFeed({
                           <SourceIcon className="me-1 size-3" />
                           {sourceLabel(row.source)}
                         </Badge>
-                        {row.category ? <span className="text-[11px] text-muted-foreground">· {row.category}</span> : null}
+                        {category ? <span className="text-[11px] text-muted-foreground">· {category}</span> : null}
                       </div>
                       <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{message}</p>
                       <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted-foreground">
                         <Clock className="size-3" />
-                        <span>{row.time}</span>
+                        <span>{time}</span>
                         <span className="text-border">·</span>
-                        <span>{row.timestamp}</span>
+                        <span>{timestamp}</span>
                         <span className="text-border">·</span>
                         <span>{row.id}</span>
                       </div>

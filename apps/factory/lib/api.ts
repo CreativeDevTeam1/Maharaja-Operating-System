@@ -16,6 +16,8 @@ import {
   clearSessionCookie,
 } from "@maharaja/auth"
 
+import { localizeApiError } from "./backend-error-keys"
+
 // NEXT_PUBLIC_FACTORY_API_URL must be inlined at build time by Next.
 // Falls back to localhost for the dev workflow only — production builds
 // should always have the env var set.
@@ -54,11 +56,15 @@ const factoryApi = createFactoryApi({
   baseUrl: FACTORY_API_BASE,
   getToken: getStoredToken,
   onUnauthorized: handleUnauthorized,
+  // Single choke point for error copy: the backend composes its messages in
+  // English, so translate here rather than in each screen's catch block.
+  localizeError: localizeApiError,
 })
 
 const loginClient = new ApiClient({
   baseUrl: FACTORY_API_BASE,
   onUnauthorized: () => {},
+  localizeError: localizeApiError,
 })
 
 export const authApi = createAuthApi(loginClient)

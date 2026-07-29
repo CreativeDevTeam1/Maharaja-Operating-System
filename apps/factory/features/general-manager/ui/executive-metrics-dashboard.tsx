@@ -102,9 +102,15 @@ function delta(current: number, previous: number) {
   return current - previous;
 }
 
-function formatSigned(value: number, suffix = "") {
-  const sign = value > 0 ? "+" : "";
-  return `${sign}${value.toLocaleString()}${suffix}`;
+/**
+ * Signed delta for a KPI trend chip.
+ *
+ * The locale is passed in rather than defaulted: bare `toLocaleString()` follows
+ * the browser, which leaves Latin digits on an Arabic dashboard.
+ */
+function formatSigned(value: number, locale: string, suffix = "") {
+  const sign = value > 0 ? "+" : value < 0 ? "-" : "";
+  return `${sign}${Math.abs(value).toLocaleString(locale)}${suffix}`;
 }
 
 export function ExecutiveMetricsDashboard({ analytics, generatedAt }: ExecutiveMetricsDashboardProps) {

@@ -13,13 +13,13 @@ export const PAGE_SIZE = 10;
 export function usePagination<T>(items: T[], initialPageSize = PAGE_SIZE) {
   const [page, setPage] = React.useState(1);
   const [pageSize, setPageSizeState] = React.useState(initialPageSize);
-  const [prevItems, setPrevItems] = React.useState(items);
+  const prevItems = React.useRef(items);
 
-  // Derived-state reset: if items is a new reference (filter changed), jump back to page 1.
-  if (prevItems !== items) {
-    setPrevItems(items);
+  React.useEffect(() => {
+    if (prevItems.current === items) return;
+    prevItems.current = items;
     setPage(1);
-  }
+  }, [items]);
 
   const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
   const safePage = Math.min(page, totalPages);

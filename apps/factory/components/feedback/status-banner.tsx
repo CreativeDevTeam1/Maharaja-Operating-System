@@ -5,6 +5,7 @@ import type { LucideIcon } from "lucide-react";
 import { AlertCircle, AlertTriangle, CheckCircle2, Info } from "lucide-react";
 import { NotificationEffect } from "@maharaja/ui";
 import type { Tone } from "../../lib/tones";
+import { localizeValidationMessage } from "@/lib";
 
 export type StatusBannerTone = Extract<Tone, "info" | "success" | "warning" | "danger">;
 
@@ -46,12 +47,14 @@ export function StatusBanner({
   notificationId,
 }: StatusBannerProps) {
   const Icon = icon ?? defaultIcons[tone];
+  const localizedDescription = typeof description === "string" ? localizeValidationMessage(description) : description;
+
   return (
     <NotificationEffect
       id={notificationId}
       variant={tone === "danger" ? "error" : tone}
       title={title}
-      description={description}
+      description={localizedDescription}
       icon={<Icon aria-hidden="true" className="size-4" />}
       actions={actions}
     />

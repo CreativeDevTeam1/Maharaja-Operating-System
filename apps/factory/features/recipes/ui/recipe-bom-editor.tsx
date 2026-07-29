@@ -12,15 +12,16 @@ import {
   SelectValue,
 } from "@maharaja/ui";
 import { FieldBlock, FormGrid } from "@/components";
-import { localizedCodeLabel, useFactoryTranslation } from "@/lib";
+import { localizeValidationMessage, localizedCodeLabel, useFactoryTranslation } from "@/lib";
 import type { RecipeDraftErrors, RecipeDraftLine, RecipeLossExpectations } from "../application/use-recipes-workspace";
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
+  const localizedMessage = localizeValidationMessage(message);
 
   return (
     <p id={id} role="alert" className="mt-1 text-xs font-medium text-destructive">
-      {message}
+      {localizedMessage}
     </p>
   );
 }

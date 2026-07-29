@@ -60,7 +60,7 @@ import {
   TablePagination,
   UnsavedChangesGuard,
 } from "@/components";
-import { formatGrams, formatMoney, formatNumber, formatPercent, toneBadge, useFactoryTranslation, usePagination } from "@/lib";
+import { formatGrams, formatMoney, formatNumber, formatPercent, localizeValidationMessage, toneBadge, useFactoryTranslation, usePagination } from "@/lib";
 import { useProductionBatchesWorkspace } from "../application/use-production-batches-workspace";
 
 /** In order. The last one is the weight the batch books into stock. */
@@ -69,9 +69,10 @@ const stageOptions = ["RECEIVING", "PREPARATION", "COOKING", "FREEZING"];
 /** Inline field error announced to screen readers the moment it appears. */
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
+  const localizedMessage = localizeValidationMessage(message);
   return (
     <p id={id} role="alert" className="mt-1 text-xs font-medium text-destructive">
-      {message}
+      {localizedMessage}
     </p>
   );
 }

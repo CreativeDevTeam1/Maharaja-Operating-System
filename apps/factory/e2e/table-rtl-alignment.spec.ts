@@ -21,7 +21,7 @@ async function openAsInventory(browser: Browser, language: "en" | "ar"): Promise
   await page.locator("#email").fill("inventory");
   await page.locator("#password").fill(password);
   await page.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/dashboard\/inventory$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.locator("html")).toHaveAttribute("dir", language === "ar" ? "rtl" : "ltr");
   return page;
 }

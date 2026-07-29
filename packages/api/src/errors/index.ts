@@ -20,24 +20,33 @@ export class ApiError extends Error {
 }
 
 export class UnauthorizedError extends ApiError {
-  constructor(message = "Unauthorized") {
-    super(message, 401, "UNAUTHORIZED");
+  constructor(message = "Unauthorized", code = "UNAUTHORIZED") {
+    super(message, 401, code);
     this.name = "UnauthorizedError";
   }
 }
 
 export class ValidationError extends ApiError {
   readonly fieldErrors?: Record<string, string[]>;
-  constructor(message: string, fieldErrors?: Record<string, string[]>, details?: unknown) {
-    super(message, 422, "VALIDATION", details);
+  /** Per-failure machine codes, parallel to the backend's `errors` list. */
+  readonly errorCodes?: string[];
+  constructor(
+    message: string,
+    fieldErrors?: Record<string, string[]>,
+    details?: unknown,
+    code = "VALIDATION",
+    errorCodes?: string[],
+  ) {
+    super(message, 422, code, details);
     this.name = "ValidationError";
     this.fieldErrors = fieldErrors;
+    this.errorCodes = errorCodes;
   }
 }
 
 export class ConflictError extends ApiError {
-  constructor(message = "Conflict") {
-    super(message, 409, "CONFLICT");
+  constructor(message = "Conflict", code = "CONFLICT") {
+    super(message, 409, code);
     this.name = "ConflictError";
   }
 }

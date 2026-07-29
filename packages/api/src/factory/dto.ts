@@ -41,7 +41,7 @@ export type Supplier = TimestampedEntity & {
 };
 
 export type SupplierCreate = {
-  /** Optional — when omitted the backend auto-generates a sequential SUP-#### code. */
+  /** Optional to callers because the supplier form generates this value before submission. */
   code?: string;
   name: string;
   contactPerson: string;

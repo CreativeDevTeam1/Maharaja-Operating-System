@@ -22,6 +22,10 @@ import type { FactoryTranslator } from "@/lib";
 
 type DialogMode = "create" | "edit";
 
+function generateSupplierCode() {
+  return `SUP-${crypto.randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase()}`;
+}
+
 export type SupplierFormDialogProps = {
   open: boolean;
   onOpenChange(open: boolean): void;
@@ -90,9 +94,7 @@ function SupplierFormBody({
     setError(null);
     try {
       if (mode === "create") {
-        // Code is auto-generated server-side — omit it from the create payload.
-        const { code: _code, ...createPayload } = form;
-        await onCreate(createPayload);
+        await onCreate({ ...form, code: generateSupplierCode() });
       } else if (target) {
         const { code: _code, ...update } = form;
         await onUpdate(target.id, update);

@@ -198,7 +198,7 @@ async function openSkus(
   await page.locator("#email").fill("inventory");
   await page.locator("#password").fill(password);
   await page.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/dashboard\/inventory$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto("/dashboard/skus");
   await expect(page.getByText("SKU-ACTIVE", { exact: true })).toBeVisible();
   return page;

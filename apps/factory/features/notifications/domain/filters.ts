@@ -26,23 +26,28 @@ export function filterNotifications(rows: Notification[], filters: NotificationF
   });
 }
 
-/** `timestamp` is formatted as "DD/MM/YYYY, HH:MM" (see formatTimestamp in api-notification-repository.ts). */
-function parseTimestampDate(timestamp: string): Date | null {
+function parseNotificationDate(row: Notification): Date | null {
+  if (row.createdAt) {
+    const date = new Date(row.createdAt);
+    if (!Number.isNaN(date.getTime())) return date;
+  }
+
+  const timestamp = typeof row.timestamp === "string" ? row.timestamp : row.timestamp.en;
   const match = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(timestamp);
   if (!match) return null;
   const [, day, month, year] = match;
   return new Date(Number(year), Number(month) - 1, Number(day));
 }
 
-export function isToday(timestamp: string): boolean {
-  const date = parseTimestampDate(timestamp);
+export function isToday(row: Notification): boolean {
+  const date = parseNotificationDate(row);
   if (!date) return false;
   const now = new Date();
   return date.toDateString() === now.toDateString();
 }
 
-export function isThisWeek(timestamp: string): boolean {
-  const date = parseTimestampDate(timestamp);
+export function isThisWeek(row: Notification): boolean {
+  const date = parseNotificationDate(row);
   if (!date) return false;
   const now = new Date();
   const diffDays = (now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24);
@@ -53,7 +58,7 @@ export function summarize(rows: Notification[]): NotificationsSummary {
   return {
     unreadCount: rows.filter((r) => r.unread).length,
     urgentCount: rows.filter((r) => r.kind === "urgent" || r.priority === "Critical").length,
-    todayCount: rows.filter((r) => isToday(r.timestamp)).length,
-    weekCount: rows.filter((r) => isThisWeek(r.timestamp)).length,
+    todayCount: rows.filter((r) => isToday(r)).length,
+    weekCount: rows.filter((r) => isThisWeek(r)).length,
   };
 }

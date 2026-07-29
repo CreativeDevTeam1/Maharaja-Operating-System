@@ -12,6 +12,10 @@ import {
 import { EmptyState } from "#components/empty-state"
 import { ErrorState } from "#components/error-state"
 import { Skeleton } from "#components/skeleton"
+import {
+  useAccessibilityMessages,
+  useLanguagePreference,
+} from "#providers/app-preferences-provider"
 import { cn } from "#lib/utils"
 
 export type ChartCardState = "ready" | "loading" | "empty" | "error"
@@ -48,6 +52,10 @@ function ChartCard({
   children,
   ...props
 }: ChartCardProps) {
+  // Callers pass translated `stateTitle`s; these are the fallbacks for the ones
+  // that don't, and they have to follow the UI language like everything else.
+  const messages = useAccessibilityMessages()
+
   return (
     <Card
       data-slot="chart-card"
@@ -69,7 +77,7 @@ function ChartCard({
       ) : null}
       <CardContent className={cn("flex min-h-64 flex-1 flex-col", contentClassName)}>
         {state === "loading" ? (
-          <div role="status" aria-label={typeof stateTitle === "string" ? stateTitle : "Loading chart"} className="flex min-h-64 flex-1 flex-col gap-3">
+          <div role="status" aria-label={typeof stateTitle === "string" ? stateTitle : messages.loadingChart} className="flex min-h-64 flex-1 flex-col gap-3">
             <Skeleton className="h-4 w-32" />
             <Skeleton className="min-h-56 flex-1 w-full" />
           </div>
@@ -77,7 +85,7 @@ function ChartCard({
         {state === "empty" ? (
           <EmptyState
             icon={ChartNoAxesColumnIcon}
-            title={stateTitle ?? "No chart data"}
+            title={stateTitle ?? messages.noChartData}
             description={stateDescription}
             className="min-h-64 flex-1"
           />
@@ -85,7 +93,7 @@ function ChartCard({
         {state === "error" ? (
           <ErrorState
             icon={AlertTriangleIcon}
-            title={stateTitle ?? "Chart unavailable"}
+            title={stateTitle ?? messages.chartUnavailable}
             description={stateDescription}
             onRetry={onRetry}
             retryLabel={retryLabel}
@@ -122,6 +130,15 @@ function ChartDataTable<Row extends object>({
   visible = false,
   className,
 }: ChartDataTableProps<Row>) {
+  // Columns without a `format` are usually plain counts. `String(value)` would
+  // print Latin digits next to Arabic headers, so numbers go through the
+  // language-bound formatter and everything else falls through untouched.
+  const { language } = useLanguagePreference()
+  const numberFormat = React.useMemo(
+    () => new Intl.NumberFormat(language === "ar" ? "ar-EG" : "en-EG"),
+    [language]
+  )
+
   return (
     <div className={cn(visible ? "overflow-x-auto" : "sr-only", className)}>
       <table className="w-full text-sm">
@@ -142,7 +159,11 @@ function ChartDataTable<Row extends object>({
                 const value = row[column.key]
                 return (
                   <td key={String(column.key)} className="px-2 py-1.5 text-start tabular-nums">
-                    {column.format ? column.format(value, row) : String(value ?? "")}
+                    {column.format
+                      ? column.format(value, row)
+                      : typeof value === "number"
+                        ? numberFormat.format(value)
+                        : String(value ?? "")}
                   </td>
                 )
               })}

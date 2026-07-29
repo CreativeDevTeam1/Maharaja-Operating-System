@@ -34,7 +34,7 @@ async function loginAsInventory(page: Page) {
   await page.locator("#email").fill("inventory");
   await page.locator("#password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/dashboard\/inventory$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
 }
 
 function installNotificationApi(page: Page, state: { failFeed: boolean; delayFeed: boolean }) {
