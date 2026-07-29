@@ -83,6 +83,13 @@ async function prepareNotificationFixture(page: Page) {
         discrepancyCount: 0,
         pendingFinancialOutboundCount: 0,
         approvalBreakdown: [],
+        analytics: {
+          currency: "EGP",
+          periods: [],
+          approvalStatus: [],
+          inventoryByLocation: [],
+          performanceByArea: [],
+        },
       });
     }
 

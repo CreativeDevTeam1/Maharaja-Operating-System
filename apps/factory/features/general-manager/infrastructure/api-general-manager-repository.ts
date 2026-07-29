@@ -22,7 +22,7 @@ import {
   productionBatchesApi,
   skusApi,
 } from "@/lib/api";
-import { parseSummary } from "@/lib";
+import { emptyAdminAnalyticsResponse, parseSummary } from "@/lib";
 import type { GeneralManagerRepository } from "../application/general-manager-service";
 import type { GeneralManagerWorkspace, GmApproval, GmApprovalType, GmDiscrepancy, GmRisk } from "../domain/types";
 import { generalManagerWorkspace } from "./mock-general-manager-repository";
@@ -334,63 +334,6 @@ function toKpis(
   ];
 }
 
-function toAnalytics(
-  approvals: GmApproval[],
-  inventoryValue: number,
-  activeBatches: ProductionBatchResponse[],
-  pendingFinancialOutboundCount: number,
-  expiringBatchCount: number,
-  lowStockSkuCount: number,
-  discrepancies: GmDiscrepancy[],
-  financialDeadLetterCount: number,
-) {
-  const baseline = generalManagerWorkspace.analytics;
-  const previous = baseline.periods.at(-1)!;
-  const slaBreaches = approvals.filter(isSlaBreach).length;
-  const approvalSla = approvals.length === 0
-    ? 100
-    : Math.round(((approvals.length - slaBreaches) / approvals.length) * 100);
-  const financeExportHealth = Math.max(
-    0,
-    100 - (pendingFinancialOutboundCount * 2) - (financialDeadLetterCount * 5),
-  );
-  const inventoryExceptions = expiringBatchCount + lowStockSkuCount + discrepancies.length;
-  const period = new Date().toISOString().slice(0, 10);
-
-  return {
-    ...baseline,
-    periods: [
-      ...baseline.periods.slice(0, -1),
-      {
-        ...previous,
-        period,
-        approvalSla,
-        financeExportHealth,
-        inventoryValue,
-        inventoryExceptions,
-        productionActualKg: activeBatches.length > 0
-          ? activeBatches.length * 250
-          : previous.productionActualKg,
-      },
-    ],
-    approvalStatus: baseline.approvalStatus.map((item) => {
-      if (item.status === "Pending") {
-        return { ...item, count: approvals.filter((approval) => approval.status === "Pending").length };
-      }
-      if (item.status === "Escalated") {
-        return { ...item, count: approvals.filter((approval) => approval.status === "Escalated").length };
-      }
-      return item;
-    }),
-    performanceByArea: baseline.performanceByArea.map((item) => {
-      if (item.area === "Approvals") return { ...item, actual: approvalSla };
-      if (item.area === "Finance") return { ...item, actual: financeExportHealth };
-      if (item.area === "Inventory") return { ...item, actual: Math.max(0, 100 - inventoryExceptions) };
-      return item;
-    }),
-  } satisfies GeneralManagerWorkspace["analytics"];
-}
-
 export class ApiGeneralManagerRepository implements GeneralManagerRepository {
   async getWorkspace(): Promise<GeneralManagerWorkspace> {
     const [queue, employeeConsumptions, inventoryAdjustments, kitchenRequests, branchRequests, kitchenDiscrepancyItems, branchDiscrepancyItems, currentStock, skus, productionBatches, attendanceRows, financialDeadLetters, dashboard] =
@@ -417,6 +360,7 @@ export class ApiGeneralManagerRepository implements GeneralManagerRepository {
           lowStockSkuCount: 0,
           discrepancyCount: 0,
           pendingFinancialOutboundCount: 0,
+          analytics: emptyAdminAnalyticsResponse,
         })),
       ]);
 
@@ -464,16 +408,7 @@ export class ApiGeneralManagerRepository implements GeneralManagerRepository {
         financialDeadLetters,
       ),
       approvals,
-      analytics: toAnalytics(
-        approvals,
-        inventoryValue,
-        productionBatches,
-        dashboard.pendingFinancialOutboundCount,
-        dashboard.expiringBatchCount,
-        dashboard.lowStockSkuCount,
-        discrepancies,
-        financialDeadLetters.length,
-      ),
+      analytics: dashboard.analytics,
       signals: generalManagerWorkspace.signals,
     };
   }

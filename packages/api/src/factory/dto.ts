@@ -608,6 +608,41 @@ export type AdminDashboardResponse = {
   discrepancyCount: number;
   pendingFinancialOutboundCount: number;
   approvalBreakdown: { requestType: string; count: number }[];
+  analytics: AdminAnalyticsResponse;
+};
+
+export type AdminAnalyticsResponse = {
+  currency: "EGP";
+  periods: AdminAnalyticsPeriod[];
+  approvalStatus: Array<{
+    status: "Approved" | "Pending" | "Rejected" | "Escalated";
+    count: number;
+  }>;
+  inventoryByLocation: Array<{
+    location: string;
+    locationAr: string;
+    value: number;
+    atRiskValue: number;
+  }>;
+  performanceByArea: Array<{
+    area: string;
+    actual: number;
+    target: number;
+  }>;
+};
+
+export type AdminAnalyticsPeriod = {
+  period: string;
+  approvalSla: number;
+  kitchenFulfillment: number;
+  deliveryClosure: number;
+  financeExportHealth: number;
+  inventoryValue: number;
+  inventoryExceptions: number;
+  productionActualKg: number;
+  productionPlanKg: number;
+  ordersCompleted: number;
+  ordersDelayed: number;
 };
 
 export type AuditLogParams = {

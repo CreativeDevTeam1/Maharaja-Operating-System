@@ -140,7 +140,7 @@ export function OperationalPerformanceTrendCard({
           />
           <YAxis
             orientation={yAxisOrientation}
-            domain={[60, 100]}
+            domain={[0, 100]}
             tickFormatter={(value) => `${value}%`}
             tick={{ fill: chartColorPreset.surface.axis }}
             tickLine={false}

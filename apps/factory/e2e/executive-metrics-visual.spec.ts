@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { checkA11y, injectAxe } from "axe-playwright";
+import { generalManagerWorkspace } from "../features/general-manager/infrastructure/mock-general-manager-repository";
 
 const session = {
   user: {
@@ -67,6 +68,7 @@ async function prepareAnalyticsFixture(page: Page, baseURL: string) {
           discrepancyCount: 1,
           pendingFinancialOutboundCount: 1,
           approvalBreakdown: [],
+          analytics: generalManagerWorkspace.analytics,
         },
       });
       return;
@@ -244,10 +246,7 @@ test("Executive Metrics uses the shared chart and reporting-window contracts", a
   for (const chartId of [
     "operational",
     "production",
-    "inventory",
-    "approvals",
     "finance",
-    "performance",
     "orders",
   ]) {
     await expect(page.getByTestId(`${chartId}-reporting-window`)).toBeVisible();

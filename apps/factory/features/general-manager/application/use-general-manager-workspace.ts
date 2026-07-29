@@ -64,10 +64,10 @@ export function useGeneralManagerWorkspace(): GeneralManagerWorkspaceController 
   }, []);
 
   React.useEffect(() => {
-    // ponytail: poll every 2s until a real push channel exists; swap to SignalR when backend supports it.
+    // Refresh operational metrics periodically until the backend exposes a push channel.
     const interval = window.setInterval(() => {
       void load();
-    }, 2000);
+    }, 30_000);
     return () => window.clearInterval(interval);
   }, [load]);
 
