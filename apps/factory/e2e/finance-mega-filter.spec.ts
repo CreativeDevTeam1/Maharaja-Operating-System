@@ -142,7 +142,7 @@ async function openFinance(
   await page.locator("#email").fill("inventory");
   await page.locator("#password").fill(password);
   await page.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/dashboard\/inventory$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto("/dashboard/inventory/documents-finance-status");
   await expect(page.getByRole("heading", { name: /finance export status/i })).toBeVisible();
   return page;
