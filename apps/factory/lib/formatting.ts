@@ -6,8 +6,6 @@
  * locale, currency, and rounding rules stay consistent across the app.
  */
 
-import type { FactoryTranslator } from "./use-factory-translation";
-
 export function formatMoney(value: number, currency: string = "EGP", fractionDigits?: number): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -31,26 +29,12 @@ export function formatPercent(value: number, fractionDigits = 1): string {
   return `${formatNumber(value, fractionDigits)}%`;
 }
 
-export function formatDuration(totalMinutes: number, t: FactoryTranslator): string {
-  const safeMinutes = Math.max(0, Math.floor(Number.isFinite(totalMinutes) ? totalMinutes : 0));
-
-  if (safeMinutes < 60) {
-    return `${safeMinutes} ${t("min", "د")}`;
-  }
-
-  const hours = Math.floor(safeMinutes / 60);
-  const minutes = safeMinutes % 60;
-
-  if (hours < 24) {
-    return minutes > 0
-      ? `${hours} ${t("h", "س")} ${minutes} ${t("min", "د")}`
-      : `${hours} ${t("h", "س")}`;
-  }
-
-  const days = Math.floor(hours / 24);
-  const remainingHours = hours % 24;
-
-  return remainingHours > 0
-    ? `${days} ${t("d", "ي")} ${remainingHours} ${t("h", "س")}`
-    : `${days} ${t("d", "ي")}`;
+export function formatDuration(
+  minutes: number,
+  t: (key: string, params?: Record<string, string | number>) => string,
+): string {
+  const value = Math.max(0, Math.floor(minutes));
+  if (value < 60) return t("duration.minutes", { count: value });
+  if (value < 1440) return t("duration.hours", { count: Math.floor(value / 60) });
+  return t("duration.days", { count: Math.floor(value / 1440) });
 }

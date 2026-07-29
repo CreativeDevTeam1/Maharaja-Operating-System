@@ -126,6 +126,7 @@ export function HrAdminPage() {
   const [deactivatingEmployeeId, setDeactivatingEmployeeId] = React.useState<string | null>(null);
   const [reactivatingEmployeeId, setReactivatingEmployeeId] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
+  const employeeNameRef = React.useRef<HTMLInputElement>(null);
 
   const activeShifts = React.useMemo(() => hr.shifts.filter((shift) => shift.isActive), [hr.shifts]);
   const filteredEmployees = React.useMemo(() => {
@@ -157,27 +158,10 @@ export function HrAdminPage() {
     return <ProtectedRoute check={{ roles: ["general_manager", "factory_admin"] }}><PageError title={t("admin.hrLoadFailed")} message={hr.error ?? ""} /></ProtectedRoute>;
   }
 
-  const employeeReady = Boolean(
-    employee.nameEn.trim()
-    && employee.nameAr.trim()
-    && employee.department
-    && employee.jobTitle.trim()
-    && employee.hireDate,
-  );
-  const shiftReady = shiftMode === "existing"
-    ? Boolean(shiftId)
-    : Boolean(
-      newShift.code.trim()
-      && newShift.nameEn.trim()
-      && newShift.nameAr.trim()
-      && newShift.startsAt
-      && newShift.endsAt,
-    );
   // What the form is still waiting for, across both the employee and the shift halves. Drives
   // the disabled submit and the hint beside it, so a dead Create button always states which
-  // fields are keeping it dead — there are eleven of them across two scrolling fieldsets.
+  // fields are keeping it dead across the two scrolling fieldsets.
   const missingFields = [
-    employee.code.trim() ? null : t("admin.employeeCode"),
     employee.nameEn.trim() ? null : t("admin.nameEn"),
     employee.nameAr.trim() ? null : t("admin.nameAr"),
     employee.department ? null : t("admin.department"),
@@ -311,6 +295,10 @@ export function HrAdminPage() {
                   size="lg"
                   dir={dir}
                   className="flex h-[min(44rem,calc(100dvh-2rem))] flex-col gap-4 overflow-hidden"
+                  onOpenAutoFocus={(event) => {
+                    event.preventDefault();
+                    employeeNameRef.current?.focus();
+                  }}
                 >
                   <DialogHeader className="shrink-0 flex-col items-start text-start">
                     <DialogTitle>{t("admin.createNewEmployee")}</DialogTitle>
@@ -341,7 +329,7 @@ export function HrAdminPage() {
                             />
                           </FieldBlock>
                           <FieldBlock label={t("admin.nameEn")} required>
-                            <Input required autoFocus dir="ltr" autoComplete="name" value={employee.nameEn} onChange={(event) => setEmployee((current) => ({ ...current, nameEn: event.target.value }))} />
+                            <Input ref={employeeNameRef} required dir="ltr" autoComplete="name" value={employee.nameEn} onChange={(event) => setEmployee((current) => ({ ...current, nameEn: event.target.value }))} />
                           </FieldBlock>
                           <FieldBlock label={t("admin.nameAr")} required>
                             <Input required dir="rtl" autoComplete="name" value={employee.nameAr} onChange={(event) => setEmployee((current) => ({ ...current, nameAr: event.target.value }))} />

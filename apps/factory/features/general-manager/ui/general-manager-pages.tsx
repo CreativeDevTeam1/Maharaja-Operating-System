@@ -57,7 +57,7 @@ import {
   TableActionButton,
   TableEmptyRow,
 } from "@/components";
-import { formatGrams, formatMoney, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
+import { formatDuration, formatGrams, formatMoney, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
 import { useGeneralManagerWorkspace } from "../application/use-general-manager-workspace";
 import type {
   GmApproval,
@@ -223,12 +223,16 @@ function ApprovalsTable({
           <TableBody>
             {rows.map((row) => {
               const canDecide = canDecideApproval(row, can, user?.role);
+              const summary = row.reasonKey
+                ? t("workQueue.titleWithReason", { reference: row.reference ?? row.id, reason: t(row.reasonKey) })
+                : row.summary ?? row.reference ?? row.id;
+              const age = row.age ?? formatDuration(row.ageMinutes ?? 0, t);
               return (
               <TableRow key={row.id} className={toneRowBg[riskTone[row.risk]]}>
                 <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
                 <TableCell>{t(typeKey[row.type])}</TableCell>
                 <TableCell>{t(departmentKey[row.department])}</TableCell>
-                <TableCell className="min-w-64 text-xs text-muted-foreground">{row.summary}<div className="mt-1 text-[11px]">{t("generalManager.requester")}: {row.requester} / {row.age}</div></TableCell>
+                <TableCell className="min-w-64 text-xs text-muted-foreground">{summary}<div className="mt-1 text-[11px]">{t("generalManager.requester")}: {row.requester} / {age}</div></TableCell>
                 <TableCell className="font-mono text-xs">{formatGrams(row.quantityGrams)}</TableCell>
                 <TableCell className="font-mono text-xs">{formatMoney(row.amountImpact)}</TableCell>
                 <TableCell><ToneBadge label={t(riskKey[row.risk])} tone={riskTone[row.risk]} /></TableCell>
@@ -250,9 +254,9 @@ function ApprovalsTable({
                       <DetailsDialogItem label={t("generalManager.impact")} value={formatMoney(row.amountImpact)} />
                       <DetailsDialogItem label={t("generalManager.risk")} value={t(riskKey[row.risk])} />
                       <DetailsDialogItem label={t("generalManager.status")} value={t(approvalStatusKey[row.status])} />
-                      <DetailsDialogItem label={t("generalManager.slaAge")} value={row.age} />
+                      <DetailsDialogItem label={t("generalManager.slaAge")} value={age} />
                       <DetailsDialogItem label={t("generalManager.sourceLocation")} value={row.sourceLocationId ?? t("generalManager.notAvailable")} />
-                      <DetailsDialogItem wide label={t("generalManager.summary")} value={row.summary} />
+                      <DetailsDialogItem wide label={t("generalManager.summary")} value={summary} />
                       <DetailsDialogItem wide label={t("generalManager.evidence")} value={row.evidenceStatus ?? t("generalManager.notAvailable")} />
                       <DetailsDialogItem wide label={t("generalManager.notes")} value={row.notes ?? t("generalManager.noNotes")} />
                     </DetailsDialogGrid>
@@ -344,7 +348,10 @@ function DiscrepanciesTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((row) => (
+            {rows.map((row) => {
+              const summary = row.summaryKey ? t(row.summaryKey) : row.summary ?? row.reference;
+              const age = row.age ?? formatDuration(row.ageMinutes ?? 0, t);
+              return (
               <TableRow key={row.id} className={toneRowBg["warning"]}>
                 <TableCell className="ps-4 font-mono text-xs font-semibold">{row.reference}</TableCell>
                 <TableCell>
@@ -353,16 +360,17 @@ function DiscrepanciesTable({
                     tone={row.source === "Kitchen" ? "info" : "primary"}
                   />
                 </TableCell>
-                <TableCell className="min-w-64 text-xs text-muted-foreground">{row.summary}</TableCell>
+                <TableCell className="min-w-64 text-xs text-muted-foreground">{summary}</TableCell>
                 <TableCell className="text-xs">{row.submittedBy}</TableCell>
-                <TableCell className="text-xs text-muted-foreground">{row.age}</TableCell>
+                <TableCell className="text-xs text-muted-foreground">{age}</TableCell>
                 <TableActionCell actionCount={1}>
                   <TableActionButton label={t(`Close discrepancy ${row.id}`, `إغلاق تباين ${row.id}`)} tooltip={t("generalManager.closeDiscrepancyHint")} variant="default" loading={deciding === row.id} onClick={() => onClose?.(row)}>
                     <CheckCircle2 className="size-3" />
                   </TableActionButton>
                 </TableActionCell>
               </TableRow>
-            ))}
+              );
+            })}
             {rows.length === 0 ? (
               <TableEmptyRow
                 colSpan={6}
@@ -502,9 +510,9 @@ export function GeneralManagerDashboardPage() {
               <MiniKpi
                 key={item.id}
                 icon={kpiIcon[item.iconKey]}
-                label={item.label}
+                label={item.labelKey ? t(item.labelKey) : item.label ?? ""}
                 value={item.value}
-                sub={item.sub}
+                sub={item.subKey ? t(item.subKey, item.subParams) : item.sub ?? ""}
                 tone={item.tone}
               />
             ))}
@@ -559,7 +567,7 @@ export function GeneralManagerDashboardPage() {
               <SummaryItem label={t("generalManager.requester")} value={selectedApproval.requester} />
               <SummaryItem label={t("generalManager.department")} value={t(departmentKey[selectedApproval.department])} />
               <SummaryItem label={t("generalManager.sourceLocation")} value={selectedApproval.sourceLocationId ?? t("generalManager.notAvailable")} />
-              <SummaryItem label={t("generalManager.slaAge")} value={selectedApproval.age} tone={selectedApproval.risk === "Critical" || selectedApproval.risk === "High" ? "warning" : "info"} />
+              <SummaryItem label={t("generalManager.slaAge")} value={selectedApproval.age ?? formatDuration(selectedApproval.ageMinutes ?? 0, t)} tone={selectedApproval.risk === "Critical" || selectedApproval.risk === "High" ? "warning" : "info"} />
               <SummaryItem label={t("generalManager.costImpact")} value={formatMoney(selectedApproval.amountImpact)} />
               <SummaryItem label={t("generalManager.evidence")} value={selectedApproval.evidenceStatus ?? t("generalManager.notAvailable")} tone={selectedApproval.evidenceStatus === "Not provided" ? "warning" : "info"} />
               <SummaryItem label={t("generalManager.notes")} value={selectedApproval.notes ?? t("generalManager.noNotes")} />

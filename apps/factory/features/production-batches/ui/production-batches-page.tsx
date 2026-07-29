@@ -106,7 +106,7 @@ function StepIndicator({ current }: { current: WizardStep }) {
 }
 
 export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: string }) {
-  const { t, dir } = useFactoryTranslation();
+  const { t, dir, language } = useFactoryTranslation();
   const workspace = useProductionBatchesWorkspace();
   const pagination = usePagination(workspace.rows ?? []);
   const [step, setStep] = useState<WizardStep>("create");
@@ -738,7 +738,12 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                   <TableBody>
                     {workspace.deviations.map((row) => (
                       <TableRow key={row.id}>
-                        <TableCell className="ps-4 font-mono text-xs">{row.ingredientSkuId}</TableCell>
+                        <TableCell className="ps-4 text-xs">
+                          <span className="block font-mono">{row.ingredientSkuCode}</span>
+                          <span className="text-muted-foreground">
+                            {language === "ar" ? row.ingredientNameAr : row.ingredientNameEn}
+                          </span>
+                        </TableCell>
                         <TableCell className="font-mono text-xs">{formatGrams(row.expectedQtyG)}</TableCell>
                         <TableCell className="font-mono text-xs">{formatGrams(row.actualQtyG)}</TableCell>
                         <TableCell className="font-mono text-xs">{formatPercent(row.tolerancePercent)}</TableCell>

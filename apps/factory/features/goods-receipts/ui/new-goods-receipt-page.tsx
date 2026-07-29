@@ -39,7 +39,7 @@ import type { BlockingErrorKey, LineErrorKey, ReceiptLineInput } from "../domain
 import { ReceiptLineDialog } from "./receipt-line-dialog";
 
 export function NewGoodsReceiptPage() {
-  const { t, dir } = useFactoryTranslation();
+  const { t, dir, isRtl } = useFactoryTranslation();
   const router = useRouter();
   const controller = useReceiptDraft();
 
@@ -205,7 +205,7 @@ export function NewGoodsReceiptPage() {
                   {pagination.pageItems.map(({ line, sku, quantity, unitPrice, lineTotal, errors }) => (
                     <TableRow key={line.id}>
                       <TableCell className="ps-4 text-xs">
-                        {sku ? `${sku.code} - ${sku.name}` : t("goodsReceipts.skuRequired")}
+                        {sku ? `${sku.code} - ${isRtl ? sku.nameAr ?? sku.name : sku.nameEn ?? sku.name}` : t("goodsReceipts.skuRequired")}
                       </TableCell>
                       <TableCell className="font-mono text-xs tabular-nums">
                         {Number.isFinite(quantity) && quantity > 0 ? formatGrams(quantity) : "—"}

@@ -106,11 +106,9 @@ function SkuFormBody({
     setError(null);
     try {
       if (mode === "create") {
-        // Code is auto-generated server-side — omit it from the create payload.
-        const { code: _code, ...createPayload } = form;
         await onCreate(canSetDeviationStandards
-          ? createPayload
-          : { ...createPayload, deviationTolerancePercent: undefined });
+          ? form
+          : { ...form, deviationTolerancePercent: undefined });
       } else if (target) {
         await onUpdate(target.id, {
           nameEn: form.nameEn,
@@ -144,10 +142,11 @@ function SkuFormBody({
             <Label htmlFor="sku-code">{t("skus.code")}</Label>
             <Input
               id="sku-code"
-              value={mode === "edit" ? (form.code ?? "") : ""}
-              readOnly
-              disabled
-              placeholder={t("Auto-generated on save", "يُنشأ تلقائيًا عند الحفظ")}
+              value={form.code}
+              readOnly={mode === "edit"}
+              disabled={mode === "edit"}
+              onChange={(event) => setField("code", event.target.value)}
+              placeholder="RAW-CHICKEN-001"
               className="font-mono"
               dir="ltr"
             />
