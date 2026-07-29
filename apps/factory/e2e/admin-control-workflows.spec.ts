@@ -38,8 +38,8 @@ test.describe("admin control workflows", () => {
     await expect(page.getByRole("heading", { name: /finance export status/i })).toBeVisible();
     await expect(page.getByText(/supplier invoice value/i)).toBeVisible();
     await expect(page.getByText(/finance export failures/i)).toBeVisible();
-    // Export CSV is the page header's only remaining CTA.
     await expect(page.getByRole("button", { name: /^Export CSV$/i }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Export Excel$/i }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: /mark.*paid|reconcile|edit accounting/i })).toHaveCount(0);
   });
 

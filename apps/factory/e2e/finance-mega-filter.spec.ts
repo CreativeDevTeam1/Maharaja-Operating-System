@@ -10,18 +10,20 @@ const password = process.env.FACTORY_E2E_PASSWORD ?? "";
 const baseURL = process.env.FACTORY_E2E_BASE_URL ?? "http://localhost:3000";
 
 test.describe("Finance page source contracts", () => {
-  test("the page header keeps only the Export CSV CTA", () => {
+  test("the page header offers CSV and Excel export actions", () => {
     const source = fs.readFileSync(path.join(workspaceRoot, financePagePath), "utf8");
     const header = source.slice(source.indexOf("<PageHeader"), source.indexOf("{state.error ?"));
 
     expect(header).toContain('t("Export CSV"');
+    expect(header).toContain('t("Export Excel"');
+    expect(header).toContain("state.exportReportCsv()");
+    expect(header).toContain("state.exportReportXlsx()");
     // The retired page-level actions are gone.
     expect(header).not.toContain("documentsFinance.exportPdf");
     expect(header).not.toContain("documentsFinance.exportExcel");
     expect(header).not.toContain("documentsFinance.backToInventory");
     expect(header).not.toContain('href="/dashboard/inventory"');
-    // Exactly one action button remains beside the title.
-    expect(header.match(/<Button\b/g) ?? []).toHaveLength(1);
+    expect(header.match(/<Button\b/g) ?? []).toHaveLength(2);
   });
 
   test("the page-level Filters card is gone", () => {
@@ -151,17 +153,33 @@ async function openFinance(
 test.describe("Finance page behaves after the refactor", () => {
   test.skip(!password, "Set FACTORY_E2E_PASSWORD for the inventory account.");
 
-  test("only Export CSV remains, and the Filters card is gone", async ({ browser }) => {
+  test("CSV and Excel exports are available, and the Filters card is gone", async ({ browser }) => {
     const page = await openFinance(browser);
 
     const header = page.locator('[data-slot="page-header"]');
     await expect(header.getByRole("button", { name: /^Export CSV$/i })).toBeVisible();
+    await expect(header.getByRole("button", { name: /^Export Excel$/i })).toBeVisible();
     await expect(header.getByRole("button", { name: /^Export PDF$/i })).toHaveCount(0);
-    await expect(header.getByRole("button", { name: /Excel/i })).toHaveCount(0);
     await expect(header.getByRole("link", { name: /Back to Inventory/i })).toHaveCount(0);
 
     // No standalone Filters card between the KPIs and the table.
     await expect(page.getByRole("heading", { name: "Filters", exact: true })).toHaveCount(0);
+
+    await page.context().close();
+  });
+
+  test("downloads the active report as CSV and Excel", async ({ browser }) => {
+    const page = await openFinance(browser);
+    const header = page.locator('[data-slot="page-header"]');
+
+    const csvDownload = page.waitForEvent("download");
+    await header.getByRole("button", { name: /^Export CSV$/i }).click();
+    expect((await csvDownload).suggestedFilename()).toMatch(/\.csv$/i);
+
+    await expect(header.getByRole("button", { name: /^Export Excel$/i })).toBeEnabled();
+    const excelDownload = page.waitForEvent("download");
+    await header.getByRole("button", { name: /^Export Excel$/i }).click();
+    expect((await excelDownload).suggestedFilename()).toMatch(/\.xlsx$/i);
 
     await page.context().close();
   });
