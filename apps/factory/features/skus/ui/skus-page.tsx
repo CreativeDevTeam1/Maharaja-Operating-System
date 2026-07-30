@@ -26,7 +26,7 @@ import {
   DataTableScroll,
   PageContainer,
   PageHeader,
-  SearchInput,
+
   TableActionCell,
   TableActionHead,
   TableActionButton,
@@ -48,7 +48,8 @@ export function SkusPage() {
 
   const [status, setStatus] = React.useState<SkuStatusFilter>("active");
   const [classFilter, setClassFilter] = React.useState("all");
-  const [search, setSearch] = React.useState("");
+  // Table search was retired; filtering is by the header controls only.
+  const search = "";
 
   const list = useSkusList({
     // "active" is served by the list query itself; the other views need the
@@ -112,15 +113,7 @@ export function SkusPage() {
           controlsLabel={t("skus.searchSkus")}
           controls={
             <>
-              <div className="w-full sm:w-64">
-                <SearchInput
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder={t("skus.searchByNameOrCode")}
-                  ariaLabel={t("skus.searchSkus")}
-                  className="h-9"
-                />
-              </div>
+
               <div className="min-w-40">
                 <Select value={classFilter} onValueChange={setClassFilter}>
                   <SelectTrigger className="h-9" aria-label={t("skus.classificationFilter")}>

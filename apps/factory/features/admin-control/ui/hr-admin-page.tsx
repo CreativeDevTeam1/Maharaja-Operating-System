@@ -50,7 +50,7 @@ import {
   PageError,
   PageHeader,
   PageLoading,
-  SearchInput,
+
   SectionCard,
   StatusBanner,
   TableActionButton,
@@ -66,6 +66,7 @@ import { useHrAdmin } from "../application/use-admin-control";
 const DEPARTMENTS = ["administration", "inventory", "production", "kitchen", "quality"] as const;
 
 type EmployeeDraft = {
+  code: string;
   nameEn: string;
   nameAr: string;
   phone: string;
@@ -85,6 +86,7 @@ type ShiftDraft = {
 
 function createEmployeeDraft(): EmployeeDraft {
   return {
+    code: "",
     nameEn: "",
     nameAr: "",
     phone: "",
@@ -113,7 +115,8 @@ function isEmployeeActive(employee: EmployeeResponse) {
 export function HrAdminPage() {
   const { t, isRtl, dir } = useFactoryTranslation();
   const hr = useHrAdmin();
-  const [query, setQuery] = React.useState("");
+  // Table search was retired; the directory filter keeps its neutral value.
+  const query = "";
   const [createOpen, setCreateOpen] = React.useState(false);
   const [creating, setCreating] = React.useState(false);
   const [createError, setCreateError] = React.useState<string | null>(null);
@@ -124,9 +127,7 @@ export function HrAdminPage() {
   const [assignmentEndDate, setAssignmentEndDate] = React.useState("");
   const [deactivationTarget, setDeactivationTarget] = React.useState<EmployeeResponse | null>(null);
   const [deactivatingEmployeeId, setDeactivatingEmployeeId] = React.useState<string | null>(null);
-  const [reactivatingEmployeeId, setReactivatingEmployeeId] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
-  const employeeNameRef = React.useRef<HTMLInputElement>(null);
 
   const activeShifts = React.useMemo(() => hr.shifts.filter((shift) => shift.isActive), [hr.shifts]);
   const filteredEmployees = React.useMemo(() => {
@@ -470,15 +471,7 @@ export function HrAdminPage() {
           title={t("admin.employees")}
           description={t("admin.employeesDescription")}
           contentPadding="bare"
-          headerActions={
-            <SearchInput
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={t("admin.searchEmployees")}
-              ariaLabel={t("admin.searchEmployees")}
-              className="w-full sm:w-96"
-            />
-          }
+
         >
           <DataTableScroll divider>
             <Table className="min-w-[64rem] table-fixed" scrollLabel={t("admin.employees")}>

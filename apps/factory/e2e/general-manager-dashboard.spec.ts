@@ -5,8 +5,8 @@ const password = process.env.FACTORY_E2E_PASSWORD ?? "";
 
 async function loginAsGeneralManager(page: Page) {
   await page.goto("/login");
-  await page.locator("#email").fill("gm");
-  await page.locator("#password").fill(password);
+  await page.locator("#email:visible").fill("gm");
+  await page.locator("#password:visible").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 }

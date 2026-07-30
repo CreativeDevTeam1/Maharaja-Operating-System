@@ -18,8 +18,8 @@ const skuRows = Array.from({ length: 23 }, (_, index) => ({
 
 async function loginAsInventory(page: Page) {
   await page.goto("/login");
-  await page.locator("#email").fill("inventory");
-  await page.locator("#password").fill(password);
+  await page.locator("#email:visible").fill("inventory");
+  await page.locator("#password:visible").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 }
@@ -34,10 +34,10 @@ async function cardGeometry(page: Page) {
     const paginationRect = pagination.getBoundingClientRect();
     return {
       cardHeight: cardRect.height,
-      cardTop: cardRect.top,
+      cardTop: cardRect.top + window.scrollY,
       tableHeight: tableRect.height,
-      tableTop: tableRect.top,
-      paginationTop: paginationRect.top,
+      tableTop: tableRect.top + window.scrollY,
+      paginationTop: paginationRect.top + window.scrollY,
     };
   });
 }
@@ -71,13 +71,15 @@ test.describe("Factory fixed table-card integration", () => {
         await new Promise((resolve) => setTimeout(resolve, 400));
         delaySkuList = false;
       }
-      await route.fulfill({ json: skuRows });
+      await route.fulfill({
+        json: url.searchParams.get("isActive") === "false" ? [] : skuRows,
+      });
     });
     await page.route("**/api/factory/suppliers**", (route) => route.fulfill({ json: [] }));
 
     await loginAsInventory(page);
     await page.goto("/dashboard/skus");
-    await expect(page.getByRole("heading", { name: "SKUs" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "SKUs", level: 2 })).toBeVisible();
 
     await expect(page.getByText("Loading rows", { exact: true })).toBeVisible();
     const loading = await cardGeometry(page);
@@ -99,24 +101,25 @@ test.describe("Factory fixed table-card integration", () => {
     await expect(page.getByText("Showing 1–23 of 23", { exact: true })).toBeVisible();
     expectStable(await cardGeometry(page), ready);
 
-    const search = page.getByRole("textbox", { name: "Search SKUs" });
-    await search.fill("no matching sku");
+    const statusFilter = page.getByRole("combobox", { name: "Status filter" });
+    await statusFilter.click();
+    await page.getByRole("option", { name: "Inactive only", exact: true }).click();
     await expect(page.getByText("No SKUs found", { exact: true })).toBeVisible();
     expectStable(await cardGeometry(page), ready);
-    await search.fill("");
-
-    // The status filter drives the list query, so changing it forces a refetch.
-    const statusFilter = page.getByRole("combobox", { name: "Status filter" });
+    await statusFilter.click();
+    await page.getByRole("option", { name: "Active only", exact: true }).click();
+    await expect(page.getByText("SKU-0001", { exact: true })).toBeVisible();
+    expectStable(await cardGeometry(page), ready);
 
     failSkuList = true;
     await statusFilter.click();
     await page.getByRole("option", { name: "All statuses" }).click();
-    await expect(page.getByRole("alert")).toContainText(/SKU refresh failed|request failed/i);
+    await expect(page.getByText("SKU refresh failed", { exact: true })).toBeVisible();
     expectStable(await cardGeometry(page), ready);
 
     failSkuList = false;
     await statusFilter.click();
-    await page.getByRole("option", { name: "Active only" }).click();
+    await page.getByRole("option", { name: "Active only", exact: true }).click();
     await expect(page.getByText("SKU-0001", { exact: true })).toBeVisible();
     expectStable(await cardGeometry(page), ready);
   });

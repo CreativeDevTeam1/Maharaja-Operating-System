@@ -1,49 +1,114 @@
 "use client";
 
+import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
-  Calculator,
   CheckCircle2,
-  ClipboardList,
+  Pencil,
+  Plus,
   Save,
+  Send,
   SlidersHorizontal,
+  Trash2,
 } from "lucide-react";
 import {
+  Badge,
   Button,
-  Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Textarea,
+  Card,
+  CardContent,
+  CardHeaderLayout,
+  DestructiveActionDialog,
+  EmptyState,
+  Spinner,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@maharaja/ui";
+import { cn } from "@maharaja/ui/lib/utils";
 import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
-  FieldBlock,
-  FormGrid,
+  DataTableScroll,
   PageContainer,
   PageHeader,
   PageLoading,
-  SectionCard,
   StatusBanner,
-  SummaryGrid,
-  SummaryItem,
+  TableActionButton,
+  TableActionCell,
+  TableActionHead,
+  TablePagination,
 } from "@/components";
-import { useFactoryTranslation } from "../../../lib";
+import { toneBadge, useFactoryTranslation, usePagination } from "../../../lib";
 import { useAdjustmentDraft } from "../application/use-adjustment-draft";
 import { formatGrams, formatMoney } from "../domain/formatting";
-import { ADJUSTMENT_REASON_CODES, GM_ADJUSTMENT_REASON_CODES, type ReturnedReasonCode } from "../domain/types";
+import { getAdjustmentErrors, type AdjustmentErrorKey } from "../domain/validation";
+import { AdjustmentLineDialog } from "./adjustment-line-dialog";
 
 export function InventoryAdjustmentPage() {
-  const { t, isRtl } = useFactoryTranslation();
-  const { can, user } = useSession();
+  const { t, dir } = useFactoryTranslation();
+  const { can } = useSession();
   const router = useRouter();
-  const canSubmitTheft = user?.role === "general_manager";
-  const controller = useAdjustmentDraft(canSubmitTheft);
+  const controller = useAdjustmentDraft();
   const canSubmit = can({ allOf: ["adjustments.submit"] });
-  const reasonCodes = canSubmitTheft ? GM_ADJUSTMENT_REASON_CODES : ADJUSTMENT_REASON_CODES;
+
+  const [dialogOpen, setDialogOpen] = React.useState(false);
+  const [isEditing, setIsEditing] = React.useState(false);
+  const [deleteOpen, setDeleteOpen] = React.useState(false);
+  // Remount on every open so cancelling never leaks staged form changes.
+  const [dialogSession, setDialogSession] = React.useState(0);
+
+  const errorLabel = React.useCallback(
+    (key: AdjustmentErrorKey): string => {
+      const labels: Record<AdjustmentErrorKey, string> = {
+        "Selected batch must exist": t("inventoryAdjustment.batchMustExist"),
+        "Stock must belong to Main Inventory": t("inventoryAdjustment.stockMustBelongToMainInventory"),
+        "Quantity must be greater than zero": t("inventoryAdjustment.quantityMustBeGreaterThanZero"),
+        "Quantity must not exceed available stock": t("inventoryAdjustment.insufficientAvailableStock"),
+        "Evidence attachment is required": t("inventoryAdjustment.evidenceIsRequiredBeforeSubmission"),
+        "Reason code must be allowed": t("inventoryAdjustment.reasonCodeNotAllowed"),
+      };
+      return labels[key];
+    },
+    [t],
+  );
+
+  const details = React.useMemo(
+    () =>
+      controller.hasDraft && controller.selectedSku
+        ? [
+            {
+              draft: controller.draft,
+              sku: controller.selectedSku,
+              batch: controller.selectedBatch,
+              validation: controller.validation,
+              errors: getAdjustmentErrors(controller.validation),
+            },
+          ]
+        : [],
+    [
+      controller.draft,
+      controller.hasDraft,
+      controller.selectedBatch,
+      controller.selectedSku,
+      controller.validation,
+    ],
+  );
+  const pagination = usePagination(details);
+
+  function openCreate() {
+    setIsEditing(false);
+    setDialogSession((current) => current + 1);
+    setDialogOpen(true);
+  }
+
+  function openEdit() {
+    setIsEditing(true);
+    setDialogSession((current) => current + 1);
+    setDialogOpen(true);
+  }
 
   async function handleSubmit() {
     const result = await controller.submit();
@@ -53,179 +118,237 @@ export function InventoryAdjustmentPage() {
   }
 
   if (controller.loading) {
-    return <ProtectedRoute check={{ allOf: ["adjustments.submit"] }}><PageLoading variant="form" /></ProtectedRoute>;
+    return (
+      <ProtectedRoute check={{ allOf: ["adjustments.submit"] }}>
+        <PageLoading variant="form" />
+      </ProtectedRoute>
+    );
   }
-
-  const { draft, validation, selectedSku, selectedBatch } = controller;
 
   return (
     <ProtectedRoute check={{ allOf: ["adjustments.submit"] }}>
-    <PageContainer>
-      <PageHeader
-        icon={SlidersHorizontal}
-        iconTone="warning"
-        title={t("inventoryAdjustment.inventoryAdjustment")}
-        description={canSubmitTheft
-          ? t("Record stock adjustments, including explained theft discrepancies.", "سجّل تسويات المخزون، بما فيها فروقات السرقة المفسّرة.")
-          : t("inventoryAdjustment.recordNonTheftStockAdjustmentsFor")}
-        actions={
-          <>
-            <Button variant="outline" size="sm" asChild>
-              <a href="/dashboard/inventory">{t("inventoryAdjustment.cancel")}</a>
-            </Button>
-            {canSubmit ? <Button size="sm" className="gap-1.5" disabled={validation.hasErrors || controller.submitting} onClick={handleSubmit}>
-              <Save className="size-3.5" />
-              {t("inventoryAdjustment.submitForGmApproval")}
-            </Button> : null}
-          </>
-        }
-      />
-
-      {controller.submitted && !validation.hasErrors ? (
-        <StatusBanner
-          tone="success"
-          icon={CheckCircle2}
-          title={t("inventoryAdjustment.submittedForGmApproval")}
-          description={t("inventoryAdjustment.theAdjustmentDraftIsLockedFor")}
+      <PageContainer>
+        <PageHeader
+          icon={SlidersHorizontal}
+          iconTone="warning"
+          title={t("inventoryAdjustment.inventoryAdjustment")}
+          description={t("inventoryAdjustment.recordNonTheftStockAdjustmentsFor")}
         />
-      ) : null}
 
-      {controller.error ? (
-        <StatusBanner
-          tone="danger"
-          icon={AlertCircle}
-          title={t("inventoryAdjustment.recordHasValidationErrors")}
-          description={controller.error}
-        />
-      ) : null}
-
-      {validation.theftBlocked ? (
-        <StatusBanner
-          tone="danger"
-          icon={AlertCircle}
-          title={t("inventoryAdjustment.theftIsRestrictedToGeneralManager")}
-          description={t("inventoryAdjustment.inventoryManagerCannotSubmitTheftAdjustments")}
-        />
-      ) : null}
-
-      {!selectedSku ? (
-        <SectionCard
-          icon={ClipboardList}
-          title={t("inventoryAdjustment.noAdjustableStock")}
-          description={t("inventoryAdjustment.noAdjustableStockDescription")}
-        >
-          <Button variant="outline" asChild>
-            <a href="/dashboard/inventory">{t("inventoryAdjustment.backToInventory")}</a>
-          </Button>
-        </SectionCard>
-      ) : (
-        <>
-
-      <SectionCard icon={ClipboardList} title={t("inventoryAdjustment.topSummary")}>
-        <SummaryGrid columns={4}>
-          <SummaryItem label={t("inventoryAdjustment.pageTitle")} value={t("inventoryAdjustment.inventoryAdjustment")} />
-          <SummaryItem label={t("inventoryAdjustment.location")} value={t("inventoryAdjustment.mainInventory")} />
-          <SummaryItem label={t("inventoryAdjustment.status")} value={t("inventoryAdjustment.draft")} />
-          <SummaryItem label={t("inventoryAdjustment.approvalRequired")} value={t("inventoryAdjustment.generalManager")} />
-        </SummaryGrid>
-      </SectionCard>
-
-      <SectionCard
-        icon={SlidersHorizontal}
-        title={t("inventoryAdjustment.adjustmentForm")}
-        description={canSubmitTheft
-          ? t("Theft adjustments require a written explanation.", "تتطلب تسويات السرقة تفسيرًا مكتوبًا.")
-          : t("inventoryAdjustment.theftIsIntentionallyNotAvailableFor")}
-        contentClassName="space-y-4"
-      >
-        <FormGrid columns={2}>
-          <FieldBlock label={t("inventoryAdjustment.sku")}>
-            <Select value={draft.skuId} onValueChange={controller.setSku}>
-              <SelectTrigger aria-label={t("inventoryAdjustment.sku")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {controller.skus.map((sku) => (
-                  <SelectItem key={sku.id} value={sku.id}>
-                    {isRtl ? sku.nameAr ?? sku.name : sku.nameEn ?? sku.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </FieldBlock>
-
-          <FieldBlock label={t("inventoryAdjustment.batchOptionalButPreferred")}>
-            <Select value={draft.batchId || "none"} onValueChange={(value) => controller.setBatch(value === "none" ? "" : value)}>
-              <SelectTrigger aria-label={t("inventoryAdjustment.batch")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">{t("inventoryAdjustment.noBatchSelected")}</SelectItem>
-                {selectedSku.batches.map((batch) => (
-                  <SelectItem key={batch.id} value={batch.id}>
-                    {batch.id} - {formatGrams(batch.remainingGrams)} - {batch.location}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </FieldBlock>
-
-          <FieldBlock label={t("inventoryAdjustment.quantityInGrams")}>
-            <Input type="number" min="0" step="1" value={draft.quantityGrams} onChange={(event) => controller.setQuantity(event.target.value)} className="font-mono" dir="ltr" />
-          </FieldBlock>
-
-          <FieldBlock label={t("inventoryAdjustment.reasonCode")}>
-            <Select value={draft.reasonCode} onValueChange={(value) => controller.setReason(value as ReturnedReasonCode)}>
-              <SelectTrigger aria-label={t("inventoryAdjustment.reasonCode")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {reasonCodes.map((reason) => (
-                  <SelectItem key={reason} value={reason}>
-                    {reason}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </FieldBlock>
-
-          <FieldBlock label={t("inventoryAdjustment.idempotency")}>
-            <div className="flex h-9 items-center rounded-md border border-border/60 px-3 text-xs text-muted-foreground">{t("inventoryAdjustment.handledBySystem")}</div>
-          </FieldBlock>
-        </FormGrid>
-
-        <FieldBlock
-          label={draft.reasonCode === "THEFT"
-            ? t("Theft explanation", "تفسير واقعة السرقة")
-            : t("inventoryAdjustment.notes")}
-          required={draft.reasonCode === "THEFT"}
-        >
-          <Textarea
-            value={draft.notes}
-            onChange={(event) => controller.setNotes(event.target.value)}
-            placeholder={t("inventoryAdjustment.addSpoilageCountExpiryOrOther")}
-            className="min-h-24 resize-none"
+        {controller.submitted ? (
+          <StatusBanner
+            tone="success"
+            icon={CheckCircle2}
+            title={t("inventoryAdjustment.submittedForGmApproval")}
+            description={t("inventoryAdjustment.theAdjustmentDraftIsLockedFor")}
           />
-          {!validation.explanationProvided ? (
-            <p className="text-xs font-medium text-destructive">
-              {t("An explanation is required for theft adjustments.", "التفسير مطلوب لتسويات السرقة.")}
-            </p>
-          ) : null}
-        </FieldBlock>
-      </SectionCard>
+        ) : null}
 
-      <SectionCard icon={Calculator} title={t("inventoryAdjustment.costImpactPreview")}>
-        <SummaryGrid columns={5}>
-          <SummaryItem label={t("inventoryAdjustment.currentWac")} value={formatMoney(selectedSku.currentWac, 4)} />
-          <SummaryItem label={t("inventoryAdjustment.batchSpecificCost")} value={selectedBatch ? formatMoney(selectedBatch.batchCost, 4) : t("inventoryAdjustment.usingWac")} />
-          <SummaryItem label={t("inventoryAdjustment.quantityAdjusted")} value={validation.quantityValid ? formatGrams(validation.quantity) : "-"} />
-          <SummaryItem label={t("inventoryAdjustment.estimatedCostImpact")} value={formatMoney(validation.estimatedCostImpact)} />
-          <SummaryItem label={t("inventoryAdjustment.transfervoucherPreview")} value={`ADJ-TV-${selectedSku.id.toUpperCase()}-DRAFT`} />
-        </SummaryGrid>
-      </SectionCard>
-        </>
-      )}
-    </PageContainer>
+        {controller.draftSaved ? (
+          <StatusBanner
+            tone="info"
+            icon={Save}
+            title={t("inventoryAdjustment.draftSaved")}
+            description={t("inventoryAdjustment.draftSavedDescription")}
+          />
+        ) : null}
+
+        {controller.error ? (
+          <StatusBanner
+            tone="danger"
+            icon={AlertCircle}
+            title={t("inventoryAdjustment.recordHasValidationErrors")}
+            description={controller.error}
+          />
+        ) : null}
+
+        {controller.hasDraft && controller.validation.hasErrors ? (
+          <StatusBanner
+            tone="danger"
+            icon={AlertCircle}
+            title={t("inventoryAdjustment.recordHasValidationErrors")}
+            description={t("inventoryAdjustment.fixAdjustmentBeforeSubmitting")}
+          />
+        ) : null}
+
+        {controller.validation.theftBlocked ? (
+          <StatusBanner
+            tone="danger"
+            icon={AlertCircle}
+            title={t("inventoryAdjustment.theftIsRestrictedToGeneralManager")}
+            description={t("inventoryAdjustment.inventoryManagerCannotSubmitTheftAdjustments")}
+          />
+        ) : null}
+
+        {controller.skus.length === 0 ? (
+          <EmptyState
+            data-testid="adjustment-no-stock-state"
+            className="min-h-[26rem] p-12"
+            icon={SlidersHorizontal}
+            title={t("inventoryAdjustment.noAdjustableStock")}
+            description={t("inventoryAdjustment.noAdjustableStockDescription")}
+            action={
+              <Button variant="outline" asChild>
+                <a href="/dashboard/inventory">{t("inventoryAdjustment.backToInventory")}</a>
+              </Button>
+            }
+          />
+        ) : !controller.hasDraft ? (
+          <EmptyState
+            data-testid="adjustment-empty-state"
+            className="min-h-[26rem] p-12"
+            icon={SlidersHorizontal}
+            title={t("inventoryAdjustment.noAdjustmentYet")}
+            description={t("inventoryAdjustment.noAdjustmentYetDescription")}
+            action={
+              <Button className="gap-1.5" onClick={openCreate}>
+                <Plus aria-hidden="true" className="size-4" />
+                {t("inventoryAdjustment.addNewAdjustment")}
+              </Button>
+            }
+          />
+        ) : (
+          <Card>
+            <CardHeaderLayout
+              title={t("inventoryAdjustment.adjustmentDetails")}
+              description={t("inventoryAdjustment.adjustmentSummary", {
+                quantity: formatGrams(controller.validation.quantity),
+                value: formatMoney(controller.validation.estimatedCostImpact),
+              })}
+              leading={<SlidersHorizontal aria-hidden="true" className="size-4 text-muted-foreground" />}
+              controlsLabel={t("inventoryAdjustment.actions")}
+              controls={
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5"
+                    onClick={controller.saveDraft}
+                  >
+                    <Save aria-hidden="true" className="size-3.5" />
+                    {t("inventoryAdjustment.saveDraft")}
+                  </Button>
+                  {canSubmit ? (
+                    <Button
+                      size="sm"
+                      className="gap-1.5"
+                      disabled={controller.validation.hasErrors || controller.submitting}
+                      onClick={handleSubmit}
+                    >
+                      {controller.submitting ? (
+                        <Spinner className="size-3.5" />
+                      ) : (
+                        <Send aria-hidden="true" className="size-3.5" />
+                      )}
+                      {t("inventoryAdjustment.submitForGmApproval")}
+                    </Button>
+                  ) : null}
+                </>
+              }
+            />
+            <CardContent className="p-0">
+              <DataTableScroll divider>
+                <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="min-w-44 ps-4">{t("inventoryAdjustment.sku")}</TableHead>
+                      <TableHead className="min-w-40">{t("inventoryAdjustment.batch")}</TableHead>
+                      <TableHead className="min-w-36">{t("inventoryAdjustment.reasonCode")}</TableHead>
+                      <TableHead className="min-w-36">{t("inventoryAdjustment.quantityInGrams")}</TableHead>
+                      <TableHead className="min-w-40">{t("inventoryAdjustment.stockAvailability")}</TableHead>
+                      <TableHead className="min-w-40">{t("inventoryAdjustment.estimatedCostImpact")}</TableHead>
+                      <TableHead className="min-w-44">{t("inventoryAdjustment.evidenceAttachment")}</TableHead>
+                      <TableHead className="min-w-40">{t("inventoryAdjustment.notes")}</TableHead>
+                      <TableHead className="min-w-40">{t("inventoryAdjustment.validationStatus")}</TableHead>
+                      <TableActionHead actionCount={2}>{t("inventoryAdjustment.actions")}</TableActionHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {pagination.pageItems.map(({ draft, sku, batch, validation, errors }) => (
+                      <TableRow key="current-adjustment">
+                        <TableCell className="ps-4 text-xs">{sku.name}</TableCell>
+                        <TableCell className="font-mono text-xs">{batch?.id ?? t("inventoryAdjustment.noBatchSelected")}</TableCell>
+                        <TableCell className="text-xs">{draft.reasonCode}</TableCell>
+                        <TableCell className="font-mono text-xs tabular-nums">
+                          {validation.quantityValid ? formatGrams(validation.quantity) : "—"}
+                        </TableCell>
+                        <TableCell className="font-mono text-xs tabular-nums">
+                          {formatGrams(validation.remainingQuantity)}
+                        </TableCell>
+                        <TableCell className="font-mono text-xs font-semibold tabular-nums">
+                          {formatMoney(validation.estimatedCostImpact)}
+                        </TableCell>
+                        <TableCell className="max-w-52 truncate text-xs" title={draft.evidenceName}>
+                          {draft.evidenceName || "—"}
+                        </TableCell>
+                        <TableCell className="max-w-52 truncate text-xs text-muted-foreground" title={draft.notes}>
+                          {draft.notes || "—"}
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            variant="outline"
+                            className={cn("h-5 text-[10px]", errors.length ? toneBadge.danger : toneBadge.success)}
+                          >
+                            {errors.length ? errorLabel(errors[0]) : t("inventoryAdjustment.valid")}
+                          </Badge>
+                        </TableCell>
+                        <TableActionCell actionCount={2}>
+                          <TableActionButton
+                            label={t("inventoryAdjustment.editAdjustment")}
+                            onClick={openEdit}
+                          >
+                            <Pencil className="size-3" />
+                          </TableActionButton>
+                          <TableActionButton
+                            variant="destructive"
+                            label={t("inventoryAdjustment.removeAdjustment")}
+                            onClick={() => setDeleteOpen(true)}
+                          >
+                            <Trash2 className="size-3" />
+                          </TableActionButton>
+                        </TableActionCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </DataTableScroll>
+              <TablePagination
+                page={pagination.page}
+                totalPages={pagination.totalPages}
+                totalItems={pagination.totalItems}
+                pageSize={pagination.pageSize}
+                onPageChange={pagination.setPage}
+                onPageSizeChange={pagination.setPageSize}
+              />
+            </CardContent>
+          </Card>
+        )}
+
+        <AdjustmentLineDialog
+          key={dialogSession}
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          controller={controller}
+          isEditing={isEditing}
+          errorLabel={errorLabel}
+        />
+
+        <DestructiveActionDialog
+          open={deleteOpen}
+          onOpenChange={setDeleteOpen}
+          dir={dir}
+          icon={<Trash2 aria-hidden="true" className="size-5" />}
+          title={t("inventoryAdjustment.removeAdjustment")}
+          description={t("inventoryAdjustment.removeAdjustmentConfirm")}
+          cancelLabel={t("inventoryAdjustment.cancel")}
+          confirmLabel={t("inventoryAdjustment.remove")}
+          fallbackErrorMessage={t("inventoryAdjustment.recordHasValidationErrors")}
+          onConfirm={() => {
+            controller.removeDraft();
+            setDeleteOpen(false);
+          }}
+        />
+      </PageContainer>
     </ProtectedRoute>
   );
 }

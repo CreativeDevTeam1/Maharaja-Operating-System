@@ -31,6 +31,8 @@ export type FactoryNavItem = {
   /** Localization catalogue key resolved by the shell via `t(labelKey)`. */
   labelKey: string;
   href: string;
+  /** Restricts landing routes that must not match deeper sibling modules. */
+  exact?: boolean;
   icon: LucideIcon;
   badgeKind?: "alerts" | "notifications";
   check?: PermissionCheck;
@@ -49,7 +51,7 @@ export const factoryNavGroups: FactoryNavGroup[] = [
     labelKey: "nav.group.administration",
     href: factoryRoutes.dashboard,
     items: [
-      { label: "Dashboard", labelKey: "nav.dashboard", href: factoryRoutes.dashboard, icon: LayoutDashboard, check: { roles: ["general_manager", "factory_admin"] } },
+      { label: "Dashboard", labelKey: "nav.dashboard", href: factoryRoutes.dashboard, exact: true, icon: LayoutDashboard, check: { roles: ["general_manager", "factory_admin"] } },
       { label: "Executive Metrics", labelKey: "nav.executiveMetrics", href: factoryRoutes.gmAnalytics, icon: BarChart3, check: { roles: ["general_manager"] } },
       { label: "Role Management", labelKey: "nav.adminRoles", href: factoryRoutes.adminRoles, icon: ShieldCheck, check: { allOf: ["users.read"] } },
       { label: "Admin Audit", labelKey: "nav.adminAudit", href: factoryRoutes.adminAudit, icon: ClipboardList, check: { roles: ["general_manager", "factory_admin", "inventory_manager"] } },
@@ -68,6 +70,7 @@ export const factoryNavGroups: FactoryNavGroup[] = [
         label: "Dashboard",
         labelKey: "nav.dashboard",
         href: factoryRoutes.dashboard,
+        exact: true,
         icon: LayoutDashboard,
         check: { roles: ["inventory_manager"] },
       },

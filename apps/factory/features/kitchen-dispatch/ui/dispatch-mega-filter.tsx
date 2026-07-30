@@ -15,8 +15,13 @@ import { FilterField } from "@/components";
 import { useFactoryTranslation } from "@/lib";
 import type { DispatchQueueFilters, Priority, RequestStatus } from "../domain/types";
 
+/** Which of the two request sets the single table renders. */
+export type DispatchQueueView = "approved" | "dispatched";
+
 /** Everything except the contextual Kitchen filter, which stays in the header. */
-export type DispatchAdvancedFilters = Omit<DispatchQueueFilters, "kitchen">;
+export type DispatchAdvancedFilters = Omit<DispatchQueueFilters, "kitchen"> & {
+  view: DispatchQueueView;
+};
 
 const NEUTRAL: DispatchAdvancedFilters = {
   status: "all",
@@ -25,6 +30,7 @@ const NEUTRAL: DispatchAdvancedFilters = {
   sku: "",
   partialOnly: false,
   over48Only: false,
+  view: "approved",
 };
 
 const REFINEMENTS = ["partialOnly", "over48Only"] as const;
@@ -32,6 +38,7 @@ type RefinementKey = (typeof REFINEMENTS)[number];
 
 export type DispatchMegaFilterProps = {
   filters: DispatchQueueFilters;
+  view: DispatchQueueView;
   onApply: (next: DispatchAdvancedFilters) => void;
 };
 
@@ -40,9 +47,10 @@ export type DispatchMegaFilterProps = {
  *
  * Reuses the shared `MegaFilter`: values are staged here and committed once on
  * Apply. The Kitchen dimension is deliberately absent — it is the page's
- * contextual header filter, and the queue state stays on the page tabs.
+ * contextual header filter. The queue-state selector lives here because it
+ * narrows which request set the single table renders.
  */
-export function DispatchMegaFilter({ filters, onApply }: DispatchMegaFilterProps) {
+export function DispatchMegaFilter({ filters, view, onApply }: DispatchMegaFilterProps) {
   const { t } = useFactoryTranslation();
   const read = React.useCallback(
     (): DispatchAdvancedFilters => ({
@@ -51,12 +59,14 @@ export function DispatchMegaFilter({ filters, onApply }: DispatchMegaFilterProps
       sku: filters.sku,
       partialOnly: filters.partialOnly,
       over48Only: filters.over48Only,
+      view,
     }),
-    [filters],
+    [filters, view],
   );
   const [draft, setDraft] = React.useState<DispatchAdvancedFilters>(read);
 
   const activeCount =
+    (view !== "approved" ? 1 : 0) +
     (filters.status !== "all" ? 1 : 0) +
     (filters.priority !== "all" ? 1 : 0) +
     REFINEMENTS.filter((key) => filters[key]).length;
@@ -82,6 +92,20 @@ export function DispatchMegaFilter({ filters, onApply }: DispatchMegaFilterProps
           onApply(NEUTRAL);
         }}
       >
+        <MegaFilterSection title={t("kitchenDispatch.queueState")} columns={1}>
+          <div className="min-w-0 space-y-1.5">
+            <Select value={draft.view} onValueChange={(value) => patch("view", value as DispatchQueueView)}>
+              <SelectTrigger aria-label={t("kitchenDispatch.queueState")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="approved">{t("kitchenDispatch.readyToDispatch")}</SelectItem>
+                <SelectItem value="dispatched">{t("kitchenDispatch.awaitingKitchenConfirmation")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </MegaFilterSection>
+
         <MegaFilterSection title={t("kitchenDispatch.status")}>
           <div className="min-w-0 space-y-1.5">
             <Select

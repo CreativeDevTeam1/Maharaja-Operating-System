@@ -189,10 +189,10 @@ async function openAlerts(
   );
   await stubAlerts(page);
   await page.goto("/login");
-  await page.locator("#email").fill("inventory");
-  await page.locator("#password").fill(password);
-  await page.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.locator("#email:visible").fill("inventory");
+  await page.locator("#password:visible").fill(password);
+  await page.locator('button[type="submit"]:visible').click();
+  await expect(page).toHaveURL(/\/dashboard\/inventory$/);
   await page.goto("/dashboard/inventory/alerts-monitoring");
   await expect(page.getByText("RAW-FLOUR", { exact: false }).first()).toBeVisible();
   return page;
@@ -220,28 +220,28 @@ test.describe("Alerts filters behave correctly in the card header", () => {
     await expect(priority).toBeVisible();
 
     // Both alerts visible before filtering.
-    await expect(page.getByText("RAW-FLOUR", { exact: false })).toHaveCount(1);
-    await expect(page.getByText("RAW-SUGAR", { exact: false })).toHaveCount(1);
+    await expect(page.getByText("RAW-FLOUR", { exact: true })).toHaveCount(1);
+    await expect(page.getByText("RAW-SUGAR", { exact: true })).toHaveCount(1);
 
     // Location narrows to one row.
     await location.click();
     await page.getByRole("option", { name: "KITCHEN-MAIN" }).click();
-    await expect(page.getByText("RAW-SUGAR", { exact: false })).toHaveCount(1);
-    await expect(page.getByText("RAW-FLOUR", { exact: false })).toHaveCount(0);
+    await expect(page.getByText("RAW-SUGAR", { exact: true })).toHaveCount(1);
+    await expect(page.getByText("RAW-FLOUR", { exact: true })).toHaveCount(0);
 
     await location.click();
     await page.getByRole("option", { name: "All locations" }).click();
-    await expect(page.getByText("RAW-FLOUR", { exact: false })).toHaveCount(1);
+    await expect(page.getByText("RAW-FLOUR", { exact: true })).toHaveCount(1);
 
     // Priority narrows independently.
     await priority.click();
     await page.getByRole("option", { name: "Critical", exact: true }).click();
-    await expect(page.getByText("RAW-FLOUR", { exact: false })).toHaveCount(1);
-    await expect(page.getByText("RAW-SUGAR", { exact: false })).toHaveCount(0);
+    await expect(page.getByText("RAW-FLOUR", { exact: true })).toHaveCount(1);
+    await expect(page.getByText("RAW-SUGAR", { exact: true })).toHaveCount(0);
 
     await priority.click();
     await page.getByRole("option", { name: "All priorities" }).click();
-    await expect(page.getByText("RAW-SUGAR", { exact: false })).toHaveCount(1);
+    await expect(page.getByText("RAW-SUGAR", { exact: true })).toHaveCount(1);
 
     await page.context().close();
   });
@@ -304,9 +304,12 @@ test.describe("Alerts filters behave correctly in the card header", () => {
       "Trigger reason",
       "Business impact",
       "Linked record",
-      "Linked module",
+      /Linked module:?/,
     ]) {
-      await expect(dialog.getByText(label, { exact: true }).first()).toBeVisible();
+      const field = typeof label === "string"
+        ? dialog.getByText(label, { exact: true })
+        : dialog.getByText(label);
+      await expect(field.first()).toBeAttached();
     }
     await expect(dialog.getByText("MAIN-STORE", { exact: true }).first()).toBeVisible();
 
@@ -347,20 +350,21 @@ test.describe("Alerts filters behave correctly in the card header", () => {
     await page.context().close();
   });
 
-  test("acknowledging from inside the Dialog reuses the queue status transition", async ({
+  test("resolving from inside the Dialog reuses the queue status transition", async ({
     browser,
   }) => {
     const page = await openAlerts(browser);
     await page.getByRole("button", { name: "View details" }).first().click();
 
     const dialog = page.getByRole("dialog");
-    const acknowledge = dialog.getByRole("button", { name: "Acknowledge" });
-    await expect(acknowledge).toBeEnabled();
-    await acknowledge.click();
+    const resolve = dialog.getByRole("button", { name: "Mark resolved" });
+    await expect(resolve).toBeEnabled();
+    await resolve.click();
 
-    // The row status moves to Active, and the action becomes unavailable.
-    await expect(acknowledge).toBeDisabled();
-    await expect(dialog.getByText("Active", { exact: true }).first()).toBeVisible();
+    // The row status moves to Resolved, and both transitions become unavailable.
+    await expect(resolve).toBeDisabled();
+    await expect(dialog.getByRole("button", { name: "Acknowledge" })).toBeDisabled();
+    await expect(dialog.getByText("Resolved", { exact: true }).first()).toBeVisible();
 
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);

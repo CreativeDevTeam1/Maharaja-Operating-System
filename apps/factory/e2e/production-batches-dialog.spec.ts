@@ -512,9 +512,19 @@ test.describe("Production batch Dialog interactions", () => {
         await expect(dialogPanel).toHaveCount(0);
         await expect(trigger).toBeFocused();
 
+        // Below the `sm` breakpoint the shared action cell collapses its row
+        // buttons into the kebab menu, so reach the action through that first.
+        const collapsed = viewport.width < 640;
+        if (collapsed) {
+          await page.locator('tbody [data-slot="table-row-actions-trigger"]').first().click();
+          await expect(page.locator('[data-slot="table-row-actions-menu"]')).toBeVisible();
+        }
+
         // Row triggers render through TableActionButton, whose own data-slot
         // wins over the Dialog trigger's when composed with `asChild`.
-        const resumeTrigger = page.locator('tbody [data-slot="table-action-button"]').first();
+        const resumeTrigger = collapsed
+          ? page.locator('[data-slot="table-row-actions-menu"] [data-slot="table-action-button"]').first()
+          : page.locator('tbody [data-slot="table-action-button"]').first();
         await resumeTrigger.click();
         const resumeDialog = page.locator('[data-workflow-mode="resume"]');
         await expect(resumeDialog).toBeVisible();

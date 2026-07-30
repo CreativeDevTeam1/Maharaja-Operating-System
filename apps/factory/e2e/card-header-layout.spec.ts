@@ -195,10 +195,10 @@ async function openSkus(
   );
   await stubSkus(page);
   await page.goto("/login");
-  await page.locator("#email").fill("inventory");
-  await page.locator("#password").fill(password);
-  await page.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.locator("#email:visible").fill("inventory");
+  await page.locator("#password:visible").fill(password);
+  await page.locator('button[type="submit"]:visible').click();
+  await expect(page).toHaveURL(/\/dashboard\/inventory$/);
   await page.goto("/dashboard/skus");
   await expect(page.getByText("SKU-ACTIVE", { exact: true })).toBeVisible();
   return page;
@@ -344,10 +344,12 @@ test.describe("responsive and bidirectional card-header layout", () => {
     expect(geometry.controlsWidth).toBeGreaterThan(geometry.headerWidth * 0.8);
     expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.clientWidth);
 
-    const search = page.getByRole("searchbox").first();
-    await search.fill("does-not-match");
+    const status = page.getByRole("combobox", { name: "Status filter" });
+    await status.click();
+    await page.getByRole("option", { name: "Inactive only", exact: true }).click();
     await expect(page.getByText("SKU-ACTIVE", { exact: true })).toBeHidden();
-    await search.fill("");
+    await status.click();
+    await page.getByRole("option", { name: "Active only", exact: true }).click();
     await expect(page.getByText("SKU-ACTIVE", { exact: true })).toBeVisible();
     await page.context().close();
   });

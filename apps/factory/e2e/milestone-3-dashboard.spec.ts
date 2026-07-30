@@ -5,7 +5,7 @@ const password = process.env.FACTORY_E2E_PASSWORD ?? "";
 async function loginAs(page: Page, email: string) {
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
-  await page.locator("#password").fill(password);
+  await page.locator("#password:visible").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard(?:\/|$)/);
 }
@@ -35,8 +35,8 @@ test.describe("Milestone 3 dashboard contracts", () => {
 
     await expect(page.getByText("Scoped to Main Kitchen", { exact: true })).toBeVisible();
     await expect(page.getByText("Main kitchen pending requests", { exact: true })).toBeVisible();
-    await expect(page.getByText("Main kitchen stock on hand", { exact: true })).toBeVisible();
-    await expect(page.getByText("Active production batches", { exact: true })).toBeVisible();
-    await expect(page.getByText("BOM deviation flags", { exact: true })).toBeVisible();
+    await expect(page.getByText("Main kitchen approved for dispatch", { exact: true })).toBeVisible();
+    await expect(page.getByText("Main kitchen delivery confirmations", { exact: true })).toBeVisible();
+    await expect(page.getByText("Main kitchen SLA risk", { exact: true })).toBeVisible();
   });
 });

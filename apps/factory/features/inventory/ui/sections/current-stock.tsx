@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Eye, PackageSearch } from "lucide-react";
-import { DataTableScroll, SearchInput, SectionCard, TableActionButton, TableActionCell, TableActionHead, TableEmptyRow, TablePagination } from "@/components";
+import { DataTableScroll, SectionCard, TableActionButton, TableActionCell, TableActionHead, TableEmptyRow, TablePagination } from "@/components";
 import { formatGrams, formatMoney, translateKey, usePagination } from "@/lib";
 import {
   CardHeaderFilters,
@@ -47,22 +47,18 @@ export function CurrentStockSection({
   language,
   selectedLocationId,
   onLocationChange,
-  search: controlledSearch,
-  onSearchChange,
 }: {
   rows: CurrentStockItem[];
   language: LanguageCode;
   selectedLocationId?: string;
   onLocationChange?: (locationId: string) => void;
-  search?: string;
-  onSearchChange?: (value: string) => void;
 }) {
   const isRtl = language === "ar";
   const t = (key: string, params?: Record<string, string | number>) => translateKey(isRtl ? "ar" : "en", key, params);
-  const [internalSearch, setInternalSearch] = React.useState("");
   const [internalLocationId, setInternalLocationId] = React.useState(ALL_LOCATIONS);
   const activeLocationId = selectedLocationId ?? internalLocationId;
-  const search = controlledSearch ?? internalSearch;
+  // Table search was retired; the location filter is the only narrowing control.
+  const search = "";
   const locationOptions = React.useMemo(
     () =>
       [...new Map(rows.map((row) => [row.locationId, { id: row.locationId, code: row.locationCode }])).values()].sort((a, b) =>
@@ -82,14 +78,6 @@ export function CurrentStockSection({
       return;
     }
     setInternalLocationId(value);
-  }
-
-  function handleSearchChange(value: string) {
-    if (onSearchChange) {
-      onSearchChange(value);
-      return;
-    }
-    setInternalSearch(value);
   }
 
   return (
@@ -112,13 +100,7 @@ export function CurrentStockSection({
               ))}
             </SelectContent>
           </Select>
-          <SearchInput
-            value={search}
-            onChange={(event) => handleSearchChange(event.target.value)}
-            placeholder={t("inventory.searchCurrentStock")}
-            ariaLabel={t("inventory.searchCurrentStock")}
-            className="h-9"
-          />
+          
         </CardHeaderFilters>
       }
       contentPadding="bare"

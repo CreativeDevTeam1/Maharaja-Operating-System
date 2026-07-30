@@ -24,11 +24,16 @@ export type AdjustmentDraftController = {
   skus: AdjustmentSkuOption[];
   selectedSku: AdjustmentSkuOption | undefined;
   selectedBatch: AdjustmentBatch | undefined;
+  hasDraft: boolean;
   draft: AdjustmentDraft;
   validation: AdjustmentValidation;
   submitting: boolean;
+  draftSaved: boolean;
   submitted: boolean;
   error: string | null;
+  commitDraft(draft: AdjustmentDraft): void;
+  removeDraft(): void;
+  saveDraft(): void;
   setSku(skuId: string): void;
   setBatch(batchId: string): void;
   setQuantity(value: string): void;
@@ -41,7 +46,9 @@ export function useAdjustmentDraft(allowTheft = false): AdjustmentDraftControlle
   const [loading, setLoading] = React.useState(true);
   const [skus, setSkus] = React.useState<AdjustmentSkuOption[]>([]);
   const [draft, setDraft] = React.useState<AdjustmentDraft>(INITIAL_DRAFT);
+  const [hasDraft, setHasDraft] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
+  const [draftSaved, setDraftSaved] = React.useState(false);
   const [submitted, setSubmitted] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -104,13 +111,16 @@ export function useAdjustmentDraft(allowTheft = false): AdjustmentDraftControlle
     setSubmitted(false);
   }, []);
 
-  const setNotes = React.useCallback((value: string) => {
-    setDraft((current) => ({ ...current, notes: value }));
+  const removeDraft = React.useCallback(() => {
+    setHasDraft(false);
+    setDraftSaved(false);
     setSubmitted(false);
   }, []);
 
+  const saveDraft = React.useCallback(() => setDraftSaved(true), []);
+
   const submit = React.useCallback(async () => {
-    if (!selectedSku || validation.hasErrors) return null;
+    if (!hasDraft || !selectedSku || validation.hasErrors) return null;
     setSubmitting(true);
     setError(null);
     try {
@@ -129,16 +139,26 @@ export function useAdjustmentDraft(allowTheft = false): AdjustmentDraftControlle
     } finally {
       setSubmitting(false);
     }
-  }, [draft, selectedBatch, selectedSku, validation.estimatedCostImpact, validation.hasErrors, validation.quantity]);
+  }, [
+    draft,
+    hasDraft,
+    selectedBatch,
+    selectedSku,
+    validation.estimatedCostImpact,
+    validation.hasErrors,
+    validation.quantity,
+  ]);
 
   return {
     loading,
     skus,
     selectedSku,
     selectedBatch,
+    hasDraft,
     draft,
     validation,
     submitting,
+    draftSaved,
     submitted,
     error,
     setSku,
@@ -146,6 +166,9 @@ export function useAdjustmentDraft(allowTheft = false): AdjustmentDraftControlle
     setQuantity,
     setReason,
     setNotes,
+    commitDraft,
+    removeDraft,
+    saveDraft,
     submit,
   };
 }

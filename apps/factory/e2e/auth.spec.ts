@@ -22,8 +22,8 @@ test("publishes page errors globally and repositions them when direction changes
     });
   });
   await page.goto("/login");
-  await page.locator("#email").fill("factory.user");
-  await page.locator("#password").fill("test-password");
+  await page.locator("#email:visible").fill("factory.user");
+  await page.locator("#password:visible").fill("test-password");
   await page.getByRole("button", { name: "Sign in" }).click();
 
   const ltrStack = page.locator(

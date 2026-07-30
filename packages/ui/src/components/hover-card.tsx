@@ -4,6 +4,11 @@ import * as React from "react"
 import { HoverCard as HoverCardPrimitive } from "radix-ui"
 
 import { cn } from "#lib/utils"
+import {
+  OVERLAY_COLLISION_PADDING,
+  OVERLAY_VIEWPORT_SCROLL_CLASS,
+  OVERLAY_VIEWPORT_WIDTH_CLASS,
+} from "#lib/overlay"
 
 function HoverCard({
   ...props
@@ -23,6 +28,7 @@ function HoverCardContent({
   className,
   align = "center",
   sideOffset = 4,
+  collisionPadding = OVERLAY_COLLISION_PADDING,
   ...props
 }: React.ComponentProps<typeof HoverCardPrimitive.Content>) {
   return (
@@ -31,8 +37,11 @@ function HoverCardContent({
         data-slot="hover-card-content"
         align={align}
         sideOffset={sideOffset}
+        collisionPadding={collisionPadding}
         className={cn(
           "z-50 w-64 origin-(--radix-hover-card-content-transform-origin) rounded-lg bg-popover p-4 text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-hidden duration-motion-fast data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:motion-enter data-closed:motion-exit data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          OVERLAY_VIEWPORT_WIDTH_CLASS,
+          OVERLAY_VIEWPORT_SCROLL_CLASS,
           className
         )}
         {...props}

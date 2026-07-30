@@ -2,9 +2,19 @@
 
 import * as React from "react"
 
+import { EllipsisVerticalIcon } from "lucide-react"
+
 import { cn } from "#lib/utils"
 import { useAccessibilityMessages } from "#providers/app-preferences-provider"
-import { IconButton, type IconButtonProps } from "./button"
+import { useIsMobile } from "#hooks/use-mobile"
+import { Button, IconButton, type IconButtonProps } from "./button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "./dropdown-menu"
+import { Popover, PopoverContent, PopoverTrigger } from "./popover"
 
 type TableLayout = "fixed" | "content"
 type TableStickySide = "start" | "end"
@@ -218,6 +228,11 @@ function TableStateRow({
   )
 }
 
+/** Row actions collapse into the kebab below Tailwind's  breakpoint. */
+const TABLE_ACTION_COLLAPSE_BREAKPOINT = 640
+/** One kebab slot, sized for the 44px touch target plus cell padding. */
+const TABLE_ACTION_COLLAPSED_WIDTH = "4.25rem"
+
 const TABLE_ACTION_BUTTON_REM = 2.75
 const TABLE_ACTION_GAP_REM = 0.375
 const TABLE_ACTION_CELL_PADDING_REM = 1.5
@@ -243,14 +258,72 @@ type TableActionDefinition = Omit<TableActionButtonProps, "children"> & {
 }
 
 /**
+ * Collapsed row-action control for narrow viewports.
+ *
+ * Exposes a single kebab trigger sized well above the 44px minimum touch
+ * target, so a row's actions stay reachable on touch devices without the
+ * action column consuming horizontal space.
+ */
+function TableRowActionsTrigger({
+  label,
+  ...props
+}: Omit<React.ComponentProps<typeof IconButton>, "children" | "size">) {
+  return (
+    <IconButton
+      {...props}
+      label={label}
+      data-slot="table-row-actions-trigger"
+      variant="ghost"
+      // 44px hit area on touch, without inflating the row on pointer devices.
+      className={cn("size-11 sm:size-9", props.className)}
+    >
+      <EllipsisVerticalIcon aria-hidden="true" />
+    </IconButton>
+  )
+}
+
+/**
+ * Set while rendering inside the collapsed row-actions menu, so the same
+ * action children become labelled menu rows instead of icon-only buttons.
+ */
+const TableRowActionsMenuContext = React.createContext(false)
+
+/**
  * The only supported row-action control inside a shared table action column.
  * It fixes icon sizing, tooltip behavior, accessible naming, and state
  * handling while still allowing links/popover triggers through `asChild`.
+ *
+ * Inside the collapsed menu it renders as a full-width row: the same icon,
+ * followed by its `label` as visible text. Callers keep passing exactly one
+ * control, and the menu presentation comes from the Design System.
  */
 function TableActionButton({
   variant = "outline",
   ...props
 }: TableActionButtonProps) {
+  const inMenu = React.useContext(TableRowActionsMenuContext)
+
+  if (inMenu) {
+    const { label, children, className, ...rest } = props
+    return (
+      <Button
+        {...rest}
+        data-slot="table-action-button"
+        data-row-action-item=""
+        data-variant={variant}
+        // Ghost keeps the menu flat; destructive keeps its danger semantics.
+        variant={variant === "destructive" ? "destructive" : "ghost"}
+        className={cn(
+          "h-11 w-full justify-start gap-2.5 px-2.5 text-sm font-normal",
+          className,
+        )}
+      >
+        {children}
+        <span className="min-w-0 truncate">{label}</span>
+      </Button>
+    )
+  }
+
   return (
     <IconButton
       {...props}
@@ -278,7 +351,8 @@ function TableActionHead({
   scope = "col",
   ...props
 }: TableActionHeadProps) {
-  const width = tableActionColumnWidth(actionCount)
+  const isCollapsed = useIsMobile(TABLE_ACTION_COLLAPSE_BREAKPOINT)
+  const resolvedWidth = isCollapsed ? TABLE_ACTION_COLLAPSED_WIDTH : tableActionColumnWidth(actionCount)
 
   return (
     <TableHead
@@ -291,7 +365,7 @@ function TableActionHead({
         "pe-3 text-center shadow-[-8px_0_12px_-12px_var(--sticky-edge-shadow)] rtl:shadow-[8px_0_12px_-12px_var(--sticky-edge-shadow)]",
         className,
       )}
-      style={{ ...style, width, minWidth: width, maxWidth: width }}
+      style={{ ...style, width: resolvedWidth, minWidth: resolvedWidth, maxWidth: resolvedWidth }}
     >
       {children}
     </TableHead>
@@ -334,7 +408,11 @@ function TableActionCell({
   children,
   ...props
 }: TableActionCellProps) {
-  const width = tableActionColumnWidth(actionCount)
+  const { rowActions: rowActionsLabel } = useAccessibilityMessages()
+  // Only one branch may mount: rendering children in both would duplicate
+  // component state, ids, and any dialogs they own.
+  const isCollapsed = useIsMobile(TABLE_ACTION_COLLAPSE_BREAKPOINT)
+  const resolvedWidth = isCollapsed ? TABLE_ACTION_COLLAPSED_WIDTH : tableActionColumnWidth(actionCount)
   const actionContent = actions
     ? actions.map(({ id, icon, render, ...buttonProps }) => {
         const button = (
@@ -350,6 +428,68 @@ function TableActionCell({
       })
     : children
 
+  /**
+   * Below `sm` the reserved slots collapse into one kebab control opening a
+   * single-column menu. Every entry shows its icon followed by a descriptive
+   * text label, whether the caller passed `actions` definitions or raw
+   * children — the children path re-renders each `TableActionButton` as a
+   * labelled row through `TableRowActionsMenuContext`, so every existing table
+   * inherits the layout without a migration.
+   */
+  const collapsedActions = actions ? (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <TableRowActionsTrigger label={label ?? rowActionsLabel} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        data-slot="table-row-actions-menu"
+        aria-label={label ?? rowActionsLabel}
+        align="end"
+        collisionPadding={16}
+        className="w-56 min-w-(--radix-dropdown-menu-trigger-width)"
+      >
+        {actions.map(({ id, icon, label: actionLabel, variant, disabled, render, ...rest }) => {
+          const item = (
+            <DropdownMenuItem
+              key={id}
+              data-slot="table-row-action-item"
+              className="h-11 gap-2.5 px-2.5"
+              disabled={disabled}
+              variant={variant === "destructive" ? "destructive" : "default"}
+              onSelect={rest.onClick as unknown as (event: Event) => void}
+            >
+              {icon}
+              <span className="min-w-0 truncate">{actionLabel}</span>
+            </DropdownMenuItem>
+          )
+          // Popover/dialog triggers own their own opening behavior.
+          return <React.Fragment key={id}>{render ? render(item as React.ReactElement) : item}</React.Fragment>
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  ) : (
+    <Popover>
+      <PopoverTrigger asChild>
+        <TableRowActionsTrigger label={label ?? rowActionsLabel} />
+      </PopoverTrigger>
+      <PopoverContent
+        data-slot="table-row-actions-menu"
+        // The entries are real buttons navigated with Tab, so this is a group
+        // rather than a role=menu (which would require menuitem children).
+        role="group"
+        aria-label={label ?? rowActionsLabel}
+        align="end"
+        collisionPadding={16}
+        // One column, sized to the widest label, with menu-scale spacing.
+        className="w-56 min-w-(--radix-popover-trigger-width) flex-col items-stretch gap-0.5 p-1"
+      >
+        <TableRowActionsMenuContext.Provider value>
+          {children}
+        </TableRowActionsMenuContext.Provider>
+      </PopoverContent>
+    </Popover>
+  )
+
   return (
     <TableCell
       {...props}
@@ -360,24 +500,33 @@ function TableActionCell({
         "pe-3 shadow-[-8px_0_12px_-12px_var(--sticky-edge-shadow)] rtl:shadow-[8px_0_12px_-12px_var(--sticky-edge-shadow)]",
         className,
       )}
-      style={{ ...style, width, minWidth: width, maxWidth: width }}
+      style={{ ...style, width: resolvedWidth, minWidth: resolvedWidth, maxWidth: resolvedWidth }}
     >
-      <div
-        dir="ltr"
-        role="group"
-        aria-label={label}
-        data-slot="table-action-group"
-        data-action-count={actionCount}
-        className={cn(
-          "grid w-full grid-flow-col items-center gap-1.5",
-          tableActionAlignment[contentAlign],
-        )}
-        style={{
-          gridTemplateColumns: `repeat(${Math.max(1, Math.floor(actionCount))}, ${TABLE_ACTION_BUTTON_REM}rem)`,
-        }}
-      >
-        {actionContent}
-      </div>
+      {isCollapsed ? (
+        <div
+          data-slot="table-row-actions"
+          className={cn("flex w-full items-center", tableActionAlignment[contentAlign])}
+        >
+          {collapsedActions}
+        </div>
+      ) : (
+        <div
+          dir="ltr"
+          role="group"
+          aria-label={label}
+          data-slot="table-action-group"
+          data-action-count={actionCount}
+          className={cn(
+            "grid w-full grid-flow-col items-center gap-1.5",
+            tableActionAlignment[contentAlign],
+          )}
+          style={{
+            gridTemplateColumns: `repeat(${Math.max(1, Math.floor(actionCount))}, ${TABLE_ACTION_BUTTON_REM}rem)`,
+          }}
+        >
+          {actionContent}
+        </div>
+      )}
     </TableCell>
   )
 }

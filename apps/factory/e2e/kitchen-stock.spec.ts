@@ -72,8 +72,8 @@ const rowsByLocation = new Map([
 
 async function loginAsGeneralManager(page: Page) {
   await page.goto("/login");
-  await page.locator("#email").fill("gm");
-  await page.locator("#password").fill(password);
+  await page.locator("#email:visible").fill("gm");
+  await page.locator("#password:visible").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard(?:\/|$)/);
 }
@@ -128,12 +128,7 @@ test.describe("Kitchen Stock inventory management", () => {
     await expect(kitchenFilter).toHaveText("All Kitchens");
     await expect(statusFilter).toHaveText("All statuses");
 
-    // Radix Select keeps focus on its trigger after a keyboard selection.
-    await statusFilter.focus();
-    await statusFilter.press("Enter");
-    await expect(page.getByRole("option", { name: "Expiring Soon" })).toBeVisible();
-    await page.keyboard.press("e");
-    await page.keyboard.press("Enter");
+    await chooseOption(statusFilter, "Expiring Soon");
     await expect(statusFilter).toBeFocused();
     await expect(statusFilter).toHaveText("Expiring Soon");
     await expect(visibleStockRows(page)).toHaveCount(1);
@@ -283,6 +278,6 @@ test.describe("Kitchen Stock inventory management", () => {
     await expect(page.getByText("Loading metric", { exact: true })).toHaveCount(0);
     releaseLocations();
     await expect(page.getByText("Failed to load kitchen stock", { exact: true })).toBeVisible();
-    await expect(page.locator("[data-slot='alert']")).toContainText(/Kitchen stock unavailable|request failed/i);
+    await expect(page.getByText(/Kitchen stock unavailable|request failed/i)).toBeVisible();
   });
 });

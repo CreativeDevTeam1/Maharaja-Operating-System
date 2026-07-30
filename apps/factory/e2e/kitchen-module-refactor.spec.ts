@@ -145,6 +145,11 @@ async function stubKitchenApi(page: Page): Promise<KitchenStubState> {
   return state;
 }
 
+/** Localized "Out of Stock" status option label. */
+function outOfStockLabel(direction: "ltr" | "rtl") {
+  return direction === "rtl" ? "نفد المخزون" : "Out of Stock";
+}
+
 async function expectNoHorizontalOverflow(page: Page) {
   await expect.poll(() => page.evaluate(() => (
     Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - document.documentElement.clientWidth
@@ -180,6 +185,17 @@ test.describe("Kitchen module source contracts", () => {
     expect(createDialog).toContain("<form");
     expect(createDialog).toContain("useNewKitchenRequest({ enabled: open })");
   });
+
+  test("uses the shared card header for request filters and removes table search", () => {
+    const source = fs.readFileSync(path.join(workspaceRoot, kitchenPagesPath), "utf8");
+
+    expect(source).toContain("<CardHeaderFilters");
+    expect(source).toContain("headerActions={");
+    expect(source).toContain("filteredRequests");
+    expect(source).not.toContain("<FilterBar");
+    expect(source).not.toContain('placeholder="KR-2038 / station / SKU"');
+    expect(source).not.toContain('aria-label={t("kitchenManager.searchRequests")}');
+  });
 });
 
 test.describe("Kitchen module interactions", () => {
@@ -209,6 +225,185 @@ test.describe("Kitchen module interactions", () => {
     await page.keyboard.press("Escape");
     await expect(details).toHaveCount(0);
     await expect(trigger).toBeFocused();
+  });
+
+  test("hides request CTAs on all other Kitchen pages", async ({ page }) => {
+    const pagesWithoutRequestActions = [
+      "/dashboard/kitchen",
+      "/dashboard/kitchen/stock",
+      "/dashboard/kitchen/deliveries",
+      "/dashboard/kitchen/consumption",
+      "/dashboard/kitchen/alerts",
+    ];
+
+    for (const route of pagesWithoutRequestActions) {
+      await page.goto(route);
+      const header = page.locator('[data-slot="page-header"]');
+      await expect(header).toBeVisible();
+      await expect(
+        header.getByRole("button", { name: "New request", exact: true }),
+      ).toHaveCount(0);
+      await expect(
+        header.getByRole("link", { name: "Request queue", exact: true }),
+      ).toHaveCount(0);
+    }
+
+  });
+
+  test("keeps request CTAs on the Kitchen Requests page", async ({ page }) => {
+    await page.goto("/dashboard/kitchen/requests");
+    const requestHeader = page.locator('[data-slot="page-header"]');
+    await expect(requestHeader).toBeVisible();
+    await expect(
+      requestHeader.getByRole("button", { name: "New request", exact: true }),
+    ).toBeVisible();
+    await expect(
+      requestHeader.getByRole("link", { name: "Request queue", exact: true }),
+    ).toBeVisible();
+  });
+
+  test("keeps request filters in the shared responsive card header in LTR and RTL", async ({ page }) => {
+    for (const direction of ["ltr", "rtl"] as const) {
+      const language = direction === "rtl" ? "ar" : "en";
+      const allLabel = direction === "rtl" ? "الكل" : "All";
+      const spicesLabel = direction === "rtl" ? "التوابل" : "Spices";
+      const approvedLabel = direction === "rtl" ? "معتمد" : "Approved";
+      const rowActionsLabel = direction === "rtl" ? "إجراءات الصف" : "Row actions";
+      await page.context().addCookies([
+        { name: "maharaja-language", value: language, url: "http://localhost:3000" },
+      ]);
+      await page.addInitScript(
+        (nextLanguage) => window.localStorage.setItem("maharaja-language", nextLanguage),
+        language,
+      );
+
+      for (const viewport of [
+        { width: 390, height: 844 },
+        { width: 768, height: 1024 },
+        { width: 1440, height: 900 },
+      ]) {
+        await page.setViewportSize(viewport);
+        await page.goto("/dashboard/kitchen/requests");
+        await expect(page.locator("html")).toHaveAttribute("dir", direction);
+        await expect(page.locator('input[placeholder="KR-2038 / station / SKU"]')).toHaveCount(0);
+
+        const filters = page.locator('[data-slot="card-header-filters"]');
+        const header = filters.locator("xpath=ancestor::*[@data-layout='interactive']");
+        const triggers = filters.locator('[data-slot="select-trigger"]');
+
+        await expect(filters).toBeVisible();
+        await expect(triggers).toHaveCount(2);
+        await expect(triggers.first()).toHaveAttribute("data-width", "full");
+        await expect(triggers.last()).toHaveAttribute("data-width", "full");
+
+        const geometry = await header.evaluate((element) => {
+          const headingElement = element.querySelector<HTMLElement>('[data-slot="card-header-heading"]')!;
+          const controlsElement = element.querySelector<HTMLElement>('[data-slot="card-header-controls"]')!;
+          const headingRect = headingElement.getBoundingClientRect();
+          const controlsRect = controlsElement.getBoundingClientRect();
+          const style = getComputedStyle(element);
+          return {
+            direction: style.direction,
+            flexDirection: style.flexDirection,
+            flexWrap: style.flexWrap,
+            heading: {
+              left: headingRect.left,
+              right: headingRect.right,
+              bottom: headingRect.bottom,
+              centerY: headingRect.top + headingRect.height / 2,
+            },
+            controls: {
+              left: controlsRect.left,
+              right: controlsRect.right,
+              top: controlsRect.top,
+              centerY: controlsRect.top + controlsRect.height / 2,
+            },
+            scrollWidth: element.scrollWidth,
+            clientWidth: element.clientWidth,
+          };
+        });
+        expect(geometry.direction).toBe(direction);
+        expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.clientWidth);
+
+        const triggerBoxes = await triggers.evaluateAll((elements) => elements.map((element) => {
+          const rect = element.getBoundingClientRect();
+          return { top: rect.top, bottom: rect.bottom, width: rect.width };
+        }));
+        expect(Math.abs(triggerBoxes[0]!.width - triggerBoxes[1]!.width)).toBeLessThanOrEqual(1);
+
+        if (viewport.width < 640) {
+          expect(geometry.flexDirection).toBe("column");
+          expect(geometry.controls.top).toBeGreaterThanOrEqual(geometry.heading.bottom);
+          expect(triggerBoxes[1]!.top).toBeGreaterThanOrEqual(triggerBoxes[0]!.bottom);
+        } else {
+          expect(geometry.flexDirection).toBe("row");
+          expect(geometry.flexWrap).toBe("nowrap");
+          expect(Math.abs(geometry.heading.centerY - geometry.controls.centerY)).toBeLessThan(3);
+          expect(Math.abs(triggerBoxes[0]!.top - triggerBoxes[1]!.top)).toBeLessThanOrEqual(1);
+          if (direction === "ltr") {
+            expect(geometry.heading.left).toBeLessThan(geometry.controls.left);
+          } else {
+            expect(geometry.heading.right).toBeGreaterThan(geometry.controls.right);
+          }
+        }
+
+        const areaFilter = triggers.first();
+        await areaFilter.focus();
+        await areaFilter.press("Enter");
+        const listbox = page.getByRole("listbox");
+        await expect(listbox).toBeVisible();
+        await expect(listbox).toHaveCSS("direction", direction);
+        const listboxBox = await listbox.boundingBox();
+        expect(listboxBox).not.toBeNull();
+        expect(listboxBox!.x).toBeGreaterThanOrEqual(-1);
+        expect(listboxBox!.x + listboxBox!.width).toBeLessThanOrEqual(viewport.width + 1);
+        await page.getByRole("option", { name: spicesLabel, exact: true }).click();
+        await expect(areaFilter).toBeFocused();
+        await expect(page.locator("tbody tr[data-request-area]")).toHaveCount(0);
+
+        await areaFilter.press("Enter");
+        await page.getByRole("option", { name: allLabel, exact: true }).click();
+        await expect(page.locator("tbody tr[data-request-area]")).toHaveCount(2);
+
+        const statusFilter = triggers.last();
+        await statusFilter.press("Enter");
+        await page.getByRole("option", { name: approvedLabel, exact: true }).click();
+        await expect(statusFilter).toBeFocused();
+        await expect(page.locator("tbody tr[data-request-status]")).toHaveCount(1);
+        await expect(page.getByText("KR-9001", { exact: true })).toBeVisible();
+        await expect(page.getByText("KR-9002", { exact: true })).toBeHidden();
+
+        if (viewport.width < 640) {
+          const actionMenu = page
+            .locator("tbody tr[data-request-status]")
+            .first()
+            .getByRole("button", { name: rowActionsLabel, exact: true });
+          await actionMenu.click();
+          const actionGroup = page.getByRole("group", { name: rowActionsLabel, exact: true });
+          await expect(actionGroup).toBeVisible();
+          const actionBox = await actionGroup.boundingBox();
+          expect(actionBox).not.toBeNull();
+          expect(actionBox!.x).toBeGreaterThanOrEqual(-1);
+          expect(actionBox!.x + actionBox!.width).toBeLessThanOrEqual(viewport.width + 1);
+          await page.keyboard.press("Escape");
+          await expect(actionGroup).toHaveCount(0);
+          await expect(actionMenu).toBeFocused();
+        }
+
+        await expectNoHorizontalOverflow(page);
+        if (viewport.width < 640) {
+          await injectAxe(page);
+          await checkA11y(page, '[data-slot="card-header-filters"]', {
+            axeOptions: {
+              runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
+            },
+            includedImpacts: ["serious", "critical"],
+            detailedReport: true,
+            detailedReportOptions: { html: false },
+          });
+        }
+      }
+    }
   });
 
   test("creates a Kitchen Request from the New request dialog", async ({ page }) => {
@@ -328,11 +523,15 @@ test.describe("Kitchen module interactions", () => {
 
         const statusFilter = triggers.last();
         await expect(page.locator('tbody tr[data-stock-status]')).toHaveCount(1);
+
+        // Open and choose by name. `End` depended on which option happened to
+        // sort last, and on the stub row's expiry relative to the run date.
+        // The stub holds 80,000 g, so "Out of stock" never matches it.
         await statusFilter.focus();
         await statusFilter.press("Enter");
         await expect(page.getByRole("listbox")).toBeVisible();
-        await page.keyboard.press("End");
-        await page.keyboard.press("Enter");
+        await page.getByRole("option", { name: outOfStockLabel(direction) }).click();
+
         await expect(statusFilter).toBeFocused();
         await expect(page.getByRole("listbox")).toHaveCount(0);
         await expect(statusFilter).toHaveAttribute("aria-expanded", "false");

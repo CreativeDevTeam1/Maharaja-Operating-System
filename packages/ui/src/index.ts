@@ -84,6 +84,7 @@ export * from "./components/tooltip";
 export * from "./components/unread-badge";
 export * from "./components/workflow-dialog";
 export * from "./components/workflow-stepper";
+export * from "./lib/navigation";
 export * from "./lib/tone";
 export * from "./hooks/use-chart-direction";
 export * from "./hooks/use-chart-motion";

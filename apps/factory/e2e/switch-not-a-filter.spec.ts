@@ -205,10 +205,10 @@ async function openSkus(
   );
   await stubSkus(page);
   await page.goto("/login");
-  await page.locator("#email").fill("inventory");
-  await page.locator("#password").fill(password);
-  await page.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.locator("#email:visible").fill("inventory");
+  await page.locator("#password:visible").fill(password);
+  await page.locator('button[type="submit"]:visible').click();
+  await expect(page).toHaveURL(/\/dashboard\/inventory$/);
   await page.goto("/dashboard/skus");
   await expect(page.getByText("SKU-ACTIVE", { exact: true })).toBeVisible();
   return page;
@@ -240,7 +240,7 @@ test.describe("filter controls behave consistently without switches", () => {
     await expect(page.getByText("SKU-ACTIVE", { exact: true })).toHaveCount(0);
 
     await statusFilter.click();
-    await page.getByRole("option", { name: "Active only" }).click();
+    await page.getByRole("option", { name: "Active only", exact: true }).click();
     await expect(page.getByText("SKU-ACTIVE", { exact: true })).toBeVisible();
     await expect(page.getByText("SKU-RETIRED", { exact: true })).toHaveCount(0);
 
@@ -257,10 +257,9 @@ test.describe("filter controls behave consistently without switches", () => {
     await expect(statusFilter).toHaveCSS("outline-style", /solid|auto|none/);
 
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("option", { name: "All statuses" })).toBeVisible();
-    await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("Enter");
+    const allStatuses = page.getByRole("option", { name: "All statuses", exact: true });
+    await expect(allStatuses).toBeVisible();
+    await allStatuses.press("Enter");
 
     await expect(statusFilter).toHaveText("All statuses");
     await expect(statusFilter).toBeFocused();
@@ -268,9 +267,9 @@ test.describe("filter controls behave consistently without switches", () => {
 
     // Escape closes without committing a further change.
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("option", { name: "Active only" })).toBeVisible();
+    await expect(page.getByRole("option", { name: "Active only", exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("option", { name: "Active only" })).toHaveCount(0);
+    await expect(page.getByRole("option", { name: "Active only", exact: true })).toHaveCount(0);
     await expect(statusFilter).toHaveText("All statuses");
 
     await page.context().close();

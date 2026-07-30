@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 export const e2e = {
   username: process.env.FACTORY_E2E_USERNAME ?? "",
@@ -18,7 +18,21 @@ export async function login(page: Page) {
 
   await page.goto("/login");
   await page.getByLabel("Email").fill(e2e.username);
-  await page.locator("#password").fill(e2e.password);
+  await page.locator("#password:visible").fill(e2e.password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard(?:\/|$)/);
+}
+
+/**
+ * Accessibility and visual assertions must inspect the settled component,
+ * not an opacity-blended frame from its entrance transition.
+ */
+export async function waitForMotionToSettle(target: Locator) {
+  await target.evaluate(async (element) => {
+    const finiteAnimations = element
+      .getAnimations({ subtree: true })
+      .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity);
+
+    await Promise.all(finiteAnimations.map((animation) => animation.finished.catch(() => undefined)));
+  });
 }

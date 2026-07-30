@@ -55,6 +55,7 @@ function ComboboxInput({
   disabled = false,
   showTrigger = true,
   showClear = false,
+  onKeyDown,
   ...props
 }: ComboboxPrimitive.Input.Props & {
   showTrigger?: boolean
@@ -94,24 +95,29 @@ function ComboboxContent({
   align = "start",
   alignOffset = 0,
   anchor,
-  container,
+  portalContainer,
   ...props
 }: ComboboxPrimitive.Popup.Props &
   Pick<
     ComboboxPrimitive.Positioner.Props,
     "side" | "align" | "sideOffset" | "alignOffset" | "anchor"
   > & {
-    container?: ComboboxPrimitive.Portal.Props["container"]
+    /**
+     * Optional portal host for nested overlays. Dialog-hosted comboboxes use
+     * the dialog content so the popup remains inside its modal interaction
+     * boundary instead of being rendered inert behind it.
+     */
+    portalContainer?: ComboboxPrimitive.Portal.Props["container"]
   }) {
   return (
-    <ComboboxPrimitive.Portal container={container}>
+    <ComboboxPrimitive.Portal container={portalContainer}>
       <ComboboxPrimitive.Positioner
         side={side}
         sideOffset={sideOffset}
         align={align}
         alignOffset={alignOffset}
         anchor={anchor}
-        className="isolate z-50"
+        className="isolate z-[60]"
       >
         <ComboboxPrimitive.Popup
           data-slot="combobox-content"

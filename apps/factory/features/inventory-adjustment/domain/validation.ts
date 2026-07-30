@@ -15,6 +15,30 @@ export type AdjustmentValidation = {
   quantity: number;
 };
 
+export const ADJUSTMENT_ERROR_KEYS = [
+  "Selected batch must exist",
+  "Stock must belong to Main Inventory",
+  "Quantity must be greater than zero",
+  "Quantity must not exceed available stock",
+  "Evidence attachment is required",
+  "Reason code must be allowed",
+] as const;
+
+export type AdjustmentErrorKey = (typeof ADJUSTMENT_ERROR_KEYS)[number];
+
+export function getAdjustmentErrors(validation: AdjustmentValidation): AdjustmentErrorKey[] {
+  const errors: AdjustmentErrorKey[] = [];
+  if (!validation.batchExists) errors.push("Selected batch must exist");
+  if (!validation.locationOwnsStock) errors.push("Stock must belong to Main Inventory");
+  if (!validation.quantityValid) errors.push("Quantity must be greater than zero");
+  if (validation.quantityValid && !validation.quantityWithinRemaining) {
+    errors.push("Quantity must not exceed available stock");
+  }
+  if (!validation.evidenceAttached) errors.push("Evidence attachment is required");
+  if (!validation.reasonAllowed) errors.push("Reason code must be allowed");
+  return errors;
+}
+
 export function selectSku(skuId: string, options: AdjustmentSkuOption[]): AdjustmentSkuOption | undefined {
   return options.find((sku) => sku.id === skuId);
 }

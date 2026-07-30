@@ -66,7 +66,10 @@ function NotificationDrawerContent({
   return (
     <SheetContent
       side={side}
-      className={cn("w-full gap-0 overflow-hidden sm:max-w-2xl", className)}
+      className={cn(
+        "w-full gap-0 overflow-hidden data-[side=left]:sm:w-full data-[side=right]:sm:w-full data-[side=left]:sm:max-w-2xl data-[side=right]:sm:max-w-2xl",
+        className,
+      )}
       data-notification-drawer
       {...props}
     >

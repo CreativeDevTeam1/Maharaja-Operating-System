@@ -16,8 +16,7 @@ const PAGES = [
     contextFilter: "Kitchen filter",
     contextFilterKey: "kitchenDispatch.kitchenFilter",
     contextLabel: "Kitchen",
-    // Distribution Queue keeps its two queue-state tabs, one card each.
-    cards: 2,
+    cards: 1,
   },
   {
     name: "Branch Distribution",
@@ -49,7 +48,10 @@ test.describe("Queue page layout contracts", () => {
       expect(source).not.toContain("<MiniKpi ");
       expect(source).not.toContain("<SectionCard");
       expect(source).not.toContain("<SummaryGrid");
-      // One card per queue-state tab, and no stacked filter/summary cards.
+      // Tabs and stacked cards are replaced by one card.
+      expect(source).not.toContain("<Tabs");
+      expect(source).not.toContain("<TabsContent");
+      expect(source).not.toContain("<TabsTrigger");
       expect(source.match(/<Card>/g) ?? []).toHaveLength(page.cards);
     });
 
@@ -125,10 +127,10 @@ async function openQueue(
   const page = await context.newPage();
   await page.addInitScript((next) => window.localStorage.setItem("maharaja-language", next), language);
   await page.goto("/login");
-  await page.locator("#email").fill("inventory");
-  await page.locator("#password").fill(password);
-  await page.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.locator("#email:visible").fill("inventory");
+  await page.locator("#password:visible").fill(password);
+  await page.locator('button[type="submit"]:visible').click();
+  await expect(page).toHaveURL(/\/dashboard\/inventory$/);
   await page.goto(route);
   return page;
 }
@@ -144,6 +146,7 @@ test.describe("Queue pages behave after the refactor", () => {
       await expect(page.getByRole("table")).toHaveCount(1);
       await expect(page.locator('[data-slot="card"]')).toHaveCount(1);
       await expect(page.locator('[data-slot="mini-kpi"]')).toHaveCount(0);
+      await expect(page.getByRole("tablist")).toHaveCount(0);
 
       // No page-level CTAs beside the title.
       const header = page.locator('[data-slot="page-header"]');
@@ -261,25 +264,23 @@ test.describe("Queue pages behave after the refactor", () => {
     }
   }
 
-  test("Distribution Queue keeps its queue-state tabs", async ({ browser }) => {
+  test("Distribution Queue switches request set from the mega filter", async ({ browser }) => {
     const page = await openQueue(browser, PAGES[0].route);
 
-    // Two tabs, and the ready-to-dispatch set is shown first.
-    const tabs = page.getByRole("tab");
-    await expect(tabs).toHaveCount(2);
+    // No tab group; the ready-to-dispatch set is shown first.
+    await expect(page.getByRole("tablist")).toHaveCount(0);
     await expect(page.getByRole("columnheader", { name: "Approved at" })).toBeVisible();
 
-    // Switching tabs swaps the table, and the header filters come with it.
-    await page.getByRole("tab", { name: /Awaiting kitchen confirmation/ }).click();
+    await page.locator('[data-slot="mega-filter-trigger"]').click();
+    const panel = page.locator('[data-slot="mega-filter-content"]');
+    await panel.getByRole("combobox", { name: "Queue state" }).click();
+    await page.getByRole("option", { name: "Awaiting kitchen confirmation" }).click();
+    await panel.getByRole("button", { name: "Apply filters" }).click();
+
+    // The single table now renders the dispatched set.
     await expect(page.getByRole("table")).toHaveCount(1);
     await expect(page.getByRole("columnheader", { name: "Dispatch voucher ID" })).toBeVisible();
-    await expect(page.locator('[data-slot="card-header-filters"]')).toBeVisible();
-    await expect(page.locator('[data-slot="mega-filter-trigger"]')).toBeVisible();
-
-    // Tabs are keyboard operable.
-    await page.getByRole("tab", { name: /Ready to dispatch/ }).focus();
-    await page.keyboard.press("Enter");
-    await expect(page.getByRole("columnheader", { name: "Approved at" })).toBeVisible();
+    await expect(page.locator('[data-slot="mega-filter-trigger"]')).toHaveAttribute("data-active-count", "1");
 
     await page.context().close();
   });

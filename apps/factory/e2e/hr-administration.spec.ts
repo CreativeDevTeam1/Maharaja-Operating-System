@@ -194,7 +194,7 @@ test.describe("HR Administration", () => {
     await stubAuthenticatedSession(page, baseURL ?? "http://localhost:3000");
   });
 
-  test("places employee creation in the page header and search in the Employees header", async ({ page }) => {
+  test("places employee creation in the page header and no search in the Employees header", async ({ page }) => {
     await stubHrApi(page);
     await openHrAdministration(page);
 
@@ -205,7 +205,9 @@ test.describe("HR Administration", () => {
     const employeesHeader = employeesCard.locator('[data-slot="card-header"]');
     await expect(employeesCard.getByRole("heading", { name: enCatalog["admin.employees"] })).toBeVisible();
     await expect(pageHeader.getByRole("button", { name: enCatalog["admin.createNewEmployee"] })).toBeVisible();
-    await expect(employeesHeader.getByRole("searchbox", { name: enCatalog["admin.searchEmployees"] })).toBeVisible();
+    // Table search bars were retired; the card header carries no searchbox.
+    await expect(employeesHeader.getByRole("searchbox")).toHaveCount(0);
+    await expect(employeesCard.getByRole("searchbox")).toHaveCount(0);
     await expect(employeesHeader.getByRole("button", { name: enCatalog["admin.createNewEmployee"] })).toHaveCount(0);
     await expect(employeesCard.getByRole("columnheader", { name: enCatalog["admin.status"] })).toHaveCount(0);
     await expect(page.getByText(enCatalog["admin.employeeCount"].replace("{count}", String(initialEmployees.length)), { exact: true })).toHaveCount(0);

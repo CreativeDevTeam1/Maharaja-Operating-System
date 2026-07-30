@@ -4,8 +4,8 @@ const password = process.env.FACTORY_E2E_PASSWORD ?? "";
 
 async function loginAs(page: Page, username: string, home: RegExp = /\/dashboard(?:\/|$)/) {
   await page.goto("/login");
-  await page.locator("#email").fill(username);
-  await page.locator("#password").fill(password);
+  await page.locator("#email:visible").fill(username);
+  await page.locator("#password:visible").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(home);
 }
@@ -59,7 +59,7 @@ test.describe("Milestone 15 responsive validation", () => {
     ]) {
       await page.setViewportSize(viewport);
       await page.goto("/dashboard");
-      await expect(page.getByText("Inventory value", { exact: true })).toBeVisible();
+      await expect(page.getByText("SLA breaches", { exact: true })).toBeVisible();
       await expect(page.getByText("Pending approvals", { exact: true })).toBeVisible();
       await expectNoPageHorizontalOverflow(page);
     }
@@ -71,13 +71,13 @@ test.describe("Milestone 15 responsive validation", () => {
 
     await page.goto("/dashboard/inventory/documents-finance-status");
     await expect(page.getByRole("heading", { name: "Finance Export Status" })).toBeVisible();
-    await expect(page.locator(".overflow-x-auto").first()).toBeVisible();
+    await expect(page.locator('[data-slot="table-container"]').first()).toBeVisible();
     await expectNoPageHorizontalOverflow(page);
     await expectTableActionsAreTouchSafe(page, /Showing 0 of 0 invoices\./i);
 
     await page.goto("/dashboard/inventory/alerts-monitoring");
     await expect(page.getByRole("heading", { name: "Alerts & Monitoring" })).toBeVisible();
-    await expect(page.locator(".overflow-x-auto").first()).toBeVisible();
+    await expect(page.locator('[data-slot="table-container"]').first()).toBeVisible();
     await expectNoPageHorizontalOverflow(page);
   });
 
