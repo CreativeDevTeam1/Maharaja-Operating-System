@@ -24,7 +24,8 @@ import {
 import {
   DataTableScroll,
   PageContainer,
-  PageHeader,
+  PageHeader,
+
   TableActionCell,
   TableActionHead,
   TableActionButton,
@@ -101,7 +102,8 @@ export function SuppliersPage() {
           description={t("suppliers.manageSupplierRecords")}
           controlsLabel={t("suppliers.searchSuppliers")}
           controls={
-            <>
+            <>
+
               <div className="w-full sm:w-44">
                 <Select value={status} onValueChange={(value) => setStatus(value as SupplierStatusFilter)}>
                   <SelectTrigger className="h-9" aria-label={t("suppliers.statusFilter")}>

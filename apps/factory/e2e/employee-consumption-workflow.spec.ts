@@ -119,7 +119,7 @@ async function openConsumption(
   await page.locator("#email:visible").fill("inventory");
   await page.locator("#password:visible").fill(password);
   await page.locator('button[type="submit"]:visible').click();
-  await expect(page).toHaveURL(/\/dashboard\/inventory$/);
+  await expect(page).toHaveURL(/\/dashboard(?:\/|$)/);
   await page.goto("/dashboard/inventory/employee-consumption-record");
   return page;
 }

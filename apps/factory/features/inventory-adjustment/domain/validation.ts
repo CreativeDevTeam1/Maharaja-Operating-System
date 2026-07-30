@@ -20,7 +20,7 @@ export const ADJUSTMENT_ERROR_KEYS = [
   "Stock must belong to Main Inventory",
   "Quantity must be greater than zero",
   "Quantity must not exceed available stock",
-  "Evidence attachment is required",
+  "Theft explanation is required",
   "Reason code must be allowed",
 ] as const;
 
@@ -34,7 +34,7 @@ export function getAdjustmentErrors(validation: AdjustmentValidation): Adjustmen
   if (validation.quantityValid && !validation.quantityWithinRemaining) {
     errors.push("Quantity must not exceed available stock");
   }
-  if (!validation.evidenceAttached) errors.push("Evidence attachment is required");
+  if (!validation.explanationProvided) errors.push("Theft explanation is required");
   if (!validation.reasonAllowed) errors.push("Reason code must be allowed");
   return errors;
 }

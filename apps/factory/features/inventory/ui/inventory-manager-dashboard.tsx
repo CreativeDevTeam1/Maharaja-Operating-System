@@ -362,8 +362,8 @@ export function InventoryManagerDashboardPage() {
                   />
                 </div>
                 <div className="mt-3 space-y-2">
-                  {data.alerts.wacSpikes.slice(0, 3).map((item) => (
-                    <div key={`${pickLanguage(item.name, language)}-${item.delta}`} className="flex items-center justify-between gap-3 text-sm">
+                  {data.alerts.wacSpikes.slice(0, 3).map((item, index) => (
+                    <div key={`${pickLanguage(item.name, language)}-${item.delta}-${index}`} className="flex items-center justify-between gap-3 text-sm">
                       <div className="min-w-0">
                         <p className="truncate font-medium">{pickLanguage(item.name, language)}</p>
                         <p className="truncate text-xs text-muted-foreground">{item.previousWac}</p>

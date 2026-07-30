@@ -90,10 +90,13 @@ try {
   banner("PHASE 1 - INVENTORY MANAGER IS BLOCKED\nThe UI does not offer THEFT, and the backend rejects a forged THEFT request.");
   await uiLogin(page, "inventory");
   await page.goto(`${WEB}/dashboard/inventory/inventory-adjustment`);
-  await page.getByLabel("Reason code").click();
+  await page.getByRole("button", { name: "Add New Adjustment" }).click();
+  const inventoryForm = page.getByRole("dialog", { name: "Add New Adjustment" });
+  await inventoryForm.getByLabel("Reason code").click();
   await pause();
   const theftOptionCount = await page.getByRole("option", { name: "THEFT", exact: true }).count();
   if (theftOptionCount !== 0) throw new Error("THEFT unexpectedly appeared for Inventory Manager.");
+  await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await api("/api/factory/inventory-adjustments", {
     token: inventoryLogin.token,
@@ -106,19 +109,23 @@ try {
   banner("PHASE 2 - GM SUBMITS IN THE UI\nTHEFT is visible only to the General Manager and requires a written explanation.");
   await uiLogin(page, "gm");
   await page.goto(`${WEB}/dashboard/inventory/inventory-adjustment`);
-  await page.getByLabel("SKU", { exact: true }).click();
+  await page.getByRole("button", { name: "Add New Adjustment" }).click();
+  const gmForm = page.getByRole("dialog", { name: "Add New Adjustment" });
+  await gmForm.getByLabel("SKU", { exact: true }).click();
   await page.getByRole("option", { name: stock.skuNameEn, exact: true }).click();
-  await page.getByLabel("Batch", { exact: true }).click();
+  await gmForm.getByLabel("Batch", { exact: true }).click();
   await page.getByRole("option", { name: new RegExp(`^FACTORY-MAIN:`) }).click();
-  await page.getByLabel("Quantity in grams").fill(String(QUANTITY_G));
-  await page.getByLabel("Reason code").click();
+  await gmForm.getByLabel("Quantity in grams").fill(String(QUANTITY_G));
+  await gmForm.getByLabel("Reason code").click();
   await page.getByRole("option", { name: "THEFT", exact: true }).click();
 
+  await gmForm.getByRole("button", { name: "Save", exact: true }).click();
+  if (!(await gmForm.isVisible())) throw new Error("THEFT draft saved without the required explanation.");
+  await gmForm.getByLabel("Theft explanation").fill(requestBody.notes);
+  await gmForm.getByRole("button", { name: "Save", exact: true }).click();
+  await gmForm.waitFor({ state: "hidden" });
+
   const submitButton = page.getByRole("button", { name: "Submit for GM Approval" });
-  if (!(await submitButton.isDisabled())) {
-    throw new Error("THEFT submission should be blocked until an explanation is entered.");
-  }
-  await page.getByLabel("Theft explanation").fill(requestBody.notes);
   const submitResponse = page.waitForResponse((response) =>
     response.request().method() === "POST"
     && new URL(response.url()).pathname === "/api/factory/inventory-adjustments",

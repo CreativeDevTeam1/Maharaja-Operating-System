@@ -12,10 +12,8 @@ import {
   AlertTriangle,
   CheckCircle2,
   Download,
-  Eye,
   FileQuestion,
   FileUp,
-  RefreshCw,
   SearchCheck,
   ShieldAlert,
 } from "lucide-react";
@@ -100,7 +98,8 @@ export function ProductionExceptionsPage() {
   }, []);
 
   useEffect(() => {
-    void load();
+    const timeout = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(timeout);
   }, [load]);
 
   const visibleRows = useMemo(() => {
@@ -188,12 +187,6 @@ export function ProductionExceptionsPage() {
             "Production measurements outside GM-controlled standards, with explanations, evidence, and review history.",
             "قياسات الإنتاج الخارجة عن معايير المدير العام مع التفسيرات والأدلة وسجل المراجعة.",
           )}
-          actions={(
-            <Button variant="outline" size="sm" onClick={() => void load()}>
-              <RefreshCw className="size-3.5" />
-              {t("Refresh", "تحديث")}
-            </Button>
-          )}
         />
 
         {error ? <StatusBanner tone="danger" title={t("Action failed", "فشل الإجراء")} description={error} /> : null}
@@ -239,10 +232,10 @@ export function ProductionExceptionsPage() {
                         {statusLabel(row.exceptionStatus, t)}
                       </Badge>
                     </TableCell>
-                    <TableActionCell actionCount={1}>
-                      <TableActionButton label={t("Review exception", "مراجعة الاستثناء")} onClick={() => void selectRow(row)}>
-                        <Eye className="size-3.5" />
-                      </TableActionButton>
+                      <TableActionCell actionCount={1}>
+                        <TableActionButton label={t("Review exception", "مراجعة الاستثناء")} onClick={() => void selectRow(row)}>
+                          <SearchCheck className="size-3.5" />
+                        </TableActionButton>
                     </TableActionCell>
                   </TableRow>
                 ))}

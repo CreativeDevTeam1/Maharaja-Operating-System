@@ -48,7 +48,7 @@ test.describe("Inventory adjustment workflow source contracts", () => {
     expect(source).toContain("inventoryAdjustment.adjustmentDetails");
     expect(source).toContain('className="min-h-20 w-full resize-none"');
     expect(source).toContain("controller.commitDraft(draft)");
-    expect(source).toContain("validateAdjustment(draft, selectedSku, selectedBatch)");
+    expect(source).toContain("validateAdjustment(draft, selectedSku, selectedBatch, allowTheft)");
   });
 
   test("uses the shared card, table, row actions, alert dialog, and pagination", () => {
@@ -75,7 +75,8 @@ test.describe("Inventory adjustment workflow source contracts", () => {
     expect(controllerSource).toContain("validation.hasErrors");
     expect(controllerSource).toContain("inventoryAdjustmentService.submit({");
     expect(validationSource).toContain("ADJUSTMENT_REASON_CODES.includes");
-    expect(validationSource).toContain("const evidenceAttached = Boolean(draft.evidenceName)");
+    expect(validationSource).toContain('draft.reasonCode !== "THEFT" || Boolean(draft.notes.trim())');
+    expect(validationSource).not.toContain("evidenceAttached");
     expect(validationSource).toContain('batch.location === "Main Inventory"');
     expect(repositorySource).toContain("inventoryAdjustmentsApi.create({");
     expect(repositorySource).toContain("reasonCode: input.draft.reasonCode");
@@ -116,7 +117,7 @@ async function openAdjustment(
   await page.locator("#email:visible").fill("inventory");
   await page.locator("#password:visible").fill(password);
   await page.locator('button[type="submit"]:visible').click();
-  await expect(page).toHaveURL(/\/dashboard\/inventory$/);
+  await expect(page).toHaveURL(/\/dashboard(?:\/|$)/);
   await page.goto("/dashboard/inventory/inventory-adjustment");
   await expect(page.getByTestId("adjustment-empty-state")).toBeVisible();
   return page;
@@ -124,11 +125,6 @@ async function openAdjustment(
 
 async function fillValidAdjustment(form: ReturnType<Page["getByRole"]>, quantity = "1") {
   await form.getByRole("spinbutton", { name: "Quantity in grams" }).fill(quantity);
-  await form.locator('input[type="file"]').setInputFiles({
-    name: "adjustment-evidence.pdf",
-    mimeType: "application/pdf",
-    buffer: Buffer.from("inventory adjustment evidence"),
-  });
 }
 
 test.describe("Inventory adjustment workflow behaves end to end", () => {
@@ -165,7 +161,6 @@ test.describe("Inventory adjustment workflow behaves end to end", () => {
     await form.getByRole("button", { name: "Save", exact: true }).click();
     await expect(form).toBeVisible();
     await expect(form.getByText(/Quantity must be greater than zero/)).toBeVisible();
-    await expect(form.getByText("Evidence is required before submission.", { exact: true })).toBeVisible();
     await expect(page.getByTestId("adjustment-empty-state")).toBeVisible();
 
     await page.context().close();

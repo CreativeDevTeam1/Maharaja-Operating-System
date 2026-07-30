@@ -127,7 +127,9 @@ export function HrAdminPage() {
   const [assignmentEndDate, setAssignmentEndDate] = React.useState("");
   const [deactivationTarget, setDeactivationTarget] = React.useState<EmployeeResponse | null>(null);
   const [deactivatingEmployeeId, setDeactivatingEmployeeId] = React.useState<string | null>(null);
+  const [reactivatingEmployeeId, setReactivatingEmployeeId] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
+  const employeeNameRef = React.useRef<HTMLInputElement>(null);
 
   const activeShifts = React.useMemo(() => hr.shifts.filter((shift) => shift.isActive), [hr.shifts]);
   const filteredEmployees = React.useMemo(() => {

@@ -6,6 +6,7 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -133,6 +134,11 @@ function SkuFormBody({
     <>
       <DialogHeader>
         <DialogTitle>{mode === "create" ? t("skus.newSku") : t("skus.editSku")}</DialogTitle>
+        <DialogDescription>
+          {mode === "create"
+            ? t("Add the SKU details and control standards.", "أضف بيانات الصنف ومعايير الرقابة.")
+            : t("Update the SKU details and control standards.", "حدّث بيانات الصنف ومعايير الرقابة.")}
+        </DialogDescription>
       </DialogHeader>
       <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4 mt-1">
         {error ? <FieldError message={error} /> : null}

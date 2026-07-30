@@ -108,7 +108,7 @@ export function KitchenPrepPage() {
       .currentStock({ locationId })
       .then((rows) => {
         if (!active) return;
-        setStock(rows.filter((row) => row.quantityG > 0));
+        setStock(rows.filter((row) => row.locationId === locationId && row.quantityG > 0));
         setSkuId("");
         setBatches([]);
       })
@@ -147,7 +147,7 @@ export function KitchenPrepPage() {
       const response = await kitchenStockApi.recordPrepLoss(batch.id, { weightOutG: entered });
       const refreshed = await inventoryApi.currentStock({ locationId }).catch(() => stock);
       setResult(response);
-      setStock(refreshed.filter((row) => row.quantityG > 0));
+      setStock(refreshed.filter((row) => row.locationId === locationId && row.quantityG > 0));
       setReloadKey((key) => key + 1);
     } catch (cause) {
       setActionError(cause instanceof Error ? cause.message : "Failed to record prep loss.");

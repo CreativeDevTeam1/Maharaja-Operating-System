@@ -44,7 +44,6 @@ export function InventoryDataPage() {
   const [selectedLocationId, setSelectedLocationId] = React.useState(
     () => searchParams.get("location") ?? ALL_LOCATIONS,
   );
-  const [stockSearch, setStockSearch] = React.useState(() => searchParams.get("q") ?? "");
   const [isExporting, setIsExporting] = React.useState(false);
   const lang: LanguageCode = language === "ar" ? "ar" : "en";
 
@@ -75,7 +74,7 @@ export function InventoryDataPage() {
   }
 
   const { currentStock, alerts } = state.data;
-  const exportRows = filterCurrentStockRows(currentStock, lang, selectedLocationId, stockSearch);
+  const exportRows = filterCurrentStockRows(currentStock, lang, selectedLocationId, "");
   const filteredStock = selectedLocationId === ALL_LOCATIONS
     ? currentStock
     : currentStock.filter((row) => row.locationId === selectedLocationId);
@@ -175,11 +174,6 @@ export function InventoryDataPage() {
           onLocationChange={(locationId) => {
             setSelectedLocationId(locationId);
             updateQuery({ location: locationId, stockSku: null, stockLocation: null });
-          }}
-          search={stockSearch}
-          onSearchChange={(value) => {
-            setStockSearch(value);
-            updateQuery({ q: value, stockSku: null, stockLocation: null });
           }}
         />
       </PageContainer>

@@ -111,6 +111,18 @@ export function useAdjustmentDraft(allowTheft = false): AdjustmentDraftControlle
     setSubmitted(false);
   }, []);
 
+  const setNotes = React.useCallback((value: string) => {
+    setDraft((current) => ({ ...current, notes: value }));
+    setSubmitted(false);
+  }, []);
+
+  const commitDraft = React.useCallback((nextDraft: AdjustmentDraft) => {
+    setDraft(nextDraft);
+    setHasDraft(true);
+    setDraftSaved(false);
+    setSubmitted(false);
+  }, []);
+
   const removeDraft = React.useCallback(() => {
     setHasDraft(false);
     setDraftSaved(false);

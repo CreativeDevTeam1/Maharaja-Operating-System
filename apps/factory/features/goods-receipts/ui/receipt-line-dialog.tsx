@@ -141,7 +141,6 @@ export function ReceiptLineDialog({
                   placeholder={t("goodsReceipts.selectSupplier")}
                   ariaLabel={t("goodsReceipts.supplierDropdown")}
                   emptyLabel={t("goodsReceipts.noSuppliersFound")}
-                  portalContainer={contentRef}
                 />
               </FieldBlock>
 
@@ -288,7 +287,6 @@ export function ReceiptLineDialog({
                         placeholder={t("goodsReceipts.chooseSku")}
                         ariaLabel={t("goodsReceipts.skuDropdown")}
                         emptyLabel={t("goodsReceipts.noSkusFound")}
-                        portalContainer={contentRef}
                       />
                     </FieldBlock>
 

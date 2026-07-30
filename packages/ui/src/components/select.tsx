@@ -71,9 +71,8 @@ function SelectTrigger({
         // A full-width trigger takes its container's width and must never dictate it:
         // zero-basis the value so a long selection truncates instead of widening
         // (and reflowing) an auto-width parent such as a card header filter grid.
-        width === "full"
-          ? "w-full *:data-[slot=select-value]:w-0 *:data-[slot=select-value]:grow"
-          : "w-fit",
+        width === "full" ? "w-full" : "w-fit",
+        width === "full" && "*:data-[slot=select-value]:w-0 *:data-[slot=select-value]:grow",
         className
       )}
       {...props}

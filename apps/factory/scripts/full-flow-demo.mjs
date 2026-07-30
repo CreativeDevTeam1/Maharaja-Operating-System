@@ -131,7 +131,7 @@ try {
   // ───────────────────────────── PHASE 2 — Kitchen Request ─────────────────────────────
   banner("PHASE 2 — KITCHEN REQUEST (as Kitchen Manager)\nAsk the warehouse to send some of that chicken to Main Kitchen.");
   await login(page, "kitchen");
-  await page.goto(`${BASE}/dashboard/kitchen`);
+  await page.goto(`${BASE}/dashboard/kitchen/requests`);
   await pause();
   await dismissToasts(page);
   await pause(500);
@@ -179,7 +179,8 @@ try {
   await page.goto(`${BASE}/dashboard/skus`);
   await pause();
 
-  await page.getByRole("searchbox", { name: "Search SKUs" }).fill("RAW-CHICKEN-001");
+  await page.getByRole("combobox", { name: "Classification filter" }).click();
+  await page.getByRole("option", { name: "Raw", exact: true }).click();
   const chickenSkuRow = page.locator("table tbody tr", { hasText: "RAW-CHICKEN-001" }).first();
   await chickenSkuRow.getByRole("button", { name: "Edit SKU" }).click();
 
@@ -309,7 +310,9 @@ try {
     "RAW-ONION-001": "800",
     "RAW-TOMATO-PASTE": "600",
     "RAW-GHEE-001": "400",
-    "RAW-SPICE-MIX": "200",
+    // The repeatable fixture carries 100 g in this kitchen; never ask the
+    // production transaction to consume stock the kitchen does not hold.
+    "RAW-SPICE-MIX": "100",
   };
   const consumeRows = page.locator("table tbody tr");
   const consumeRowCount = await consumeRows.count();

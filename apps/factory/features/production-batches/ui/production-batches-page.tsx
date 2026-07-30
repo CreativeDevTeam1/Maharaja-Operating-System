@@ -14,7 +14,6 @@ import {
   Play,
   Plus,
   Scale,
-  ShieldCheck,
 } from "lucide-react";
 import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {

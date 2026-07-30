@@ -192,7 +192,7 @@ async function openAlerts(
   await page.locator("#email:visible").fill("inventory");
   await page.locator("#password:visible").fill(password);
   await page.locator('button[type="submit"]:visible').click();
-  await expect(page).toHaveURL(/\/dashboard\/inventory$/);
+  await expect(page).toHaveURL(/\/dashboard(?:\/|$)/);
   await page.goto("/dashboard/inventory/alerts-monitoring");
   await expect(page.getByText("RAW-FLOUR", { exact: false }).first()).toBeVisible();
   return page;

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ClipboardList, Save, SlidersHorizontal, Upload } from "lucide-react";
+import { ClipboardList, Save, SlidersHorizontal } from "lucide-react";
 import {
   Button,
   Dialog,
@@ -22,7 +22,7 @@ import { useFactoryTranslation } from "@/lib";
 import type { AdjustmentDraftController } from "../application/use-adjustment-draft";
 import { formatGrams, formatMoney } from "../domain/formatting";
 import type { AdjustmentDraft, ReturnedReasonCode } from "../domain/types";
-import { ADJUSTMENT_REASON_CODES } from "../domain/types";
+import { ADJUSTMENT_REASON_CODES, GM_ADJUSTMENT_REASON_CODES } from "../domain/types";
 import {
   getAdjustmentErrors,
   selectBatch,
@@ -36,6 +36,7 @@ export type AdjustmentLineDialogProps = {
   onOpenChange: (open: boolean) => void;
   controller: AdjustmentDraftController;
   isEditing: boolean;
+  allowTheft: boolean;
   errorLabel: (key: AdjustmentErrorKey) => string;
 };
 
@@ -51,6 +52,7 @@ export function AdjustmentLineDialog({
   onOpenChange,
   controller,
   isEditing,
+  allowTheft,
   errorLabel,
 }: AdjustmentLineDialogProps) {
   const { t, dir } = useFactoryTranslation();
@@ -66,10 +68,11 @@ export function AdjustmentLineDialog({
     [draft.batchId, selectedSku],
   );
   const validation = React.useMemo(
-    () => validateAdjustment(draft, selectedSku, selectedBatch),
-    [draft, selectedBatch, selectedSku],
+    () => validateAdjustment(draft, selectedSku, selectedBatch, allowTheft),
+    [allowTheft, draft, selectedBatch, selectedSku],
   );
   const errors = React.useMemo(() => getAdjustmentErrors(validation), [validation]);
+  const reasonCodes = allowTheft ? GM_ADJUSTMENT_REASON_CODES : ADJUSTMENT_REASON_CODES;
 
   function patchDraft(patch: Partial<AdjustmentDraft>) {
     setDraft((current) => ({ ...current, ...patch }));
@@ -203,7 +206,7 @@ export function AdjustmentLineDialog({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {ADJUSTMENT_REASON_CODES.map((reason) => (
+                      {reasonCodes.map((reason) => (
                         <SelectItem key={reason} value={reason}>
                           {reason}
                         </SelectItem>
@@ -212,39 +215,23 @@ export function AdjustmentLineDialog({
                   </Select>
                 </FieldBlock>
 
-                <FieldBlock label={t("inventoryAdjustment.evidenceUpload")} required>
-                  <div className="flex items-center gap-2">
-                    <Input
-                      type="file"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      aria-label={t("inventoryAdjustment.evidenceUpload")}
-                      aria-invalid={attempted && !validation.evidenceAttached}
-                      onChange={(event) =>
-                        patchDraft({ evidenceName: event.target.files?.[0]?.name ?? "" })
-                      }
-                      className="cursor-pointer"
-                    />
-                    <Upload aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-                  </div>
-                  <p
-                    className={
-                      draft.evidenceName
-                        ? "text-xs text-muted-foreground"
-                        : "text-xs font-medium text-destructive"
-                    }
-                  >
-                    {draft.evidenceName || t("inventoryAdjustment.evidenceIsRequiredBeforeSubmission")}
-                  </p>
-                </FieldBlock>
               </FormGrid>
 
               <div className="mt-4">
-                <FieldBlock label={t("inventoryAdjustment.notes")}>
+                <FieldBlock
+                  label={draft.reasonCode === "THEFT"
+                    ? t("Theft explanation", "تفسير السرقة")
+                    : t("inventoryAdjustment.notes")}
+                  required={draft.reasonCode === "THEFT"}
+                >
                   <Textarea
                     value={draft.notes}
                     onChange={(event) => patchDraft({ notes: event.target.value })}
                     placeholder={t("inventoryAdjustment.addSpoilageCountExpiryOrOther")}
-                    aria-label={t("inventoryAdjustment.notes")}
+                    aria-label={draft.reasonCode === "THEFT"
+                      ? t("Theft explanation", "تفسير السرقة")
+                      : t("inventoryAdjustment.notes")}
+                    aria-invalid={attempted && !validation.explanationProvided}
                     className="min-h-20 w-full resize-none"
                   />
                 </FieldBlock>

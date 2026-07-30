@@ -49,9 +49,10 @@ import { AdjustmentLineDialog } from "./adjustment-line-dialog";
 
 export function InventoryAdjustmentPage() {
   const { t, dir } = useFactoryTranslation();
-  const { can } = useSession();
+  const { can, user } = useSession();
   const router = useRouter();
-  const controller = useAdjustmentDraft();
+  const canSubmitTheft = user?.role === "general_manager";
+  const controller = useAdjustmentDraft(canSubmitTheft);
   const canSubmit = can({ allOf: ["adjustments.submit"] });
 
   const [dialogOpen, setDialogOpen] = React.useState(false);
@@ -67,7 +68,7 @@ export function InventoryAdjustmentPage() {
         "Stock must belong to Main Inventory": t("inventoryAdjustment.stockMustBelongToMainInventory"),
         "Quantity must be greater than zero": t("inventoryAdjustment.quantityMustBeGreaterThanZero"),
         "Quantity must not exceed available stock": t("inventoryAdjustment.insufficientAvailableStock"),
-        "Evidence attachment is required": t("inventoryAdjustment.evidenceIsRequiredBeforeSubmission"),
+        "Theft explanation is required": t("Theft explanation is required.", "تفسير السرقة مطلوب."),
         "Reason code must be allowed": t("inventoryAdjustment.reasonCodeNotAllowed"),
       };
       return labels[key];
@@ -132,7 +133,9 @@ export function InventoryAdjustmentPage() {
           icon={SlidersHorizontal}
           iconTone="warning"
           title={t("inventoryAdjustment.inventoryAdjustment")}
-          description={t("inventoryAdjustment.recordNonTheftStockAdjustmentsFor")}
+          description={canSubmitTheft
+            ? t("Record stock adjustments, including explained theft discrepancies.", "سجّل تسويات المخزون، بما فيها فروقات السرقة المفسّرة.")
+            : t("inventoryAdjustment.recordNonTheftStockAdjustmentsFor")}
         />
 
         {controller.submitted ? (
@@ -257,7 +260,6 @@ export function InventoryAdjustmentPage() {
                       <TableHead className="min-w-36">{t("inventoryAdjustment.quantityInGrams")}</TableHead>
                       <TableHead className="min-w-40">{t("inventoryAdjustment.stockAvailability")}</TableHead>
                       <TableHead className="min-w-40">{t("inventoryAdjustment.estimatedCostImpact")}</TableHead>
-                      <TableHead className="min-w-44">{t("inventoryAdjustment.evidenceAttachment")}</TableHead>
                       <TableHead className="min-w-40">{t("inventoryAdjustment.notes")}</TableHead>
                       <TableHead className="min-w-40">{t("inventoryAdjustment.validationStatus")}</TableHead>
                       <TableActionHead actionCount={2}>{t("inventoryAdjustment.actions")}</TableActionHead>
@@ -277,9 +279,6 @@ export function InventoryAdjustmentPage() {
                         </TableCell>
                         <TableCell className="font-mono text-xs font-semibold tabular-nums">
                           {formatMoney(validation.estimatedCostImpact)}
-                        </TableCell>
-                        <TableCell className="max-w-52 truncate text-xs" title={draft.evidenceName}>
-                          {draft.evidenceName || "—"}
                         </TableCell>
                         <TableCell className="max-w-52 truncate text-xs text-muted-foreground" title={draft.notes}>
                           {draft.notes || "—"}
@@ -330,6 +329,7 @@ export function InventoryAdjustmentPage() {
           onOpenChange={setDialogOpen}
           controller={controller}
           isEditing={isEditing}
+          allowTheft={canSubmitTheft}
           errorLabel={errorLabel}
         />
 

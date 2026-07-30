@@ -100,7 +100,6 @@ export function CurrentStockSection({
               ))}
             </SelectContent>
           </Select>
-          
         </CardHeaderFilters>
       }
       contentPadding="bare"
