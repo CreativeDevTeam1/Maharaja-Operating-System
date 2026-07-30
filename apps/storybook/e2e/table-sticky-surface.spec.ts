@@ -83,7 +83,8 @@ async function probeStickySurfaces(page: Page): Promise<StickyProbe> {
       '[data-slot="table-head"][data-sticky="start"]',
     )!
     const endHeader = document.querySelector<HTMLElement>(
-      '[data-slot="table-head"][data-sticky="end"]',
+      // TableActionHead overrides data-slot, so match the sticky <th> itself.
+      'th[data-sticky="end"]',
     )!
 
     const alpha = (element: HTMLElement) => {

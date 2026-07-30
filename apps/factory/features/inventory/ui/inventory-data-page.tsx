@@ -130,8 +130,6 @@ export function InventoryDataPage() {
           language={lang}
           selectedLocationId={selectedLocationId}
           onLocationChange={(locationId) => updateQuery({ location: locationId, stockSku: null, stockLocation: null })}
-          search={stockSearch}
-          onSearchChange={(value) => updateQuery({ q: value, stockSku: null, stockLocation: null })}
         />
       </PageContainer>
     </ProtectedRoute>

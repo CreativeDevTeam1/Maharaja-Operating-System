@@ -32,10 +32,6 @@ import {
   TableHeader,
   TableRow,
   TableStateRow,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
   ViewDetailsDialog,
   Progress,
 } from "@maharaja/ui";
@@ -61,7 +57,7 @@ import {
   type Kitchen,
 } from "../domain/types";
 import { kitchenLabel, priorityClass, priorityLabel, statusClass, statusLabel } from "./labels";
-import { DispatchMegaFilter, type DispatchAdvancedFilters } from "./dispatch-mega-filter";
+import { DispatchMegaFilter, type DispatchAdvancedFilters, type DispatchQueueView } from "./dispatch-mega-filter";
 
 function fulfillmentPercent(approved: number, dispatched: number) {
   if (approved <= 0) return 0;
@@ -130,7 +126,8 @@ export function DispatchQueuePage() {
   const { t } = useFactoryTranslation();
   const locations = useLocationNames();
   const queue = useDispatchQueue();
-  const [tab, setTab] = React.useState("approved");
+  // Which of the two request sets the single table renders.
+  const [view, setView] = React.useState<DispatchQueueView>("approved");
 
   const [filters, setFilters] = React.useState<DispatchQueueFilters>({
     kitchen: "all",
@@ -163,11 +160,11 @@ export function DispatchQueuePage() {
    * Commits the mega filter's staged advanced dimensions. Kitchen stays under
    * the header control, so it is preserved here.
    */
-  function applyAdvanced(next: DispatchAdvancedFilters) {
-    setFilters((current) => ({ ...next, kitchen: current.kitchen }));
+  function applyAdvanced({ view: nextView, ...rest }: DispatchAdvancedFilters) {
+    setView(nextView);
+    setFilters((current) => ({ ...rest, kitchen: current.kitchen }));
   }
 
-  // One filter cluster, shared by both tab cards so the header never diverges.
   const queueFilters = (
     <CardHeaderFilters columns={2} aria-label={t("kitchenDispatch.filters")}>
       <FilterField label={t("kitchenDispatch.kitchen")} width="auto">
@@ -183,7 +180,7 @@ export function DispatchQueuePage() {
           </SelectContent>
         </Select>
       </FilterField>
-      <DispatchMegaFilter filters={filters} onApply={applyAdvanced} />
+      <DispatchMegaFilter filters={filters} view={view} onApply={applyAdvanced} />
     </CardHeaderFilters>
   );
 
@@ -197,22 +194,16 @@ export function DispatchQueuePage() {
         description={t("kitchenDispatch.approvedOrPartiallyFulfilledKitchenRequests")}
       />
 
-      <Tabs value={tab} onValueChange={setTab} className="min-w-0">
-        <TabsList>
-          <TabsTrigger value="approved">{t("kitchenDispatch.readyToDispatch")} ({filteredRows.length})</TabsTrigger>
-          <TabsTrigger value="dispatched">{t("kitchenDispatch.awaitingKitchenConfirmation")} ({filteredDispatchedRows.length})</TabsTrigger>
-        </TabsList>
-
-      <TabsContent value="approved" className="mt-4">
-        <Card>
-          <CardHeaderLayout
-            leading={<Truck aria-hidden="true" className="size-4 text-muted-foreground" />}
-            title={t("kitchenDispatch.approvedDispatchRequests")}
-            description={t("kitchenDispatch.remainingBalanceAndFefoPickGuidance")}
-            controlsLabel={t("kitchenDispatch.filters")}
-            controls={queueFilters}
-          />
-          <CardContent className="p-0">
+      <Card>
+        <CardHeaderLayout
+          leading={<Truck aria-hidden="true" className="size-4 text-muted-foreground" />}
+          title={view === "approved" ? t("kitchenDispatch.approvedDispatchRequests") : t("kitchenDispatch.dispatchedAwaitingKitchenConfirmation")}
+          description={view === "approved" ? t("kitchenDispatch.remainingBalanceAndFefoPickGuidance") : t("kitchenDispatch.dispatchedRequestsAreReadOnlyForInventory")}
+          controlsLabel={t("kitchenDispatch.filters")}
+          controls={queueFilters}
+        />
+        <CardContent className="p-0">
+          {view === "approved" ? (
           <DataTableScroll divider>
             <Table>
               <TableHeader>
@@ -341,20 +332,7 @@ export function DispatchQueuePage() {
               </TableBody>
             </Table>
           </DataTableScroll>
-          </CardContent>
-        </Card>
-      </TabsContent>
-
-      <TabsContent value="dispatched" className="mt-4">
-        <Card>
-          <CardHeaderLayout
-            leading={<ReceiptText aria-hidden="true" className="size-4 text-muted-foreground" />}
-            title={t("kitchenDispatch.dispatchedAwaitingKitchenConfirmation")}
-            description={t("kitchenDispatch.dispatchedRequestsAreReadOnlyForInventory")}
-            controlsLabel={t("kitchenDispatch.filters")}
-            controls={queueFilters}
-          />
-          <CardContent className="p-0">
+          ) : (
           <DataTableScroll divider>
                 <Table>
                   <TableHeader>
@@ -402,10 +380,9 @@ export function DispatchQueuePage() {
                   </TableBody>
                 </Table>
           </DataTableScroll>
-          </CardContent>
-        </Card>
-      </TabsContent>
-    </Tabs>
+          )}
+        </CardContent>
+      </Card>
     </PageContainer>
     </ProtectedRoute>
   );

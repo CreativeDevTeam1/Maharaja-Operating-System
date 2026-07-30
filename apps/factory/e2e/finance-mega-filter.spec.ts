@@ -139,12 +139,12 @@ async function openFinance(
     language,
   );
   await page.goto("/login");
-  await page.locator("#email").fill("inventory");
-  await page.locator("#password").fill(password);
-  await page.locator('button[type="submit"]').click();
+  await page.locator("#email:visible").fill("inventory");
+  await page.locator("#password:visible").fill(password);
+  await page.locator('button[type="submit"]:visible').click();
   await expect(page).toHaveURL(/\/dashboard\/inventory$/);
   await page.goto("/dashboard/inventory/documents-finance-status");
-  await expect(page.getByRole("heading", { name: /finance export status/i })).toBeVisible();
+  await expect(page.locator('[data-slot="page-header"] h1')).toBeVisible();
   return page;
 }
 
@@ -191,7 +191,7 @@ test.describe("Finance page behaves after the refactor", () => {
       await expect(panel.getByRole("heading", { name: section })).toBeVisible();
     }
     await expect(panel.getByRole("combobox", { name: "Type" })).toBeVisible();
-    await expect(panel.getByRole("combobox", { name: "Status" })).toBeVisible();
+    await expect(panel.getByRole("combobox", { name: "Status", exact: true })).toBeVisible();
 
     await injectAxe(page);
     await checkA11y(page, '[data-slot="mega-filter-content"]', {
@@ -207,6 +207,7 @@ test.describe("Finance page behaves after the refactor", () => {
     const page = await openFinance(browser);
     const trigger = page.locator('[data-slot="mega-filter-trigger"]');
     const summary = page.getByText(/Showing \d+ of \d+ invoices/);
+    await expect(summary).toHaveText(/Showing [1-9]\d* of [1-9]\d* invoices/);
     const before = await summary.textContent();
 
     await trigger.click();

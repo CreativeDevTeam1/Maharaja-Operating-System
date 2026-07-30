@@ -31,8 +31,8 @@ const notifications = [
 
 async function loginAsInventory(page: Page) {
   await page.goto("/login");
-  await page.locator("#email").fill("inventory");
-  await page.locator("#password").fill(password);
+  await page.locator("#email:visible").fill("inventory");
+  await page.locator("#password:visible").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard\/inventory$/);
 }
@@ -86,7 +86,7 @@ async function expectStackedDrawerActions(page: Page) {
 
 async function feedHeaderGeometry(page: Page) {
   return page.locator("[data-slot='notification-center-card'] [data-slot='card-header']").evaluate((header) => {
-    const heading = header.querySelector<HTMLElement>("[data-slot='notification-feed-heading']")!.getBoundingClientRect();
+    const heading = header.querySelector<HTMLElement>("[data-slot='card-header-heading']")!.getBoundingClientRect();
     const filters = header.querySelector<HTMLElement>("[data-slot='notification-feed-filters']")!.getBoundingClientRect();
     return {
       heading: { left: heading.left, right: heading.right, centerY: heading.top + heading.height / 2 },
@@ -142,10 +142,10 @@ test.describe("shared Factory Notification Center", () => {
     await expect(page).toHaveURL(/\/dashboard\/notifications#notif-low-stock$/);
     await expect(page).not.toHaveURL(/\/dashboard\/notifications\/notif-low-stock/);
     await expect(sheet.getByText("Cardamom stock is below the replenishment threshold.")).toBeVisible();
-    await expect(sheet.getByRole("link", { name: "Open Alerts & Monitoring" })).toBeVisible();
-    await expect(sheet.getByRole("link", { name: "Open Alerts & Monitoring" })).toHaveAttribute(
+    await expect(sheet.getByRole("link", { name: "Open Inventory Workspace" })).toBeVisible();
+    await expect(sheet.getByRole("link", { name: "Open Inventory Workspace" })).toHaveAttribute(
       "href",
-      "/dashboard/inventory/alerts-monitoring",
+      "/dashboard/inventory",
     );
     await expectStackedDrawerActions(page);
 
@@ -216,7 +216,9 @@ test.describe("shared Factory Notification Center", () => {
     await loginAsInventory(page);
     await page.goto("/dashboard/notifications");
 
-    await expect(page.getByRole("alert")).toContainText(/Notification feed unavailable|500/);
+    await expect(
+      page.locator("[data-slot='notification-center-card'] [data-slot='error-state']"),
+    ).toContainText(/Notification feed unavailable|500/);
     apiState.failFeed = false;
     await page.getByRole("button", { name: "Try again" }).click();
     await expect(page.locator("[data-notification-id='notif-low-stock']")).toBeVisible();

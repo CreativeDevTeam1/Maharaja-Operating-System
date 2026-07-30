@@ -55,6 +55,7 @@ function ComboboxInput({
   disabled = false,
   showTrigger = true,
   showClear = false,
+  onKeyDown,
   ...props
 }: ComboboxPrimitive.Input.Props & {
   showTrigger?: boolean
@@ -64,6 +65,18 @@ function ComboboxInput({
     <InputGroup className={cn("w-auto", className)}>
       <ComboboxPrimitive.Input
         render={<InputGroupInput disabled={disabled} />}
+        onKeyDown={(event) => {
+          onKeyDown?.(event)
+          if (
+            !event.defaultPrevented &&
+            event.key === "Escape" &&
+            event.currentTarget.getAttribute("aria-expanded") === "true"
+          ) {
+            // A nested combobox owns the first Escape press. Keep it from
+            // bubbling to an enclosing modal, which would close both layers.
+            event.stopPropagation()
+          }
+        }}
         {...props}
       />
       <InputGroupAddon align="inline-end">
@@ -94,21 +107,29 @@ function ComboboxContent({
   align = "start",
   alignOffset = 0,
   anchor,
+  portalContainer,
   ...props
 }: ComboboxPrimitive.Popup.Props &
   Pick<
     ComboboxPrimitive.Positioner.Props,
     "side" | "align" | "sideOffset" | "alignOffset" | "anchor"
-  >) {
+  > & {
+    /**
+     * Optional portal host for nested overlays. Dialog-hosted comboboxes use
+     * the dialog content so the popup remains inside its modal interaction
+     * boundary instead of being rendered inert behind it.
+     */
+    portalContainer?: ComboboxPrimitive.Portal.Props["container"]
+  }) {
   return (
-    <ComboboxPrimitive.Portal>
+    <ComboboxPrimitive.Portal container={portalContainer}>
       <ComboboxPrimitive.Positioner
         side={side}
         sideOffset={sideOffset}
         align={align}
         alignOffset={alignOffset}
         anchor={anchor}
-        className="isolate z-50"
+        className="isolate z-[60]"
       >
         <ComboboxPrimitive.Popup
           data-slot="combobox-content"

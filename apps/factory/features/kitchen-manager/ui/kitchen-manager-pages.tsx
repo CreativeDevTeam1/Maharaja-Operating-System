@@ -20,10 +20,12 @@ import { ProtectedRoute } from "@maharaja/auth";
 import {
   Badge,
   Button,
+  CardHeaderFilters,
   DetailsDialogGrid,
   DetailsDialogItem,
   DetailsDialogSection,
   Input,
+  Label,
   Select,
   SelectContent,
   SelectItem,
@@ -41,8 +43,6 @@ import {
 import {
   DataTableScroll,
   FieldBlock,
-  FilterBar,
-  FilterField,
   MiniKpi,
   MiniKpiGrid,
   PageContainer,
@@ -237,10 +237,12 @@ function KitchenRequestView({ row }: { row: KitchenRequest }) {
 function KitchenHeader({
   title,
   description,
+  showRequestActions = false,
   onRequestCreated,
 }: {
   title: string;
   description: string;
+  showRequestActions?: boolean;
   onRequestCreated?: (requestId: string) => void | Promise<void>;
 }) {
   const { t } = useFactoryTranslation();
@@ -250,14 +252,14 @@ function KitchenHeader({
       iconTone="info"
       title={title}
       description={description}
-      actions={
+      actions={showRequestActions ? (
         <>
           <Button variant="outline" size="sm" asChild>
             <Link href="/dashboard/kitchen/requests">{t("kitchenManager.requestQueue")}</Link>
           </Button>
           <CreateKitchenRequestDialog onCreated={onRequestCreated} />
         </>
-      }
+      ) : undefined}
     />
   );
 }
@@ -325,7 +327,6 @@ export function KitchenManagerDashboardPage() {
         <KitchenHeader
           title={t("kitchenManager.kitchenManagerDashboard")}
           description={t("kitchenManager.dailyControlSurfaceForMainKitchen")}
-          onRequestCreated={() => workspace.reload()}
         />
 
         <StatusBanner
@@ -441,6 +442,8 @@ export function KitchenRequestsPage() {
   const workspace = useKitchenManagerWorkspace();
   const [rejecting, setRejecting] = React.useState<string | null>(null);
   const [rejectReason, setRejectReason] = React.useState("");
+  const [areaFilter, setAreaFilter] = React.useState<"all" | KitchenArea>("all");
+  const [statusFilter, setStatusFilter] = React.useState<"all" | KitchenRequestStatus>("all");
 
   if (workspace.status === "loading") {
     return (
@@ -457,6 +460,11 @@ export function KitchenRequestsPage() {
     );
   }
   const data = workspace.data;
+  const filteredRequests = data.requestQueue.filter((row) => {
+    const matchesArea = areaFilter === "all" || row.area === areaFilter;
+    const matchesStatus = statusFilter === "all" || row.status === statusFilter;
+    return matchesArea && matchesStatus;
+  });
 
   return (
     <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
@@ -464,6 +472,7 @@ export function KitchenRequestsPage() {
         <KitchenHeader
           title={t("kitchenManager.kitchenRequestQueue")}
           description={t("kitchenManager.trackRequestLifecycleFromDraftTo")}
+          showRequestActions
           onRequestCreated={() => workspace.reload()}
         />
         {workspace.actionError ? (
@@ -500,42 +509,55 @@ export function KitchenRequestsPage() {
           icon={ClipboardList}
           title={t("kitchenManager.requests")}
           description={t("kitchenManager.roleSeparatedRequestOwnershipForMain")}
+          headerActions={
+            <CardHeaderFilters
+              columns={2}
+              aria-label={t("Request filters", "عوامل تصفية الطلبات")}
+            >
+              <div className="w-full min-w-0 space-y-1.5">
+                <Label className="block text-start text-xs">{t("kitchenManager.area")}</Label>
+                <Select
+                  value={areaFilter}
+                  onValueChange={(value) => setAreaFilter(value as "all" | KitchenArea)}
+                >
+                  <SelectTrigger className="bg-background" aria-label={t("kitchenManager.area")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent align="start">
+                    <SelectItem value="all">{t("kitchenManager.all")}</SelectItem>
+                    <SelectItem value="Main Kitchen">{t("kitchenManager.mainKitchen")}</SelectItem>
+                    <SelectItem value="Spices">{t("kitchenManager.spices")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="w-full min-w-0 space-y-1.5">
+                <Label className="block text-start text-xs">{t("kitchenManager.status")}</Label>
+                <Select
+                  value={statusFilter}
+                  onValueChange={(value) => setStatusFilter(value as "all" | KitchenRequestStatus)}
+                >
+                  <SelectTrigger className="bg-background" aria-label={t("kitchenManager.status")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent align="start">
+                    <SelectItem value="all">{t("kitchenManager.all")}</SelectItem>
+                    <SelectItem value="Pending GM Approval">{t("kitchenManager.pendingGmApproval")}</SelectItem>
+                    <SelectItem value="Approved">{t("kitchenManager.approved_2")}</SelectItem>
+                    <SelectItem value="Partially Fulfilled">{t("kitchenManager.partiallyFulfilled")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </CardHeaderFilters>
+          }
           contentPadding="bare"
         >
-          <FilterBar
-            divider
-            primary={
-              <FilterField label={t("kitchenManager.search")}>
-                <Input aria-label={t("kitchenManager.searchRequests")} placeholder="KR-2038 / station / SKU" />
-              </FilterField>
-            }
-            secondary={
-              <>
-                <FilterField label={t("kitchenManager.area")} width="sm">
-                  <Select defaultValue="all">
-                    <SelectTrigger aria-label={t("kitchenManager.area")}><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">{t("kitchenManager.all")}</SelectItem>
-                      <SelectItem value="main">{t("kitchenManager.mainKitchen")}</SelectItem>
-                      <SelectItem value="spices">{t("kitchenManager.spices")}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </FilterField>
-                <FilterField label={t("kitchenManager.status")} width="md">
-                  <Select defaultValue="all">
-                    <SelectTrigger aria-label={t("kitchenManager.status")}><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">{t("kitchenManager.all")}</SelectItem>
-                      <SelectItem value="pending">{t("kitchenManager.pendingGmApproval")}</SelectItem>
-                      <SelectItem value="approved">{t("kitchenManager.approved_2")}</SelectItem>
-                      <SelectItem value="partial">{t("kitchenManager.partiallyFulfilled")}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </FilterField>
-              </>
-            }
-          />
-          <DataTableScroll>
+          <p className="sr-only" role="status" aria-live="polite">
+            {t(
+              `Showing ${filteredRequests.length} of ${data.requestQueue.length} requests.`,
+              `عرض ${filteredRequests.length} من أصل ${data.requestQueue.length} طلبات.`,
+            )}
+          </p>
+          <DataTableScroll divider>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -551,9 +573,9 @@ export function KitchenRequestsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data.requestQueue.length === 0 ? <TableEmptyRow colSpan={9} message={t("kitchenManager.noRequestsMatchTheCurrentFilters")} /> : null}
-                {data.requestQueue.map((row) => (
-                  <TableRow key={row.id}>
+                {filteredRequests.length === 0 ? <TableEmptyRow colSpan={9} message={t("kitchenManager.noRequestsMatchTheCurrentFilters")} /> : null}
+                {filteredRequests.map((row) => (
+                  <TableRow key={row.id} data-request-area={row.area} data-request-status={row.status}>
                     <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
                     <TableCell>{row.owner}</TableCell>
                     <TableCell>{t(areaKey[row.area])}</TableCell>

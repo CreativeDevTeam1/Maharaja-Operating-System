@@ -1,6 +1,6 @@
 import * as React from "react"
 import type { Meta, StoryObj } from "@storybook/react"
-import { Table, TableActionCell, TableActionHead, TableHeader, TableBody, TableFooter, TableHead, TableRow, TableCell, TableCaption, TableStateRow } from "./table"
+import { Table, TableActionButton, TableActionCell, TableActionHead, TableHeader, TableBody, TableFooter, TableHead, TableRow, TableCell, TableCaption, TableStateRow } from "./table"
 import { Badge } from "./badge"
 import { Button } from "./button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./card"
@@ -371,6 +371,54 @@ export const StickyIdentityColumn: Story = {
                   },
                 ]}
               />
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    )
+  },
+  parameters: { layout: "padded" },
+}
+
+/**
+ * The composition every Factory table currently uses: raw `TableActionButton`
+ * children rather than the `actions` array. Collapsed, they must still become
+ * a labelled vertical menu.
+ */
+export const RowActionsFromChildren: Story = {
+  render: (_, context) => {
+    const isRtl = context.globals.direction === "rtl"
+    const t = (en: string, ar: string) => (isRtl ? ar : en)
+    const rows = [
+      { id: "SKU-0001", name: t("Flour Type 55", "دقيق نوع 55") },
+      { id: "SKU-0002", name: t("Caster Sugar", "سكر ناعم") },
+    ]
+
+    return (
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="min-w-40 ps-4">{t("Code", "الرمز")}</TableHead>
+            <TableHead className="min-w-56">{t("Name", "الاسم")}</TableHead>
+            <TableActionHead actionCount={3}>{t("Actions", "الإجراءات")}</TableActionHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((row) => (
+            <TableRow key={row.id}>
+              <TableCell className="ps-4 font-mono text-xs">{row.id}</TableCell>
+              <TableCell>{row.name}</TableCell>
+              <TableActionCell actionCount={3} label={t(`Actions for ${row.id}`, `إجراءات ${row.id}`)}>
+                <TableActionButton variant="default" label={t("Edit", "تعديل")}>
+                  <PencilIcon />
+                </TableActionButton>
+                <TableActionButton variant="secondary" label={t("View details", "عرض التفاصيل")}>
+                  <EyeIcon />
+                </TableActionButton>
+                <TableActionButton variant="destructive" label={t("Delete", "حذف")}>
+                  <Trash2Icon />
+                </TableActionButton>
+              </TableActionCell>
             </TableRow>
           ))}
         </TableBody>

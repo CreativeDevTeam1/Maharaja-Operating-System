@@ -7,7 +7,6 @@ import type {
   AdjustmentDraft,
   AdjustmentResult,
   AdjustmentSkuOption,
-  ReturnedReasonCode,
 } from "../domain/types";
 import { inventoryAdjustmentService } from "../infrastructure";
 
@@ -25,17 +24,16 @@ export type AdjustmentDraftController = {
   skus: AdjustmentSkuOption[];
   selectedSku: AdjustmentSkuOption | undefined;
   selectedBatch: AdjustmentBatch | undefined;
+  hasDraft: boolean;
   draft: AdjustmentDraft;
   validation: AdjustmentValidation;
   submitting: boolean;
+  draftSaved: boolean;
   submitted: boolean;
   error: string | null;
-  setSku(skuId: string): void;
-  setBatch(batchId: string): void;
-  setQuantity(value: string): void;
-  setReason(value: ReturnedReasonCode): void;
-  setEvidence(name: string): void;
-  setNotes(value: string): void;
+  commitDraft(draft: AdjustmentDraft): void;
+  removeDraft(): void;
+  saveDraft(): void;
   submit(): Promise<AdjustmentResult | null>;
 };
 
@@ -43,7 +41,9 @@ export function useAdjustmentDraft(): AdjustmentDraftController {
   const [loading, setLoading] = React.useState(true);
   const [skus, setSkus] = React.useState<AdjustmentSkuOption[]>([]);
   const [draft, setDraft] = React.useState<AdjustmentDraft>(INITIAL_DRAFT);
+  const [hasDraft, setHasDraft] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
+  const [draftSaved, setDraftSaved] = React.useState(false);
   const [submitted, setSubmitted] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -81,43 +81,23 @@ export function useAdjustmentDraft(): AdjustmentDraftController {
     [draft, selectedSku, selectedBatch],
   );
 
-  const setSku = React.useCallback(
-    (skuId: string) => {
-      const nextSku = selectSku(skuId, skus);
-      const firstBatch = nextSku?.batches.find((b) => b.location === "Main Inventory") ?? nextSku?.batches[0];
-      setDraft((current) => ({ ...current, skuId, batchId: firstBatch?.id ?? "" }));
-      setSubmitted(false);
-    },
-    [skus],
-  );
-
-  const setBatch = React.useCallback((batchId: string) => {
-    setDraft((current) => ({ ...current, batchId }));
+  const commitDraft = React.useCallback((nextDraft: AdjustmentDraft) => {
+    setDraft(nextDraft);
+    setHasDraft(true);
+    setDraftSaved(false);
     setSubmitted(false);
   }, []);
 
-  const setQuantity = React.useCallback((value: string) => {
-    setDraft((current) => ({ ...current, quantityGrams: value }));
+  const removeDraft = React.useCallback(() => {
+    setHasDraft(false);
+    setDraftSaved(false);
     setSubmitted(false);
   }, []);
 
-  const setReason = React.useCallback((value: ReturnedReasonCode) => {
-    setDraft((current) => ({ ...current, reasonCode: value }));
-    setSubmitted(false);
-  }, []);
-
-  const setEvidence = React.useCallback((name: string) => {
-    setDraft((current) => ({ ...current, evidenceName: name }));
-    setSubmitted(false);
-  }, []);
-
-  const setNotes = React.useCallback((value: string) => {
-    setDraft((current) => ({ ...current, notes: value }));
-    setSubmitted(false);
-  }, []);
+  const saveDraft = React.useCallback(() => setDraftSaved(true), []);
 
   const submit = React.useCallback(async () => {
-    if (!selectedSku || validation.hasErrors) return null;
+    if (!hasDraft || !selectedSku || validation.hasErrors) return null;
     setSubmitting(true);
     setError(null);
     try {
@@ -136,24 +116,31 @@ export function useAdjustmentDraft(): AdjustmentDraftController {
     } finally {
       setSubmitting(false);
     }
-  }, [draft, selectedBatch, selectedSku, validation.estimatedCostImpact, validation.hasErrors, validation.quantity]);
+  }, [
+    draft,
+    hasDraft,
+    selectedBatch,
+    selectedSku,
+    validation.estimatedCostImpact,
+    validation.hasErrors,
+    validation.quantity,
+  ]);
 
   return {
     loading,
     skus,
     selectedSku,
     selectedBatch,
+    hasDraft,
     draft,
     validation,
     submitting,
+    draftSaved,
     submitted,
     error,
-    setSku,
-    setBatch,
-    setQuantity,
-    setReason,
-    setEvidence,
-    setNotes,
+    commitDraft,
+    removeDraft,
+    saveDraft,
     submit,
   };
 }

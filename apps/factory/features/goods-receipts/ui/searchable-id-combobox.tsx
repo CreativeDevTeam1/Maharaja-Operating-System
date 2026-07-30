@@ -38,6 +38,10 @@ export function SearchableIdCombobox({
   className?: string;
 }) {
   const [query, setQuery] = React.useState("");
+  const [portalContainer, setPortalContainer] = React.useState<HTMLElement | null>(null);
+  const rememberPortalContainer = React.useCallback((input: HTMLInputElement | null) => {
+    setPortalContainer(input?.closest<HTMLElement>('[data-slot="dialog-content"]') ?? null);
+  }, []);
   const selectedLabel = options.find((option) => option.value === value)?.label ?? "";
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const filteredOptions = normalizedQuery
@@ -60,8 +64,13 @@ export function SearchableIdCombobox({
         setQuery("");
       }}
     >
-      <ComboboxInput className={className} placeholder={placeholder} aria-label={ariaLabel} />
-      <ComboboxContent>
+      <ComboboxInput
+        ref={rememberPortalContainer}
+        className={className}
+        placeholder={placeholder}
+        aria-label={ariaLabel}
+      />
+      <ComboboxContent portalContainer={portalContainer}>
         <ComboboxList>
           {filteredOptions.length === 0 ? (
             <div role="status" className="w-full py-2 text-center text-sm text-muted-foreground">

@@ -19,6 +19,7 @@ type AccessibilityMessages = {
   dismiss: string;
   pagination: string;
   scrollableDataTable: string;
+  rowActions: string;
   rowsPerPage: string;
   showingRows: (from: number, to: number, total: number) => string;
   pageOf: (page: number, totalPages: number) => string;
@@ -63,6 +64,7 @@ const ACCESSIBILITY_MESSAGES: Record<Language, AccessibilityMessages> = {
     dismiss: "Dismiss",
     pagination: "Pagination",
     scrollableDataTable: "Scrollable data table",
+    rowActions: "Row actions",
     rowsPerPage: "Rows per page",
     showingRows: (from, to, total) => `Showing ${from}\u2013${to} of ${total}`,
     pageOf: (page, totalPages) => `Page ${page} of ${totalPages}`,
@@ -102,6 +104,7 @@ const ACCESSIBILITY_MESSAGES: Record<Language, AccessibilityMessages> = {
     dismiss: "تجاهل",
     pagination: "ترقيم الصفحات",
     scrollableDataTable: "جدول بيانات قابل للتمرير",
+    rowActions: "إجراءات الصف",
     rowsPerPage: "صفوف لكل صفحة",
     showingRows: (from, to, total) => `عرض ${from}\u2013${to} من ${total}`,
     pageOf: (page, totalPages) => `الصفحة ${page} من ${totalPages}`,

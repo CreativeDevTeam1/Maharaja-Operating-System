@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { checkA11y, injectAxe } from "axe-playwright";
+import { waitForMotionToSettle } from "./helpers";
 
 const workspaceRoot = path.resolve(__dirname, "../../..");
 const pagePath = "apps/factory/features/goods-receipts/ui/new-goods-receipt-page.tsx";
@@ -128,9 +129,9 @@ async function openReceipt(
   const page = await context.newPage();
   await page.addInitScript((next) => window.localStorage.setItem("maharaja-language", next), language);
   await page.goto("/login");
-  await page.locator("#email").fill("inventory");
-  await page.locator("#password").fill(password);
-  await page.locator('button[type="submit"]').click();
+  await page.locator("#email:visible").fill("inventory");
+  await page.locator("#password:visible").fill(password);
+  await page.locator('button[type="submit"]:visible').click();
   await expect(page).toHaveURL(/\/dashboard\/inventory$/);
   await page.goto("/dashboard/inventory/new-goods-receipt");
   return page;
@@ -142,8 +143,11 @@ async function fillLine(page: Page, index: number, sku: string, quantity: string
   const picker = editor.getByRole("combobox", { name: "SKU dropdown" });
   await picker.click();
   await picker.fill(sku);
-  await page.getByRole("option").first().click();
-  await editor.getByRole("spinbutton", { name: "Quantity (grams)" }).fill(quantity);
+  await page
+    .locator('[data-slot="combobox-content"]:visible [data-slot="combobox-item"]')
+    .first()
+    .click();
+  await editor.getByRole("spinbutton", { name: "Quantity in grams" }).fill(quantity);
   await editor.getByRole("spinbutton", { name: "Unit price per gram" }).fill(price);
 }
 
@@ -213,7 +217,7 @@ test.describe("Goods receipt workflow behaves end to end", () => {
     await expect(form).toBeVisible();
 
     // Prepopulated with the selected row, and only that row is editable.
-    const quantity = form.getByRole("spinbutton", { name: "Quantity (grams)" });
+    const quantity = form.getByRole("spinbutton", { name: "Quantity in grams" });
     await expect(quantity).toHaveValue("1000");
     await expect(page.locator('[data-slot="receipt-line-editor"]')).toHaveCount(1);
 
@@ -258,7 +262,8 @@ test.describe("Goods receipt workflow behaves end to end", () => {
     const trigger = page.getByRole("button", { name: "Add New Line" });
 
     await trigger.focus();
-    await page.keyboard.press("Enter");
+    await expect(trigger).toBeFocused();
+    await trigger.press("Enter");
     const form = page.getByRole("dialog", { name: "Add New Line" });
     await expect(form).toBeVisible();
 
@@ -293,8 +298,11 @@ test.describe("Goods receipt workflow behaves end to end", () => {
       const form = page.locator('[data-slot="dialog-content"]');
       await expect(form).toBeVisible();
       await expect(form).toHaveCSS("direction", language === "ar" ? "rtl" : "ltr");
+      await waitForMotionToSettle(form);
 
       await checkA11y(page, '[data-slot="dialog-content"]', {
+        detailedReport: true,
+        detailedReportOptions: { html: true },
         axeOptions: {
           runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
         },

@@ -49,8 +49,7 @@ import {
   PageContainer,
   PageError,
   PageHeader,
-  PageLoading,
-  SearchInput,
+  PageLoading,
   SectionCard,
   StatusBanner,
   TableActionButton,
@@ -115,7 +114,8 @@ function isEmployeeActive(employee: EmployeeResponse) {
 export function HrAdminPage() {
   const { t, isRtl, dir } = useFactoryTranslation();
   const hr = useHrAdmin();
-  const [query, setQuery] = React.useState("");
+  // Table search was retired; the directory filter keeps its neutral value.
+  const query = "";
   const [createOpen, setCreateOpen] = React.useState(false);
   const [creating, setCreating] = React.useState(false);
   const [createError, setCreateError] = React.useState<string | null>(null);
@@ -444,16 +444,7 @@ export function HrAdminPage() {
           icon={Users}
           title={t("admin.employees")}
           description={t("admin.employeesDescription")}
-          contentPadding="bare"
-          headerActions={
-            <SearchInput
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={t("admin.searchEmployees")}
-              ariaLabel={t("admin.searchEmployees")}
-              className="w-full sm:w-96"
-            />
-          }
+          contentPadding="bare"
         >
           <DataTableScroll divider>
             <Table className="min-w-[64rem] table-fixed" scrollLabel={t("admin.employees")}>

@@ -42,7 +42,12 @@ export function FieldBlock({
     <div className={cn("min-w-0 space-y-1.5", className)}>
       <Label id={labelId} htmlFor={controlId} className="text-xs font-medium">
         {label}
-        {required ? <span className="text-destructive"> *</span> : null}
+        {required ? (
+          <span aria-hidden="true" className="text-danger-foreground">
+            {" "}
+            *
+          </span>
+        ) : null}
       </Label>
       <FieldControlProvider controlId={controlId} labelId={labelId}>
         {child}

@@ -48,6 +48,7 @@ import {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
+  findActiveNavigationItem,
   useLanguagePreference,
   useSidebar,
   useTheme,
@@ -77,10 +78,6 @@ function initials(name: string | undefined) {
     .join("")
     .slice(0, 2)
     .toUpperCase();
-}
-
-function isActivePath(pathname: string, href: string) {
-  return pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
 }
 
 export function FactoryShell({ children }: { children: React.ReactNode }) {
@@ -116,6 +113,18 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
     [can],
   );
 
+  const activeNavigation = React.useMemo(() => {
+    const item = findActiveNavigationItem(
+      pathname,
+      visibleGroups.flatMap((group) => group.items),
+    );
+    const group = item
+      ? visibleGroups.find((candidate) => candidate.items.includes(item))
+      : undefined;
+
+    return { group, item };
+  }, [pathname, visibleGroups]);
+
   const unreadNotificationCount = notificationItems.filter((item) => item.unread).length;
   const unreadAlertCount = notificationItems.filter(
     (item) => item.unread && (item.kind === "urgent" || item.kind === "warning"),
@@ -135,12 +144,7 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
       return [{ href: "/dashboard", label: t("nav.dashboard"), isLast: true }];
     }
 
-    const group = visibleGroups.find((candidate) =>
-      candidate.items.some((item) => isActivePath(pathname, item.href)),
-    );
-    const item = group?.items
-      .filter((candidate) => isActivePath(pathname, candidate.href))
-      .sort((left, right) => right.href.length - left.href.length)[0];
+    const { group, item } = activeNavigation;
     const result = [{ href: "/dashboard", label: t("nav.dashboard"), isLast: false }];
 
     if (group) {
@@ -159,19 +163,16 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
     }
 
     return result.map((crumb, index) => ({ ...crumb, isLast: index === result.length - 1 }));
-  }, [pathname, t, visibleGroups]);
+  }, [activeNavigation, pathname, t]);
 
   React.useEffect(() => {
-    const currentItem = visibleGroups
-      .flatMap((group) => group.items)
-      .filter((item) => isActivePath(pathname, item.href))
-      .sort((left, right) => right.href.length - left.href.length)[0];
+    const currentItem = activeNavigation.item;
     const suffix = currentItem && pathname !== currentItem.href
       ? ` — ${decodeURIComponent(pathname.split("/").filter(Boolean).at(-1) ?? "")}`
       : "";
     const pageTitle = currentItem ? `${t(currentItem.labelKey)}${suffix}` : breadcrumbs.at(-1)?.label ?? t("nav.dashboard");
     document.title = `${pageTitle} — Maharaja Factory OS`;
-  }, [breadcrumbs, pathname, t, visibleGroups]);
+  }, [activeNavigation.item, breadcrumbs, pathname, t]);
 
   const closeMobileSidebar = React.useCallback(() => {
     if (isMobile) {
@@ -240,14 +241,19 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
         <SidebarContent>
           {visibleGroups.map((group) => (
             <SidebarGroup key={group.label}>
-              <SidebarGroupLabel>{t(group.labelKey)}</SidebarGroupLabel>
+              <SidebarGroupLabel
+                data-current-section={activeNavigation.group === group}
+                className="data-[current-section=true]:font-semibold data-[current-section=true]:text-sidebar-accent-foreground"
+              >
+                {t(group.labelKey)}
+              </SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
                   {group.items.map((item) => (
                     <SidebarMenuItem key={item.href}>
                       <SidebarMenuButton
                         asChild
-                        isActive={isActivePath(pathname, item.href)}
+                        isActive={activeNavigation.item === item}
                         tooltip={t(item.labelKey)}
                       >
                         <Link href={item.href} onClick={closeMobileSidebar}>

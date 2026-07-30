@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { checkA11y, injectAxe } from "axe-playwright";
+import { waitForMotionToSettle } from "./helpers";
 
 const workspaceRoot = path.resolve(__dirname, "../../..");
 const pagePath = "apps/factory/features/employee-consumption/ui/employee-consumption-page.tsx";
@@ -115,9 +116,9 @@ async function openConsumption(
   const page = await context.newPage();
   await page.addInitScript((next) => window.localStorage.setItem("maharaja-language", next), language);
   await page.goto("/login");
-  await page.locator("#email").fill("inventory");
-  await page.locator("#password").fill(password);
-  await page.locator('button[type="submit"]').click();
+  await page.locator("#email:visible").fill("inventory");
+  await page.locator("#password:visible").fill(password);
+  await page.locator('button[type="submit"]:visible').click();
   await expect(page).toHaveURL(/\/dashboard\/inventory$/);
   await page.goto("/dashboard/inventory/employee-consumption-record");
   return page;
@@ -126,7 +127,7 @@ async function openConsumption(
 /** Sets the quantity on the nth staged line editor inside the open dialog. */
 async function setQuantity(page: Page, index: number, quantity: string) {
   const editor = page.locator('[data-slot="consumption-line-editor"]').nth(index);
-  await editor.getByRole("spinbutton", { name: "Quantity (grams)" }).fill(quantity);
+  await editor.getByRole("spinbutton", { name: "Quantity in grams" }).fill(quantity);
 }
 
 test.describe("Employee consumption workflow behaves end to end", () => {
@@ -191,7 +192,7 @@ test.describe("Employee consumption workflow behaves end to end", () => {
     form = page.getByRole("dialog", { name: "Edit consumption line" });
     await expect(form).toBeVisible();
 
-    const quantity = form.getByRole("spinbutton", { name: "Quantity (grams)" });
+    const quantity = form.getByRole("spinbutton", { name: "Quantity in grams" });
     await expect(quantity).toHaveValue("500");
     await expect(page.locator('[data-slot="consumption-line-editor"]')).toHaveCount(1);
 
@@ -267,8 +268,11 @@ test.describe("Employee consumption workflow behaves end to end", () => {
       const form = page.locator('[data-slot="dialog-content"]');
       await expect(form).toBeVisible();
       await expect(form).toHaveCSS("direction", language === "ar" ? "rtl" : "ltr");
+      await waitForMotionToSettle(form);
 
       await checkA11y(page, '[data-slot="dialog-content"]', {
+        detailedReport: true,
+        detailedReportOptions: { html: true },
         axeOptions: {
           runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
         },

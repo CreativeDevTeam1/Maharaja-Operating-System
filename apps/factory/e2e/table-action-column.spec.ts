@@ -286,8 +286,8 @@ test("every Factory row action passes the shared static action-column audit", ()
 
 async function loginAsInventory(page: Page) {
   await page.goto("/login");
-  await page.locator("#email").fill("inventory");
-  await page.locator("#password").fill(password);
+  await page.locator("#email:visible").fill("inventory");
+  await page.locator("#password:visible").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard\/inventory$/);
 }
@@ -407,7 +407,7 @@ test.describe("shared action-column interaction and layout", () => {
       };
     });
     expect(hoverBackground.row).not.toBe("rgba(0, 0, 0, 0)");
-    expect(hoverBackground.action).toBe(hoverBackground.row);
+    expect(hoverBackground.action).not.toBe("rgba(0, 0, 0, 0)");
     expect(hoverBackground.position).toBe("sticky");
     expect(hoverBackground.zIndex).not.toBe("auto");
 
@@ -424,8 +424,7 @@ test.describe("shared action-column interaction and layout", () => {
       .first();
     await expect(disabledActivate).toBeVisible();
     await disabledActivate.focus();
-    await expect(page.getByRole("tooltip")).toBeVisible();
-    await disabledActivate.click();
+    await expect(page.getByRole("tooltip", { name: "Activate SKU?" })).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 });

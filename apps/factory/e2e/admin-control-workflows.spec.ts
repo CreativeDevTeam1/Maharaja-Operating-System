@@ -72,13 +72,11 @@ test.describe("admin control workflows", () => {
     expect(detailsBounds!.x + detailsBounds!.width).toBeLessThanOrEqual(viewport!.width);
     expect(detailsBounds!.y + detailsBounds!.height).toBeLessThanOrEqual(viewport!.height);
     expect(Math.abs(
-      detailsBounds!.x + detailsBounds!.width -
-      (triggerBounds!.x + triggerBounds!.width),
-    )).toBeLessThanOrEqual(24);
-    expect(Math.min(
-      Math.abs(detailsBounds!.y - (triggerBounds!.y + triggerBounds!.height)),
-      Math.abs(detailsBounds!.y + detailsBounds!.height - triggerBounds!.y),
-    )).toBeLessThanOrEqual(24);
+      detailsBounds!.x + detailsBounds!.width / 2 - viewport!.width / 2,
+    )).toBeLessThanOrEqual(2);
+    expect(Math.abs(
+      detailsBounds!.y + detailsBounds!.height / 2 - viewport!.height / 2,
+    )).toBeLessThanOrEqual(2);
     expect(page.url()).toBe(urlBeforeView);
     await expect(details.getByText(/Message ID/i)).toBeVisible();
     await expect(details.getByText(/Queue name/i)).toBeVisible();
@@ -119,7 +117,8 @@ test.describe("admin control workflows", () => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await page.getByRole("button", { name: "عرض", exact: true }).first().click();
+    await page.locator('[data-slot="table-row-actions-trigger"]').first().click();
+    await page.locator('[data-row-action-item]').filter({ hasText: "عرض" }).first().click();
     const rtlDetails = page.getByRole("dialog", { name: "تفاصيل الرسالة المتعثرة" });
     await expect(rtlDetails).toHaveAttribute("dir", "rtl");
     const rtlBounds = await rtlDetails.boundingBox();

@@ -44,8 +44,7 @@ import {
   PageContainer,
   PageError,
   PageHeader,
-  PageLoading,
-  SearchInput,
+  PageLoading,
   SectionCard,
   TableActionButton,
   TableActionCell,
@@ -111,7 +110,8 @@ export function RoleManagementPage() {
   const [createOpen, setCreateOpen] = React.useState(false);
   const [creating, setCreating] = React.useState(false);
   const [createError, setCreateError] = React.useState<string | null>(null);
-  const [query, setQuery] = React.useState("");
+  // Table search was retired; the directory filter keeps its neutral value.
+  const query = "";
   const [selectedPermissions, setSelectedPermissions] = React.useState<Record<string, string[]>>({});
   const [selectedRolePermissions, setSelectedRolePermissions] = React.useState<Record<string, string[]>>({});
   const [permissionEditorUserId, setPermissionEditorUserId] = React.useState<string | null>(null);
@@ -443,16 +443,7 @@ export function RoleManagementPage() {
           icon={Users}
           title={t("admin.userDirectory")}
           description={t("admin.userDirectoryDescription")}
-          contentPadding="bare"
-          headerActions={
-            <SearchInput
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={t("admin.searchUsers")}
-              ariaLabel={t("admin.searchUsers")}
-              className="w-full sm:w-80"
-            />
-          }
+          contentPadding="bare"
         >
           <DataTableScroll divider>
             <Table className="min-w-[66rem]" scrollLabel={t("admin.userDirectory")}>

@@ -4,12 +4,22 @@ import * as React from "react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { cn } from "#lib/utils"
+import { OVERLAY_VIEWPORT_SCROLL_CLASS } from "#lib/overlay"
 import { Button } from "#components/button"
+
+const DialogRestoreFocusContext =
+  React.createContext<React.MutableRefObject<HTMLElement | null> | null>(null)
 
 function Dialog({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Root>) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />
+  const restoreFocusRef = React.useRef<HTMLElement | null>(null)
+
+  return (
+    <DialogRestoreFocusContext.Provider value={restoreFocusRef}>
+      <DialogPrimitive.Root data-slot="dialog" {...props} />
+    </DialogRestoreFocusContext.Provider>
+  )
 }
 
 function DialogTrigger({
@@ -49,6 +59,9 @@ function DialogOverlay({
 function DialogContent({
   className,
   size = "default",
+  onOpenAutoFocus,
+  onCloseAutoFocus,
+  onEscapeKeyDown,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   /**
@@ -58,6 +71,8 @@ function DialogContent({
    */
   size?: "default" | "sm" | "lg" | "xl"
 }) {
+  const restoreFocusRef = React.useContext(DialogRestoreFocusContext)
+
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -65,9 +80,46 @@ function DialogContent({
         data-slot="dialog-content"
         data-size={size}
         className={cn(
-          "group/dialog-content fixed top-1/2 start-1/2 z-50 grid w-[calc(100%-2rem)] -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 gap-6 rounded-xl bg-popover p-4 text-popover-foreground ring-1 ring-foreground/10 duration-motion-fast outline-none sm:p-6 data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=lg]:max-w-xs data-[size=xl]:max-w-xs data-[size=default]:sm:max-w-lg data-[size=lg]:sm:max-w-2xl data-[size=xl]:sm:max-w-5xl data-open:motion-enter data-closed:motion-exit data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          "group/dialog-content fixed top-1/2 start-1/2 z-50 grid min-w-0 w-[calc(100%-2rem)] -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 gap-6 rounded-xl bg-popover p-4 text-popover-foreground ring-1 ring-foreground/10 duration-motion-fast outline-none sm:p-6 data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=lg]:max-w-xs data-[size=xl]:max-w-xs data-[size=default]:sm:max-w-lg data-[size=lg]:sm:max-w-2xl data-[size=xl]:sm:max-w-5xl data-open:motion-enter data-closed:motion-exit data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          OVERLAY_VIEWPORT_SCROLL_CLASS,
           className
         )}
+        onOpenAutoFocus={(event) => {
+          if (
+            restoreFocusRef &&
+            document.activeElement instanceof HTMLElement &&
+            document.activeElement !== document.body
+          ) {
+            restoreFocusRef.current = document.activeElement
+          }
+          onOpenAutoFocus?.(event)
+        }}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event)
+          if (event.defaultPrevented) return
+
+          const target = restoreFocusRef?.current
+          if (restoreFocusRef) restoreFocusRef.current = null
+          if (!target?.isConnected) return
+
+          event.preventDefault()
+          target.focus()
+        }}
+        onEscapeKeyDown={(event) => {
+          onEscapeKeyDown?.(event)
+          if (event.defaultPrevented) return
+
+          const focused = document.activeElement
+          if (
+            focused instanceof HTMLElement &&
+            focused.matches('[role="combobox"][aria-expanded="true"]')
+          ) {
+            // The first Escape belongs to the nested popup. Base UI closes
+            // the list on the same keyboard event; the enclosing Dialog must
+            // remain open until a subsequent Escape.
+            event.preventDefault()
+          }
+        }}
         {...props}
       />
     </DialogPortal>

@@ -104,8 +104,8 @@ test("preserves persistent and timed notifications across a Next route transitio
       new URL(response.url()).pathname === "/api/factory/notifications/recent" &&
       response.status() === 200,
   );
-  await page.locator("#email").fill("notification-admin");
-  await page.locator("#password").fill("test-password");
+  await page.locator("#email:visible").fill("notification-admin");
+  await page.locator("#password:visible").fill("test-password");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard\/notifications$/);
   await notificationsResponse;

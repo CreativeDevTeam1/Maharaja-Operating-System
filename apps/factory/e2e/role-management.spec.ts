@@ -570,13 +570,11 @@ test.describe("Role Management", () => {
     await expect(pageHeader.getByRole("button", { name: "Create New User" })).toBeVisible();
 
     const directory = page.getByRole("region", { name: "User Directory" });
-    const headerActions = directory.locator('[data-slot="card-header-controls"]');
-    const search = headerActions.getByRole("searchbox", { name: "Search users by name, username, email, or role" });
-    await expect(search).toBeVisible();
-    await search.fill("Inactive Operator");
+
+    // Table search bars were retired; the directory header carries no searchbox
+    // and every user stays listed.
+    await expect(directory.getByRole("searchbox")).toHaveCount(0);
     await expect(directory.getByText("Inactive Operator", { exact: true })).toBeVisible();
-    await expect(directory.getByText("Factory Administrator", { exact: true })).toHaveCount(0);
-    await search.clear();
     await expect(directory.getByText("Factory Administrator", { exact: true })).toBeVisible();
   });
 

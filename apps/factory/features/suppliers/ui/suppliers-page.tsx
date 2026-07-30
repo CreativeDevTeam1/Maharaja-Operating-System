@@ -24,8 +24,7 @@ import {
 import {
   DataTableScroll,
   PageContainer,
-  PageHeader,
-  SearchInput,
+  PageHeader,
   TableActionCell,
   TableActionHead,
   TableActionButton,
@@ -43,7 +42,8 @@ export function SuppliersPage() {
   const { t } = useFactoryTranslation();
 
   const [status, setStatus] = React.useState<SupplierStatusFilter>("active");
-  const [search, setSearch] = React.useState("");
+  // Table search was retired; filtering is by the header controls only.
+  const search = "";
   // "active" is served by the list query itself; the other views need the
   // inactive records loaded before they can be narrowed client-side.
   const list = useSuppliersList({ includeInactive: status !== "active" });
@@ -101,16 +101,7 @@ export function SuppliersPage() {
           description={t("suppliers.manageSupplierRecords")}
           controlsLabel={t("suppliers.searchSuppliers")}
           controls={
-            <>
-              <div className="w-full sm:w-64">
-                <SearchInput
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder={t("suppliers.searchByNameCodeOrEmail")}
-                  ariaLabel={t("suppliers.searchSuppliers")}
-                  className="h-9"
-                />
-              </div>
+            <>
               <div className="w-full sm:w-44">
                 <Select value={status} onValueChange={(value) => setStatus(value as SupplierStatusFilter)}>
                   <SelectTrigger className="h-9" aria-label={t("suppliers.statusFilter")}>
