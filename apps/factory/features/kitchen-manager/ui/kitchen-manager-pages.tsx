@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Fragment } from "react";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -56,7 +57,7 @@ import {
   TableActionHead,
   TableEmptyRow,
 } from "@/components";
-import { formatGrams, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
+import { formatGrams, toneBadge, toneRowBg, useFactoryTranslation, workflowStatusKey, type Tone } from "@/lib";
 import { useKitchenManagerWorkspace } from "../application/use-kitchen-manager-workspace";
 import { CreateKitchenRequestDialog } from "./create-kitchen-request-dialog";
 import type {
@@ -75,14 +76,18 @@ const areaKey: Record<KitchenArea, string> = {
   Spices: "kitchenManager.area.spices",
 };
 
-const requestStatusKey: Record<KitchenRequestStatus, string> = {
-  Draft: "kitchenManager.requestStatus.draft",
-  "Pending GM Approval": "kitchenManager.requestStatus.pendingGmApproval",
-  Approved: "kitchenManager.requestStatus.approved",
-  "Partially Fulfilled": "kitchenManager.requestStatus.partiallyFulfilled",
-  Fulfilled: "kitchenManager.requestStatus.fulfilled",
-  Rejected: "kitchenManager.requestStatus.rejected",
-};
+/** Statuses offered in the queue filter, in lifecycle order. */
+const REQUEST_STATUS_FILTERS: KitchenRequestStatus[] = [
+  "DRAFT",
+  "SUBMITTED",
+  "APPROVED_FULL",
+  "APPROVED_PARTIAL",
+  "DISPATCHED",
+  "RECEIVED",
+  "DISCREPANCY_REVIEW",
+  "CLOSED",
+  "REJECTED",
+];
 
 const deliveryStatusKey: Record<KitchenDeliveryStatus, string> = {
   "In transit": "kitchenManager.deliveryStatus.inTransit",
@@ -105,13 +110,32 @@ const consumptionStatusKey: Record<KitchenConsumption["status"], string> = {
 };
 
 const requestTone: Record<KitchenRequestStatus, Tone> = {
-  Draft: "default",
-  "Pending GM Approval": "warning",
-  Approved: "info",
-  "Partially Fulfilled": "warning",
-  Fulfilled: "success",
-  Rejected: "danger",
+  DRAFT: "default",
+  SUBMITTED: "warning",
+  APPROVED_FULL: "info",
+  APPROVED_PARTIAL: "warning",
+  DISPATCHED: "info",
+  RECEIVED: "success",
+  CLOSED: "success",
+  DISCREPANCY_REVIEW: "danger",
+  REJECTED: "danger",
 };
+
+/**
+ * Label + tone for a request status. An unrecognized code from the API prints
+ * as itself rather than borrowing another status's label — the silent collapse
+ * into "Draft" is the bug this replaced.
+ */
+function useRequestStatus() {
+  const { t } = useFactoryTranslation();
+  return (status: KitchenRequestStatus) => {
+    const key = workflowStatusKey(status);
+    return {
+      label: key ? t(key) : String(status).replaceAll("_", " "),
+      tone: requestTone[status] ?? ("default" as Tone),
+    };
+  };
+}
 
 const deliveryTone: Record<KitchenDeliveryStatus, Tone> = {
   "In transit": "info",
@@ -178,6 +202,7 @@ function KitchenDeliveryView({ row }: { row: KitchenDelivery }) {
 
 function KitchenRequestView({ row }: { row: KitchenRequest }) {
   const { t, dir } = useFactoryTranslation();
+  const requestStatus = useRequestStatus();
   const requestedItems: KitchenRequestItem[] = row.requestedItems?.length
     ? row.requestedItems
     : row.skuSummary.split(",").map((name) => ({ name: name.trim(), requestedGrams: 0 }));
@@ -191,7 +216,7 @@ function KitchenRequestView({ row }: { row: KitchenRequest }) {
       dir={dir}
     >
       <DetailsDialogGrid>
-        <DetailsDialogItem label={t("kitchenManager.status")} value={<StatusBadge label={t(requestStatusKey[row.status])} tone={requestTone[row.status]} />} />
+        <DetailsDialogItem label={t("kitchenManager.status")} value={<StatusBadge label={requestStatus(row.status).label} tone={requestStatus(row.status).tone} />} />
         <DetailsDialogItem label={t("kitchenManager.priority")} value={<StatusBadge label={t(priorityKey[row.priority])} tone={priorityTone[row.priority]} />} />
         <DetailsDialogItem label={t("kitchenManager.area")} value={t(areaKey[row.area])} />
         <DetailsDialogItem label={t("kitchenManager.station")} value={row.station} />
@@ -238,10 +263,14 @@ function KitchenHeader({
   title,
   description,
   onRequestCreated,
+  createOpen,
+  onCreateClosed,
 }: {
   title: string;
   description: string;
   onRequestCreated?: (requestId: string) => void | Promise<void>;
+  createOpen?: boolean;
+  onCreateClosed?: () => void;
 }) {
   const { t } = useFactoryTranslation();
   return (
@@ -255,7 +284,7 @@ function KitchenHeader({
           <Button variant="outline" size="sm" asChild>
             <Link href="/dashboard/kitchen/requests">{t("kitchenManager.requestQueue")}</Link>
           </Button>
-          <CreateKitchenRequestDialog onCreated={onRequestCreated} />
+          <CreateKitchenRequestDialog onCreated={onRequestCreated} defaultOpen={createOpen} onClosed={onCreateClosed} />
         </>
       }
     />
@@ -264,6 +293,7 @@ function KitchenHeader({
 
 export function KitchenManagerDashboardPage() {
   const { t } = useFactoryTranslation();
+  const requestStatus = useRequestStatus();
   const workspace = useKitchenManagerWorkspace();
 
   if (workspace.status === "loading") {
@@ -289,7 +319,7 @@ export function KitchenManagerDashboardPage() {
       id: "pending",
       icon: ClipboardList,
       label: "Main kitchen pending requests",
-      value: String(mainKitchenRequests.filter((row) => row.status === "Pending GM Approval").length),
+      value: String(mainKitchenRequests.filter((row) => row.status === "SUBMITTED").length),
       sub: "Scoped to Main Kitchen",
       tone: "warning" as Tone,
     },
@@ -297,7 +327,7 @@ export function KitchenManagerDashboardPage() {
       id: "approved",
       icon: PackageCheck,
       label: "Main kitchen approved for dispatch",
-      value: String(mainKitchenRequests.filter((row) => row.status === "Approved" || row.status === "Partially Fulfilled").length),
+      value: String(mainKitchenRequests.filter((row) => row.status === "APPROVED_FULL" || row.status === "APPROVED_PARTIAL").length),
       sub: "Awaiting inventory issue",
       tone: "info" as Tone,
     },
@@ -373,7 +403,7 @@ export function KitchenManagerDashboardPage() {
                     <TableCell className="font-mono text-xs">{formatGrams(row.requestedGrams)}</TableCell>
                     <TableCell className="font-mono text-xs">{row.approvedGrams ? formatGrams(row.approvedGrams) : "-"}</TableCell>
                     <TableCell className="text-xs">{row.neededBy}</TableCell>
-                    <TableCell><StatusBadge label={t(requestStatusKey[row.status])} tone={requestTone[row.status]} /></TableCell>
+                    <TableCell><StatusBadge label={requestStatus(row.status).label} tone={requestStatus(row.status).tone} /></TableCell>
                     <TableActionCell actionCount={1}>
                       <KitchenRequestView row={row} />
                     </TableActionCell>
@@ -438,9 +468,18 @@ export function KitchenManagerDashboardPage() {
 
 export function KitchenRequestsPage() {
   const { t } = useFactoryTranslation();
+  const requestStatus = useRequestStatus();
   const workspace = useKitchenManagerWorkspace();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  // `?new=1` is how the retired /dashboard/kitchen/new-request route arrives here.
+  const openCreateOnMount = searchParams.get("new") === "1";
   const [rejecting, setRejecting] = React.useState<string | null>(null);
   const [rejectReason, setRejectReason] = React.useState("");
+  const [search, setSearch] = React.useState("");
+  const [areaFilter, setAreaFilter] = React.useState<"all" | KitchenArea>("all");
+  const [statusFilter, setStatusFilter] = React.useState<"all" | KitchenRequestStatus>("all");
 
   if (workspace.status === "loading") {
     return (
@@ -457,6 +496,23 @@ export function KitchenRequestsPage() {
     );
   }
   const data = workspace.data;
+  const needle = search.trim().toLowerCase();
+
+  // Drop `?new=1` once the dialog closes so a refresh or Back does not reopen it.
+  function clearCreateFlag() {
+    if (!openCreateOnMount) return;
+    const next = new URLSearchParams(searchParams.toString());
+    next.delete("new");
+    router.replace(next.size > 0 ? `${pathname}?${next.toString()}` : pathname, { scroll: false });
+  }
+
+  const visibleRequests = data.requestQueue.filter((row) => {
+    if (areaFilter !== "all" && row.area !== areaFilter) return false;
+    if (statusFilter !== "all" && row.status !== statusFilter) return false;
+    if (!needle) return true;
+    const haystack = [row.id, row.owner, row.station, row.skuSummary, ...(row.requestedItems ?? []).map((item) => item.name)];
+    return haystack.some((field) => field?.toLowerCase().includes(needle));
+  });
 
   return (
     <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
@@ -465,6 +521,8 @@ export function KitchenRequestsPage() {
           title={t("kitchenManager.kitchenRequestQueue")}
           description={t("kitchenManager.trackRequestLifecycleFromDraftTo")}
           onRequestCreated={() => workspace.reload()}
+          createOpen={openCreateOnMount}
+          onCreateClosed={clearCreateFlag}
         />
         {workspace.actionError ? (
           <StatusBanner tone="danger" title={t("Decision failed", "فشل القرار")} description={workspace.actionError} />
@@ -506,29 +564,34 @@ export function KitchenRequestsPage() {
             divider
             primary={
               <FilterField label={t("kitchenManager.search")}>
-                <Input aria-label={t("kitchenManager.searchRequests")} placeholder="KR-2038 / station / SKU" />
+                <Input
+                  aria-label={t("kitchenManager.searchRequests")}
+                  placeholder="KR-2038 / station / SKU"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                />
               </FilterField>
             }
             secondary={
               <>
                 <FilterField label={t("kitchenManager.area")} width="sm">
-                  <Select defaultValue="all">
+                  <Select value={areaFilter} onValueChange={(value) => setAreaFilter(value as "all" | KitchenArea)}>
                     <SelectTrigger aria-label={t("kitchenManager.area")}><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">{t("kitchenManager.all")}</SelectItem>
-                      <SelectItem value="main">{t("kitchenManager.mainKitchen")}</SelectItem>
-                      <SelectItem value="spices">{t("kitchenManager.spices")}</SelectItem>
+                      <SelectItem value="Main Kitchen">{t("kitchenManager.mainKitchen")}</SelectItem>
+                      <SelectItem value="Spices">{t("kitchenManager.spices")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </FilterField>
                 <FilterField label={t("kitchenManager.status")} width="md">
-                  <Select defaultValue="all">
+                  <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as "all" | KitchenRequestStatus)}>
                     <SelectTrigger aria-label={t("kitchenManager.status")}><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">{t("kitchenManager.all")}</SelectItem>
-                      <SelectItem value="pending">{t("kitchenManager.pendingGmApproval")}</SelectItem>
-                      <SelectItem value="approved">{t("kitchenManager.approved_2")}</SelectItem>
-                      <SelectItem value="partial">{t("kitchenManager.partiallyFulfilled")}</SelectItem>
+                      {REQUEST_STATUS_FILTERS.map((status) => (
+                        <SelectItem key={status} value={status}>{requestStatus(status).label}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </FilterField>
@@ -551,8 +614,8 @@ export function KitchenRequestsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data.requestQueue.length === 0 ? <TableEmptyRow colSpan={9} message={t("kitchenManager.noRequestsMatchTheCurrentFilters")} /> : null}
-                {data.requestQueue.map((row) => (
+                {visibleRequests.length === 0 ? <TableEmptyRow colSpan={9} message={t("kitchenManager.noRequestsMatchTheCurrentFilters")} /> : null}
+                {visibleRequests.map((row) => (
                   <TableRow key={row.id}>
                     <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
                     <TableCell>{row.owner}</TableCell>
@@ -561,14 +624,14 @@ export function KitchenRequestsPage() {
                     <TableCell className="font-mono text-xs">{formatGrams(row.requestedGrams)}</TableCell>
                     <TableCell className="font-mono text-xs">{row.approvedGrams ? formatGrams(row.approvedGrams) : "-"}</TableCell>
                     <TableCell><StatusBadge label={t(priorityKey[row.priority])} tone={priorityTone[row.priority]} /></TableCell>
-                    <TableCell><StatusBadge label={t(requestStatusKey[row.status])} tone={requestTone[row.status]} /></TableCell>
+                    <TableCell><StatusBadge label={requestStatus(row.status).label} tone={requestStatus(row.status).tone} /></TableCell>
                     <TableActionCell actionCount={3}>
                       <KitchenRequestView row={row} />
                       <TableActionButton
                         label={t(`Approve ${row.id}`, `اعتماد ${row.id}`)}
                         tooltip={t("Governed self-approval — recorded in the audit trail", "اعتماد ذاتي محوكم — يُسجل في سجل التدقيق")}
                         variant="default"
-                        disabled={row.status !== "Pending GM Approval" || workspace.confirming === row.id}
+                        disabled={row.status !== "SUBMITTED" || workspace.confirming === row.id}
                         loading={workspace.confirming === row.id}
                         onClick={() => void workspace.approveRequest(row.id)}
                       >
@@ -578,7 +641,7 @@ export function KitchenRequestsPage() {
                         label={t(`Reject ${row.id}`, `رفض ${row.id}`)}
                         tooltip={t("Reject with reason", "رفض مع ذكر السبب")}
                         variant="destructive"
-                        disabled={row.status !== "Pending GM Approval" || workspace.confirming === row.id}
+                        disabled={row.status !== "SUBMITTED" || workspace.confirming === row.id}
                         onClick={() => setRejecting(row.id)}
                       >
                         <XCircle className="size-3" />
@@ -825,7 +888,7 @@ export function KitchenDeliveriesPage() {
 }
 
 export function KitchenConsumptionPage() {
-  const { t } = useFactoryTranslation();
+  const { t, language } = useFactoryTranslation();
   const workspace = useKitchenManagerWorkspace();
 
   if (workspace.status === "loading") {
@@ -872,13 +935,14 @@ export function KitchenConsumptionPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
+                {data.consumption.length === 0 ? <TableEmptyRow colSpan={8} message={t("kitchenManager.noConsumptionRecorded")} /> : null}
                 {data.consumption.map((row) => {
                   const tone: Tone = row.status === "On plan" ? "success" : row.status === "Over plan" ? "danger" : "warning";
                   return (
                     <TableRow key={row.id} className={toneRowBg[tone]}>
                       <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
                       <TableCell>{t(areaKey[row.area])}</TableCell>
-                      <TableCell>{row.sku}</TableCell>
+                      <TableCell>{row.sku[language]}</TableCell>
                       <TableCell className="font-mono text-xs">{row.batch}</TableCell>
                       <TableCell className="font-mono text-xs">{formatGrams(row.plannedGrams)}</TableCell>
                       <TableCell className="font-mono text-xs">{formatGrams(row.actualGrams)}</TableCell>
@@ -897,7 +961,7 @@ export function KitchenConsumptionPage() {
 }
 
 export function KitchenAlertsPage() {
-  const { t } = useFactoryTranslation();
+  const { t, language } = useFactoryTranslation();
   const workspace = useKitchenManagerWorkspace();
 
   if (workspace.status === "loading") {
@@ -915,6 +979,7 @@ export function KitchenAlertsPage() {
     );
   }
   const data = workspace.data;
+  const urgentAlerts = data.alerts.filter((row) => row.priority !== "Medium").length;
 
   return (
     <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
@@ -923,11 +988,19 @@ export function KitchenAlertsPage() {
           title={t("kitchenManager.kitchenAlerts")}
           description={t("kitchenManager.exceptionsBlockedRequestsVarianceNotesAnd")}
         />
-        <StatusBanner
-          tone="danger"
-          title={t("kitchenManager.criticalSpicesRequestBlocked")}
-          description={t("kitchenManager.kr2037NeedsGmApprovalBefore")}
-        />
+        {data.alerts.length === 0 ? (
+          <StatusBanner
+            tone="success"
+            title={t("kitchenManager.alertsAllClear")}
+            description={t("kitchenManager.alertsAllClearDesc")}
+          />
+        ) : (
+          <StatusBanner
+            tone={urgentAlerts ? "danger" : "warning"}
+            title={t("kitchenManager.alertsUrgent", { count: urgentAlerts || data.alerts.length })}
+            description={t(urgentAlerts ? "kitchenManager.alertsUrgentDesc" : "kitchenManager.alertsRoutineDesc")}
+          />
+        )}
         <SectionCard
           icon={AlertTriangle}
           title={t("kitchenManager.alertQueue")}
@@ -949,18 +1022,19 @@ export function KitchenAlertsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
+                {data.alerts.length === 0 ? <TableEmptyRow colSpan={8} message={t("kitchenManager.noAlerts")} /> : null}
                 {data.alerts.map((row) => (
                   <TableRow key={row.id} className={toneRowBg[priorityTone[row.priority]]}>
                     <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
                     <TableCell>{t(areaKey[row.area])}</TableCell>
                     <TableCell><StatusBadge label={t(priorityKey[row.priority])} tone={priorityTone[row.priority]} /></TableCell>
-                    <TableCell>{row.title}</TableCell>
-                    <TableCell>{row.owner}</TableCell>
+                    <TableCell>{row.title[language]}</TableCell>
+                    <TableCell>{row.owner[language]}</TableCell>
                     <TableCell className="font-mono text-xs">{row.age}</TableCell>
                     <TableCell className="font-mono text-xs">{row.linkedRecord}</TableCell>
                     <TableActionCell actionCount={1}>
                       <TableActionButton label={t("kitchenManager.review")} asChild>
-                        <Link href="/dashboard/kitchen/requests"><FileWarning className="size-3" /></Link>
+                        <Link href={row.linkedHref}><FileWarning className="size-3" /></Link>
                       </TableActionButton>
                     </TableActionCell>
                   </TableRow>

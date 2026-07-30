@@ -437,6 +437,8 @@ export function factoryAdminApi(client: ApiClient) {
 export function usersApi(client: ApiClient) {
   return {
     list: () => client.get<UserResponse[]>("/api/factory/users"),
+    /** Names only — readable by any authenticated user, unlike `list`. */
+    directory: () => client.get<UserDirectoryEntry[]>("/api/factory/users/directory"),
     roles: () => client.get<RoleResponse[]>("/api/factory/users/roles"),
     permissions: () => client.get<PermissionResponse[]>("/api/factory/users/permissions"),
     create: (body: UserCreateRequest, opts?: RequestOptions) =>

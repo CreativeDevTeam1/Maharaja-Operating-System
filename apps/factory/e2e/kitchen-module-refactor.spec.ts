@@ -56,7 +56,7 @@ async function stubKitchenApi(page: Page): Promise<KitchenStubState> {
   const requests = [
     {
       id: "KR-9001",
-      status: "APPROVED",
+      status: "APPROVED_FULL",
       requestedByUserId: "Main Kitchen Manager",
       destinationLocationId: "location-kitchen-main",
       submittedAt: "2026-07-22T07:00:00.000Z",
@@ -86,6 +86,22 @@ async function stubKitchenApi(page: Page): Promise<KitchenStubState> {
       decisionReason: null,
       rejectionReason: null,
       lines: [{ id: "KRL-9002-1", itemId: "RAW-CREAM", requestedQtyG: 12000, approvedQtyG: null, needByDate: "2026-07-22T13:00:00.000Z" }],
+    },
+    {
+      // A terminal status the queue used to collapse into "Draft".
+      id: "KR-9003",
+      status: "CLOSED",
+      requestedByUserId: "Main Kitchen Manager",
+      destinationLocationId: "location-kitchen-main",
+      submittedAt: "2026-07-21T07:00:00.000Z",
+      approvedByUserId: "Omar Hassan",
+      approvedAt: "2026-07-21T08:00:00.000Z",
+      dispatchedAt: "2026-07-21T09:00:00.000Z",
+      receivedAt: "2026-07-21T10:00:00.000Z",
+      dispatchVoucherId: "DV-9003",
+      decisionReason: null,
+      rejectionReason: null,
+      lines: [{ id: "KRL-9003-1", itemId: "RAW-SUGAR", requestedQtyG: 5000, approvedQtyG: 5000, needByDate: "2026-07-21T12:00:00.000Z" }],
     },
   ];
 
@@ -120,16 +136,94 @@ async function stubKitchenApi(page: Page): Promise<KitchenStubState> {
     createdAt: now,
     updatedAt: now,
   }]));
-  await page.route("**/api/factory/locations**", (route) => fulfill(route, [{
-    id: "location-kitchen-main",
-    code: "KITCHEN-MAIN",
-    nameEn: "Main Kitchen",
-    nameAr: "المطبخ الرئيسي",
-    type: "Kitchen",
-    isActive: true,
-    isDefault: true,
-    address: null,
-  }]));
+  await page.route("**/api/factory/locations**", (route) => fulfill(route, [
+    {
+      id: "location-kitchen-main",
+      code: "KITCHEN-MAIN",
+      nameEn: "Main Kitchen",
+      nameAr: "المطبخ الرئيسي",
+      type: "Kitchen",
+      isActive: true,
+      isDefault: true,
+      address: null,
+    },
+    {
+      id: "location-kitchen-spices",
+      code: "KITCHEN-SPICES",
+      nameEn: "Spices Kitchen",
+      nameAr: "مطبخ البهارات",
+      type: "Kitchen",
+      isActive: true,
+      isDefault: false,
+      address: null,
+    },
+    {
+      id: "location-factory-main",
+      code: "FACTORY-MAIN",
+      nameEn: "Factory Main",
+      nameAr: "المصنع الرئيسي",
+      type: "Factory",
+      isActive: true,
+      isDefault: false,
+      address: null,
+    },
+  ]));
+  const batch = (over: Record<string, unknown>) => ({
+    id: "batch-0000-0000-0000-000000000000",
+    recipeVersionId: "recipe-version-1",
+    outputSkuId: "sku-flour",
+    outputLocationId: "location-kitchen-main",
+    plannedOutputQtyG: 50000,
+    status: "IN_PROGRESS",
+    startedAt: "2026-07-22T06:00:00.000Z",
+    startedByUserId: "Main Kitchen Manager",
+    finalizedAt: null,
+    finalizedByUserId: null,
+    effectiveCostPerG: null,
+    hasDeviation: false,
+    deviationAcknowledgedAt: null,
+    deviationAcknowledgedByUserId: null,
+    deviationAcknowledgedNotes: null,
+    deviationStatus: null,
+    deviationReviewedAt: null,
+    deviationReviewedByUserId: null,
+    deviationReviewNotes: null,
+    unabsorbedShrinkG: null,
+    stages: [],
+    ingredients: [],
+    ...over,
+  });
+  await page.route("**/api/factory/production-batches**", (route) => fulfill(route, [
+    batch({
+      id: "batch-main-1",
+      ingredients: [
+        { id: "ing-over", ingredientSkuId: "sku-flour", plannedQuantityG: 10000, consumedQuantityG: 12500, costPerUnitG: 0.04, finalQuantityG: null },
+        { id: "ing-under", ingredientSkuId: "sku-cream", plannedQuantityG: 4000, consumedQuantityG: 3600, costPerUnitG: 0.09, finalQuantityG: null },
+        { id: "ing-onplan", ingredientSkuId: "sku-flour", plannedQuantityG: 2000, consumedQuantityG: 2000, costPerUnitG: 0.04, finalQuantityG: null },
+        // Not consumed yet — must not render as a 100% under-plan variance.
+        { id: "ing-pending", ingredientSkuId: "sku-flour", plannedQuantityG: 7000, consumedQuantityG: null, costPerUnitG: null, finalQuantityG: null },
+      ],
+    }),
+    batch({
+      id: "batch-spices-1",
+      outputLocationId: "location-kitchen-spices",
+      hasDeviation: true,
+      ingredients: [
+        { id: "ing-spice", ingredientSkuId: "sku-flour", plannedQuantityG: 900, consumedQuantityG: 900, costPerUnitG: 1.2, finalQuantityG: null },
+      ],
+    }),
+    // Not a kitchen — must be excluded from both the consumption table and alerts.
+    batch({
+      id: "batch-factory-1",
+      outputLocationId: "location-factory-main",
+      hasDeviation: true,
+      ingredients: [
+        { id: "ing-factory", ingredientSkuId: "sku-flour", plannedQuantityG: 500, consumedQuantityG: 999, costPerUnitG: 0.04, finalQuantityG: null },
+      ],
+    }),
+  ]));
+  // Registered after the broader glob above: Playwright matches the newest route first.
+  await page.route("**/api/factory/production-batches/exceptions**", (route) => fulfill(route, []));
   await page.route("**/api/factory/inventory/current-stock**", (route) => fulfill(route, [{
     skuId: "sku-flour",
     skuCode: "RAW-FLOUR",
@@ -209,6 +303,97 @@ test.describe("Kitchen module interactions", () => {
     await page.keyboard.press("Escape");
     await expect(details).toHaveCount(0);
     await expect(trigger).toBeFocused();
+  });
+
+  test("labels every backend status and narrows the queue by status and search", async ({ page }) => {
+    await page.goto("/dashboard/kitchen/requests");
+    const rows = page.locator("tbody tr");
+    await expect(rows).toHaveCount(3);
+
+    // CLOSED and APPROVED_PARTIAL used to collapse into "Draft" / "Partially Fulfilled".
+    await expect(rows.filter({ hasText: "KR-9003" })).toContainText("Closed");
+    await expect(rows.filter({ hasText: "KR-9001" })).toContainText("Approved in full");
+    await expect(page.getByText("Draft", { exact: true })).toHaveCount(0);
+
+    const statusFilter = page.getByLabel("Status", { exact: true });
+    await statusFilter.click();
+    await page.getByRole("option", { name: "Closed", exact: true }).click();
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText("KR-9003");
+
+    await statusFilter.click();
+    await page.getByRole("option", { name: "All", exact: true }).click();
+    await expect(rows).toHaveCount(3);
+
+    await page.getByLabel("Search requests").fill("KR-9002");
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText("KR-9002");
+
+    await page.getByLabel("Search requests").fill("nothing-matches-this");
+    await expect(page.getByText("No requests match the current filters")).toBeVisible();
+  });
+
+  test("redirects the retired new-request route onto the queue with the dialog open", async ({ page }) => {
+    await page.goto("/dashboard/kitchen/new-request");
+    await expect(page).toHaveURL(/\/dashboard\/kitchen\/requests\?new=1$/);
+
+    const form = page.getByRole("dialog", { name: "New Kitchen Request" });
+    await expect(form).toBeVisible();
+
+    // Closing drops the flag, so a refresh or Back does not reopen the dialog.
+    await page.keyboard.press("Escape");
+    await expect(form).toHaveCount(0);
+    await expect(page).toHaveURL(/\/dashboard\/kitchen\/requests$/);
+
+    // Reaching the queue directly must not auto-open it.
+    await page.goto("/dashboard/kitchen/requests");
+    await expect(page.getByRole("heading", { name: "Kitchen Request Queue" })).toBeVisible();
+    await expect(form).toHaveCount(0);
+  });
+
+  test("builds Kitchen Consumption from kitchen batch ingredients", async ({ page }) => {
+    await page.goto("/dashboard/kitchen/consumption");
+    const rows = page.locator("tbody tr");
+    // 3 consumed ingredients from the Main Kitchen batch + 1 from Spices.
+    // The un-consumed line and the whole Factory batch are excluded.
+    await expect(rows).toHaveCount(4);
+    await expect(page.getByText("ING-FACT")).toHaveCount(0);
+
+    // Largest absolute variance leads the table.
+    const over = rows.first();
+    await expect(over).toContainText("Flour Type 55");
+    await expect(over).toContainText("10,000 g");
+    await expect(over).toContainText("12,500 g");
+    await expect(over).toContainText("2,500 g");
+    await expect(over).toContainText("Over plan");
+
+    await expect(rows.filter({ hasText: "ING-UNDE" })).toContainText("Under plan");
+    await expect(rows.filter({ hasText: "ING-ONPL" })).toContainText("On plan");
+    // Spices batch resolves its own area rather than defaulting to Main Kitchen.
+    await expect(rows.filter({ hasText: "ING-SPIC" })).toContainText("Spices");
+  });
+
+  test("derives Kitchen Alerts from blocked requests and batch deviations", async ({ page }) => {
+    await page.goto("/dashboard/kitchen/alerts");
+    const rows = page.locator("tbody tr");
+    await expect(rows).toHaveCount(2);
+
+    const deviation = rows.filter({ hasText: "Batch ingredient deviation not yet acknowledged" });
+    await expect(deviation).toContainText("Critical");
+    await expect(deviation).toContainText("Spices");
+    await expect(deviation).toContainText("Kitchen Manager");
+
+    // Submitted 8 days ago in the fixture — well past the critical wait threshold.
+    const approval = rows.filter({ hasText: "Request blocked awaiting GM approval" });
+    await expect(approval).toContainText("Critical");
+    await expect(approval).toContainText("General Manager");
+
+    // The Factory batch also has hasDeviation — it must not reach the kitchen queue.
+    await expect(page.getByText("BATCH-FA")).toHaveCount(0);
+
+    // Review links point at the screen that can action the alert.
+    await expect(deviation.getByRole("link")).toHaveAttribute("href", "/dashboard/production/exceptions");
+    await expect(approval.getByRole("link")).toHaveAttribute("href", "/dashboard/kitchen/requests");
   });
 
   test("creates a Kitchen Request from the New request dialog", async ({ page }) => {

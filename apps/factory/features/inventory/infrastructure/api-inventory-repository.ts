@@ -15,6 +15,7 @@ import {
   locationsApi,
   skusApi,
 } from "../../../lib/api";
+import { reasonCodeKeys, workflowStatusKeys } from "../../../lib/backend-codes";
 import { translateKey } from "../../../lib/i18n";
 import { localizedCodeLabel, localizedName } from "../../../lib/localized-name";
 import type { FactoryInventoryRepository } from "../application/inventory-service";
@@ -45,32 +46,6 @@ function codePair(
   return { en: localizedCodeLabel(record, "en"), ar: localizedCodeLabel(record, "ar") };
 }
 
-const statusKeys: Record<string, string> = {
-  DRAFT: "workflowStatus.draft",
-  SUBMITTED: "workflowStatus.submitted",
-  APPROVED_FULL: "workflowStatus.approvedFull",
-  APPROVED_PARTIAL: "workflowStatus.approvedPartial",
-  APPROVED: "workflowStatus.approved",
-  REJECTED: "workflowStatus.rejected",
-  DISPATCHED: "workflowStatus.dispatched",
-  RECEIVED: "workflowStatus.received",
-  CLOSED: "workflowStatus.closed",
-  DISCREPANCY_REVIEW: "workflowStatus.discrepancyReview",
-  PENDING: "workflowStatus.pending",
-  VOIDED: "workflowStatus.voided",
-  ACTIVE: "workflowStatus.active",
-  EXPIRED: "workflowStatus.expired",
-  DEPLETED: "workflowStatus.depleted",
-};
-
-const reasonKeys: Record<string, string> = {
-  SPOILAGE: "reasonCode.spoilage",
-  COUNT_VARIANCE: "reasonCode.countVariance",
-  EXPIRY: "reasonCode.expiry",
-  THEFT: "reasonCode.theft",
-  OTHER: "reasonCode.other",
-};
-
 /** Backend status/reason codes are stable identifiers — translate, don't prettify. */
 function codeLabel(map: Record<string, string>, value: string | null | undefined): Bilingual {
   if (!value) return bilingual("-");
@@ -78,8 +53,8 @@ function codeLabel(map: Record<string, string>, value: string | null | undefined
   return key ? catalog(key) : bilingual(value.replaceAll("_", " "));
 }
 
-const statusPair = (value: string | null | undefined) => codeLabel(statusKeys, value);
-const reasonPair = (value: string | null | undefined) => codeLabel(reasonKeys, value);
+const statusPair = (value: string | null | undefined) => codeLabel(workflowStatusKeys, value);
+const reasonPair = (value: string | null | undefined) => codeLabel(reasonCodeKeys, value);
 
 /** A note that falls back to the translated status when the row carries none. */
 function notePair(note: string | null | undefined, status: string): Bilingual {

@@ -1,7 +1,25 @@
 import type { Tone } from "@/lib";
 
 export type KitchenArea = "Main Kitchen" | "Spices";
-export type KitchenRequestStatus = "Draft" | "Pending GM Approval" | "Approved" | "Partially Fulfilled" | "Fulfilled" | "Rejected";
+/**
+ * The backend lifecycle verbatim (`KitchenRequest.Statuses` on the API).
+ *
+ * The previous display-string union had no member for CLOSED or
+ * DISCREPANCY_REVIEW, so those rows fell through to "Draft", and it gave
+ * APPROVED_PARTIAL and DISPATCHED the same label. Carrying the API's own codes
+ * keeps the states distinct; the UI translates them through
+ * `workflowStatusKey` at render time.
+ */
+export type KitchenRequestStatus =
+  | "DRAFT"
+  | "SUBMITTED"
+  | "APPROVED_FULL"
+  | "APPROVED_PARTIAL"
+  | "REJECTED"
+  | "DISPATCHED"
+  | "RECEIVED"
+  | "CLOSED"
+  | "DISCREPANCY_REVIEW";
 export type KitchenDeliveryStatus = "In transit" | "Ready for confirmation" | "Partial" | "Confirmed" | "Exception";
 export type KitchenAlertPriority = "Critical" | "High" | "Medium";
 export type KitchenKpiIconKey = "requests" | "approved" | "deliveries" | "sla";
@@ -60,10 +78,21 @@ export type KitchenDeliveryLine = {
   approvedQtyG: number;
 };
 
+/**
+ * Names and composed sentences are resolved for both locales when the row is
+ * built, because the repository has no access to the active language — the same
+ * contract the inventory workspace uses.
+ */
+export type Bilingual = { en: string; ar: string };
+
+/**
+ * One ingredient line of a production batch run in a kitchen: what the recipe
+ * planned against what the batch actually consumed.
+ */
 export type KitchenConsumption = {
   id: string;
   area: KitchenArea;
-  sku: string;
+  sku: Bilingual;
   plannedGrams: number;
   actualGrams: number;
   varianceGrams: number;
@@ -75,10 +104,13 @@ export type KitchenAlert = {
   id: string;
   area: KitchenArea;
   priority: KitchenAlertPriority;
-  title: string;
-  owner: string;
+  title: Bilingual;
+  /** Role accountable for clearing the alert — the API exposes no user directory to a kitchen manager. */
+  owner: Bilingual;
   age: string;
   linkedRecord: string;
+  /** Screen that can actually action the alert. */
+  linkedHref: string;
 };
 
 export type KitchenDiscrepancyCase = {
