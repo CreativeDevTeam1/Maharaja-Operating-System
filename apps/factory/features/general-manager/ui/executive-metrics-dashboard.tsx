@@ -79,10 +79,7 @@ const ordersConfig = {
 
 const analyticsChartIds = [
   "production",
-  "inventory",
-  "approvals",
   "finance",
-  "performance",
   "orders",
 ] as const;
 
@@ -182,8 +179,8 @@ export function ExecutiveMetricsDashboard({ analytics, generatedAt }: ExecutiveM
   } satisfies ChartConfig), [t]);
   const inventoryRows = React.useMemo(() => analytics.inventoryByLocation.map((item) => ({
     ...item,
-    location: t(`executiveMetrics.location.${item.location.replaceAll(" ", "").replace(/^./, (value) => value.toLowerCase())}`),
-  })), [analytics.inventoryByLocation, t]);
+    location: language === "ar" ? item.locationAr : item.location,
+  })), [analytics.inventoryByLocation, language]);
   const performanceRows = React.useMemo(() => analytics.performanceByArea.map((item) => ({
     ...item,
     area: t(`executiveMetrics.area.${item.area.toLowerCase()}`),
@@ -234,11 +231,11 @@ export function ExecutiveMetricsDashboard({ analytics, generatedAt }: ExecutiveM
           sub={t("executiveMetrics.targetValue", { value: "95%" })}
           tone={current.approvalSla >= 95 ? "success" : "warning"}
           trend={{
-            value: formatSigned(approvalDelta, "%"),
+            value: formatSigned(approvalDelta, locale, "%"),
             direction: approvalDelta > 0 ? "up" : approvalDelta < 0 ? "down" : "flat",
             sentiment: approvalDelta >= 0 ? "success" : "danger",
             label: t("executiveMetrics.vsPriorWeek"),
-            accessibleLabel: t("executiveMetrics.changeAccessible", { value: formatSigned(approvalDelta, " percent") }),
+            accessibleLabel: t("executiveMetrics.changeAccessible", { value: formatSigned(approvalDelta, locale, " percent") }),
           }}
         />
         <KpiCard
@@ -274,7 +271,7 @@ export function ExecutiveMetricsDashboard({ analytics, generatedAt }: ExecutiveM
           sub={t("executiveMetrics.completedAndDelayed", { completed: current.ordersCompleted, delayed: current.ordersDelayed })}
           tone={orderRate >= 95 ? "success" : "warning"}
           trend={{
-            value: formatSigned(orderRate - previousOrderRate, "%"),
+            value: formatSigned(orderRate - previousOrderRate, locale, "%"),
             direction: orderRate > previousOrderRate ? "up" : orderRate < previousOrderRate ? "down" : "flat",
             sentiment: orderRate >= previousOrderRate ? "success" : "danger",
             label: t("executiveMetrics.vsPriorWeek"),
@@ -316,7 +313,6 @@ export function ExecutiveMetricsDashboard({ analytics, generatedAt }: ExecutiveM
         <ChartCard
           title={t("executiveMetrics.inventoryDistribution")}
           description={t("executiveMetrics.inventoryDistributionDescription")}
-          action={reportingWindowSelect("inventory", t("executiveMetrics.inventoryDistribution"))}
           footer={t("executiveMetrics.inventoryGuidance")}
         >
           <ChartContainer config={inventoryChartConfig} className="h-72 w-full aspect-auto" aria-label={t("executiveMetrics.inventoryDistributionAccessible")} data-testid="inventory-chart">
@@ -346,7 +342,6 @@ export function ExecutiveMetricsDashboard({ analytics, generatedAt }: ExecutiveM
           description={t("executiveMetrics.approvalMixDescription")}
           value={approvalTotal.toLocaleString(locale)}
           detail={t("executiveMetrics.totalDecisions")}
-          action={reportingWindowSelect("approvals", t("executiveMetrics.approvalMix"))}
           footer={t("executiveMetrics.approvalGuidance")}
         >
           <ChartContainer config={approvalChartConfig} className="h-72 w-full aspect-auto" aria-label={t("executiveMetrics.approvalMixAccessible")} data-testid="approval-chart">
@@ -409,7 +404,6 @@ export function ExecutiveMetricsDashboard({ analytics, generatedAt }: ExecutiveM
         <ChartCard
           title={t("executiveMetrics.crossFunctionalPerformance")}
           description={t("executiveMetrics.crossFunctionalDescription")}
-          action={reportingWindowSelect("performance", t("executiveMetrics.crossFunctionalPerformance"))}
           footer={t("executiveMetrics.crossFunctionalGuidance")}
           className="xl:col-span-2"
           contentClassName="gap-4"

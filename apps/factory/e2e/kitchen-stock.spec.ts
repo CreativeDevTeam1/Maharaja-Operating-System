@@ -185,9 +185,12 @@ test.describe("Kitchen Stock inventory management", () => {
 
     await chooseOption(page.getByRole("combobox", { name: "Kitchen" }), "Spices Kitchen");
     await chooseOption(page.getByRole("combobox", { name: "Status" }), "Low Stock");
+    const pageHeader = page.locator('[data-slot="page-header"]');
+    await expect(pageHeader.getByRole("button", { name: "Export Excel" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Current Kitchen Stock" }).getByRole("button", { name: "Export Excel" })).toHaveCount(0);
 
     const download = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Export Excel" }).click();
+    await pageHeader.getByRole("button", { name: "Export Excel" }).click();
     expect((await download).suggestedFilename()).toBe("kitchen-stock.xlsx");
     expect(exportBody).not.toBeNull();
     expect(exportBody!.titleEn).toBe("Kitchen Stock");

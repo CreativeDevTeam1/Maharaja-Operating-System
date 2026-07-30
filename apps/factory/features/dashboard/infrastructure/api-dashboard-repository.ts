@@ -11,7 +11,7 @@ import {
   factoryAdminApi,
   productionBatchesApi,
 } from "@/lib/api";
-import { parseSummary, requestTypeKey } from "@/lib";
+import { emptyAdminAnalyticsResponse, parseSummary, requestTypeKey } from "@/lib";
 import type { FactoryDashboardRepository } from "../application/dashboard-service";
 import type { DashboardMetric, FactoryDashboardOverview, WorkQueueItem } from "../domain/types";
 
@@ -25,6 +25,7 @@ const emptyDashboardResponse: AdminDashboardResponse = {
   lowStockSkuCount: 0,
   discrepancyCount: 0,
   pendingFinancialOutboundCount: 0,
+  analytics: emptyAdminAnalyticsResponse,
 };
 
 function formatCompactNumber(value: number): string {

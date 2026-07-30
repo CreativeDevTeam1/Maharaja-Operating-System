@@ -72,11 +72,24 @@ test.describe("General Manager consolidated dashboard", () => {
   });
 
   test("loads Executive Metrics and keeps reporting windows local to each analytics card", async ({ page }) => {
+    const dashboardResponse = page.waitForResponse((response) =>
+      response.request().method() === "GET"
+      && new URL(response.url()).pathname === "/api/factory/admin/dashboard"
+      && response.ok(),
+    );
     await page.getByRole("navigation", { name: "Primary navigation" })
       .getByRole("link", { name: "Executive Metrics", exact: true })
       .click();
+    const dashboard = await (await dashboardResponse).json() as {
+      analytics: {
+        periods: Array<{ productionActualKg: number }>;
+        inventoryByLocation: Array<{ location: string; locationAr: string }>;
+      };
+    };
     await expect(page).toHaveURL(/\/dashboard\/general-manager\/analytics$/);
     await expect(page.getByRole("heading", { name: "Executive Metrics" })).toBeVisible();
+    expect(dashboard.analytics.periods).toHaveLength(12);
+    expect(dashboard.analytics.inventoryByLocation.every((item) => item.location && item.locationAr)).toBe(true);
 
     for (const testId of [
       "operational-trend-chart",
@@ -93,10 +106,7 @@ test.describe("General Manager consolidated dashboard", () => {
     for (const chartId of [
       "operational",
       "production",
-      "inventory",
-      "approvals",
       "finance",
-      "performance",
       "orders",
     ]) {
       await expect(page.getByTestId(`${chartId}-reporting-window`)).toBeVisible();
@@ -106,6 +116,9 @@ test.describe("General Manager consolidated dashboard", () => {
     const productionTable = page.getByRole("table", { name: "Production output vs plan" });
     await expect(sourceTable.getByRole("row")).toHaveCount(9);
     await expect(productionTable.getByRole("row")).toHaveCount(9);
+    await expect(productionTable.getByRole("row").last()).toContainText(
+      String(dashboard.analytics.periods.at(-1)!.productionActualKg),
+    );
     await page.getByTestId("operational-reporting-window").click();
     await page.getByRole("option", { name: "Last 4 weeks" }).click();
     await expect(sourceTable.getByRole("row")).toHaveCount(5);

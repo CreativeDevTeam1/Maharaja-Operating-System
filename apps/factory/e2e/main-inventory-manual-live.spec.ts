@@ -89,7 +89,10 @@ test.describe("Main Inventory manual live browser coverage", () => {
     await login(page);
     await page.goto("/dashboard/inventory");
     const stockTable = page.getByRole("region", { name: "Current Stock" });
+    const pageHeader = page.locator('[data-slot="page-header"]');
     await expect(stockTable).toBeVisible();
+    await expect(pageHeader.getByRole("button", { name: "Export Excel" })).toBeVisible();
+    await expect(stockTable.getByRole("button", { name: "Export Excel" })).toHaveCount(0);
 
     const firstSku = (await stockTable.locator("tbody tr").first().locator("td").first().innerText()).trim();
     await page.getByRole("searchbox", { name: "Search stock by SKU, item, or location" }).fill(firstSku);
@@ -101,7 +104,7 @@ test.describe("Main Inventory manual live browser coverage", () => {
       .toBe(1);
 
     const download = page.waitForEvent("download");
-    await stockTable.getByRole("button", { name: "Export Excel" }).click();
+    await pageHeader.getByRole("button", { name: "Export Excel" }).click();
     expect((await download).suggestedFilename()).toBe("main-inventory.xlsx");
     expect(exportBody).not.toBeNull();
     expect(exportBody!.titleEn).toBe("Main Inventory");

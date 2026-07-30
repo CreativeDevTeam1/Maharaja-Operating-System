@@ -185,6 +185,12 @@ export function KitchenStockPage() {
           iconTone="info"
           title={t("kitchenStock.title")}
           description={t("kitchenStock.description")}
+          actions={
+            <Button size="sm" onClick={() => void exportExcel()} disabled={isExporting || filtered.length === 0}>
+              <FileSpreadsheet aria-hidden="true" />
+              {t("kitchenStock.exportExcel")}
+            </Button>
+          }
         />
 
         {lowStockCount > 0 ? (
@@ -200,51 +206,45 @@ export function KitchenStockPage() {
           title={t("kitchenStock.currentStock")}
           description={t("kitchenStock.currentStockDesc")}
           headerActions={
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <Button size="sm" onClick={() => void exportExcel()} disabled={isExporting || filtered.length === 0}>
-                <FileSpreadsheet aria-hidden="true" />
-                {t("kitchenStock.exportExcel")}
-              </Button>
-              <CardHeaderFilters aria-label={t("kitchenStock.filters")}>
-                <Select value={activeLocationFilter} onValueChange={setLocationFilter}>
-                  <SelectTrigger
-                    className="bg-background"
-                    aria-label={t("kitchenStock.filterLocation")}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {!myKitchenLocationId ? (
-                      <SelectItem value="all">{t("kitchenStock.allLocations")}</SelectItem>
-                    ) : null}
-                    {state.locations.map((location) => (
-                      <SelectItem key={location.id} value={location.id}>
-                        {locationNames.get(location.id) ?? location.code}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
-                <Select
-                  value={statusFilter}
-                  onValueChange={(value) => setStatusFilter(value as KitchenStockStatusFilter)}
+            <CardHeaderFilters aria-label={t("kitchenStock.filters")}>
+              <Select value={activeLocationFilter} onValueChange={setLocationFilter}>
+                <SelectTrigger
+                  className="bg-background"
+                  aria-label={t("kitchenStock.filterLocation")}
                 >
-                  <SelectTrigger
-                    className="bg-background"
-                    aria-label={t("kitchenStock.statusFilter")}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{t("kitchenStock.allStatuses")}</SelectItem>
-                    <SelectItem value="in_stock">{t("kitchenStock.in_stock")}</SelectItem>
-                    <SelectItem value="low_stock">{t("kitchenStock.low_stock")}</SelectItem>
-                    <SelectItem value="out_of_stock">{t("kitchenStock.out_of_stock")}</SelectItem>
-                    <SelectItem value="expiring_soon">{t("kitchenStock.expiring_soon")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </CardHeaderFilters>
-            </div>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {!myKitchenLocationId ? (
+                    <SelectItem value="all">{t("kitchenStock.allLocations")}</SelectItem>
+                  ) : null}
+                  {state.locations.map((location) => (
+                    <SelectItem key={location.id} value={location.id}>
+                      {locationNames.get(location.id) ?? location.code}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select
+                value={statusFilter}
+                onValueChange={(value) => setStatusFilter(value as KitchenStockStatusFilter)}
+              >
+                <SelectTrigger
+                  className="bg-background"
+                  aria-label={t("kitchenStock.statusFilter")}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t("kitchenStock.allStatuses")}</SelectItem>
+                  <SelectItem value="in_stock">{t("kitchenStock.in_stock")}</SelectItem>
+                  <SelectItem value="low_stock">{t("kitchenStock.low_stock")}</SelectItem>
+                  <SelectItem value="out_of_stock">{t("kitchenStock.out_of_stock")}</SelectItem>
+                  <SelectItem value="expiring_soon">{t("kitchenStock.expiring_soon")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </CardHeaderFilters>
           }
           contentPadding="bare"
         >

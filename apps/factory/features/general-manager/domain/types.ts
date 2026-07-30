@@ -95,6 +95,7 @@ export type GmAnalytics = {
   }>;
   inventoryByLocation: Array<{
     location: string;
+    locationAr: string;
     value: number;
     atRiskValue: number;
   }>;

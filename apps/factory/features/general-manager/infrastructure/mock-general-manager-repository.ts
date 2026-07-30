@@ -52,10 +52,10 @@ export const generalManagerWorkspace: GeneralManagerWorkspace = {
       { status: "Escalated", count: 3 },
     ],
     inventoryByLocation: [
-      { location: "Main Inventory", value: 28600, atRiskValue: 2300 },
-      { location: "Main Kitchen", value: 12650, atRiskValue: 980 },
-      { location: "Spices", value: 7200, atRiskValue: 1640 },
-      { location: "Cold Storage", value: 2800, atRiskValue: 320 },
+      { location: "Main Inventory", locationAr: "المخزون الرئيسي", value: 28600, atRiskValue: 2300 },
+      { location: "Main Kitchen", locationAr: "المطبخ الرئيسي", value: 12650, atRiskValue: 980 },
+      { location: "Spices", locationAr: "التوابل", value: 7200, atRiskValue: 1640 },
+      { location: "Cold Storage", locationAr: "التخزين البارد", value: 2800, atRiskValue: 320 },
     ],
     performanceByArea: [
       { area: "Approvals", actual: 91, target: 95 },
