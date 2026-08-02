@@ -113,8 +113,7 @@ try {
   const gmForm = page.getByRole("dialog", { name: "Add New Adjustment" });
   await gmForm.getByLabel("SKU", { exact: true }).click();
   await page.getByRole("option", { name: stock.skuNameEn, exact: true }).click();
-  await gmForm.getByLabel("Batch", { exact: true }).click();
-  await page.getByRole("option", { name: new RegExp(`^FACTORY-MAIN:`) }).click();
+  // Selecting a SKU already chooses its first Main Inventory batch.
   await gmForm.getByLabel("Quantity in grams").fill(String(QUANTITY_G));
   await gmForm.getByLabel("Reason code").click();
   await page.getByRole("option", { name: "THEFT", exact: true }).click();
@@ -143,7 +142,7 @@ try {
 
   banner("PHASE 3 - THE SAME GM APPROVES\nGM self-approval is explicitly allowed; Kitchen and Inventory Managers remain blocked from THEFT.");
   await page.goto(`${WEB}/dashboard#approval-workspace`);
-  const approvalRow = page.locator("table tbody tr", { hasText: adjustment.id }).first();
+  const approvalRow = page.locator("table tbody tr", { hasText: adjustment.adjustmentNumber }).first();
   await approvalRow.waitFor({ state: "visible", timeout: 15000 });
   await approvalRow.scrollIntoViewIfNeeded();
   await pause();

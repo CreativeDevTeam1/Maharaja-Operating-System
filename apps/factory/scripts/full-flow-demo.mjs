@@ -10,8 +10,9 @@ import { chromium } from "@playwright/test";
 
 const BASE = "http://localhost:3000";
 const PASSWORD = "P@ssw0rd!2026";
-const SLOW_MO = 550; // ms between every simulated action - tune to taste
-const PAUSE = 2200; // ms to sit still after a meaningful step so you can read the screen
+const SLOW_MO = Number(process.env.FLOW_SLOW_MO_MS ?? 550);
+const PAUSE = Number(process.env.FLOW_PAUSE_MS ?? 2200);
+const recipeName = `Kitchen Flow Chicken ${Date.now()}`;
 
 function ordinal(n) {
   const s = ["th", "st", "nd", "rd"];
@@ -83,27 +84,33 @@ try {
   await page.getByRole("button", { name: "Add New Line" }).click();
   await pause(1000);
 
-  await page.getByLabel("Supplier dropdown").click();
+  const receiptDialog = page.getByRole("dialog", { name: "Add New Line" });
+  await receiptDialog.locator('input[type="file"][aria-label="Invoice attachment upload"]').setInputFiles({
+    name: `kitchen-flow-${Date.now()}.pdf`,
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4\n% Kitchen flow browser test\n"),
+  });
+
+  await receiptDialog.getByLabel("Supplier dropdown").click();
   await pause(500);
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   await pause(700);
 
-  await page.getByLabel("Invoice type").click();
+  await receiptDialog.getByLabel("Invoice type").click();
   await pause(500);
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   await pause(700);
 
-  await page.getByLabel("SKU dropdown").click();
-  await page.getByLabel("SKU dropdown").fill("chicken");
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("Enter");
+  await receiptDialog.getByLabel("SKU dropdown").click();
+  await receiptDialog.getByLabel("SKU dropdown").fill("RAW-CHICKEN-001");
+  await page.getByRole("option", { name: /RAW-CHICKEN-001/ }).click();
   await pause(1000);
 
-  await page.getByLabel(/Quantity in grams/).fill("100000");
+  await receiptDialog.getByLabel(/Quantity in grams/).fill("100000");
   await pause(600);
-  await page.getByLabel(/Unit price per gram/).fill("0.02");
+  await receiptDialog.getByLabel(/Unit price per gram/).fill("0.02");
   await pause(600);
 
   const expiryBtn = page.getByRole("button", { name: "Expiry date" });
@@ -118,13 +125,17 @@ try {
   }
 
   await pause(1000);
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await pause(1500);
+  await receiptDialog.getByRole("button", { name: "Save", exact: true }).click();
+  await receiptDialog.waitFor({ state: "hidden" });
 
-  const saveReceiptBtn = page.getByRole("button", { name: "Save Receipt" });
-  if (await saveReceiptBtn.isVisible().catch(() => false)) {
-    await saveReceiptBtn.click();
-  }
+  const receiptResponse = page.waitForResponse((response) =>
+    response.request().method() === "POST"
+    && new URL(response.url()).pathname === "/api/factory/goods-receipts",
+  );
+  await page.getByRole("button", { name: "Save Receipt" }).click();
+  const savedReceipt = await receiptResponse;
+  if (!savedReceipt.ok()) throw new Error(`Goods receipt failed: ${savedReceipt.status()} ${await savedReceipt.text()}`);
+  await page.waitForURL(/\/dashboard\/inventory\/goods-receipts\/saved\?id=/);
   await pause(2000);
   banner("Phase 1 done: 100,000 g of chicken breast received at Factory Main, 0.0200 EGP/g.");
 
@@ -169,8 +180,13 @@ try {
   // request again (the dispatch queue usually lists several approved requests).
   const requestId = (await pendingRow.locator("td").first().innerText()).trim();
   console.log("Request ID:", requestId);
-  // Approve action is the highlighted (filled) button in the row's action group.
-  await pendingRow.locator("button").nth(1).click();
+  const approvalResponse = page.waitForResponse((response) =>
+    response.request().method() === "POST"
+    && new URL(response.url()).pathname === `/api/factory/kitchen/requests/${requestId}/approve-full`,
+  );
+  await pendingRow.getByRole("button", { name: `Approve ${requestId}` }).click();
+  const approvedRequest = await approvalResponse;
+  if (!approvedRequest.ok()) throw new Error(`Kitchen approval failed: ${approvedRequest.status()} ${await approvedRequest.text()}`);
   await pause(2000);
   banner("Phase 3 done: request approved.");
 
@@ -190,6 +206,30 @@ try {
   await editSkuDialog.waitFor({ state: "hidden" });
   await pause(1500);
   banner("Phase 4 done: RAW-CHICKEN-001 now flags actual usage more than 3% away from plan.");
+
+  banner("PHASE 4B — REPEATABLE RECIPE\nCreate a unique chicken-only recipe so this run never depends on mutable seed stock for other ingredients.");
+  await page.goto(`${BASE}/dashboard/production/recipes`);
+  await page.getByRole("button", { name: "Create Recipe" }).click();
+  const recipeDialog = page.getByRole("dialog", { name: "Create Recipe" });
+  await recipeDialog.locator("#create-recipe-name").fill(recipeName);
+  await recipeDialog.locator("#create-recipe-category").fill("Browser verification");
+  await recipeDialog.getByLabel("Output SKU", { exact: true }).click();
+  await page.getByRole("option", { name: /FIN-CHICKEN-BIRYANI/ }).click();
+  await recipeDialog.locator("#create-recipe-expected-cooking-loss").fill("0.15");
+  await recipeDialog.locator("#create-recipe-expected-freezing-loss").fill("0.02");
+  await recipeDialog.getByLabel("Ingredient SKU 1").click();
+  await page.getByRole("option", { name: /RAW-CHICKEN-001/ }).click();
+  await recipeDialog.locator("#create-recipe-0-quantity").fill("1");
+  await recipeDialog.getByLabel("Loss carrier 1").check();
+  const recipeResponse = page.waitForResponse((response) =>
+    response.request().method() === "POST"
+    && new URL(response.url()).pathname === "/api/factory/recipes",
+  );
+  await recipeDialog.getByRole("button", { name: "Create Recipe", exact: true }).click();
+  const createdRecipe = await recipeResponse;
+  if (!createdRecipe.ok()) throw new Error(`Create recipe failed: ${createdRecipe.status()} ${await createdRecipe.text()}`);
+  await recipeDialog.waitFor({ state: "hidden" });
+  banner(`Phase 4B done: ${recipeName} produces FIN-CHICKEN-BIRYANI from chicken only.`);
 
   // ───────────────────────────── PHASE 5 — FEFO Dispatch ─────────────────────────────
   banner("PHASE 5 — FEFO DISPATCH (as Inventory Manager)\nDispatch the approved request; FEFO picks the batch, priced at its own rate.");
@@ -222,7 +262,7 @@ try {
   await page.goto(`${BASE}/dashboard/kitchen/deliveries`);
   await pause();
 
-  const deliveryRow = page.locator("table tbody tr").first();
+  const deliveryRow = page.locator("table tbody tr", { hasText: requestId });
   if (await deliveryRow.isVisible().catch(() => false)) {
     await deliveryRow.scrollIntoViewIfNeeded();
     await pause(1000);
@@ -272,16 +312,22 @@ try {
   await pause(1200);
 
   await page.getByLabel("Recipe version").click();
-  await page.getByRole("option", { name: /Chicken Biryani Family Pack/ }).click();
+  await page.getByRole("option", { name: new RegExp(recipeName) }).click();
   await pause(1000);
 
-  await page.getByLabel("Output SKU").click();
-  await page.getByRole("option", { name: /FIN-CHICKEN-BIRYANI/ }).click();
+  const derivedOutputSku = page.getByLabel("Output SKU", { exact: true });
+  if (!/FIN-CHICKEN-BIRYANI/.test(await derivedOutputSku.innerText())) {
+    throw new Error("Selecting the recipe did not derive FIN-CHICKEN-BIRYANI as its output SKU.");
+  }
   await pause(1000);
 
   await page.getByLabel(/Planned output/).fill("10000");
   await pause(1000);
 
+  const createBatchResponse = page.waitForResponse((response) =>
+    response.request().method() === "POST"
+    && new URL(response.url()).pathname === "/api/factory/production-batches",
+  );
   await page.getByRole("button", { name: "Create batch" }).click();
   await pause(1500);
 
@@ -291,6 +337,12 @@ try {
     await duplicateDialog.getByRole("button", { name: "Create anyway" }).click();
     await pause(1500);
   }
+
+  const createdBatchResponse = await createBatchResponse;
+  if (!createdBatchResponse.ok()) throw new Error(`Create batch failed: ${createdBatchResponse.status()} ${await createdBatchResponse.text()}`);
+  const createdBatch = await createdBatchResponse.json();
+  const batchId = createdBatch.id;
+  console.log("Batch ID:", batchId);
 
   banner("Recording the four production stages: RECEIVING -> PREPARATION -> COOKING -> FREEZING");
   await addStage(page, "RECEIVING", 10200);
@@ -304,15 +356,8 @@ try {
 
   banner("Weighing in real ingredient quantities for the Consume step.");
   const consume = {
-    "RAW-RICE-001": "5200",
-    // 2,850 g is 5% below the 3,000 g plan, exceeding the GM's 3% standard.
-    "RAW-CHICKEN-001": "2850",
-    "RAW-ONION-001": "800",
-    "RAW-TOMATO-PASTE": "600",
-    "RAW-GHEE-001": "400",
-    // The repeatable fixture carries 100 g in this kitchen; never ask the
-    // production transaction to consume stock the kitchen does not hold.
-    "RAW-SPICE-MIX": "100",
+    // 9,500 g is 5% below the 10,000 g plan, exceeding the GM's 3% standard.
+    "RAW-CHICKEN-001": "9500",
   };
   const consumeRows = page.locator("table tbody tr");
   const consumeRowCount = await consumeRows.count();
@@ -349,27 +394,32 @@ try {
   await ackBtn.waitFor({ state: "visible" });
   await ackBtn.click();
 
-  banner("PHASE 9 — FINALIZE\nAttribute shrink to the mandatory chicken carrier and lock in cost. The explanation stays separate from stock and costing.");
+  banner("PHASE 9 — FINALIZE IS BLOCKED\nTry to finalize before the GM resolves the discrepancy. The backend must refuse it.");
   const finalizeBtn = page.getByRole("button", { name: "Finalize", exact: true }).last();
   await finalizeBtn.waitFor({ state: "visible" });
   await pause(1500);
   await finalizeBtn.click();
-  await pause(1000);
   const confirmFinalizeBtn = page.getByRole("dialog").getByRole("button", { name: "Finalize", exact: true });
-  if (await confirmFinalizeBtn.isVisible().catch(() => false)) {
-    await confirmFinalizeBtn.click();
+  const blockedFinalizeResponse = page.waitForResponse((response) =>
+    response.request().method() === "POST"
+    && new URL(response.url()).pathname === `/api/factory/production-batches/${batchId}/finalize`,
+  );
+  await confirmFinalizeBtn.click();
+  const blockedFinalize = await blockedFinalizeResponse;
+  if (blockedFinalize.status() !== 409) {
+    throw new Error(`Finalize before GM resolution should return 409, got ${blockedFinalize.status()}`);
   }
-  await pause(3000);
+  banner("Finalize correctly blocked until GM resolution.");
 
   // ───────────────────────────── PHASE 10 — GM Exception Review ─────────────────────────────
-  banner("PHASE 10 — GM EXCEPTION REVIEW\nOpen the yield and discrepancy queue, inspect the Kitchen Manager's explanation and evidence, then resolve the case.");
+  banner("PHASE 10 — GM EXCEPTION REVIEW\nInspect the Kitchen Manager's explanation and evidence, resolve the case, then return as Kitchen Manager to finalize.");
   await login(page, "gm");
   await page.goto(`${BASE}/dashboard/production/exceptions`);
   await page.getByRole("heading", { name: "Yield & Discrepancy Exceptions" }).waitFor();
   await pause(1800);
 
   await page.getByRole("tab", { name: "Awaiting GM review" }).click();
-  const exceptionRow = page.locator("table tbody tr").first();
+  const exceptionRow = page.locator("table tbody tr", { hasText: batchId.slice(0, 8) });
   await exceptionRow.getByRole("button", { name: "Review exception" }).click();
   await page.getByText("Chicken usage was 5% below plan; scale ticket and prep-loss record reviewed.").waitFor();
   await pause(1800);
@@ -380,6 +430,21 @@ try {
   await page.getByRole("button", { name: "Resolve", exact: true }).click();
   await page.getByText("Explanation and scale evidence reviewed; discrepancy is documented and accepted.").waitFor();
   await pause(2200);
+
+  banner("PHASE 11 — FINALIZE AFTER RESOLUTION\nReturn as Kitchen Manager and book the resolved batch into finished stock.");
+  await login(page, "kitchen");
+  await page.goto(`${BASE}/dashboard/production/batches/${batchId}`);
+  const resolvedFinalizeBtn = page.getByRole("button", { name: "Finalize", exact: true }).last();
+  await resolvedFinalizeBtn.waitFor({ state: "visible", timeout: 15000 });
+  await resolvedFinalizeBtn.click();
+  const finalResponse = page.waitForResponse((response) =>
+    response.request().method() === "POST"
+    && new URL(response.url()).pathname === `/api/factory/production-batches/${batchId}/finalize`,
+  );
+  await page.getByRole("dialog").getByRole("button", { name: "Finalize", exact: true }).click();
+  const finalized = await finalResponse;
+  if (!finalized.ok()) throw new Error(`Finalize after resolution failed: ${finalized.status()} ${await finalized.text()}`);
+  await pause(3000);
 
   banner("FLOW COMPLETE — the batch is finalized and its discrepancy is resolved with a complete Kitchen Manager and GM accountability trail.");
 } catch (err) {
