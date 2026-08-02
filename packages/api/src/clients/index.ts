@@ -201,6 +201,29 @@ export class ApiClient {
     return res.blob();
   }
 
+  /**
+   * Same as blob(), but also returns the server's filename from Content-Disposition so a
+   * download keeps its original name and extension instead of an invented one.
+   */
+  async blobWithName(path: string, opts?: RequestOptions) {
+    const fetcher = this.config.fetchImpl ?? fetch;
+    const res = await fetcher(`${this.config.baseUrl}${path}`, {
+      method: "GET",
+      headers: this.headers("GET", undefined, opts),
+      signal: opts?.signal,
+    });
+
+    if (!res.ok) return this.parseError(res);
+
+    const disposition = res.headers.get("content-disposition") ?? "";
+    // RFC 5987 filename*=UTF-8''… wins over the plain filename="…" when both are present.
+    const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
+    const plain = /filename="?([^";]+)"?/i.exec(disposition)?.[1];
+    const fileName = encoded ? decodeURIComponent(encoded) : plain?.trim();
+
+    return { blob: await res.blob(), fileName: fileName || null };
+  }
+
   async postBlob(path: string, body: unknown, opts?: RequestOptions) {
     const fetcher = this.config.fetchImpl ?? fetch;
     const res = await fetcher(`${this.config.baseUrl}${path}`, {

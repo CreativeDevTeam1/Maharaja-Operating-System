@@ -75,6 +75,8 @@ import type {
   ProductionBatchDeviationResponse,
   ProductionExceptionResponse,
   ReviewProductionDeviationRequest,
+  CloseDeviationInvestigationRequest,
+  UserDirectoryEntry,
   ProductionBatchResponse,
   ProductionBatchStageRequest,
   ProductionStageYieldResponse,
@@ -437,6 +439,8 @@ export function factoryAdminApi(client: ApiClient) {
 export function usersApi(client: ApiClient) {
   return {
     list: () => client.get<UserResponse[]>("/api/factory/users"),
+    /** Id + name for every user; readable by any signed-in role, unlike list(). */
+    directory: () => client.get<UserDirectoryEntry[]>("/api/factory/users/directory"),
     roles: () => client.get<RoleResponse[]>("/api/factory/users/roles"),
     permissions: () => client.get<PermissionResponse[]>("/api/factory/users/permissions"),
     create: (body: UserCreateRequest, opts?: RequestOptions) =>
@@ -579,6 +583,8 @@ export function productionBatchesApi(client: ApiClient) {
       ),
     reviewDeviations: (id: string, body: ReviewProductionDeviationRequest, opts?: RequestOptions) =>
       client.post<ProductionBatchResponse>(`/api/factory/production-batches/${id}/review-deviations`, body, opts),
+    closeInvestigation: (id: string, body: CloseDeviationInvestigationRequest, opts?: RequestOptions) =>
+      client.post<ProductionBatchResponse>(`/api/factory/production-batches/${id}/close-investigation`, body, opts),
     cost: (id: string) => client.get<ProductionBatchCostResponse>(`/api/factory/production-batches/${id}/cost`),
     deviations: (id: string) =>
       client.get<ProductionBatchDeviationResponse[]>(`/api/factory/production-batches/${id}/deviations`),
@@ -598,6 +604,7 @@ export function attachmentsApi(client: ApiClient) {
       return client.post<AttachmentResponse>("/api/factory/attachments", body, opts);
     },
     download: (id: string) => client.blob(`/api/factory/attachments/${id}`),
+    downloadWithName: (id: string) => client.blobWithName(`/api/factory/attachments/${id}`),
   };
 }
 

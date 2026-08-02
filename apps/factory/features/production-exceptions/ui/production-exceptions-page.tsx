@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type {
   ProductionBatchDeviationResponse,
+  ProductionDeviationNote,
   ProductionExceptionResponse,
   ProductionStageYieldResponse,
   ReviewProductionDeviationRequest,
@@ -48,10 +49,10 @@ import {
   TableActionHead,
   TableEmptyRow,
 } from "@/components";
-import { attachmentsApi, productionBatchesApi } from "@/lib/api";
+import { attachmentsApi, productionBatchesApi, usersApi } from "@/lib/api";
 import { formatGrams, formatPercent, toneBadge, useFactoryTranslation } from "@/lib";
 
-const filters = ["OPEN", "AWAITING_EXPLANATION", "AWAITING_GM_REVIEW", "NEEDS_INFORMATION", "RESOLVED", "ESCALATED"] as const;
+const filters = ["OPEN", "AWAITING_EXPLANATION", "AWAITING_GM_REVIEW", "NEEDS_INFORMATION", "RESOLVED", "ESCALATED", "INVESTIGATION_CLOSED"] as const;
 
 function statusLabel(status: string, t: ReturnType<typeof useFactoryTranslation>["t"]) {
   const labels: Record<string, [string, string]> = {
@@ -60,13 +61,55 @@ function statusLabel(status: string, t: ReturnType<typeof useFactoryTranslation>
     NEEDS_INFORMATION: ["Needs information", "يحتاج معلومات"],
     RESOLVED: ["Resolved", "تم الحل"],
     ESCALATED: ["Escalated", "تم التصعيد"],
+    INVESTIGATION_CLOSED: ["Investigation closed", "أُغلق التحقيق"],
   };
   const label = labels[status] ?? [status, status];
   return t(label[0], label[1]);
 }
 
+function decisionLabel(decision: string) {
+  const labels: Record<string, string> = {
+    RESOLVE: "Resolved",
+    CLOSE_INVESTIGATION: "Investigation closed",
+    REQUEST_INFORMATION: "Requested information",
+    ESCALATE: "Escalated",
+  };
+  return labels[decision] ?? decision;
+}
+
+/**
+ * Batches answered before the append-only note table existed only kept the latest explanation
+ * and the latest review note, so fall back to those rather than showing an empty history.
+ */
+function toHistory(row: ProductionExceptionResponse): ProductionDeviationNote[] {
+  if (row.history?.length) return row.history;
+
+  const legacy: ProductionDeviationNote[] = [];
+  if (row.explanation) {
+    legacy.push({
+      id: `${row.batchId}-legacy-explanation`,
+      kind: "EXPLANATION",
+      decision: null,
+      notes: row.explanation,
+      authorUserId: row.explainedByUserId ?? "",
+      recordedAt: row.explainedAt ?? row.startedAt,
+    });
+  }
+  if (row.reviewNotes) {
+    legacy.push({
+      id: `${row.batchId}-legacy-review`,
+      kind: "REVIEW",
+      decision: null,
+      notes: row.reviewNotes,
+      authorUserId: row.reviewedByUserId ?? "",
+      recordedAt: row.reviewedAt ?? row.startedAt,
+    });
+  }
+  return legacy;
+}
+
 function statusTone(status: string) {
-  if (status === "RESOLVED") return "success";
+  if (status === "RESOLVED" || status === "INVESTIGATION_CLOSED") return "success";
   if (status === "ESCALATED") return "danger";
   if (status === "AWAITING_GM_REVIEW") return "info";
   return "warning";
@@ -83,6 +126,10 @@ export function ProductionExceptionsPage() {
   const [explanation, setExplanation] = useState("");
   const [evidence, setEvidence] = useState<File | null>(null);
   const [reviewNote, setReviewNote] = useState("");
+  const [evidenceNames, setEvidenceNames] = useState<Record<string, string>>({});
+  const [investigationOwner, setInvestigationOwner] = useState("");
+  const [outcome, setOutcome] = useState("");
+  const [directory, setDirectory] = useState<{ id: string; fullName: string }[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -102,9 +149,14 @@ export function ProductionExceptionsPage() {
     return () => window.clearTimeout(timeout);
   }, [load]);
 
+  useEffect(() => {
+    if (user?.role !== "general_manager") return;
+    void usersApi.directory().then(setDirectory).catch(() => setDirectory([]));
+  }, [user?.role]);
+
   const visibleRows = useMemo(() => {
     if (!rows) return [];
-    if (filter === "OPEN") return rows.filter((row) => !["RESOLVED", "ESCALATED"].includes(row.exceptionStatus));
+    if (filter === "OPEN") return rows.filter((row) => !["RESOLVED", "ESCALATED", "INVESTIGATION_CLOSED"].includes(row.exceptionStatus));
     return rows.filter((row) => row.exceptionStatus === filter);
   }, [filter, rows]);
 
@@ -142,12 +194,22 @@ export function ProductionExceptionsPage() {
 
   async function review(decision: ReviewProductionDeviationRequest["decision"]) {
     if (!selected || !reviewNote.trim()) return;
+    // An escalation with nobody accountable for it is how a case goes quiet.
+    if (decision === "ESCALATE" && !investigationOwner) {
+      setError(t("Choose an investigation owner before escalating.", "اختر مسؤول التحقيق قبل التصعيد."));
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
-      await productionBatchesApi.reviewDeviations(selected.batchId, { decision, notes: reviewNote.trim() });
+      await productionBatchesApi.reviewDeviations(selected.batchId, {
+        decision,
+        notes: reviewNote.trim(),
+        investigationOwnerUserId: decision === "ESCALATE" ? investigationOwner : undefined,
+      });
       await load();
       setReviewNote("");
+      setInvestigationOwner("");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Failed to review the exception.");
     } finally {
@@ -155,14 +217,32 @@ export function ProductionExceptionsPage() {
     }
   }
 
+  async function closeInvestigation() {
+    if (!selected || !outcome.trim()) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await productionBatchesApi.closeInvestigation(selected.batchId, { outcome: outcome.trim() });
+      await load();
+      setOutcome("");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Failed to close the investigation.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function downloadEvidence(id: string, index: number) {
-    const blob = await attachmentsApi.download(id);
+    // Keep the uploader's original name and extension; a bare "production-evidence-1" told the
+    // reviewer nothing about what they had just opened.
+    const { blob, fileName } = await attachmentsApi.downloadWithName(id);
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `production-evidence-${index + 1}`;
+    link.download = fileName ?? `production-evidence-${index + 1}`;
     link.click();
     URL.revokeObjectURL(url);
+    if (fileName) setEvidenceNames((current) => ({ ...current, [id]: fileName }));
   }
 
   if (rows === null && !error) {
@@ -245,7 +325,13 @@ export function ProductionExceptionsPage() {
           </DataTableScroll>
         </SectionCard>
 
-        {selected ? (
+        {selected ? (() => {
+          const history = toHistory(selected);
+          const ownerName = directory.find((p) => p.id === selected.investigationOwnerUserId)?.fullName;
+          // Mirrors the server rule: the GM, or whoever the investigation was assigned to.
+          const canCloseInvestigation =
+            user?.role === "general_manager" || selected.investigationOwnerUserId === user?.id;
+          return (
           <SectionCard
             icon={SearchCheck}
             title={t("Exception details", "تفاصيل الاستثناء")}
@@ -312,15 +398,51 @@ export function ProductionExceptionsPage() {
               </DataTableScroll>
             ) : null}
 
-            {selected.explanation ? (
-              <StatusBanner
-                tone="info"
-                title={t("Kitchen Manager explanation", "تفسير مدير المطبخ")}
-                description={selected.explanation}
-              />
-            ) : null}
-            {selected.reviewNotes ? (
-              <StatusBanner tone={selected.exceptionStatus === "ESCALATED" ? "danger" : "warning"} title={t("GM review note", "ملاحظة مراجعة المدير العام")} description={selected.reviewNotes} />
+            {/*
+              Every round, oldest first, in the details card next to the decision controls.
+              Previously only the latest explanation and latest review note were shown, each in
+              a floating banner — an earlier account of an incident disappeared the moment the
+              manager answered a follow-up question.
+            */}
+            {history.length > 0 ? (
+              <div className="border-t border-border pt-4">
+                <h3 className="mb-3 text-sm font-semibold">
+                  {t("Accountability history", "سجل المساءلة")}
+                </h3>
+                <ol className="grid gap-3">
+                  {history.map((note) => {
+                    const isReview = note.kind === "REVIEW";
+                    return (
+                      <li
+                        key={note.id}
+                        className={`rounded-md border-s-4 bg-muted/40 p-3 ${
+                          isReview ? "border-s-amber-500" : "border-s-sky-500"
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                          <span className="text-sm font-semibold">
+                            {isReview
+                              ? t("General Manager", "المدير العام")
+                              : t("Kitchen Manager", "مدير المطبخ")}
+                          </span>
+                          {note.decision ? (
+                            <Badge variant="outline" className="text-[11px]">
+                              {decisionLabel(note.decision)}
+                            </Badge>
+                          ) : null}
+                          <time
+                            className="ms-auto text-xs text-muted-foreground"
+                            dateTime={note.recordedAt}
+                          >
+                            {new Date(note.recordedAt).toLocaleString()}
+                          </time>
+                        </div>
+                        <p className="mt-1 text-sm whitespace-pre-wrap">{note.notes}</p>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
             ) : null}
 
             {selected.evidenceAttachmentIds.length > 0 ? (
@@ -328,7 +450,7 @@ export function ProductionExceptionsPage() {
                 {selected.evidenceAttachmentIds.map((id, index) => (
                   <Button key={id} variant="outline" size="sm" onClick={() => void downloadEvidence(id, index)}>
                     <Download className="size-3.5" />
-                    {t(`Evidence ${index + 1}`, `دليل ${index + 1}`)}
+                    {evidenceNames[id] ?? t(`Evidence ${index + 1}`, `دليل ${index + 1}`)}
                   </Button>
                 ))}
               </div>
@@ -356,6 +478,18 @@ export function ProductionExceptionsPage() {
                 <FieldBlock label={t("GM review note", "ملاحظة مراجعة المدير العام")} required>
                   <Textarea rows={3} maxLength={1000} value={reviewNote} onChange={(event) => setReviewNote(event.target.value)} />
                 </FieldBlock>
+                <FieldBlock label={t("Investigation owner (required to escalate)", "مسؤول التحقيق (مطلوب للتصعيد)")}>
+                  <select
+                    className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+                    value={investigationOwner}
+                    onChange={(event) => setInvestigationOwner(event.target.value)}
+                  >
+                    <option value="">{t("Not assigned", "غير معيّن")}</option>
+                    {directory.map((person) => (
+                      <option key={person.id} value={person.id}>{person.fullName}</option>
+                    ))}
+                  </select>
+                </FieldBlock>
                 <div className="flex flex-wrap justify-end gap-2">
                   <Button variant="outline" disabled={saving || !reviewNote.trim()} onClick={() => void review("REQUEST_INFORMATION")}>
                     <FileQuestion className="size-3.5" />
@@ -372,8 +506,44 @@ export function ProductionExceptionsPage() {
                 </div>
               </div>
             ) : null}
+
+            {selected.exceptionStatus === "ESCALATED" ? (
+              <div className="space-y-4 border-t border-border pt-4">
+                <StatusBanner
+                  tone="warning"
+                  title={t("Investigation open", "التحقيق مفتوح")}
+                  description={
+                    ownerName
+                      ? t(`Assigned to ${ownerName}.`, `تم التعيين إلى ${ownerName}.`)
+                      : t("No owner recorded on this escalation.", "لا يوجد مسؤول مسجل لهذا التصعيد.")
+                  }
+                />
+                {canCloseInvestigation ? (
+                  <>
+                    <FieldBlock label={t("Investigation outcome", "نتيجة التحقيق")} required>
+                      <Textarea rows={3} maxLength={1000} value={outcome} onChange={(event) => setOutcome(event.target.value)} />
+                    </FieldBlock>
+                    <div className="flex justify-end">
+                      <Button disabled={saving || !outcome.trim()} onClick={() => void closeInvestigation()}>
+                        <CheckCircle2 className="size-3.5" />
+                        {t("Close investigation", "إغلاق التحقيق")}
+                      </Button>
+                    </div>
+                  </>
+                ) : null}
+              </div>
+            ) : null}
+
+            {selected.exceptionStatus === "INVESTIGATION_CLOSED" && selected.investigationOutcome ? (
+              <StatusBanner
+                tone="success"
+                title={t("Investigation closed", "أُغلق التحقيق")}
+                description={selected.investigationOutcome}
+              />
+            ) : null}
           </SectionCard>
-        ) : null}
+          );
+        })() : null}
       </PageContainer>
     </ProtectedRoute>
   );

@@ -1075,6 +1075,7 @@ export type ProductionExceptionStatus =
   | "NEEDS_INFORMATION"
   | "RESOLVED"
   | "ESCALATED"
+  | "INVESTIGATION_CLOSED"
   | string;
 
 export type ProductionExceptionResponse = {
@@ -1093,12 +1094,40 @@ export type ProductionExceptionResponse = {
   reviewedAt?: string | null;
   reviewedByUserId?: string | null;
   reviewNotes?: string | null;
+  /**
+   * Every round of the deviation conversation, oldest first. `explanation` and `reviewNotes`
+   * above hold only the latest of each; this is the full accountability record.
+   */
+  history?: ProductionDeviationNote[];
+  /** Set once escalated: who is accountable for the resulting investigation. */
+  investigationOwnerUserId?: string | null;
+  investigationClosedAt?: string | null;
+  investigationClosedByUserId?: string | null;
+  investigationOutcome?: string | null;
+};
+
+export type ProductionDeviationNote = {
+  id: string;
+  /** EXPLANATION — Kitchen Manager. REVIEW — General Manager. */
+  kind: "EXPLANATION" | "REVIEW" | string;
+  /** Review entries only. */
+  decision?: "RESOLVE" | "REQUEST_INFORMATION" | "ESCALATE" | string | null;
+  notes: string;
+  authorUserId: string;
+  recordedAt: string;
 };
 
 export type ReviewProductionDeviationRequest = {
   decision: "RESOLVE" | "REQUEST_INFORMATION" | "ESCALATE";
   notes: string;
+  /** Required when decision is ESCALATE. */
+  investigationOwnerUserId?: string | null;
 };
+
+export type CloseDeviationInvestigationRequest = { outcome: string };
+
+/** Minimal user record for pickers: readable by any signed-in role. */
+export type UserDirectoryEntry = { id: string; fullName: string };
 
 export type ProductionBatchCostResponse = {
   batchId: string;
