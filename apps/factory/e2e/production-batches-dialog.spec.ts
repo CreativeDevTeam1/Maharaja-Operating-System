@@ -217,23 +217,35 @@ async function stubProductionApi(page: Page): Promise<ProductionStubState> {
     return fulfill(route, { message: `Unhandled test route: ${method} ${pathname}` }, 500);
   });
 
-  await page.route("**/api/factory/recipes**", (route) => fulfill(route, [{
-    id: "recipe-cake",
-    name: "Chocolate Cake",
-    category: "Bakery",
-    primaryRecipeFlag: true,
-    isPublic: true,
-    currentVersionId: "recipe-version-cake",
-    outputSkuId: "sku-cake",
-    versionCount: 3,
-  }]));
+  await page.route("**/api/factory/recipes**", (route) => fulfill(route, [
+    {
+      id: "recipe-cake",
+      name: "Chocolate Cake",
+      category: "Bakery",
+      primaryRecipeFlag: true,
+      isPublic: true,
+      currentVersionId: "recipe-version-cake",
+      outputSkuId: "sku-cake",
+      versionCount: 3,
+    },
+    {
+      id: "recipe-legacy",
+      name: "Legacy Cake",
+      category: "Bakery",
+      primaryRecipeFlag: false,
+      isPublic: true,
+      currentVersionId: "recipe-version-legacy",
+      outputSkuId: null,
+      versionCount: 1,
+    },
+  ]));
   await page.route("**/api/factory/skus**", (route) => fulfill(route, [
     {
       id: "sku-cake",
       code: "FG-CAKE",
       nameEn: "Chocolate Cake",
       nameAr: "كعكة الشوكولاتة",
-      classification: "Finished Good",
+      classification: "Finished",
       unitOfMeasure: "g",
       supplierId: null,
       supplierName: null,
@@ -382,6 +394,11 @@ test.describe("Production batch Dialog interactions", () => {
     await expect(stepper.locator('[aria-current="step"]')).toContainText("Create Batch");
     const create = workflow.getByRole("button", { name: "Create batch" });
     await expect(create).toBeDisabled();
+
+    await workflow.getByRole("combobox", { name: "Recipe version" }).click();
+    await page.getByRole("option", { name: "Legacy Cake — Bakery" }).click();
+    await workflow.getByRole("combobox", { name: "Output SKU" }).click();
+    await page.getByRole("option", { name: "FG-CAKE — Chocolate Cake" }).click();
 
     await workflow.getByRole("combobox", { name: "Recipe version" }).click();
     await page.getByRole("option", { name: "Chocolate Cake — Bakery" }).click();

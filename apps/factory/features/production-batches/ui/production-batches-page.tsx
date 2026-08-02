@@ -237,6 +237,8 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
     workspace.recipes.filter((recipe) => recipe.currentVersionId).map((recipe) => [recipe.currentVersionId as string, recipe]),
   );
   const skuById = new Map(workspace.skus.map((sku) => [sku.id, sku]));
+  const selectedRecipe = recipeByVersionId.get(workspace.draft.recipeVersionId);
+  const needsLegacyOutputSku = Boolean(selectedRecipe && !selectedRecipe.outputSkuId);
 
   async function handleCreate() {
     if (workspace.duplicateOfDraft) {
@@ -371,14 +373,41 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                 <FieldError id="batch-recipe-version-error" message={showError("recipeVersionId", draftErrors.recipeVersionId)} />
               </FieldBlock>
               <FieldBlock label={t("production.outputSku")} required>
-                <div
-                  aria-label={t("production.outputSku")}
-                  className="flex h-9 items-center rounded-md border border-border/60 px-3 text-sm text-foreground"
-                >
-                  {skuById.get(workspace.draft.outputSkuId)
-                    ? `${skuById.get(workspace.draft.outputSkuId)?.code} — ${skuById.get(workspace.draft.outputSkuId)?.nameEn}`
-                    : t("Choose a recipe first.", "اختر وصفة أولاً.")}
-                </div>
+                {needsLegacyOutputSku ? (
+                  <Select
+                    value={workspace.draft.outputSkuId}
+                    onValueChange={(outputSkuId) => {
+                      workspace.updateDraft({ outputSkuId });
+                      markTouched("outputSkuId");
+                    }}
+                  >
+                    <SelectTrigger
+                      aria-label={t("production.outputSku")}
+                      aria-invalid={Boolean(showError("outputSkuId", draftErrors.outputSkuId))}
+                      aria-describedby={showError("outputSkuId", draftErrors.outputSkuId) ? "batch-output-sku-error" : undefined}
+                    >
+                      <SelectValue placeholder={t("Choose an output SKU.", "اختر صنف المخرج.")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {workspace.skus
+                        .filter((sku) => sku.classification === "Finished")
+                        .map((sku) => (
+                          <SelectItem key={sku.id} value={sku.id}>
+                            {sku.code} — {sku.nameEn}
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <div
+                    aria-label={t("production.outputSku")}
+                    className="flex h-9 items-center rounded-md border border-border/60 px-3 text-sm text-foreground"
+                  >
+                    {skuById.get(workspace.draft.outputSkuId)
+                      ? `${skuById.get(workspace.draft.outputSkuId)?.code} — ${skuById.get(workspace.draft.outputSkuId)?.nameEn}`
+                      : t("Choose a recipe first.", "اختر وصفة أولاً.")}
+                  </div>
+                )}
                 <FieldError id="batch-output-sku-error" message={showError("outputSkuId", draftErrors.outputSkuId)} />
               </FieldBlock>
               <FieldBlock label={t("production.outputLocation")} required>

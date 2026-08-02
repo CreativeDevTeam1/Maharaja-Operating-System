@@ -163,9 +163,20 @@ try {
   await needByInput.fill(iso);
   await pause(1000);
 
+  const requestResponse = page.waitForResponse((response) =>
+    response.request().method() === "POST"
+    && new URL(response.url()).pathname === "/api/factory/kitchen/requests",
+  );
   await page.getByRole("button", { name: "Submit request" }).click();
+  const createdRequestResponse = await requestResponse;
+  if (!createdRequestResponse.ok()) {
+    throw new Error(`Kitchen request failed: ${createdRequestResponse.status()} ${await createdRequestResponse.text()}`);
+  }
+  const createdRequest = await createdRequestResponse.json();
+  const requestId = createdRequest.id;
+  if (!requestId) throw new Error("Kitchen request response did not include an id.");
   await pause(2000);
-  banner("Phase 2 done: request for 20,000 g submitted, status Pending GM Approval.");
+  banner(`Phase 2 done: request ${requestId} for 20,000 g submitted, status Pending GM Approval.`);
 
   // ───────────────────────────── PHASE 3 — GM Approval ─────────────────────────────
   banner("PHASE 3 — GM APPROVAL (as General Manager)\nApprove the pending kitchen request.");
@@ -173,12 +184,10 @@ try {
   await page.goto(`${BASE}/dashboard/kitchen/requests`);
   await pause();
 
-  const pendingRow = page.locator("table tbody tr", { hasText: "Pending GM Approval" }).first();
+  const pendingRow = page.locator("table tbody tr", { hasText: requestId });
+  await pendingRow.waitFor({ state: "visible", timeout: 15_000 });
   await pendingRow.scrollIntoViewIfNeeded();
   await pause(1000);
-  // The request ID is the first cell — capture it so Phase 5 can find this exact
-  // request again (the dispatch queue usually lists several approved requests).
-  const requestId = (await pendingRow.locator("td").first().innerText()).trim();
   console.log("Request ID:", requestId);
   const approvalResponse = page.waitForResponse((response) =>
     response.request().method() === "POST"
@@ -263,12 +272,19 @@ try {
   await pause();
 
   const deliveryRow = page.locator("table tbody tr", { hasText: requestId });
-  if (await deliveryRow.isVisible().catch(() => false)) {
-    await deliveryRow.scrollIntoViewIfNeeded();
-    await pause(1000);
-    await deliveryRow.locator("button").last().click(); // confirm/accept action
-    await pause(2000);
+  await deliveryRow.waitFor({ state: "visible", timeout: 15_000 });
+  await deliveryRow.scrollIntoViewIfNeeded();
+  await pause(1000);
+  const confirmationResponse = page.waitForResponse((response) =>
+    response.request().method() === "POST"
+    && new URL(response.url()).pathname === `/api/factory/kitchen/requests/${requestId}/confirm-receipt`,
+  );
+  await deliveryRow.getByRole("button", { name: "Confirm" }).click();
+  const confirmedDelivery = await confirmationResponse;
+  if (!confirmedDelivery.ok()) {
+    throw new Error(`Delivery confirmation failed: ${confirmedDelivery.status()} ${await confirmedDelivery.text()}`);
   }
+  await pause(2000);
   banner("Phase 6 done: delivery confirmed, stock now on hand in Main Kitchen.");
 
   await page.goto(`${BASE}/dashboard/kitchen/stock`);
