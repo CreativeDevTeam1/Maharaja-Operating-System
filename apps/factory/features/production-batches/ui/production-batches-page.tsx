@@ -174,7 +174,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
 
   const draftErrors = {
     recipeVersionId: workspace.draft.recipeVersionId ? undefined : t("Choose a recipe version.", "اختر إصدار الوصفة."),
-    outputSkuId: workspace.draft.outputSkuId ? undefined : t("Choose an output SKU.", "اختر صنف المخرج."),
+    outputSkuId: workspace.draft.outputSkuId ? undefined : t("The selected recipe has no output SKU.", "الوصفة المحددة ليس لها صنف مخرج."),
     outputLocationId: workspace.draft.outputLocationId ? undefined : t("Choose an output location.", "اختر موقع المخرج."),
     plannedOutputQtyG: Number(workspace.draft.plannedOutputQtyG) > 0 ? undefined : t("Planned output must be greater than zero.", "يجب أن تكون الكمية المخططة أكبر من صفر."),
   };
@@ -343,7 +343,13 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
               <FieldBlock label={t("production.recipeVersion")} required>
                 <Select
                   value={workspace.draft.recipeVersionId}
-                  onValueChange={(recipeVersionId) => { workspace.updateDraft({ recipeVersionId }); markTouched("recipeVersionId"); }}
+                  onValueChange={(recipeVersionId) => {
+                    workspace.updateDraft({
+                      recipeVersionId,
+                      outputSkuId: recipeByVersionId.get(recipeVersionId)?.outputSkuId ?? "",
+                    });
+                    markTouched("recipeVersionId");
+                  }}
                 >
                   <SelectTrigger
                     aria-label={t("production.recipeVersion")}
@@ -365,25 +371,14 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                 <FieldError id="batch-recipe-version-error" message={showError("recipeVersionId", draftErrors.recipeVersionId)} />
               </FieldBlock>
               <FieldBlock label={t("production.outputSku")} required>
-                <Select
-                  value={workspace.draft.outputSkuId}
-                  onValueChange={(outputSkuId) => { workspace.updateDraft({ outputSkuId }); markTouched("outputSkuId"); }}
+                <div
+                  aria-label={t("production.outputSku")}
+                  className="flex h-9 items-center rounded-md border border-border/60 px-3 text-sm text-foreground"
                 >
-                  <SelectTrigger
-                    aria-label={t("production.outputSku")}
-                    aria-invalid={Boolean(showError("outputSkuId", draftErrors.outputSkuId))}
-                    aria-describedby={showError("outputSkuId", draftErrors.outputSkuId) ? "batch-output-sku-error" : undefined}
-                  >
-                    <SelectValue placeholder={t("production.chooseSku")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {workspace.skus.map((sku) => (
-                      <SelectItem key={sku.id} value={sku.id}>
-                        {sku.code} — {sku.nameEn}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  {skuById.get(workspace.draft.outputSkuId)
+                    ? `${skuById.get(workspace.draft.outputSkuId)?.code} — ${skuById.get(workspace.draft.outputSkuId)?.nameEn}`
+                    : t("Choose a recipe first.", "اختر وصفة أولاً.")}
+                </div>
                 <FieldError id="batch-output-sku-error" message={showError("outputSkuId", draftErrors.outputSkuId)} />
               </FieldBlock>
               <FieldBlock label={t("production.outputLocation")} required>

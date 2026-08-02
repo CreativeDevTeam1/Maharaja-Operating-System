@@ -224,6 +224,7 @@ async function stubProductionApi(page: Page): Promise<ProductionStubState> {
     primaryRecipeFlag: true,
     isPublic: true,
     currentVersionId: "recipe-version-cake",
+    outputSkuId: "sku-cake",
     versionCount: 3,
   }]));
   await page.route("**/api/factory/skus**", (route) => fulfill(route, [
@@ -391,8 +392,7 @@ test.describe("Production batch Dialog interactions", () => {
     await discard.getByRole("button", { name: "Keep editing" }).click();
     await expect(workflow).toBeVisible();
 
-    await workflow.getByRole("combobox", { name: "Output SKU" }).click();
-    await page.getByRole("option", { name: "FG-CAKE — Chocolate Cake" }).click();
+    await expect(workflow.getByLabel("Output SKU", { exact: true })).toContainText("FG-CAKE — Chocolate Cake");
     await workflow.getByRole("combobox", { name: "Output location" }).click();
     await page.getByRole("option", { name: "KITCHEN-MAIN — Main Kitchen" }).click();
     await workflow.getByRole("spinbutton", { name: "Planned output (g)" }).fill("5000");
