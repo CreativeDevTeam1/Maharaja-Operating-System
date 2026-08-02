@@ -234,6 +234,13 @@ test.describe("shared active-route resolution", () => {
 });
 
 test.describe("Factory sidebar active navigation", () => {
+  test("signs out without preserving the previous role's route", async ({ page }) => {
+    await login(page, "/dashboard/admin/roles");
+    await page.getByRole("button", { name: "Open account menu" }).click();
+    await page.getByRole("menuitem", { name: "Sign out" }).click();
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
   for (const {
     persona,
     href,

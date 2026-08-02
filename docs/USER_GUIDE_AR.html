@@ -291,6 +291,23 @@
       cursor: pointer;
     }
 
+    .task-card { margin: 18px 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: white; box-shadow: 0 8px 28px rgba(46, 31, 27, .055); }
+    .task-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px; color: white; background: linear-gradient(115deg, var(--brand-dark), var(--brand)); }
+    .task-head .run-check { width: 22px; height: 22px; margin-inline-start: auto; accent-color: #f0cf92; }
+    .task-head h3 { margin: 0; font-size: 1.08rem; }
+    .task-head small { display: block; color: #f4dfe3; }
+    .task-body { padding: 18px; }
+    .screen-path { margin: 0 0 14px; padding: 10px 13px; border: 1px solid #d8e7ed; border-radius: 11px; color: var(--blue); background: var(--blue-soft); font-weight: 800; }
+    .click-list { margin: 0; padding: 0; list-style: none; counter-reset: click; }
+    .click-list li { position: relative; min-height: 42px; padding: 7px 46px 10px 4px; border-bottom: 1px dashed var(--line); counter-increment: click; }
+    .click-list li:last-child { border-bottom: 0; }
+    .click-list li::before { position: absolute; right: 0; top: 7px; display: grid; width: 30px; height: 30px; place-items: center; border-radius: 9px; color: white; background: var(--brand); content: counter(click); font-size: .82rem; font-weight: 900; }
+    .click-list b { color: var(--brand-dark); }
+    .expected-output { margin-top: 14px; padding: 13px 15px; border: 1px solid #bcdcc9; border-radius: 12px; background: var(--green-soft); }
+    .expected-output strong { display: block; color: var(--green); }
+    .failure-output { margin-top: 10px; padding: 13px 15px; border: 1px solid #ebc2c8; border-radius: 12px; background: var(--red-soft); }
+    kbd { direction: ltr; display: inline-block; padding: 1px 7px; border: 1px solid #cfc8bd; border-bottom-width: 2px; border-radius: 6px; background: white; font-family: inherit; font-weight: 800; }
+
     .callout { margin: 16px 0; padding: 15px 17px; border-radius: 14px; border-inline-start: 5px solid; }
     .callout strong { display: block; margin-bottom: 3px; }
     .callout.info { border-color: var(--blue); background: var(--blue-soft); }
@@ -405,6 +422,7 @@
         <ol class="nav-list">
           <li><a href="#quick-start">البداية والقواعد</a></li>
           <li><a href="#mental-model">فهم الأصناف والوصفات</a></li>
+          <li><a href="#guided-run">التجربة الكاملة: ماذا أضغط؟</a></li>
           <li><a href="#recipe">إعداد الوصفة</a></li>
           <li><a href="#receipt">استلام الخامات</a></li>
           <li><a href="#request">طلب واعتماد المواد</a></li>
@@ -447,6 +465,176 @@
           <article class="card"><span class="role-tag kitchen">منتج نهائي</span><h3><code>FIN-CHICKEN-BIRYANI</code></h3><p>الصنف الذي تضاف إليه الكمية بعد إنهاء دفعة الإنتاج.</p></article>
         </div>
         <div class="callout info"><strong>الوصفة هي حلقة الربط</strong>مواد خام ← تعليمات وكميات وفاقد ← منتج نهائي. عند اختيار الوصفة في دفعة الإنتاج، يعرض النظام منتجها النهائي تلقائيًا؛ لا تختاره مرة ثانية.</div>
+      </section>
+
+      <section class="guide-section" id="guided-run" data-role="all">
+        <div class="section-kicker">03 · تجربة كاملة للمستخدم الجديد</div>
+        <h2>ماذا أضغط؟ ماذا أكتب؟ وماذا يجب أن يظهر؟</h2>
+        <p class="section-intro">نفّذ البطاقات بالترتيب. لا تنتقل للبطاقة التالية حتى ترى النتيجة الخضراء المكتوبة في نهاية البطاقة. استخدم اسمًا مميزًا مثل <code>Usability Chicken - Ahmed</code> حتى تجد بياناتك بسهولة.</p>
+
+        <article class="task-card" data-role="gm">
+          <div class="task-head"><span class="role-tag gm">GM</span><div><h3>1. إنشاء معيار الوصفة</h3><small>الحساب: gm</small></div><input class="run-check" type="checkbox" aria-label="اكتمل إنشاء الوصفة"></div>
+          <div class="task-body">
+            <p class="screen-path">من القائمة الجانبية: Production ← Recipes ← اضغط <kbd>Create Recipe</kbd></p>
+            <ol class="click-list">
+              <li>في <b>Name</b> اكتب <code>Usability Chicken - اسمك</code>.</li>
+              <li>في <b>Category</b> اكتب <code>Hot Meals</code>.</li>
+              <li>افتح <b>Output SKU</b> واختر <code>FIN-CHICKEN-BIRYANI</code>. هذا هو المنتج النهائي الذي سيدخل المخزون.</li>
+              <li>في <b>Expected cooking loss</b> اكتب <code>0.15</code>، وفي <b>Expected freezing loss</b> اكتب <code>0.02</code>.</li>
+              <li>في أول سطر BOM افتح <b>Ingredient SKU 1</b> واختر <code>RAW-CHICKEN-001</code>.</li>
+              <li>في <b>Quantity per unit</b> اكتب <code>1</code>، وحدد مربع <b>Loss carrier 1</b>.</li>
+              <li>اضغط <kbd>Create Recipe</kbd> وانتظر إغلاق النافذة.</li>
+            </ol>
+            <div class="expected-output"><strong>النتيجة المتوقعة</strong>تظهر الوصفة الجديدة في جدول Recipes، وبها إصدار حالي وOutput SKU هو Chicken Biryani.</div>
+            <div class="failure-output"><strong>إذا ظل الزر معطلاً:</strong> راجع أن الاسم والتصنيف وOutput SKU موجودون، وأن هناك BOM واحدًا على الأقل وحامل فاقد واحدًا فقط.</div>
+          </div>
+        </article>
+
+        <article class="task-card" data-role="inventory">
+          <div class="task-head"><span class="role-tag inventory">Inventory</span><div><h3>2. إدخال الدجاج إلى مخزن المصنع</h3><small>سجّل الخروج ثم ادخل بحساب inventory</small></div><input class="run-check" type="checkbox" aria-label="اكتمل استلام المخزون"></div>
+          <div class="task-body">
+            <p class="screen-path">Inventory ← New Goods Receipt ← اضغط <kbd>Add New Line</kbd></p>
+            <ol class="click-list">
+              <li>ارفع ملف PDF أو صورة صغيرة في <b>Invoice attachment</b>.</li>
+              <li>اختر أي مورد متاح من <b>Supplier dropdown</b>، ثم اختر نوعًا من <b>Invoice type</b>.</li>
+              <li>في <b>SKU dropdown</b> ابحث عن <code>RAW-CHICKEN-001</code> واختره.</li>
+              <li>اكتب <code>100000</code> في <b>Quantity in grams</b> و<code>0.02</code> في <b>Unit price per gram</b>.</li>
+              <li>إذا ظهر <b>Expiry date</b>، اختر تاريخًا بعد اليوم بأربعة أيام أو أكثر.</li>
+              <li>اضغط <kbd>Save</kbd> داخل نافذة السطر. بعد ظهور السطر في الجدول اضغط <kbd>Save Receipt</kbd>.</li>
+            </ol>
+            <div class="expected-output"><strong>النتيجة المتوقعة</strong>تنتقل إلى صفحة نجاح الاستلام ويظهر رقم المستند. أصبح لدى Factory Main كمية 100,000 g بتكلفة 0.0200 للجـرام.</div>
+            <div class="failure-output"><strong>لا تضغط Save Receipt مرتين.</strong> إذا ظهر خطأ، اقرأ اسم الحقل الناقص؛ المواد القابلة للتلف تحتاج تاريخ صلاحية.</div>
+          </div>
+        </article>
+
+        <article class="task-card" data-role="kitchen">
+          <div class="task-head"><span class="role-tag kitchen">Kitchen</span><div><h3>3. طلب 20 كيلو للمطبخ</h3><small>سجّل الخروج ثم ادخل بحساب kitchen</small></div><input class="run-check" type="checkbox" aria-label="اكتمل طلب المطبخ"></div>
+          <div class="task-body">
+            <p class="screen-path">Kitchen ← Requests ← اضغط <kbd>New request</kbd></p>
+            <ol class="click-list">
+              <li>افتح <b>SKU</b> واختر <code>RAW-CHICKEN-001</code>.</li>
+              <li>في <b>Quantity in grams</b> اكتب <code>20000</code>.</li>
+              <li>في <b>Needed by</b> اختر غدًا وفي وقت لاحق من اليوم.</li>
+              <li>اضغط <kbd>Submit request</kbd>. دوّن أول 8 أحرف من رقم الطلب حتى تتابع نفس الطلب في الخطوات التالية.</li>
+            </ol>
+            <div class="expected-output"><strong>النتيجة المتوقعة</strong>تغلق نافذة الطلب ويظهر صف جديد بحالة <code>Pending GM Approval</code> أو <code>SUBMITTED</code>.</div>
+          </div>
+        </article>
+
+        <article class="task-card" data-role="gm">
+          <div class="task-head"><span class="role-tag gm">GM</span><div><h3>4. اعتماد نفس الطلب</h3><small>سجّل الخروج ثم ادخل بحساب gm</small></div><input class="run-check" type="checkbox" aria-label="اكتمل اعتماد الطلب"></div>
+          <div class="task-body">
+            <p class="screen-path">Kitchen ← Requests ← ابحث عن رقم الطلب الذي دوّنته</p>
+            <ol class="click-list">
+              <li>راجع أن SKU هو <code>RAW-CHICKEN-001</code>، والكمية <code>20000 g</code>، والمطبخ هو مطبخ حساب kitchen.</li>
+              <li>اضغط زر <b>Approve</b> الموجود في نفس صف الطلب، وليس أول طلب في الجدول.</li>
+              <li>للاختبار السلبي لاحقًا: جرّب Partial approval بكمية أكبر من 20,000؛ يجب أن يرفضها النظام.</li>
+            </ol>
+            <div class="expected-output"><strong>النتيجة المتوقعة</strong>تتغير حالة نفس الطلب إلى <code>APPROVED</code> أو <code>APPROVED_FULL</code>.</div>
+          </div>
+        </article>
+
+        <article class="task-card" data-role="inventory">
+          <div class="task-head"><span class="role-tag inventory">Inventory</span><div><h3>5. صرف الطلب من المخزن</h3><small>سجّل الخروج ثم ادخل بحساب inventory</small></div><input class="run-check" type="checkbox" aria-label="اكتمل صرف الطلب"></div>
+          <div class="task-body">
+            <p class="screen-path">Inventory ← Kitchen Dispatch Queue ← صف رقم الطلب ← <kbd>Record dispatch</kbd></p>
+            <ol class="click-list">
+              <li>تأكد أن الصفحة تعرض نفس رقم الطلب والمطبخ وكمية 20,000 g.</li>
+              <li>إذا ظهر <kbd>Load pick list</kbd> اضغطه. راجع أن FEFO اختار دفعة دجاج غير منتهية الصلاحية.</li>
+              <li>راجع مجموع الكميات المختارة ثم اضغط <kbd>Confirm Dispatch</kbd>.</li>
+            </ol>
+            <div class="expected-output"><strong>النتيجة المتوقعة</strong>تظهر نتيجة الصرف، تتغير الحالة إلى <code>DISPATCHED</code>، ويظهر رقم Transfer Voucher.</div>
+            <div class="failure-output"><strong>إذا لم يظهر الطلب:</strong> ارجع للطلب وتأكد أنه Approved. إذا لم توجد Pick list فراجع أن Factory Main لديه مخزون صالح.</div>
+          </div>
+        </article>
+
+        <article class="task-card" data-role="kitchen">
+          <div class="task-head"><span class="role-tag kitchen">Kitchen</span><div><h3>6. تأكيد وصول الدجاج</h3><small>سجّل الخروج ثم ادخل بحساب kitchen</small></div><input class="run-check" type="checkbox" aria-label="اكتمل تأكيد الوصول"></div>
+          <div class="task-body">
+            <p class="screen-path">Kitchen ← Deliveries ← ابحث عن رقم الطلب</p>
+            <ol class="click-list">
+              <li>في السطر التفصيلي راجع <b>Dispatched</b>. في التجربة النظيفة يجب أن يكون 20,000 g.</li>
+              <li>في خانة <b>Received</b> اترك أو اكتب <code>20000</code>.</li>
+              <li>اضغط <kbd>Confirm</kbd> في نفس صف الطلب وانتظر اكتمال التحميل.</li>
+              <li>افتح Kitchen ← Stock وابحث عن <code>RAW-CHICKEN-001</code>.</li>
+            </ol>
+            <div class="expected-output"><strong>النتيجة المتوقعة</strong>يختفي الطلب من قائمة انتظار التسليم أو يصبح Confirmed، ويظهر الدجاج في مخزون المطبخ.</div>
+            <div class="failure-output"><strong>اختبار مفيد:</strong> أكد كمية تختلف بأكثر من 5% لترى انتقال الطلب إلى مراجعة فرق الاستلام بدل الإغلاق الصامت.</div>
+          </div>
+        </article>
+
+        <article class="task-card" data-role="kitchen">
+          <div class="task-head"><span class="role-tag kitchen">Kitchen</span><div><h3>7. تسجيل فاقد التحضير</h3><small>ما زلت بحساب kitchen</small></div><input class="run-check" type="checkbox" aria-label="اكتمل فاقد التحضير"></div>
+          <div class="task-body">
+            <p class="screen-path">Kitchen ← Prep</p>
+            <ol class="click-list">
+              <li>افتح <b>Ingredient</b> واختر أحدث دفعة <code>RAW-CHICKEN-001</code> ذات وزن 20,000 g.</li>
+              <li>في صف الدفعة اكتب <code>16000</code> كوزن بعد التنظيف والتشذيب.</li>
+              <li>اضغط <kbd>Record</kbd>.</li>
+            </ol>
+            <div class="expected-output"><strong>النتيجة المتوقعة</strong>تنخفض الكمية من 20,000 إلى 16,000 g، وتظل القيمة الإجمالية كما هي؛ لذلك ترتفع تكلفة الجرام تقريبًا من 0.0200 إلى 0.0250.</div>
+          </div>
+        </article>
+
+        <article class="task-card" data-role="kitchen">
+          <div class="task-head"><span class="role-tag kitchen">Kitchen</span><div><h3>8. إنشاء دفعة وتسجيل المراحل</h3><small>ما زلت بحساب kitchen</small></div><input class="run-check" type="checkbox" aria-label="اكتملت مراحل الإنتاج"></div>
+          <div class="task-body">
+            <p class="screen-path">Production ← Batches ← اضغط <kbd>Create New Batch</kbd></p>
+            <ol class="click-list">
+              <li>في <b>Recipe version</b> اختر وصفة <code>Usability Chicken - اسمك</code>.</li>
+              <li>تأكد أن <b>Output SKU</b> ظهر تلقائيًا كـ <code>FIN-CHICKEN-BIRYANI</code>. لا تغيّره في الوصفات الحديثة.</li>
+              <li>في <b>Planned output (g)</b> اكتب <code>10000</code>، ثم اضغط <kbd>Create batch</kbd>. إذا ظهر Possible duplicate راجع الدفعة القديمة قبل <b>Create anyway</b>.</li>
+              <li>في مرحلة <b>RECEIVING</b> اكتب <code>10200</code> ثم <kbd>Add stage</kbd>.</li>
+              <li>اختر <b>PREPARATION</b> واكتب <code>9700</code> ثم <kbd>Add stage</kbd>.</li>
+              <li>اختر <b>COOKING</b> واكتب <code>9200</code> ثم <kbd>Add stage</kbd>.</li>
+              <li>اختر <b>FREEZING</b> واكتب <code>8000</code> ثم <kbd>Add stage</kbd>.</li>
+              <li>استخدم <kbd>Next</kbd> حتى تصل إلى <b>Consume Ingredients</b>.</li>
+            </ol>
+            <div class="expected-output"><strong>النتيجة المتوقعة</strong>يظهر كل وزن مرة واحدة وبالترتيب. لا يسمح النظام بتخطي مرحلة أو إدخال وزن أكبر من المرحلة السابقة.</div>
+          </div>
+        </article>
+
+        <article class="task-card" data-role="kitchen gm">
+          <div class="task-head"><span class="role-tag kitchen">Kitchen + GM</span><div><h3>9. اختبار انحراف الاستهلاك والمراجعة</h3><small>هذا الاختبار يحاكي فرق وزن يحتاج تحقيقًا</small></div><input class="run-check" type="checkbox" aria-label="اكتملت مراجعة الانحراف"></div>
+          <div class="task-body">
+            <ol class="click-list">
+              <li>في صف <code>RAW-CHICKEN-001</code> داخل Consume Ingredients اكتب <code>9500</code> بدل المخطط 10,000، ثم اضغط <kbd>Consume Ingredients</kbd>.</li>
+              <li>يجب أن يظهر انحراف 5% إذا كان السماح 3%. في <b>Acknowledgment reason</b> اكتب سببًا حقيقيًا وارفع صورة في <b>Supporting evidence</b>.</li>
+              <li>اضغط <kbd>Submit explanation</kbd> ثم انتقل إلى Finalize وحاول الإنهاء. يجب أن يرفض النظام قبل قرار GM.</li>
+              <li>سجّل الخروج وادخل بحساب <code>gm</code>. افتح Production ← Yield &amp; Discrepancy Exceptions ← تبويب <b>Awaiting GM review</b>.</li>
+              <li>ابحث عن رقم الدفعة واضغط <kbd>Review exception</kbd>. راجع الأوزان والشرح والمرفق.</li>
+              <li>اكتب ملاحظة في <b>GM review note</b> واضغط <kbd>Resolve</kbd>.</li>
+              <li>ارجع بحساب kitchen إلى الدفعة، اضغط <kbd>Finalize</kbd> ثم أكد <kbd>Finalize</kbd> داخل النافذة.</li>
+            </ol>
+            <div class="expected-output"><strong>النتيجة المتوقعة</strong>قبل Resolve تحصل على منع، وبعد Resolve تصبح الدفعة <code>FINALIZED</code> وتدخل 8,000 g من FIN-CHICKEN-BIRYANI إلى مخزون المطبخ.</div>
+          </div>
+        </article>
+
+        <article class="task-card" data-role="kitchen gm">
+          <div class="task-head"><span class="role-tag gm">Yield</span><div><h3>10. اختبار العائد الطبيعي والمنخفض والمرتفع</h3><small>أنشئ دفعة جديدة لكل صف</small></div><input class="run-check" type="checkbox" aria-label="اكتملت اختبارات العائد"></div>
+          <div class="task-body">
+            <table class="data-table"><thead><tr><th>الاختبار</th><th>RECEIVING</th><th>COOKING</th><th>FREEZING</th><th>ما يجب أن يحدث</th></tr></thead><tbody>
+              <tr><td>طبيعي</td><td>10,000</td><td>8,500</td><td>8,330</td><td>لا يظهر انحراف عائد؛ يمكن الإنهاء.</td></tr>
+              <tr><td>عائد منخفض</td><td>10,000</td><td>7,200</td><td>7,000</td><td>تظهر حالة انحراف ويُمنع Finalize حتى المراجعة.</td></tr>
+              <tr><td>عائد مرتفع</td><td>10,000</td><td>9,700</td><td>9,500</td><td>تظهر حالة انحراف أيضًا؛ النتيجة الجيدة بصورة غير طبيعية تحتاج مراجعة.</td></tr>
+            </tbody></table>
+            <div class="expected-output"><strong>النتيجة المتوقعة</strong>كلا الاتجاهين غير الطبيعيين يظهران في Yield &amp; Discrepancy Exceptions. Request information يعيد الحالة للمطبخ ولا يمسح الرسائل السابقة.</div>
+          </div>
+        </article>
+
+        <article class="task-card" data-role="gm">
+          <div class="task-head"><span class="role-tag gm">GM</span><div><h3>11. اختبار تسوية THEFT الرسمية</h3><small>هذا مختلف عن انحراف الإنتاج</small></div><input class="run-check" type="checkbox" aria-label="اكتمل اختبار السرقة"></div>
+          <div class="task-body">
+            <p class="screen-path">Inventory ← Inventory Adjustments ← اضغط <kbd>Add New Adjustment</kbd></p>
+            <ol class="click-list">
+              <li>اختر الموقع والصنف والدفعة التي ظهر بها العجز، وأدخل كمية خصم صغيرة يمكن التحقق منها.</li>
+              <li>اختر التصنيف <b>THEFT</b> واكتب شرحًا واضحًا؛ اترك الشرح فارغًا مرة للتأكد أن النظام يمنع الحفظ.</li>
+              <li>اضغط <kbd>Submit for GM Approval</kbd>، ثم افتح مساحة الموافقات واعتمد نفس رقم التسوية.</li>
+              <li>ارجع إلى Current Stock وStock Movements وابحث عن الصنف.</li>
+            </ol>
+            <div class="expected-output"><strong>النتيجة المتوقعة</strong>تنخفض الكمية بالقيمة المعتمدة ويظهر Stock Movement وتصنيف THEFT ومستند مالي مرتبط. حساب inventory لا يجب أن يستطيع اعتماد THEFT بدل GM.</div>
+          </div>
+        </article>
       </section>
 
       <section class="guide-section" id="recipe" data-role="gm">
@@ -606,7 +794,7 @@
   <script>
     (() => {
       const storageKey = "maharaja-user-guide-progress-v1";
-      const checks = [...document.querySelectorAll(".step-check")];
+      const checks = [...document.querySelectorAll(".step-check, .run-check")];
       const progressText = document.getElementById("progressText");
       const progressValue = document.getElementById("progressValue");
       const saved = new Set(JSON.parse(localStorage.getItem(storageKey) || "[]"));

@@ -3,7 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Languages, LogOut, Moon, MoreHorizontal, Sun } from "lucide-react";
 import {
   Avatar,
@@ -92,7 +92,6 @@ export function FactoryShell({ children }: { children: React.ReactNode }) {
 
 function FactoryShellContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
   const { theme, toggleTheme } = useTheme();
   const { setLanguage } = useLanguagePreference();
   const { t, language, isRtl } = useFactoryTranslation();
@@ -189,8 +188,8 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
 
   const handleLogout = React.useCallback(async () => {
     await logout();
-    router.replace("/login");
-  }, [logout, router]);
+    window.location.replace("/login");
+  }, [logout]);
 
   return (
     <>
