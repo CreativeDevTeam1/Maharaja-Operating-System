@@ -34,7 +34,7 @@ import {
   SectionCard,
   StatusBanner,
 } from "@/components";
-import { useFactoryTranslation, toneSurface } from "../../../lib";
+import { formatDateTime, useFactoryTranslation, toneSurface } from "../../../lib";
 import { useAlertDetail } from "../application/use-alert-detail";
 import { canMarkResolved } from "../domain/resolution";
 import {
@@ -79,7 +79,7 @@ export function AlertDetailPage() {
             <p className="mt-0.5 text-xs text-muted-foreground">
               <span className="font-mono font-semibold">{alert.alertId}</span>
               {" · "}
-              {t("alertsMonitoring.created")} {alert.createdAt}
+              {t("alertsMonitoring.created")} {formatDateTime(alert.createdAt)}
               {" · "}
               {t("alertsMonitoring.linkedModule")} {moduleLabel(alert.linkedModule, t)}
             </p>
@@ -142,7 +142,7 @@ export function AlertDetailPage() {
           <Metric icon={ReceiptText} label={t("alertsMonitoring.linkedRecord")} value={alert.linkedRecord} />
           <Metric icon={SlidersHorizontal} label={alert.currentValueLabel} value={alert.currentValue} tone="warning" />
           <Metric icon={Target} label={alert.thresholdLabel} value={alert.threshold} />
-          <Metric icon={Clock} label={t("alertsMonitoring.createdTime")} value={alert.createdAt} />
+          <Metric icon={Clock} label={t("alertsMonitoring.createdTime")} value={formatDateTime(alert.createdAt)} />
         </MetricGrid>
         <OutcomeRow icon={ShieldAlert} label={t("alertsMonitoring.businessImpact")} value={alert.businessImpact} />
       </SectionCard>
@@ -267,7 +267,7 @@ export function AlertDetailPage() {
               <DetailsDialogItem label={t("alertsMonitoring.linkedModule")} value={moduleLabel(alert.linkedModule, t)} />
               <DetailsDialogItem label={t("alertsMonitoring.status")} value={statusLabel(alert.status, t)} />
               <DetailsDialogItem label={t("alertsMonitoring.retryCount")} value={String(alert.retryCount ?? 0)} />
-              <DetailsDialogItem label={t("alertsMonitoring.createdTime")} value={alert.createdAt} />
+              <DetailsDialogItem label={t("alertsMonitoring.createdTime")} value={formatDateTime(alert.createdAt)} />
               <DetailsDialogItem wide label={t("alertsMonitoring.errorMessage")} value={alert.errorMessage ?? t("alertsMonitoring.noErrorMessageCaptured")} />
             </DetailsDialogGrid>
           </ViewDetailsDialog>

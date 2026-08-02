@@ -18,7 +18,7 @@ import {
   Sheet,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
-import type { FactoryTranslator } from "@/lib";
+import { shortId, type FactoryTranslator } from "@/lib";
 import type { Notification, NotificationPriority, NotificationSource } from "../domain/types";
 import { kindIconMap, kindRingClass, priorityBadgeClass, sourceIconMap } from "./styles";
 
@@ -100,7 +100,7 @@ function NotificationSheetContent({
       title={title}
       description={
         <>
-          <span dir="ltr">{notification.id}</span>
+          <span dir="ltr">{shortId(notification.id)}</span>
           <span aria-hidden>·</span>
           <time>{timestamp}</time>
         </>

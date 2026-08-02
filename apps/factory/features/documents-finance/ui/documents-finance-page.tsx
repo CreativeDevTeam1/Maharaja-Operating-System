@@ -54,7 +54,7 @@ import {
   TableActionCell,
   TableActionHead,
 } from "@/components";
-import { formatNumber, toneRowBg, useFactoryTranslation } from "../../../lib";
+import { formatDateTime, formatNumber, toneRowBg, useFactoryTranslation } from "../../../lib";
 import { useDocumentsFinance } from "../application/use-documents-finance";
 import { formatGrams, formatMoney } from "../domain/formatting";
 import { pushStatusBadgeClass, statusBadgeClass } from "../domain/styles";
@@ -547,7 +547,7 @@ export function DocumentsFinancePage() {
                             </Badge>
                           </TableCell>
                           <TableCell className="font-mono text-[11px] font-semibold">{row.linkedDocument}</TableCell>
-                          <TableCell className="font-mono text-[11px] text-muted-foreground">{row.createdAt}</TableCell>
+                          <TableCell className="text-[11px] text-muted-foreground">{formatDateTime(row.createdAt)}</TableCell>
                           <TableActionCell actionCount={1}>
                             <TableActionButton label={t("documentsFinance.openLinkedRecord")} asChild>
                               <a href={row.linkedDocumentHref}>

@@ -56,7 +56,7 @@ import {
   TableActionHead,
   TableEmptyRow,
 } from "@/components";
-import { formatGrams, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
+import { formatDateTime, formatGrams, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
 import { useKitchenManagerWorkspace } from "../application/use-kitchen-manager-workspace";
 import { CreateKitchenRequestDialog } from "./create-kitchen-request-dialog";
 import type {
@@ -154,7 +154,7 @@ function KitchenDeliveryView({ row }: { row: KitchenDelivery }) {
         <DetailsDialogItem label={t("kitchenManager.dispatched")} value={formatGrams(row.dispatchedGrams)} />
         <DetailsDialogItem label={t("kitchenManager.received")} value={formatGrams(row.receivedGrams)} />
         <DetailsDialogItem label={t("kitchenManager.variance")} value={formatGrams(row.varianceGrams)} />
-        <DetailsDialogItem label={t("Last update", "آخر تحديث")} value={row.updatedAt} />
+        <DetailsDialogItem label={t("Last update", "آخر تحديث")} value={formatDateTime(row.updatedAt)} />
         <DetailsDialogItem wide label={t("kitchenManager.note")} value={row.driverNote || t("Not available", "غير متاح")} />
       </DetailsDialogGrid>
       {row.lines?.length ? (
@@ -199,8 +199,8 @@ function KitchenRequestView({ row }: { row: KitchenRequest }) {
         <DetailsDialogItem label={t("Assigned staff", "الموظف المكلّف")} value={row.assignedStaff ?? t("Not assigned", "غير مكلّف")} />
         <DetailsDialogItem label={t("kitchenManager.requested")} value={formatGrams(row.requestedGrams)} />
         <DetailsDialogItem label={t("kitchenManager.approved")} value={row.approvedGrams ? formatGrams(row.approvedGrams) : "—"} />
-        <DetailsDialogItem label={t("Created at", "تاريخ الإنشاء")} value={row.createdAt ?? "—"} />
-        <DetailsDialogItem label={t("Last updated", "آخر تحديث")} value={row.updatedAt ?? "—"} />
+        <DetailsDialogItem label={t("Created at", "تاريخ الإنشاء")} value={formatDateTime(row.createdAt)} />
+        <DetailsDialogItem label={t("Last updated", "آخر تحديث")} value={formatDateTime(row.updatedAt)} />
         <DetailsDialogItem wide label={t("kitchenManager.neededBy")} value={row.neededBy} />
       </DetailsDialogGrid>
 

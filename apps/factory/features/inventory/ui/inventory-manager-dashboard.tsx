@@ -43,7 +43,7 @@ import {
   ValidationItem,
   ValidationPanel,
 } from "@/components";
-import { formatNumber, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
+import { formatNumber, shortId, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
 import { useInventoryWorkspace } from "../application/use-inventory-workspace";
 import { pickLanguage, type InventoryWorkspaceOverview, type LanguageCode } from "../domain/types";
 
@@ -284,7 +284,7 @@ export function InventoryManagerDashboardPage() {
                   ) : null}
                   {queue.map((row) => (
                     <TableRow key={`${row.sourceKey}-${row.id}`} className={toneRowBg[row.tone]}>
-                      <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
+                      <TableCell className="ps-4 font-mono text-xs font-semibold">{shortId(row.id)}</TableCell>
                       <TableCell>{t(row.sourceKey)}</TableCell>
                       <TableCell>
                         <div className="max-w-60 truncate text-sm font-medium">{row.title}</div>

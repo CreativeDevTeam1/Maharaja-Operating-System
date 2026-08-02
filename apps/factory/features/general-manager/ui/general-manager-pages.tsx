@@ -57,7 +57,7 @@ import {
   TableActionButton,
   TableEmptyRow,
 } from "@/components";
-import { formatDuration, formatGrams, formatMoney, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
+import { formatDuration, formatGrams, formatMoney, shortId, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
 import { useGeneralManagerWorkspace } from "../application/use-general-manager-workspace";
 import type {
   GmApproval,
@@ -229,7 +229,7 @@ function ApprovalsTable({
               const age = row.age ?? formatDuration(row.ageMinutes ?? 0, t);
               return (
               <TableRow key={row.id} className={toneRowBg[riskTone[row.risk]]}>
-                <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
+                <TableCell className="ps-4 font-mono text-xs font-semibold">{shortId(row.id)}</TableCell>
                 <TableCell>{t(typeKey[row.type])}</TableCell>
                 <TableCell>{t(departmentKey[row.department])}</TableCell>
                 <TableCell className="min-w-64 text-xs text-muted-foreground">{summary}<div className="mt-1 text-[11px]">{t("generalManager.requester")}: {row.requester} / {age}</div></TableCell>
@@ -241,12 +241,12 @@ function ApprovalsTable({
                   <ViewDetailsDialog
                     trigger={<TableActionButton label={t(`View ${row.id}`, `عرض ${row.id}`)} tooltip={t("generalManager.openRecord")}><Eye className="size-3" /></TableActionButton>}
                     title={t("Record details", "تفاصيل السجل")}
-                    description={row.id}
+                    description={shortId(row.id)}
                     closeLabel={t("Close details", "إغلاق التفاصيل")}
                     dir={dir}
                   >
                     <DetailsDialogGrid>
-                      <DetailsDialogItem label={t("generalManager.reference")} value={row.id} />
+                      <DetailsDialogItem label={t("generalManager.reference")} value={shortId(row.id)} />
                       <DetailsDialogItem label={t("generalManager.type")} value={t(typeKey[row.type])} />
                       <DetailsDialogItem label={t("generalManager.requester")} value={row.requester} />
                       <DetailsDialogItem label={t("generalManager.department")} value={t(departmentKey[row.department])} />
@@ -562,7 +562,7 @@ export function GeneralManagerDashboardPage() {
             }
           >
             <SummaryGrid columns={4}>
-              <SummaryItem label={t("generalManager.reference")} value={selectedApproval.id} />
+              <SummaryItem label={t("generalManager.reference")} value={shortId(selectedApproval.id)} />
               <SummaryItem label={t("generalManager.type")} value={t(typeKey[selectedApproval.type])} />
               <SummaryItem label={t("generalManager.requester")} value={selectedApproval.requester} />
               <SummaryItem label={t("generalManager.department")} value={t(departmentKey[selectedApproval.department])} />
@@ -719,7 +719,7 @@ function OperationalSignalsSection({ rows }: { rows: GmOperationalSignal[] }) {
           <TableBody>
             {rows.map((row) => (
               <TableRow key={row.id} className={toneRowBg[row.tone]}>
-                <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
+                <TableCell className="ps-4 font-mono text-xs font-semibold">{shortId(row.id)}</TableCell>
                 <TableCell>{t(signalAreaKey[row.area] ?? row.area)}</TableCell>
                 <TableCell>{row.title}</TableCell>
                 <TableCell>{row.owner}</TableCell>
@@ -785,7 +785,7 @@ export function GmOperationsPage() {
               <TableBody>
                 {data.signals.map((row) => (
                   <TableRow key={row.id} className={toneRowBg[row.tone]}>
-                    <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
+                    <TableCell className="ps-4 font-mono text-xs font-semibold">{shortId(row.id)}</TableCell>
                     <TableCell>{t(signalAreaKey[row.area] ?? row.area)}</TableCell>
                     <TableCell>{row.title}</TableCell>
                     <TableCell>{row.owner}</TableCell>

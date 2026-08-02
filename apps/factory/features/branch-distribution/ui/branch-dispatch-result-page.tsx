@@ -30,7 +30,7 @@ import {
   SummaryGrid,
   SummaryItem,
 } from "@/components";
-import { useFactoryTranslation, useLocationNames } from "../../../lib";
+import { shortId, useFactoryTranslation, useLocationNames } from "../../../lib";
 import { useBranchDispatchResult } from "../application/use-branch-dispatch-result";
 import { formatGrams } from "../domain/formatting";
 
@@ -90,7 +90,7 @@ export function BranchDispatchResultPage({ requestId }: { requestId?: string }) 
         <SectionCard icon={Truck} title={t("branchDistribution.dispatchResult")}>
           <MetricGrid columns={4}>
             <Metric icon={CheckCircle2} label={t("branchDistribution.status")} value={result.status} tone={result.status === "DISPATCHED" ? "success" : "info"} />
-            <Metric icon={PackageCheck} label={t("branchDistribution.branchRequestId")} value={result.id} />
+            <Metric icon={PackageCheck} label={t("branchDistribution.branchRequestId")} value={shortId(result.id)} />
             <Metric icon={PackageCheck} label={t("branchDistribution.branch")} value={result.externalRequestNumber ?? resolveLocation(result.branchLocationId)} />
             <Metric icon={Truck} label={t("branchDistribution.transfervoucherReference")} value={result.dispatchVoucherId ?? "—"} />
             <Metric icon={Clock} label={t("branchDistribution.dispatchedAt")} value={formatDateTime(result.dispatchedAt)} />

@@ -11,7 +11,7 @@ import {
   ViewDetailsDialog,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
-import { useFactoryTranslation } from "@/lib";
+import { formatDateTime, useFactoryTranslation } from "@/lib";
 import { canMarkResolved } from "../domain/resolution";
 import type { AlertRow, AlertStatus } from "../domain/types";
 import {
@@ -107,7 +107,7 @@ export function AlertDetailsDialog({ row, trigger, onStatusChange }: AlertDetail
         <DetailsDialogItem label={t("alertsMonitoring.relatedEntity")} value={row.affectedEntity} />
         <DetailsDialogItem label={row.currentValueLabel} value={row.currentValue} valueClassName="font-mono tabular-nums" />
         <DetailsDialogItem label={row.thresholdLabel} value={row.threshold} valueClassName="font-mono tabular-nums" />
-        <DetailsDialogItem label={t("alertsMonitoring.createdTime")} value={row.createdAt} />
+        <DetailsDialogItem label={t("alertsMonitoring.createdTime")} value={formatDateTime(row.createdAt)} />
         <DetailsDialogItem wide label={t("alertsMonitoring.message")} value={row.message} />
       </DetailsDialogGrid>
 

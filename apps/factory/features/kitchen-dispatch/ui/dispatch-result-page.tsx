@@ -22,17 +22,9 @@ import {
   SectionCard,
   StatusBanner,
 } from "@/components";
-import { useFactoryTranslation } from "../../../lib";
+import { formatDateTime, shortId, useFactoryTranslation } from "../../../lib";
 import { formatGrams } from "../domain/formatting";
 import { useDispatchResult } from "../application/use-dispatch-result";
-
-function formatDateTime(value: string | null) {
-  if (!value) return "—";
-  return new Intl.DateTimeFormat("en-GB", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
-}
 
 export function DispatchResultPage({ requestId }: { requestId?: string }) {
   const { t } = useFactoryTranslation();
@@ -78,7 +70,7 @@ export function DispatchResultPage({ requestId }: { requestId?: string }) {
         <>
           <SectionCard icon={Send} title={t("kitchenDispatch.dispatchRecord")} description={t("kitchenDispatch.backendResponseForTheRequestDispatch")}>
             <MetricGrid columns={3}>
-              <Metric icon={ReceiptText} label={t("kitchenDispatch.requestId")} value={result.id} />
+              <Metric icon={ReceiptText} label={t("kitchenDispatch.requestId")} value={shortId(result.id)} />
               <Metric icon={CheckCircle2} label={t("kitchenDispatch.status")} value={result.status} tone="success" />
               <Metric icon={ReceiptText} label={t("kitchenDispatch.dispatchVoucherId")} value={result.dispatchVoucherId ?? "—"} />
               <Metric icon={Clock} label={t("kitchenDispatch.submittedAt")} value={formatDateTime(result.submittedAt)} />
@@ -107,8 +99,8 @@ export function DispatchResultPage({ requestId }: { requestId?: string }) {
                 <TableBody>
                   {result.lines.map((line) => (
                     <TableRow key={line.id}>
-                      <TableCell className="ps-4 font-mono text-xs">{line.id}</TableCell>
-                      <TableCell className="font-mono text-xs">{line.itemId}</TableCell>
+                      <TableCell className="ps-4 font-mono text-xs">{shortId(line.id)}</TableCell>
+                      <TableCell className="font-mono text-xs">{shortId(line.itemId)}</TableCell>
                       <TableCell className="font-mono text-xs tabular-nums">{formatGrams(line.requestedQtyG)}</TableCell>
                       <TableCell className="font-mono text-xs tabular-nums">{formatGrams(line.approvedQtyG ?? 0)}</TableCell>
                       <TableCell className="pe-4 font-mono text-xs">{formatDateTime(line.needByDate)}</TableCell>

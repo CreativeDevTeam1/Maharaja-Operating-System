@@ -46,7 +46,7 @@ import {
   TableActionCell,
   TableActionHead,
 } from "@/components";
-import { toneRowBg, useFactoryTranslation, useLocationNames } from "../../../lib";
+import { formatDateTime, toneRowBg, useFactoryTranslation, useLocationNames } from "../../../lib";
 import { useDispatchQueue } from "../application/use-dispatch-queue";
 import { filterDispatchQueue } from "../domain/filters";
 import { formatGrams } from "../domain/formatting";
@@ -114,7 +114,7 @@ function DispatchRecordView({ row, kind }: { row: DispatchQueueRow; kind: "reque
           <DetailsDialogItem label={t("kitchenDispatch.dispatchVoucherId")} value={row.transferVoucherId} />
           <DetailsDialogItem label={t("kitchenDispatch.kitchen")} value={kitchen} />
           <DetailsDialogItem label={t("kitchenDispatch.requestStatus")} value={statusLabel(row.status, t)} />
-          <DetailsDialogItem label={t("kitchenDispatch.dispatchedAt")} value={row.dispatchedAt ?? t("Not available", "غير متاح")} />
+          <DetailsDialogItem label={t("kitchenDispatch.dispatchedAt")} value={row.dispatchedAt ? formatDateTime(row.dispatchedAt) : t("Not available", "غير متاح")} />
           <DetailsDialogItem label={t("kitchenDispatch.dispatchedQuantityInGrams")} value={formatGrams(row.dispatchedQuantityGrams)} />
         </DetailsDialogGrid>
       )}
@@ -364,7 +364,7 @@ export function DispatchQueuePage() {
                         <TableCell>{row.destinationLocationId ? locations.resolve(row.destinationLocationId) : kitchenLabel(row.kitchen, t)}</TableCell>
                         <TableCell>{row.requester}</TableCell>
                         <TableCell>{row.approvedBy ?? "—"}</TableCell>
-                        <TableCell className="text-xs text-muted-foreground">{row.dispatchedAt ?? "—"}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground">{formatDateTime(row.dispatchedAt)}</TableCell>
                         <TableCell className="font-mono text-xs tabular-nums">{formatGrams(row.dispatchedQuantityGrams)}</TableCell>
                         <TableCell className="font-mono text-xs">{row.transferVoucherId}</TableCell>
                         <TableCell>

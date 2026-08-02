@@ -1,10 +1,30 @@
 /**
- * Canonical Factory number/quantity/money formatters.
+ * Canonical Factory number/quantity/money/date formatters.
  *
- * Features that need domain-specific formatting (e.g. batch IDs) keep their own
- * helpers, but money, grams, and percentages must come from here so that the
- * locale, currency, and rounding rules stay consistent across the app.
+ * Features that need domain-specific formatting keep their own helpers, but
+ * money, grams, percentages, dates, and IDs must come from here so that locale,
+ * currency, and rounding rules stay consistent across the app.
  */
+
+const CAIRO_TZ = "Africa/Cairo";
+
+/** "26 Jul 2026" */
+export function formatDate(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: CAIRO_TZ }).format(new Date(iso));
+}
+
+/** "26 Jul 2026, 10:32" */
+export function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: CAIRO_TZ }).format(new Date(iso));
+}
+
+/** First 8 chars of a UUID as an uppercase reference code, e.g. "#5333940D" */
+export function shortId(id: string | null | undefined): string {
+  if (!id) return "—";
+  return `#${id.slice(0, 8).toUpperCase()}`;
+}
 
 export function formatMoney(value: number, currency: string = "EGP", fractionDigits?: number): string {
   return new Intl.NumberFormat("en-US", {

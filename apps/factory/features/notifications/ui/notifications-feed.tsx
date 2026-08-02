@@ -21,7 +21,7 @@ import { cn } from "@maharaja/ui/lib/utils";
 import type { Notification, NotificationPriority, NotificationSource } from "../domain/types";
 import type { NotificationTab } from "../domain/filters";
 import { kindIconMap, kindRingClass, priorityBadgeClass, sourceIconMap } from "./styles";
-import type { FactoryTranslator } from "@/lib";
+import { shortId, type FactoryTranslator } from "@/lib";
 
 type LanguageCode = "en" | "ar";
 type TabCounts = Record<NotificationTab, number>;
@@ -214,7 +214,7 @@ export function NotificationsFeed({
                         <span className="text-border">·</span>
                         <span>{timestamp}</span>
                         <span className="text-border">·</span>
-                        <span>{row.id}</span>
+                        <span>{shortId(row.id)}</span>
                       </div>
                     </div>
                     <ChevronRight className="mt-1 size-4 shrink-0 text-muted-foreground" />

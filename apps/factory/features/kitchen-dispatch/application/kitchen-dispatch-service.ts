@@ -2,27 +2,7 @@ import type {
   FefoPickListResponse,
   KitchenRequestResponse,
 } from "@maharaja/api/factory";
-import type {
-  DispatchDraft,
-  DispatchQueueRow,
-  DispatchRequest,
-  DispatchResult,
-  FefoBatch,
-} from "../domain/types";
-
-export type ConfirmDispatchInput = {
-  draft: DispatchDraft;
-  request: DispatchRequest;
-  remainingQuantity: number;
-  dispatchQty: number;
-};
-
-export interface KitchenDispatchRepository {
-  listQueue(): Promise<DispatchQueueRow[]>;
-  getRequest(requestId: string): Promise<{ request: DispatchRequest; batches: FefoBatch[] }>;
-  confirmDispatch(input: ConfirmDispatchInput): Promise<DispatchResult>;
-  loadLastResult(): DispatchResult | null;
-}
+import type { DispatchQueueRow } from "../domain/types";
 
 export type StoredKitchenDispatch = {
   requestId: string;
@@ -37,26 +17,6 @@ export interface KitchenRequestDispatchRepository {
   dispatch(requestId: string): Promise<KitchenRequestResponse>;
   saveDispatchSnapshot(snapshot: StoredKitchenDispatch): void;
   loadDispatchSnapshot(): StoredKitchenDispatch | null;
-}
-
-export class KitchenDispatchService {
-  constructor(private readonly repository: KitchenDispatchRepository) {}
-
-  listQueue() {
-    return this.repository.listQueue();
-  }
-
-  getRequest(requestId: string) {
-    return this.repository.getRequest(requestId);
-  }
-
-  confirmDispatch(input: ConfirmDispatchInput) {
-    return this.repository.confirmDispatch(input);
-  }
-
-  loadLastResult() {
-    return this.repository.loadLastResult();
-  }
 }
 
 export class KitchenRequestDispatchService {

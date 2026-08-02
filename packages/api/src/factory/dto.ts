@@ -908,6 +908,7 @@ export type RecipeSummaryResponse = {
   primaryRecipeFlag: boolean;
   isPublic: boolean;
   currentVersionId: string | null;
+  outputSkuId: string | null;
   versionCount: number;
 };
 
@@ -925,6 +926,7 @@ export type RecipeResponse = {
   primaryRecipeFlag: boolean;
   isPublic: boolean;
   currentVersionId: string | null;
+  outputSkuId: string | null;
   versions: RecipeVersionResponse[];
 };
 
@@ -951,6 +953,8 @@ export type RecipeCreateRequest = {
   name: string;
   category: string;
   isPublic: boolean;
+  /** The finished-goods SKU this recipe produces. Every batch started from it books here. */
+  outputSkuId: string;
   bomLines: RecipeBomLineRequest[];
   /** A plan, not a price: measured against what the stages actually weigh. */
   expectedCookingLossFactor: number;

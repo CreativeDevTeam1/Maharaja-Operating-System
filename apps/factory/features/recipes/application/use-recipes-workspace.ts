@@ -37,6 +37,7 @@ export type RecipeDraft = RecipeLossExpectations & {
   name: string;
   category: string;
   isPublic: boolean;
+  outputSkuId: string;
   bomLines: RecipeDraftLine[];
 };
 
@@ -44,6 +45,7 @@ const createEmptyDraft = (): RecipeDraft => ({
   name: "",
   category: "",
   isPublic: false,
+  outputSkuId: "",
   bomLines: [emptyLine()],
   ...emptyExpectations(),
 });
@@ -51,6 +53,7 @@ const createEmptyDraft = (): RecipeDraft => ({
 export type RecipeDraftErrors = {
   name?: string;
   category?: string;
+  outputSkuId?: string;
   bomLines: Array<{ ingredientItemId?: string; quantityPerUnit?: string }>;
   carrier?: string;
   expectedCookingLossFactor?: string;
@@ -64,11 +67,12 @@ export type RecipeDraftErrors = {
  * never price anything.
  */
 export function validateRecipeDraft(
-  draft: Pick<RecipeDraft, "bomLines"> & Partial<Pick<RecipeDraft, "name" | "category" | "expectedCookingLossFactor" | "expectedFreezingLossFactor">>,
+  draft: Pick<RecipeDraft, "bomLines"> & Partial<Pick<RecipeDraft, "name" | "category" | "outputSkuId" | "expectedCookingLossFactor" | "expectedFreezingLossFactor">>,
 ): RecipeDraftErrors {
   const errors: RecipeDraftErrors = { bomLines: draft.bomLines.map(() => ({})) };
   if (draft.name !== undefined && !draft.name.trim()) errors.name = "Recipe name is required.";
   if (draft.category !== undefined && !draft.category.trim()) errors.category = "Category is required.";
+  if (draft.outputSkuId !== undefined && !draft.outputSkuId) errors.outputSkuId = "Choose the finished-goods SKU this recipe produces.";
   draft.bomLines.forEach((line, index) => {
     if (!line.ingredientItemId) errors.bomLines[index].ingredientItemId = "Choose an ingredient SKU.";
     if (!(Number(line.quantityPerUnit) > 0)) errors.bomLines[index].quantityPerUnit = "Quantity per unit must be greater than zero.";
@@ -89,6 +93,7 @@ export function hasRecipeDraftErrors(errors: RecipeDraftErrors): boolean {
   return Boolean(
     errors.name ||
     errors.category ||
+    errors.outputSkuId ||
     errors.carrier ||
     errors.expectedCookingLossFactor ||
     errors.expectedFreezingLossFactor ||
@@ -124,6 +129,7 @@ function toCreateRequest(draft: RecipeDraft): RecipeCreateRequest {
     name: draft.name.trim(),
     category: draft.category.trim(),
     isPublic: draft.isPublic,
+    outputSkuId: draft.outputSkuId,
     bomLines: draft.bomLines
       .filter((line) => line.ingredientItemId && Number(line.quantityPerUnit) > 0)
       .map(toBomLineRequest),

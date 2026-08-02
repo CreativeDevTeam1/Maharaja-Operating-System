@@ -24,7 +24,7 @@ import {
   TableActionCell,
   TableActionHead,
 } from "@/components";
-import { useFactoryTranslation, useLocationNames } from "../../../lib";
+import { shortId, useFactoryTranslation, useLocationNames } from "../../../lib";
 import { formatGrams } from "../domain/formatting";
 import { useBranchReceiptConfirmation } from "../application/use-branch-receipt-confirmation";
 
@@ -91,7 +91,7 @@ export function BranchReceiptConfirmationPage() {
               {queue.rows.map((request) => (
                 <Fragment key={request.id}>
                   <TableRow key={request.id}>
-                    <TableCell className="ps-4 font-mono text-xs">{request.id}</TableCell>
+                    <TableCell className="ps-4 font-mono text-xs">{shortId(request.id)}</TableCell>
                     <TableCell>{request.externalRequestNumber ?? resolveLocation(request.branchLocationId)}</TableCell>
                     <TableCell>{request.status}</TableCell>
                     <TableCell className="font-mono text-xs">{request.lines.length}</TableCell>
@@ -129,7 +129,7 @@ export function BranchReceiptConfirmationPage() {
                               const variance = Number.isFinite(received) ? received - dispatched : 0;
                               return (
                                 <TableRow key={line.id}>
-                                  <TableCell className="font-mono text-xs">{line.id}</TableCell>
+                                  <TableCell className="font-mono text-xs">{shortId(line.id)}</TableCell>
                                   <TableCell className="font-mono text-xs">{line.skuId}</TableCell>
                                   <TableCell className="font-mono text-xs">{formatGrams(dispatched)}</TableCell>
                                   <TableCell>

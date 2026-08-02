@@ -4,23 +4,8 @@ import { ClipboardList } from "lucide-react";
 import { ProtectedRoute } from "@maharaja/auth";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@maharaja/ui";
 import { DataTableScroll, PageContainer, PageError, PageHeader, PageLoading, SectionCard, TableEmptyRow } from "@/components";
-import { useFactoryTranslation } from "@/lib";
+import { formatDate, formatDateTime, useFactoryTranslation } from "@/lib";
 import { useAdminAudit } from "../application/use-admin-control";
-
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("en-GB", {
-    dateStyle: "medium",
-    timeZone: "Africa/Cairo",
-  }).format(new Date(value));
-}
-
-function formatDateTime(value: string) {
-  return new Intl.DateTimeFormat("en-GB", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "Africa/Cairo",
-  }).format(new Date(value));
-}
 
 export function AdminAuditPage() {
   const { t } = useFactoryTranslation();

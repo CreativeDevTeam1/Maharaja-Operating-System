@@ -43,7 +43,7 @@ import {
   TableEmptyRow,
   TablePagination,
 } from "@/components";
-import { toneRowBg, useFactoryTranslation, usePagination } from "../../../lib";
+import { formatDateTime, toneRowBg, useFactoryTranslation, usePagination } from "../../../lib";
 import { useAlertsQueue } from "../application/use-alerts-queue";
 import { filterAlerts, summarizeAlerts, uniqueLocations } from "../domain/filters";
 import type { AlertPriority, AlertsQueueFilters } from "../domain/types";
@@ -231,7 +231,7 @@ export function AlertsMonitoringPage() {
                       <TableCell className="max-w-md">
                         <p className="text-xs text-foreground">{row.message}</p>
                       </TableCell>
-                      <TableCell className="font-mono text-[11px] text-muted-foreground">{row.createdAt}</TableCell>
+                      <TableCell className="text-[11px] text-muted-foreground">{formatDateTime(row.createdAt)}</TableCell>
                       <TableCell>
                         <Badge variant="outline" className={cn("h-5 text-[10px]", statusBadgeClass(row.status))}>
                           {statusLabel(row.status, t)}
