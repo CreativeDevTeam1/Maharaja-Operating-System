@@ -1,5 +1,6 @@
 import type { EmployeeConsumptionResponse } from "@maharaja/api/factory";
 import { employeeConsumptionsApi, inventoryApi } from "../../../lib/api";
+import { shortId } from "../../../lib/formatting";
 import type {
   EmployeeConsumptionRepository,
   SubmitConsumptionInput,
@@ -32,7 +33,7 @@ function saveResult(result: ConsumptionResult) {
 
 function toResult(response: EmployeeConsumptionResponse, input: SubmitConsumptionInput): ConsumptionResult {
   return {
-    recordId: response.consumptionNumber || response.id,
+    recordId: response.consumptionNumber || shortId(response.id, "EC"),
     status: toStatus(response.status),
     submittedBy: "Current user",
     submittedAt: new Date().toLocaleString("en-GB", {

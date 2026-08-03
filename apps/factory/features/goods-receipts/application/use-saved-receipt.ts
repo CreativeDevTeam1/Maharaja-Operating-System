@@ -3,11 +3,11 @@
 import * as React from "react";
 import { isConflict } from "@maharaja/api/errors";
 import type { SavedReceiptDetail } from "../domain/types";
-import { demoSavedReceipt } from "../infrastructure/demo-saved-receipt";
 import { goodsReceiptService } from "../infrastructure";
 
-export function useSavedReceipt(id?: string | null): SavedReceiptDetail {
-  const [receipt, setReceipt] = React.useState<SavedReceiptDetail>(() => goodsReceiptService.loadLastSaved() ?? demoSavedReceipt);
+/** Null when nothing was saved this session and no id was supplied. */
+export function useSavedReceipt(id?: string | null): SavedReceiptDetail | null {
+  const [receipt, setReceipt] = React.useState<SavedReceiptDetail | null>(() => goodsReceiptService.loadLastSaved());
 
   React.useEffect(() => {
     let cancelled = false;
@@ -31,7 +31,7 @@ export function useSavedReceipt(id?: string | null): SavedReceiptDetail {
 }
 
 export function useSavedReceiptDetail(id?: string | null) {
-  const [receipt, setReceipt] = React.useState<SavedReceiptDetail>(() => goodsReceiptService.loadLastSaved() ?? demoSavedReceipt);
+  const [receipt, setReceipt] = React.useState<SavedReceiptDetail | null>(() => goodsReceiptService.loadLastSaved());
   const [loading, setLoading] = React.useState(Boolean(id));
   const [error, setError] = React.useState<string | null>(null);
 

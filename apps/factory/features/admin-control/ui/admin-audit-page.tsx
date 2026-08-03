@@ -4,7 +4,7 @@ import { ClipboardList } from "lucide-react";
 import { ProtectedRoute } from "@maharaja/auth";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@maharaja/ui";
 import { DataTableScroll, PageContainer, PageError, PageHeader, PageLoading, SectionCard, TableEmptyRow } from "@/components";
-import { formatDate, formatDateTime, useFactoryTranslation } from "@/lib";
+import { formatDate, formatDateTime, shortId, useFactoryTranslation } from "@/lib";
 import { useAdminAudit } from "../application/use-admin-control";
 
 export function AdminAuditPage() {
@@ -47,10 +47,10 @@ export function AdminAuditPage() {
                   <TableRow key={row.id}>
                     <TableCell className="ps-4 font-medium">{row.action}</TableCell>
                     <TableCell>{row.area}</TableCell>
-                    <TableCell className="font-mono text-xs">{row.affectedEntity} / {row.affectedId}</TableCell>
+                    <TableCell className="font-mono text-xs">{row.affectedEntity} / {shortId(row.affectedId)}</TableCell>
                     <TableCell>
                       <p className="font-medium">{row.actorName ?? "-"}</p>
-                      {row.actorId ? <p className="font-mono text-xs text-muted-foreground">{row.actorId}</p> : null}
+                      {row.actorId ? <p className="font-mono text-xs text-muted-foreground">{shortId(row.actorId)}</p> : null}
                     </TableCell>
                     <TableCell>
                       {row.documentDate ? (

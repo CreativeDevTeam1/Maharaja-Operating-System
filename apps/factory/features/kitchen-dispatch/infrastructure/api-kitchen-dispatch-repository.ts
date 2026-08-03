@@ -1,5 +1,7 @@
 import type { KitchenRequestResponse } from "@maharaja/api/factory";
 import { kitchenRequestsApi } from "../../../lib/api";
+import { shortId } from "../../../lib/formatting";
+import { userName } from "../../../lib/user-names";
 import type {
   KitchenRequestDispatchRepository,
   StoredKitchenDispatch,
@@ -29,7 +31,7 @@ function totalApproved(request: KitchenRequestResponse) {
   return request.lines.reduce((sum, line) => sum + (line.approvedQtyG ?? 0), 0);
 }
 
-function toQueueRow(request: KitchenRequestResponse): DispatchQueueRow {
+async function toQueueRow(request: KitchenRequestResponse): Promise<DispatchQueueRow> {
   const approvedQuantityGrams = totalApproved(request);
   const waitingHours = hoursSince(request.approvedAt ?? request.submittedAt);
   const firstLine = request.lines[0];
@@ -38,8 +40,8 @@ function toQueueRow(request: KitchenRequestResponse): DispatchQueueRow {
     requestId: request.id,
     kitchen: request.destinationLocationId ?? MAIN_KITCHEN_KEY,
     destinationLocationId: request.destinationLocationId ?? null,
-    requester: request.requestedByUserId,
-    approvedBy: request.approvedByUserId,
+    requester: await userName(request.requestedByUserId),
+    approvedBy: request.approvedByUserId ? await userName(request.approvedByUserId) : null,
     approvedAt: request.approvedAt,
     submittedAt: request.submittedAt,
     dispatchedAt: request.dispatchedAt,
@@ -48,7 +50,7 @@ function toQueueRow(request: KitchenRequestResponse): DispatchQueueRow {
     approvedQuantityGrams,
     dispatchedQuantityGrams: request.dispatchVoucherId ? approvedQuantityGrams : 0,
     classification: request.status,
-    sku: firstLine?.itemId ?? "No lines",
+    sku: firstLine ? shortId(firstLine.itemId, "SKU") : "No lines",
     fefoBatchHint: "Open request to load FEFO pick-list",
     earliestExpiry: "—",
     waitingHours,
@@ -66,8 +68,7 @@ export class ApiKitchenDispatchRepository implements KitchenRequestDispatchRepos
       kitchenRequestsApi.list({ status: "APPROVED_PARTIAL", limit: 100, offset: 0 }).catch(() => [] as KitchenRequestResponse[]),
     ]);
 
-    return [...full, ...partial]
-      .map(toQueueRow)
+    return (await Promise.all([...full, ...partial].map(toQueueRow)))
       .sort((a, b) => new Date(a.approvedAt ?? a.submittedAt).getTime() - new Date(b.approvedAt ?? b.submittedAt).getTime());
   }
 
@@ -76,9 +77,7 @@ export class ApiKitchenDispatchRepository implements KitchenRequestDispatchRepos
       .list({ status: "DISPATCHED", limit: 100, offset: 0 })
       .catch(() => [] as KitchenRequestResponse[]);
 
-    return dispatched
-      .filter((request) => !request.receivedAt)
-      .map(toQueueRow)
+    return (await Promise.all(dispatched.filter((request) => !request.receivedAt).map(toQueueRow)))
       .sort((a, b) => new Date(a.dispatchedAt ?? a.approvedAt ?? a.submittedAt).getTime() - new Date(b.dispatchedAt ?? b.approvedAt ?? b.submittedAt).getTime());
   }
 

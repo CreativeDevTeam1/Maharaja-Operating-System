@@ -25,7 +25,7 @@ import {
   TableActionHead,
   TablePagination,
 } from "@/components";
-import { useFactoryTranslation, usePagination } from "../../../lib";
+import { shortId, useFactoryTranslation, usePagination } from "../../../lib";
 import { formatMoney, formatNumber } from "../domain/formatting";
 import { useSavedReceipts } from "../application/use-saved-receipts";
 
@@ -132,7 +132,7 @@ export function SavedReceiptsPage() {
                         dir={dir}
                       >
                         <DetailsDialogGrid>
-                          <DetailsDialogItem label={t("goodsReceipts.purchaseinvoiceId")} value={<bdi>{receipt.purchaseInvoiceId}</bdi>} valueClassName="font-mono text-xs" />
+                          <DetailsDialogItem label={t("goodsReceipts.purchaseinvoiceId")} value={<bdi>{shortId(receipt.purchaseInvoiceId, "GR")}</bdi>} valueClassName="font-mono text-xs" />
                           <DetailsDialogItem label={t("goodsReceipts.supplier")} value={receipt.supplier} />
                           <DetailsDialogItem label={t("goodsReceipts.invoiceDate")} value={formatDate(receipt.invoiceDate)} />
                           <DetailsDialogItem label={t("goodsReceipts.recordedAt")} value={formatDateTime(receipt.receivedDate)} />

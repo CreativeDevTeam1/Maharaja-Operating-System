@@ -25,6 +25,7 @@ import {
   reportExportApi,
   skusApi,
 } from "@/lib/api";
+import { shortId } from "../../../lib/formatting";
 import type {
   DeliveryLedger,
   DocumentsFinanceData,
@@ -99,10 +100,6 @@ function addDays(dateText: string, days: number) {
   if (Number.isNaN(date.getTime())) return dateText.slice(0, 10);
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
-}
-
-function shortRef(prefix: string, value: string) {
-  return `${prefix}-${value.slice(0, 8).toUpperCase()}`;
 }
 
 function toDate(value?: string | null) {
@@ -193,7 +190,7 @@ function mapInvoiceUploads(receipts: GoodsReceiptDetailResponse[], documentsByEn
         attachment: document?.fileName ?? null,
         attachmentId: document?.attachmentId ?? null,
         linkedDeadLetterId: failedIds.has(receipt.purchaseInvoiceId) ? receipt.purchaseInvoiceId : null,
-        linkedGoodsReceipt: shortRef("GR", receipt.purchaseInvoiceId),
+        linkedGoodsReceipt: shortId(receipt.purchaseInvoiceId, "GR"),
         movementSummary: receipt.lines.map((line) => line.skuName).slice(0, 3).join(" · "),
       };
     });
@@ -221,8 +218,8 @@ function mapBranchVouchers(
         : "Open";
 
     ledgers.push({
-      ledgerId: shortRef("DL", request.id),
-      requestId: request.externalRequestNumber ?? shortRef("BR", request.id),
+      ledgerId: shortId(request.id, "DL"),
+      requestId: request.externalRequestNumber ?? shortId(request.id, "BR"),
       destination: locationLabel(locations, request.branchLocationId, "Branch"),
       classification: "Branch",
       approvedQuantityGrams: approvedQty,
@@ -236,7 +233,7 @@ function mapBranchVouchers(
     if (request.dispatchVoucherId) {
       vouchers.push({
         voucherId: request.dispatchVoucherId,
-        voucherNumber: shortRef("TV", request.dispatchVoucherId),
+        voucherNumber: shortId(request.dispatchVoucherId, "TV"),
         sourceLocation: "Factory Dispatch",
         destinationLocation: locationLabel(locations, request.branchLocationId, "Branch"),
         stockMovementIds: request.lines.map((line) => line.id),
@@ -271,8 +268,8 @@ function mapKitchenVouchers(
     const status = request.receivedAt ? "Reconciled" : request.dispatchedAt ? "Open balance" : "Open";
 
     ledgers.push({
-      ledgerId: shortRef("DL", request.id),
-      requestId: shortRef("KR", request.id),
+      ledgerId: shortId(request.id, "DL"),
+      requestId: shortId(request.id, "KR"),
       destination: "Kitchen",
       classification: "Kitchen",
       approvedQuantityGrams: approvedQty,
@@ -286,7 +283,7 @@ function mapKitchenVouchers(
     if (request.dispatchVoucherId) {
       vouchers.push({
         voucherId: request.dispatchVoucherId,
-        voucherNumber: shortRef("TV", request.dispatchVoucherId),
+        voucherNumber: shortId(request.dispatchVoucherId, "TV"),
         sourceLocation: "Factory Dispatch",
         destinationLocation: "Kitchen",
         stockMovementIds: request.lines.map((line) => line.id),
@@ -312,7 +309,7 @@ function mapKitchenVouchers(
         unitCost: 0,
         totalCost: 0,
         createdAt: toDateTime(request.dispatchedAt ?? request.approvedAt ?? request.submittedAt),
-        linkedDocument: shortRef("KR", request.id),
+        linkedDocument: shortId(request.id, "KR"),
         linkedDocumentHref: "/dashboard/inventory/kitchen-dispatch-queue/dispatch-result",
         status: request.receivedAt ? "Reconciled" : request.dispatchedAt ? "Open" : "Posted",
       });
@@ -336,7 +333,7 @@ function mapInventoryExitVouchers(
     if (row.transferVoucherId) {
       vouchers.push({
         voucherId: row.transferVoucherId,
-        voucherNumber: shortRef("TV", row.transferVoucherId),
+        voucherNumber: shortId(row.transferVoucherId, "TV"),
         sourceLocation: locationLabel(locations, row.sourceLocationId, "Factory"),
         destinationLocation: kind,
         stockMovementIds: row.lines.map((line) => line.id),

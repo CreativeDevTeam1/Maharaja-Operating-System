@@ -436,7 +436,7 @@ export function RecipesPage() {
                               t("Not available", "غير متاح")
                             }
                           />
-                          <DetailsDialogItem wide label={t("Recipe ID", "معرّف الوصفة")} value={row.id} />
+                          <DetailsDialogItem wide label={t("Version", "الإصدار")} value={`v${row.versionCount}`} />
                         </DetailsDialogGrid>
                       </ViewDetailsDialog>
 

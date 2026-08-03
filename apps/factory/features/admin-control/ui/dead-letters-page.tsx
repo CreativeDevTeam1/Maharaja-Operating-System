@@ -34,7 +34,7 @@ import {
   ViewDetailsDialog,
 } from "@maharaja/ui";
 import { ConfirmDialog, DataTableScroll, PageContainer, PageError, PageHeader, PageLoading, SectionCard, StatusBanner, TableActionButton, TableActionCell, TableActionHead, TableEmptyRow, TablePagination } from "@/components";
-import { useFactoryTranslation, usePagination, type FactoryTranslator } from "@/lib";
+import { shortId, useFactoryTranslation, usePagination, type FactoryTranslator } from "@/lib";
 import { useDeadLettersAdmin } from "../application/use-admin-control";
 
 function formatPayload(payload: string) {
@@ -181,7 +181,7 @@ export function DeadLettersPage() {
                 {pagination.pageItems.map((row) => (
                   <TableRow key={row.id}>
                     <TableCell className="ps-4">{row.destination}</TableCell>
-                    <TableCell className="font-mono text-xs">{row.recordType} / {row.recordId}</TableCell>
+                    <TableCell className="font-mono text-xs">{row.recordType} / {shortId(row.recordId)}</TableCell>
                     <TableCell className="font-mono text-xs">{row.attemptCount}</TableCell>
                     <TableCell className="max-w-96 truncate text-xs text-muted-foreground">{row.finalError}</TableCell>
                     <TableCell className="font-mono text-xs">{row.deadLetteredAt}</TableCell>

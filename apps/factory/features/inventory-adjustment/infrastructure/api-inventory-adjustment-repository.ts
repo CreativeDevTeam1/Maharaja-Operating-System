@@ -1,5 +1,6 @@
 import type { InventoryAdjustmentResponse } from "@maharaja/api/factory";
 import { inventoryAdjustmentsApi, inventoryApi } from "../../../lib/api";
+import { shortId } from "../../../lib/formatting";
 import type {
   InventoryAdjustmentRepository,
   SubmitAdjustmentInput,
@@ -22,7 +23,7 @@ function toResult(response: InventoryAdjustmentResponse, input?: SubmitAdjustmen
   const unitCost = batch?.batchCost ?? sku?.currentWac ?? 0;
 
   return {
-    adjustmentId: response.adjustmentNumber || response.id,
+    adjustmentId: response.adjustmentNumber || shortId(response.id, "ADJ"),
     status: toStatus(response.status),
     submittedBy: "Current user",
     submittedAt: new Date().toLocaleString("en-GB", {
@@ -36,7 +37,7 @@ function toResult(response: InventoryAdjustmentResponse, input?: SubmitAdjustmen
     decisionTime: response.status === "Submitted" ? null : new Date().toLocaleString("en-GB"),
     rejectionReason: null,
     location: response.sourceLocationId,
-    sku: sku?.nameEn ?? sku?.name ?? firstLine?.skuId ?? "Unknown SKU",
+    sku: sku?.nameEn ?? sku?.name ?? (firstLine ? shortId(firstLine.skuId, "SKU") : "Unknown SKU"),
     batchId: batch?.id ?? null,
     quantityGrams: quantity,
     reasonCode: response.reasonCode as AdjustmentResult["reasonCode"],

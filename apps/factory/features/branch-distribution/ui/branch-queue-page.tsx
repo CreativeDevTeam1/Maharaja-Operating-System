@@ -45,7 +45,7 @@ import {
   TableActionCell,
   TableActionHead,
 } from "@/components";
-import { toneRowBg, useFactoryTranslation } from "../../../lib";
+import { shortId, toneRowBg, useFactoryTranslation } from "../../../lib";
 import { useBranchQueue } from "../application/use-branch-queue";
 import { filterBranchQueue, summarizeBranchQueue } from "../domain/filters";
 import { formatGrams } from "../domain/formatting";
@@ -171,7 +171,7 @@ export function BranchQueuePage() {
                         hasDiscrepancy && toneRowBg.danger,
                       )}
                     >
-                      <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{line.branchRequestId}</TableCell>
+                      <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{shortId(line.branchRequestId, "BR")}</TableCell>
                       <TableCell className="font-medium">{line.branchName}</TableCell>
                       <TableCell>
                         <div className="flex items-start gap-2">
@@ -225,12 +225,12 @@ export function BranchQueuePage() {
                         <ViewDetailsDialog
                           trigger={<TableActionButton label={t("branchDistribution.viewLineDetails")}><Eye className="size-3" /></TableActionButton>}
                           title={t("branchDistribution.viewLineDetails")}
-                          description={line.branchRequestId}
+                          description={shortId(line.branchRequestId, "BR")}
                           closeLabel={t("common.closeDetails", "إغلاق التفاصيل")}
                           dir={dir}
                         >
                           <DetailsDialogGrid>
-                            <DetailsDialogItem label={t("branchDistribution.branchRequestId")} value={<bdi>{line.branchRequestId}</bdi>} valueClassName="font-mono text-xs" />
+                            <DetailsDialogItem label={t("branchDistribution.branchRequestId")} value={<bdi>{shortId(line.branchRequestId, "BR")}</bdi>} valueClassName="font-mono text-xs" />
                             <DetailsDialogItem label={t("branchDistribution.branchName")} value={line.branchName} />
                             <DetailsDialogItem wide label={t("branchDistribution.sku")} value={line.sku} />
                             <DetailsDialogItem label={t("branchDistribution.classification")} value={line.classification} />
@@ -275,7 +275,7 @@ export function BranchQueuePage() {
                         >
                           <DetailsDialogGrid>
                             <DetailsDialogItem wide label={t("Transfer voucher", "سند التحويل")} value={<bdi>{line.transferVoucherId}</bdi>} valueClassName="font-mono text-xs" />
-                            <DetailsDialogItem label={t("branchDistribution.branchRequestId")} value={<bdi>{line.branchRequestId}</bdi>} valueClassName="font-mono text-xs" />
+                            <DetailsDialogItem label={t("branchDistribution.branchRequestId")} value={<bdi>{shortId(line.branchRequestId, "BR")}</bdi>} valueClassName="font-mono text-xs" />
                             <DetailsDialogItem label={t("branchDistribution.sourceLocation")} value={line.sourceLocation} />
                             <DetailsDialogItem label={t("branchDistribution.dispatchedQuantity")} value={formatGrams(line.dispatchedQuantityGrams)} valueClassName="font-mono tabular-nums" />
                           </DetailsDialogGrid>
@@ -283,12 +283,12 @@ export function BranchQueuePage() {
                         <ViewDetailsDialog
                           trigger={<TableActionButton label={t("branchDistribution.viewDeliveryRecord_2")}><FileWarning className="size-3" /></TableActionButton>}
                           title={t("branchDistribution.viewDeliveryRecord")}
-                          description={line.deliveryRecordId}
+                          description={shortId(line.deliveryRecordId, "DLV")}
                           closeLabel={t("common.closeDetails", "إغلاق التفاصيل")}
                           dir={dir}
                         >
                           <DetailsDialogGrid>
-                            <DetailsDialogItem wide label={t("Delivery record", "سجل التسليم")} value={<bdi>{line.deliveryRecordId}</bdi>} valueClassName="font-mono text-xs" />
+                            <DetailsDialogItem wide label={t("Delivery record", "سجل التسليم")} value={<bdi>{shortId(line.deliveryRecordId, "DLV")}</bdi>} valueClassName="font-mono text-xs" />
                             <DetailsDialogItem label={t("branchDistribution.branchName")} value={line.branchName} />
                             <DetailsDialogItem label={t("branchDistribution.branchConfirmationStatus")} value={confirmationLabel(line.branchConfirmationStatus, t)} />
                             <DetailsDialogItem label={t("branchDistribution.lastUpdate")} value={line.lastUpdate} />

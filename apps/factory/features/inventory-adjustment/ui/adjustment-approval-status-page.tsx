@@ -27,13 +27,29 @@ import {
   approvalStateVisual,
 } from "@/components";
 import type { ApprovalState } from "@/components";
-import { useFactoryTranslation } from "../../../lib";
+import { shortId, useFactoryTranslation, useLocationNames } from "../../../lib";
 import { useAdjustmentResult } from "../application/use-adjustment-result";
 import { formatGrams, formatMoney } from "../domain/formatting";
 
 export function AdjustmentApprovalStatusPage() {
   const { t, dir } = useFactoryTranslation();
+  const { resolve: resolveLocation } = useLocationNames();
   const result = useAdjustmentResult();
+
+  if (!result) {
+    return (
+      <PageContainer>
+        <StatusBanner
+          tone="info"
+          title={t("No adjustment submitted yet", "لم يتم إرسال تسوية بعد")}
+          description={t(
+            "Submit an inventory adjustment to see its approval status here.",
+            "أرسل تسوية مخزون لعرض حالة اعتمادها هنا.",
+          )}
+        />
+      </PageContainer>
+    );
+  }
 
   const state: ApprovalState =
     result.status === "Approved" ? "approved" : result.status === "Rejected" ? "rejected" : "pending";
@@ -115,9 +131,9 @@ export function AdjustmentApprovalStatusPage() {
         contentClassName="space-y-4"
       >
         <MetricGrid columns={3}>
-          <Metric icon={PackageCheck} label={t("inventoryAdjustment.location")} value={result.location} />
+          <Metric icon={PackageCheck} label={t("inventoryAdjustment.location")} value={resolveLocation(result.location)} />
           <Metric icon={PackageCheck} label={t("inventoryAdjustment.sku")} value={result.sku} />
-          <Metric icon={PackageCheck} label={t("inventoryAdjustment.batch")} value={result.batchId ?? t("inventoryAdjustment.noBatchSelected")} />
+          <Metric icon={PackageCheck} label={t("inventoryAdjustment.batch")} value={result.batchId ? shortId(result.batchId, "BAT") : t("inventoryAdjustment.noBatchSelected")} />
           <Metric icon={PackageCheck} label={t("inventoryAdjustment.quantityInGrams")} value={formatGrams(result.quantityGrams)} />
           <Metric icon={SlidersHorizontal} label={t("inventoryAdjustment.reasonCode")} value={result.reasonCode} tone={result.reasonCode === "THEFT" ? "danger" : "default"} />
           <Metric icon={ReceiptText} label={t("inventoryAdjustment.currentWac")} value={formatMoney(result.currentWac, 4)} />
@@ -142,7 +158,7 @@ export function AdjustmentApprovalStatusPage() {
               <ViewDetailsDialog
                 trigger={<Button variant="outline" className="w-full gap-1.5"><ReceiptText className="size-3.5" />{t("inventoryAdjustment.viewTransfervoucher")}</Button>}
                 title={t("Transfer voucher details", "تفاصيل سند التحويل")}
-                description={result.transferVoucherId ?? result.adjustmentId}
+                description={result.transferVoucherId ? shortId(result.transferVoucherId, "TV") : result.adjustmentId}
                 closeLabel={t("common.closeDetails", "إغلاق التفاصيل")}
                 dir={dir}
               >
@@ -178,9 +194,9 @@ export function AdjustmentApprovalStatusPage() {
             <OutcomeRow icon={PackageCheck} label={t("inventoryAdjustment.stockDeducted")} value={`${result.sku} / ${formatGrams(result.quantityGrams)}`} />
             <OutcomeRow icon={ReceiptText} label={t("inventoryAdjustment.wacCostImpactApplied")} value={formatMoney(result.estimatedCostImpact)} />
             <OutcomeRow icon={FileText} label={t("inventoryAdjustment.stockmovementType")} value={result.stockMovementType} />
-            <OutcomeRow icon={ReceiptText} label={t("inventoryAdjustment.transfervoucherGenerated")} value={result.transferVoucherId ?? "ADJ-TV-PENDING-LINK"} />
+            <OutcomeRow icon={ReceiptText} label={t("inventoryAdjustment.transfervoucherGenerated")} value={result.transferVoucherId ? shortId(result.transferVoucherId, "TV") : t("Not linked yet", "لم يُربط بعد")} />
             <OutcomeRow icon={CheckCircle2} label={t("inventoryAdjustment.financialDepartmentPushStatus")} value={result.financialPushStatus} />
-            <OutcomeRow icon={ShieldCheck} label={t("inventoryAdjustment.auditlogCreated")} value={result.auditLogId ?? "AUD-ADJ-PENDING-LINK"} />
+            <OutcomeRow icon={ShieldCheck} label={t("inventoryAdjustment.auditlogCreated")} value={result.auditLogId ? shortId(result.auditLogId, "AUD") : t("Not linked yet", "لم يُربط بعد")} />
           </>
         ) : null}
 

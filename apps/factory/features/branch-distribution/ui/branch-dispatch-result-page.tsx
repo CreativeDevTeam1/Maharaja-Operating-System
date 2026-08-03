@@ -90,7 +90,7 @@ export function BranchDispatchResultPage({ requestId }: { requestId?: string }) 
         <SectionCard icon={Truck} title={t("branchDistribution.dispatchResult")}>
           <MetricGrid columns={4}>
             <Metric icon={CheckCircle2} label={t("branchDistribution.status")} value={result.status} tone={result.status === "DISPATCHED" ? "success" : "info"} />
-            <Metric icon={PackageCheck} label={t("branchDistribution.branchRequestId")} value={shortId(result.id)} />
+            <Metric icon={PackageCheck} label={t("branchDistribution.branchRequestId")} value={shortId(result.id, "BR")} />
             <Metric icon={PackageCheck} label={t("branchDistribution.branch")} value={result.externalRequestNumber ?? resolveLocation(result.branchLocationId)} />
             <Metric icon={Truck} label={t("branchDistribution.transfervoucherReference")} value={result.dispatchVoucherId ?? "—"} />
             <Metric icon={Clock} label={t("branchDistribution.dispatchedAt")} value={formatDateTime(result.dispatchedAt)} />
@@ -108,7 +108,7 @@ export function BranchDispatchResultPage({ requestId }: { requestId?: string }) 
           description={t("The batch consumption preview captured before dispatch.", "معاينة استهلاك الدفعات التي تم حفظها قبل الصرف.")}
         >
           <SummaryGrid columns={4}>
-            <SummaryItem label={t("branchDistribution.branchRequestId")} value={pickList.requestId} />
+            <SummaryItem label={t("branchDistribution.branchRequestId")} value={shortId(pickList.requestId, "BR")} />
             <SummaryItem label={t("Request lines", "أسطر الطلب")} value={pickList.lines.length} />
             <SummaryItem label={t("branchDistribution.approvedQuantityInGrams")} value={formatGrams(totalApproved)} />
             <SummaryItem label={t("Picked quantity", "الكمية المختارة")} value={formatGrams(totalPicked)} />
@@ -132,16 +132,16 @@ export function BranchDispatchResultPage({ requestId }: { requestId?: string }) 
                     return (
                       <React.Fragment key={line.lineId}>
                         <TableRow>
-                          <TableCell className="ps-4 font-mono text-xs">{line.lineId}</TableCell>
-                          <TableCell className="font-mono text-xs">{line.skuId}</TableCell>
-                          <TableCell className="font-mono text-xs">{line.sourceLocationId}</TableCell>
+                          <TableCell className="ps-4 font-mono text-xs">{shortId(line.lineId)}</TableCell>
+                          <TableCell className="font-mono text-xs">{shortId(line.skuId, "SKU")}</TableCell>
+                          <TableCell className="font-mono text-xs">{resolveLocation(line.sourceLocationId)}</TableCell>
                           <TableCell className="font-mono text-xs tabular-nums">{formatGrams(line.approvedQtyG)}</TableCell>
                           <TableCell className="font-mono text-xs tabular-nums">{formatGrams(pickedQty)}</TableCell>
                         </TableRow>
                         {line.batches.map((batch) => (
-                          <TableRow key={batch.batchId} className="bg-muted/20">
+                          <TableRow key={shortId(batch.batchId, "BAT")} className="bg-muted/20">
                             <TableCell className="ps-8 font-mono text-xs text-muted-foreground" colSpan={2}>
-                              {batch.batchId}
+                              {shortId(batch.batchId, "BAT")}
                             </TableCell>
                             <TableCell className="font-mono text-xs">{formatDate(batch.expiryDate)}</TableCell>
                             <TableCell className="font-mono text-xs tabular-nums">{formatGrams(batch.availableQtyG)}</TableCell>

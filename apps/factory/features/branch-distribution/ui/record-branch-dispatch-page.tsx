@@ -33,7 +33,7 @@ import {
   SummaryGrid,
   SummaryItem,
 } from "@/components";
-import { useFactoryTranslation } from "../../../lib";
+import { shortId, useFactoryTranslation, useLocationNames } from "../../../lib";
 import { useBranchDispatchDraft } from "../application/use-branch-dispatch-draft";
 import { formatGrams } from "../domain/formatting";
 
@@ -52,6 +52,7 @@ function formatDate(value: string | null) {
 
 export function RecordBranchDispatchPage({ initialRequestId = "" }: { initialRequestId?: string }) {
   const { t } = useFactoryTranslation();
+  const { resolve: resolveLocation } = useLocationNames();
   const router = useRouter();
   const controller = useBranchDispatchDraft(initialRequestId);
   const [draftRequestId, setDraftRequestId] = React.useState(controller.requestId || initialRequestId);
@@ -145,7 +146,7 @@ export function RecordBranchDispatchPage({ initialRequestId = "" }: { initialReq
             description={t("Preview the batches the backend will consume before dispatch.", "عاين الدفعات التي سيستهلكها النظام قبل الصرف.")}
           >
             <SummaryGrid columns={4}>
-              <SummaryItem label={t("branchDistribution.branchRequestId")} value={controller.pickList.requestId} />
+              <SummaryItem label={t("branchDistribution.branchRequestId")} value={shortId(controller.pickList.requestId, "BR")} />
               <SummaryItem label={t("Request lines", "أسطر الطلب")} value={controller.pickList.lines.length} />
               <SummaryItem label={t("branchDistribution.approvedQuantityInGrams")} value={formatGrams(totalApproved)} />
               <SummaryItem label={t("Requested quantity", "الكمية المطلوبة")} value={formatGrams(totalRequested)} />
@@ -178,9 +179,9 @@ export function RecordBranchDispatchPage({ initialRequestId = "" }: { initialReq
                     return (
                       <React.Fragment key={line.lineId}>
                         <TableRow>
-                          <TableCell className="ps-4 font-mono text-xs">{line.lineId}</TableCell>
-                          <TableCell className="font-mono text-xs">{line.skuId}</TableCell>
-                          <TableCell className="font-mono text-xs">{line.sourceLocationId}</TableCell>
+                          <TableCell className="ps-4 font-mono text-xs">{shortId(line.lineId)}</TableCell>
+                          <TableCell className="font-mono text-xs">{shortId(line.skuId, "SKU")}</TableCell>
+                          <TableCell className="font-mono text-xs">{resolveLocation(line.sourceLocationId)}</TableCell>
                           <TableCell className="font-mono text-xs tabular-nums">{formatGrams(line.requestedQtyG)}</TableCell>
                           <TableCell className="font-mono text-xs tabular-nums">{formatGrams(line.approvedQtyG)}</TableCell>
                           <TableCell className="font-mono text-xs tabular-nums">{formatGrams(pickedQty)}</TableCell>
@@ -206,7 +207,7 @@ export function RecordBranchDispatchPage({ initialRequestId = "" }: { initialReq
                                   <TableBody>
                                     {line.batches.map((batch) => (
                                       <TableRow key={batch.batchId}>
-                                        <TableCell className="font-mono text-xs">{batch.batchId}</TableCell>
+                                        <TableCell className="font-mono text-xs">{shortId(batch.batchId, "BAT")}</TableCell>
                                         <TableCell className="font-mono text-xs">{formatDate(batch.expiryDate)}</TableCell>
                                         <TableCell className="font-mono text-xs tabular-nums">{formatGrams(batch.availableQtyG)}</TableCell>
                                         <TableCell className="font-mono text-xs tabular-nums">{formatGrams(batch.pickedQtyG)}</TableCell>

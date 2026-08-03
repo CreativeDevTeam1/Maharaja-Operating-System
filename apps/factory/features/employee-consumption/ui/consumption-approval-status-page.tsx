@@ -42,13 +42,28 @@ import {
   approvalStateVisual,
 } from "@/components";
 import type { ApprovalState } from "@/components";
-import { toneBadge, useFactoryTranslation } from "../../../lib";
+import { shortId, toneBadge, useFactoryTranslation } from "../../../lib";
 import { useConsumptionResult } from "../application/use-consumption-result";
 import { formatGrams, formatMoney } from "../domain/formatting";
 
 export function ConsumptionApprovalStatusPage() {
   const { t, dir } = useFactoryTranslation();
   const result = useConsumptionResult();
+
+  if (!result) {
+    return (
+      <PageContainer>
+        <StatusBanner
+          tone="info"
+          title={t("No consumption record submitted yet", "لم يتم إرسال سجل استهلاك بعد")}
+          description={t(
+            "Submit an employee consumption record to see its approval status here.",
+            "أرسل سجل استهلاك موظفين لعرض حالة اعتماده هنا.",
+          )}
+        />
+      </PageContainer>
+    );
+  }
 
   const state: ApprovalState =
     result.status === "Approved" ? "approved" : result.status === "Rejected" ? "rejected" : "pending";
@@ -184,7 +199,7 @@ export function ConsumptionApprovalStatusPage() {
               <ViewDetailsDialog
                 trigger={<Button variant="outline" className="w-full gap-1.5"><ReceiptText className="size-3.5" />{t("employeeConsumption.viewTransfervoucher")}</Button>}
                 title={t("Transfer voucher details", "تفاصيل سند التحويل")}
-                description={result.transferVoucherId ?? result.recordId}
+                description={result.transferVoucherId ? shortId(result.transferVoucherId, "TV") : result.recordId}
                 closeLabel={t("common.closeDetails", "إغلاق التفاصيل")}
                 dir={dir}
               >
@@ -218,9 +233,11 @@ export function ConsumptionApprovalStatusPage() {
 
         {isApproved ? (
           <>
-            <OutcomeRow icon={PackageCheck} label={t("employeeConsumption.stockDeductedViaFefo")} value={result.lines.map((line) => line.fefoBatch).join(", ")} />
-            <OutcomeRow icon={FileText} label={t("employeeConsumption.stockmovementCreated")} value={result.stockMovementId ?? "SM-EC-PENDING-LINK"} />
-            <OutcomeRow icon={ReceiptText} label={t("employeeConsumption.transfervoucherGenerated")} value={result.transferVoucherId ?? "EC-TV-PENDING-LINK"} />
+            {/* ponytail: fefoBatch smuggles "CODE:<location guid>" so submit() can parse the id
+                back out. Only the code half is meant for the screen. */}
+            <OutcomeRow icon={PackageCheck} label={t("employeeConsumption.stockDeductedViaFefo")} value={result.lines.map((line) => line.fefoBatch.split(":")[0]).join(", ")} />
+            <OutcomeRow icon={FileText} label={t("employeeConsumption.stockmovementCreated")} value={result.stockMovementId ? shortId(result.stockMovementId, "SM") : t("Not linked yet", "لم يُربط بعد")} />
+            <OutcomeRow icon={ReceiptText} label={t("employeeConsumption.transfervoucherGenerated")} value={result.transferVoucherId ? shortId(result.transferVoucherId, "TV") : t("Not linked yet", "لم يُربط بعد")} />
             <OutcomeRow icon={CheckCircle2} label={t("employeeConsumption.financialDepartmentPushStatus")} value={result.financialPushStatus} />
           </>
         ) : null}

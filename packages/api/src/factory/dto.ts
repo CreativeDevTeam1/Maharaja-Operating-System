@@ -1003,6 +1003,8 @@ export type ProductionBatchConsumeRequest = {
 
 export type ProductionBatchResponse = {
   id: string;
+  /** Public identity shown to users (BATCH-YYYY-NNNNNN). `id` is internal only. */
+  batchCode: string;
   recipeVersionId: string;
   outputSkuId: string;
   outputLocationId: string;
@@ -1080,6 +1082,8 @@ export type ProductionExceptionStatus =
 
 export type ProductionExceptionResponse = {
   batchId: string;
+  /** Public identity shown to users (BATCH-YYYY-NNNNNN). batchId is internal only. */
+  batchCode: string;
   recipeVersionId: string;
   outputLocationId: string;
   startedAt: string;

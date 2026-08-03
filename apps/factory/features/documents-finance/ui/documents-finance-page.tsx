@@ -54,7 +54,7 @@ import {
   TableActionCell,
   TableActionHead,
 } from "@/components";
-import { formatDateTime, formatNumber, toneRowBg, useFactoryTranslation } from "../../../lib";
+import { formatDateTime, formatNumber, shortId, toneRowBg, useFactoryTranslation } from "../../../lib";
 import { useDocumentsFinance } from "../application/use-documents-finance";
 import { formatGrams, formatMoney } from "../domain/formatting";
 import { pushStatusBadgeClass, statusBadgeClass } from "../domain/styles";
@@ -260,7 +260,7 @@ export function DocumentsFinancePage() {
                         const isFailed = row.financePushStatus === "Failed";
                         return (
                           <TableRow key={row.invoiceId} className={cn(isFailed && toneRowBg.danger)}>
-                            <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{row.invoiceId}</TableCell>
+                            <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{shortId(row.invoiceId, "GR")}</TableCell>
                             <TableCell className="font-mono text-xs tabular-nums">{row.invoiceNumber}</TableCell>
                             <TableCell className="text-xs">{row.supplier}</TableCell>
                             <TableCell className="text-xs text-muted-foreground">{row.movementSummary}</TableCell>
@@ -408,7 +408,7 @@ export function DocumentsFinancePage() {
                         const isFailed = row.financePushStatus === "Failed";
                         return (
                           <TableRow key={row.voucherId} className={cn(isFailed && toneRowBg.danger)}>
-                            <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{row.voucherId}</TableCell>
+                            <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{shortId(row.voucherId, "TV")}</TableCell>
                             <TableCell className="font-mono text-xs tabular-nums">{row.voucherNumber}</TableCell>
                             <TableCell className="text-xs">{row.sourceLocation}</TableCell>
                             <TableCell className="text-xs">{row.destinationLocation}</TableCell>
@@ -533,7 +533,7 @@ export function DocumentsFinancePage() {
                               <PackageSearch className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                               <div className="min-w-0">
                                 <p className="text-xs font-medium text-foreground">{row.sku}</p>
-                                {row.batchId && <p className="mt-0.5 text-[11px] text-muted-foreground">{row.batchId}</p>}
+                                {row.batchId && <p className="mt-0.5 text-[11px] text-muted-foreground">{shortId(row.batchId, "BAT")}</p>}
                               </div>
                             </div>
                           </TableCell>
@@ -764,7 +764,7 @@ export function DocumentsFinancePage() {
                                 {row.recordType}
                               </Badge>
                             </TableCell>
-                            <TableCell className="font-mono text-xs tabular-nums">{row.recordId}</TableCell>
+                            <TableCell className="font-mono text-xs tabular-nums">{shortId(row.recordId)}</TableCell>
                             <TableCell className="font-mono text-xs font-semibold tabular-nums">{formatMoney(row.amount)}</TableCell>
                             <TableCell>
                               <Badge

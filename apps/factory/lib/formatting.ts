@@ -8,22 +8,42 @@
 
 const CAIRO_TZ = "Africa/Cairo";
 
+/**
+ * Rows reach these from many mappers, and some carry a placeholder ("-", "—")
+ * where a date was missing. `Intl.format` throws "Invalid time value" on those,
+ * which takes the whole page down, so an unparseable value renders as a dash.
+ */
+function parsed(iso: string | null | undefined): Date | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 /** "26 Jul 2026" */
 export function formatDate(iso: string | null | undefined): string {
-  if (!iso) return "—";
-  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: CAIRO_TZ }).format(new Date(iso));
+  const date = parsed(iso);
+  if (!date) return "—";
+  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: CAIRO_TZ }).format(date);
 }
 
 /** "26 Jul 2026, 10:32" */
 export function formatDateTime(iso: string | null | undefined): string {
-  if (!iso) return "—";
-  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: CAIRO_TZ }).format(new Date(iso));
+  const date = parsed(iso);
+  if (!date) return "—";
+  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: CAIRO_TZ }).format(date);
 }
 
-/** First 8 chars of a UUID as an uppercase reference code, e.g. "#5333940D" */
-export function shortId(id: string | null | undefined): string {
+/**
+ * First 8 chars of a UUID as an uppercase reference code, e.g. "#5333940D",
+ * or "KR-5333940D" when the record type has a prefix.
+ *
+ * ponytail: display-only. Records that grow a real server-issued code (the way
+ * ProductionBatch has BatchCode) should show that instead.
+ */
+export function shortId(id: string | null | undefined, prefix?: string): string {
   if (!id) return "—";
-  return `#${id.slice(0, 8).toUpperCase()}`;
+  const code = id.slice(0, 8).toUpperCase();
+  return prefix ? `${prefix}-${code}` : `#${code}`;
 }
 
 export function formatMoney(value: number, currency: string = "EGP", fractionDigits?: number): string {

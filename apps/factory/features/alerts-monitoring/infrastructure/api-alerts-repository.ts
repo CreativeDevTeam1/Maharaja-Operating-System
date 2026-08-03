@@ -1,6 +1,6 @@
 import type { CurrentStockResponse, DeadLetterSummary } from "@maharaja/api/factory";
 import { deadLettersApi, inventoryApi } from "../../../lib/api";
-import { formatGrams } from "../../../lib/formatting";
+import { formatGrams, shortId } from "../../../lib/formatting";
 import type { AlertsRepository } from "../application/alerts-service";
 import type { AlertRow } from "../domain/types";
 
@@ -72,7 +72,7 @@ function financeFailureAlerts(rows: DeadLetterSummary[]): AlertRow[] {
     location: row.destination,
     message: `Outbound ${row.recordType} failed ${row.attemptCount} time(s) to ${row.destination}.`,
     createdAt: timestampLabel(row.deadLetteredAt),
-    linkedRecord: row.recordId,
+    linkedRecord: shortId(row.recordId),
     linkedHref: "/dashboard/admin/dead-letters",
     linkedModule: "Dead-Letter Queue",
     triggerReason: row.finalError || "Outbound integration message failed and was dead-lettered.",
@@ -81,7 +81,7 @@ function financeFailureAlerts(rows: DeadLetterSummary[]): AlertRow[] {
     currentValue: String(row.attemptCount),
     thresholdLabel: "Destination",
     threshold: row.destination,
-    affectedEntity: `${row.recordType} · ${row.recordId}`,
+    affectedEntity: `${row.recordType} · ${shortId(row.recordId)}`,
     failedRecord: row.recordId,
     failedRecordType: row.recordType,
     errorMessage: row.finalError,

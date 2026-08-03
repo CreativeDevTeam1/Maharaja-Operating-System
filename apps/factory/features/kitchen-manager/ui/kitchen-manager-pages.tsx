@@ -56,7 +56,7 @@ import {
   TableActionHead,
   TableEmptyRow,
 } from "@/components";
-import { formatDateTime, formatGrams, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
+import { formatDateTime, formatGrams, shortId, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
 import { useKitchenManagerWorkspace } from "../application/use-kitchen-manager-workspace";
 import { CreateKitchenRequestDialog } from "./create-kitchen-request-dialog";
 import type {
@@ -142,13 +142,13 @@ function KitchenDeliveryView({ row }: { row: KitchenDelivery }) {
     <ViewDetailsDialog
       trigger={<TableActionButton label={t("kitchenManager.view")}><PackageCheck className="size-3" /></TableActionButton>}
       title={t("kitchenManager.deliveryConfirmation")}
-      description={row.id}
+      description={shortId(row.id, "DLV")}
       closeLabel={t("Close details", "إغلاق التفاصيل")}
       dir={dir}
     >
       <DetailsDialogGrid>
-        <DetailsDialogItem label={t("kitchenManager.ledger")} value={row.id} />
-        <DetailsDialogItem label={t("kitchenManager.request")} value={row.requestId} />
+        <DetailsDialogItem label={t("kitchenManager.ledger")} value={shortId(row.id, "DLV")} />
+        <DetailsDialogItem label={t("kitchenManager.request")} value={shortId(row.requestId, "KR")} />
         <DetailsDialogItem label={t("kitchenManager.area")} value={t(areaKey[row.area])} />
         <DetailsDialogItem label={t("kitchenManager.status")} value={t(deliveryStatusKey[row.status])} />
         <DetailsDialogItem label={t("kitchenManager.dispatched")} value={formatGrams(row.dispatchedGrams)} />
@@ -164,7 +164,7 @@ function KitchenDeliveryView({ row }: { row: KitchenDelivery }) {
               <div key={line.id} className="rounded-lg border border-border bg-muted/20 p-3 text-xs">
                 <div className="flex items-center justify-between gap-3">
                   <span className="font-mono font-medium text-foreground">{line.itemId}</span>
-                  <span className="text-muted-foreground">{line.id}</span>
+                  <span className="text-muted-foreground">{shortId(line.id)}</span>
                 </div>
                 <p className="mt-1 text-muted-foreground">{t("Requested", "المطلوب")}: {formatGrams(line.requestedQtyG)} · {t("kitchenManager.dispatched")}: {formatGrams(line.approvedQtyG)}</p>
               </div>
@@ -184,9 +184,9 @@ function KitchenRequestView({ row }: { row: KitchenRequest }) {
 
   return (
     <ViewDetailsDialog
-      trigger={<TableActionButton label={t(`View ${row.id}`, `عرض ${row.id}`)} tooltip={t("kitchenManager.view")}><ClipboardList className="size-3" /></TableActionButton>}
+      trigger={<TableActionButton label={t(`View ${shortId(row.id, "KR")}`, `عرض ${shortId(row.id, "KR")}`)} tooltip={t("kitchenManager.view")}><ClipboardList className="size-3" /></TableActionButton>}
       title={t("kitchenManager.requestDetails")}
-      description={row.id}
+      description={shortId(row.id, "KR")}
       closeLabel={t("Close request details", "إغلاق تفاصيل الطلب")}
       dir={dir}
     >
@@ -211,7 +211,7 @@ function KitchenRequestView({ row }: { row: KitchenRequest }) {
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="font-medium text-foreground">{item.name}</p>
-                  {item.id ? <p className="mt-0.5 font-mono text-muted-foreground">{item.id}</p> : null}
+                  {item.id ? <p className="mt-0.5 font-mono text-muted-foreground">{shortId(item.id)}</p> : null}
                 </div>
                 {item.requestedGrams > 0 ? (
                   <div className="text-end text-muted-foreground">
@@ -329,11 +329,16 @@ export function KitchenManagerDashboardPage() {
           description={t("kitchenManager.dailyControlSurfaceForMainKitchen")}
         />
 
-        <StatusBanner
-          tone="warning"
-          title={t("kitchenManager.3KitchenItemsNeedActionBefore")}
-          description={t("kitchenManager.prioritiseGmApprovalFollowUpPartial")}
-        />
+        {mainKitchenAlerts.length > 0 ? (
+          <StatusBanner
+            tone="warning"
+            title={t(
+              `${mainKitchenAlerts.length} kitchen item${mainKitchenAlerts.length === 1 ? "" : "s"} need action before the service window`,
+              `${mainKitchenAlerts.length} بند بالمطبخ يحتاج إجراءً قبل نافذة الخدمة`,
+            )}
+            description={t("kitchenManager.prioritiseGmApprovalFollowUpPartial")}
+          />
+        ) : null}
 
         <MiniKpiGrid>
           {dashboardKpis.map((item) => (
@@ -365,7 +370,7 @@ export function KitchenManagerDashboardPage() {
                 {mainKitchenRequests.length === 0 ? <TableEmptyRow colSpan={8} message={t("kitchenManager.noRequestsMatchTheCurrentFilters")} /> : null}
                 {mainKitchenRequests.map((row) => (
                   <TableRow key={row.id} className={toneRowBg[requestTone[row.status]]}>
-                    <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
+                    <TableCell className="ps-4 font-mono text-xs font-semibold">{shortId(row.id, "KR")}</TableCell>
                     <TableCell>{t(areaKey[row.area])}</TableCell>
                     <TableCell>
                       <div className="text-sm font-medium">{row.station}</div>
@@ -407,8 +412,8 @@ export function KitchenManagerDashboardPage() {
                 {mainKitchenDeliveries.length === 0 ? <TableEmptyRow colSpan={6} message={t("kitchenManager.noDeliveriesNeedConfirmation")} /> : null}
                 {mainKitchenDeliveries.slice(0, 4).map((row) => (
                   <TableRow key={row.id} className={toneRowBg[deliveryTone[row.status]]}>
-                    <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
-                    <TableCell className="font-mono text-xs">{row.requestId}</TableCell>
+                    <TableCell className="ps-4 font-mono text-xs font-semibold">{shortId(row.id, "DLV")}</TableCell>
+                    <TableCell className="font-mono text-xs">{shortId(row.requestId, "KR")}</TableCell>
                     <TableCell className="font-mono text-xs">{formatGrams(row.dispatchedGrams)}</TableCell>
                     <TableCell className="font-mono text-xs">{formatGrams(row.varianceGrams)}</TableCell>
                     <TableCell><StatusBadge label={t(deliveryStatusKey[row.status])} tone={deliveryTone[row.status]} /></TableCell>
@@ -576,7 +581,7 @@ export function KitchenRequestsPage() {
                 {filteredRequests.length === 0 ? <TableEmptyRow colSpan={9} message={t("kitchenManager.noRequestsMatchTheCurrentFilters")} /> : null}
                 {filteredRequests.map((row) => (
                   <TableRow key={row.id} data-request-area={row.area} data-request-status={row.status}>
-                    <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
+                    <TableCell className="ps-4 font-mono text-xs font-semibold">{shortId(row.id, "KR")}</TableCell>
                     <TableCell>{row.owner}</TableCell>
                     <TableCell>{t(areaKey[row.area])}</TableCell>
                     <TableCell className="text-xs text-muted-foreground">{row.skuSummary}</TableCell>
@@ -587,7 +592,7 @@ export function KitchenRequestsPage() {
                     <TableActionCell actionCount={3}>
                       <KitchenRequestView row={row} />
                       <TableActionButton
-                        label={t(`Approve ${row.id}`, `اعتماد ${row.id}`)}
+                        label={t(`Approve ${shortId(row.id, "KR")}`, `اعتماد ${shortId(row.id, "KR")}`)}
                         tooltip={t("Governed self-approval — recorded in the audit trail", "اعتماد ذاتي محوكم — يُسجل في سجل التدقيق")}
                         variant="default"
                         disabled={row.status !== "Pending GM Approval" || workspace.confirming === row.id}
@@ -597,7 +602,7 @@ export function KitchenRequestsPage() {
                         <CheckCircle2 className="size-3" />
                       </TableActionButton>
                       <TableActionButton
-                        label={t(`Reject ${row.id}`, `رفض ${row.id}`)}
+                        label={t(`Reject ${shortId(row.id, "KR")}`, `رفض ${shortId(row.id, "KR")}`)}
                         tooltip={t("Reject with reason", "رفض مع ذكر السبب")}
                         variant="destructive"
                         disabled={row.status !== "Pending GM Approval" || workspace.confirming === row.id}
@@ -686,8 +691,8 @@ export function KitchenDeliveriesPage() {
                 {data.deliveries.map((row) => (
                   <Fragment key={row.id}>
                     <TableRow className={toneRowBg[deliveryTone[row.status]]}>
-                      <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
-                      <TableCell className="font-mono text-xs">{row.requestId}</TableCell>
+                      <TableCell className="ps-4 font-mono text-xs font-semibold">{shortId(row.id, "DLV")}</TableCell>
+                      <TableCell className="font-mono text-xs">{shortId(row.requestId, "KR")}</TableCell>
                       <TableCell>{t(areaKey[row.area])}</TableCell>
                       <TableCell className="font-mono text-xs">{formatGrams(row.dispatchedGrams)}</TableCell>
                       <TableCell className="font-mono text-xs">{formatGrams(row.receivedGrams)}</TableCell>
@@ -727,7 +732,7 @@ export function KitchenDeliveriesPage() {
                                   const variance = Number.isFinite(received) ? received - line.approvedQtyG : 0;
                                   return (
                                     <TableRow key={line.id}>
-                                      <TableCell className="font-mono text-xs">{line.id}</TableCell>
+                                      <TableCell className="font-mono text-xs">{shortId(line.id)}</TableCell>
                                       <TableCell className="font-mono text-xs">{line.itemId}</TableCell>
                                       <TableCell className="font-mono text-xs">{formatGrams(line.approvedQtyG)}</TableCell>
                                       <TableCell>
@@ -898,7 +903,7 @@ export function KitchenConsumptionPage() {
                   const tone: Tone = row.status === "On plan" ? "success" : row.status === "Over plan" ? "danger" : "warning";
                   return (
                     <TableRow key={row.id} className={toneRowBg[tone]}>
-                      <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
+                      <TableCell className="ps-4 font-mono text-xs font-semibold">{shortId(row.id, "CON")}</TableCell>
                       <TableCell>{t(areaKey[row.area])}</TableCell>
                       <TableCell>{row.sku}</TableCell>
                       <TableCell className="font-mono text-xs">{row.batch}</TableCell>
@@ -937,6 +942,8 @@ export function KitchenAlertsPage() {
     );
   }
   const data = workspace.data;
+  // The queue is already sorted by priority, so the head of it is the banner.
+  const topAlert = data.alerts.find((row) => row.priority === "Critical") ?? data.alerts[0];
 
   return (
     <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
@@ -945,11 +952,16 @@ export function KitchenAlertsPage() {
           title={t("kitchenManager.kitchenAlerts")}
           description={t("kitchenManager.exceptionsBlockedRequestsVarianceNotesAnd")}
         />
-        <StatusBanner
-          tone="danger"
-          title={t("kitchenManager.criticalSpicesRequestBlocked")}
-          description={t("kitchenManager.kr2037NeedsGmApprovalBefore")}
-        />
+        {topAlert ? (
+          <StatusBanner
+            tone="danger"
+            title={topAlert.title}
+            description={t(
+              `${topAlert.linkedRecord} — owner: ${topAlert.owner}`,
+              `${topAlert.linkedRecord} — المسؤول: ${topAlert.owner}`,
+            )}
+          />
+        ) : null}
         <SectionCard
           icon={AlertTriangle}
           title={t("kitchenManager.alertQueue")}
@@ -973,7 +985,7 @@ export function KitchenAlertsPage() {
               <TableBody>
                 {data.alerts.map((row) => (
                   <TableRow key={row.id} className={toneRowBg[priorityTone[row.priority]]}>
-                    <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
+                    <TableCell className="ps-4 font-mono text-xs font-semibold">{shortId(row.id, "ALR")}</TableCell>
                     <TableCell>{t(areaKey[row.area])}</TableCell>
                     <TableCell><StatusBadge label={t(priorityKey[row.priority])} tone={priorityTone[row.priority]} /></TableCell>
                     <TableCell>{row.title}</TableCell>

@@ -173,7 +173,7 @@ export function AdjustmentLineDialog({
                       <SelectItem value="none">{t("inventoryAdjustment.noBatchSelected")}</SelectItem>
                       {selectedSku?.batches.map((batch) => (
                         <SelectItem key={batch.id} value={batch.id}>
-                          {shortId(batch.id)} — {formatGrams(batch.remainingGrams)} — {batch.location}
+                          {shortId(batch.id, "BAT")} — {formatGrams(batch.remainingGrams)} — {batch.location}
                         </SelectItem>
                       ))}
                     </SelectContent>
