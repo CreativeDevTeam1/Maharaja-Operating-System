@@ -35,6 +35,12 @@ async function selectCalendarDate(page, date) {
   await day.click();
 }
 
+// Mirrors apps/factory/lib/formatting.ts shortId() — the UI now shows short
+// reference codes (e.g. "KR-5C26019C") instead of raw UUIDs in tables/buttons.
+function shortId(id, prefix) {
+  return `${prefix}-${id.slice(0, 8).toUpperCase()}`;
+}
+
 function banner(text) {
   console.log("\n" + "=".repeat(70));
   console.log(text);
@@ -184,7 +190,7 @@ try {
   await page.goto(`${BASE}/dashboard/kitchen/requests`);
   await pause();
 
-  const pendingRow = page.locator("table tbody tr", { hasText: requestId });
+  const pendingRow = page.locator("table tbody tr", { hasText: shortId(requestId, "KR") });
   await pendingRow.waitFor({ state: "visible", timeout: 15_000 });
   await pendingRow.scrollIntoViewIfNeeded();
   await pause(1000);
@@ -193,7 +199,7 @@ try {
     response.request().method() === "POST"
     && new URL(response.url()).pathname === `/api/factory/kitchen/requests/${requestId}/approve-full`,
   );
-  await pendingRow.getByRole("button", { name: `Approve ${requestId}` }).click();
+  await pendingRow.getByRole("button", { name: `Approve ${shortId(requestId, "KR")}` }).click();
   const approvedRequest = await approvalResponse;
   if (!approvedRequest.ok()) throw new Error(`Kitchen approval failed: ${approvedRequest.status()} ${await approvedRequest.text()}`);
   await pause(2000);
@@ -246,7 +252,7 @@ try {
   await page.goto(`${BASE}/dashboard/inventory/kitchen-dispatch-queue`);
   await pause();
 
-  const dispatchRow = page.locator("table tbody tr", { hasText: requestId });
+  const dispatchRow = page.locator("table tbody tr", { hasText: shortId(requestId, "KR") });
   await dispatchRow.scrollIntoViewIfNeeded();
   await pause(1000);
   await dispatchRow.getByRole("link", { name: "Record dispatch" }).click();
@@ -271,7 +277,7 @@ try {
   await page.goto(`${BASE}/dashboard/kitchen/deliveries`);
   await pause();
 
-  const deliveryRow = page.locator("table tbody tr", { hasText: requestId });
+  const deliveryRow = page.locator("table tbody tr", { hasText: shortId(requestId, "KR") });
   await deliveryRow.waitFor({ state: "visible", timeout: 15_000 });
   await deliveryRow.scrollIntoViewIfNeeded();
   await pause(1000);
@@ -358,7 +364,8 @@ try {
   if (!createdBatchResponse.ok()) throw new Error(`Create batch failed: ${createdBatchResponse.status()} ${await createdBatchResponse.text()}`);
   const createdBatch = await createdBatchResponse.json();
   const batchId = createdBatch.id;
-  console.log("Batch ID:", batchId);
+  const batchCode = createdBatch.batchCode;
+  console.log("Batch ID:", batchId, "| Batch code:", batchCode);
 
   banner("Recording the four production stages: RECEIVING -> PREPARATION -> COOKING -> FREEZING");
   await addStage(page, "RECEIVING", 10200);
@@ -435,7 +442,7 @@ try {
   await pause(1800);
 
   await page.getByRole("tab", { name: "Awaiting GM review" }).click();
-  const exceptionRow = page.locator("table tbody tr", { hasText: batchId.slice(0, 8) });
+  const exceptionRow = page.locator("table tbody tr", { hasText: batchCode });
   await exceptionRow.getByRole("button", { name: "Review exception" }).click();
   await page.getByText("Chicken usage was 5% below plan; scale ticket and prep-loss record reviewed.").waitFor();
   await pause(1800);
