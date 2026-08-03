@@ -34,7 +34,7 @@ import {
   SummaryGrid,
   SummaryItem,
 } from "@/components";
-import { useFactoryTranslation } from "../../../lib";
+import { shortId, useFactoryTranslation } from "../../../lib";
 import { formatGrams } from "../domain/formatting";
 import { useKitchenDispatch } from "../application/use-kitchen-dispatch";
 
@@ -180,8 +180,8 @@ export function RecordDispatchPage({ initialRequestId = "" }: { initialRequestId
                     return (
                       <React.Fragment key={line.lineId}>
                         <TableRow>
-                          <TableCell className="ps-4 font-mono text-xs">{line.lineId}</TableCell>
-                          <TableCell className="font-mono text-xs">{line.skuId}</TableCell>
+                          <TableCell className="ps-4 font-mono text-xs">{shortId(line.lineId)}</TableCell>
+                          <TableCell className="font-mono text-xs">{shortId(line.skuId, "SKU")}</TableCell>
                           <TableCell className="font-mono text-xs">{line.sourceLocationId}</TableCell>
                           <TableCell className="font-mono text-xs tabular-nums">{formatGrams(line.requestedQtyG)}</TableCell>
                           <TableCell className="font-mono text-xs tabular-nums">{formatGrams(line.approvedQtyG)}</TableCell>
@@ -208,7 +208,7 @@ export function RecordDispatchPage({ initialRequestId = "" }: { initialRequestId
                                   <TableBody>
                                     {line.batches.map((batch) => (
                                       <TableRow key={batch.batchId}>
-                                        <TableCell className="font-mono text-xs">{batch.batchId}</TableCell>
+                                        <TableCell className="font-mono text-xs">{shortId(batch.batchId, "BAT")}</TableCell>
                                         <TableCell className="font-mono text-xs">{formatDate(batch.expiryDate)}</TableCell>
                                         <TableCell className="font-mono text-xs tabular-nums">{formatGrams(batch.availableQtyG)}</TableCell>
                                         <TableCell className="font-mono text-xs tabular-nums">{formatGrams(batch.pickedQtyG)}</TableCell>

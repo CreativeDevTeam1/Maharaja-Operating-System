@@ -131,6 +131,7 @@ export function ProductionExceptionsPage() {
   const [outcome, setOutcome] = useState("");
   const [directory, setDirectory] = useState<{ id: string; fullName: string }[]>([]);
   const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -156,9 +157,16 @@ export function ProductionExceptionsPage() {
 
   const visibleRows = useMemo(() => {
     if (!rows) return [];
-    if (filter === "OPEN") return rows.filter((row) => !["RESOLVED", "ESCALATED", "INVESTIGATION_CLOSED"].includes(row.exceptionStatus));
-    return rows.filter((row) => row.exceptionStatus === filter);
-  }, [filter, rows]);
+    const byStatus = filter === "OPEN"
+      ? rows.filter((row) => !["RESOLVED", "ESCALATED", "INVESTIGATION_CLOSED"].includes(row.exceptionStatus))
+      : rows.filter((row) => row.exceptionStatus === filter);
+
+    // Users search by the code they can see. Matching loosely on case and partials means
+    // "000045" or "batch-2026-000045" both find the batch.
+    const term = search.trim().toUpperCase();
+    if (!term) return byStatus;
+    return byStatus.filter((row) => row.batchCode.toUpperCase().includes(term));
+  }, [filter, rows, search]);
 
   async function selectRow(row: ProductionExceptionResponse) {
     setSelected(row);
@@ -286,6 +294,16 @@ export function ProductionExceptionsPage() {
                 </TabsTrigger>
               ))}
             </TabsList>
+            <div className="mb-4 max-w-xs">
+              <Input
+                type="search"
+                inputMode="search"
+                placeholder={t("Search by batch code…", "ابحث برمز الدفعة…")}
+                aria-label={t("Search by batch code", "ابحث برمز الدفعة")}
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </div>
           </Tabs>
           <DataTableScroll>
             <Table>
@@ -301,7 +319,7 @@ export function ProductionExceptionsPage() {
               <TableBody>
                 {visibleRows.map((row) => (
                   <TableRow key={row.batchId} data-state={selected?.batchId === row.batchId ? "selected" : undefined}>
-                    <TableCell className="font-mono text-xs">{row.batchId.slice(0, 8)}</TableCell>
+                    <TableCell className="font-mono text-xs">{row.batchCode}</TableCell>
                     <TableCell>{new Date(row.startedAt).toLocaleString(language === "ar" ? "ar-EG" : "en-GB")}</TableCell>
                     <TableCell>{t(
                       `${row.ingredientDeviationCount} ingredient / ${row.yieldDeviationCount} yield`,
@@ -335,7 +353,7 @@ export function ProductionExceptionsPage() {
           <SectionCard
             icon={SearchCheck}
             title={t("Exception details", "تفاصيل الاستثناء")}
-            description={selected.batchId}
+            description={selected.batchCode}
             contentClassName="space-y-5"
           >
             <MetricGrid columns={3}>

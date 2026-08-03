@@ -22,10 +22,11 @@ import {
   productionBatchesApi,
   skusApi,
 } from "@/lib/api";
-import { emptyAdminAnalyticsResponse, parseSummary } from "@/lib";
+import { emptyAdminAnalyticsResponse, parseSummary, shortId, userName } from "@/lib";
+
+
 import type { GeneralManagerRepository } from "../application/general-manager-service";
-import type { GeneralManagerWorkspace, GmApproval, GmApprovalType, GmDiscrepancy, GmRisk } from "../domain/types";
-import { generalManagerWorkspace } from "./mock-general-manager-repository";
+import type { GeneralManagerWorkspace, GmApproval, GmApprovalType, GmDiscrepancy, GmOperationalSignal, GmRisk } from "../domain/types";
 
 function typeFromBackend(value: string): GmApprovalType {
   if (value === "KitchenRequest" || value === "kitchen_request") return "Kitchen Request";
@@ -62,12 +63,12 @@ function sumQuantity(lines: Array<{ quantityG: number }>) {
 
 const MAIN_INVENTORY_CODE = "FACTORY-MAIN";
 
-function toKitchenApproval(
+async function toKitchenApproval(
   item: ApprovalQueueItem,
   detail: KitchenRequestResponse,
   currentStock: CurrentStockResponse[],
   skuById: Map<string, Sku>,
-): GmApproval {
+): Promise<GmApproval> {
   const lines = detail.lines.map((line) => {
     const stock = currentStock.find((row) => row.skuId === line.itemId && row.locationCode === MAIN_INVENTORY_CODE);
     return {
@@ -87,7 +88,7 @@ function toKitchenApproval(
   return {
     id: item.requestId,
     type: "Kitchen Request",
-    requester: item.submittedByUserId,
+    requester: await userName(item.submittedByUserId),
     department: "Main Kitchen",
     ...parseSummary(item.summary),
     amountImpact,
@@ -106,12 +107,12 @@ function toKitchenApproval(
   };
 }
 
-function toBranchApproval(
+async function toBranchApproval(
   item: ApprovalQueueItem,
   detail: BranchRequestResponse,
   currentStock: CurrentStockResponse[],
   skuById: Map<string, Sku>,
-): GmApproval {
+): Promise<GmApproval> {
   const lines = detail.lines.map((line) => {
     const stock =
       currentStock.find((row) => row.skuId === line.skuId && row.locationId === line.sourceLocationId) ??
@@ -140,7 +141,7 @@ function toBranchApproval(
   return {
     id: item.requestId,
     type: "Branch Distribution",
-    requester: item.submittedByUserId,
+    requester: await userName(item.submittedByUserId),
     department: "Inventory",
     ...parseSummary(item.summary),
     amountImpact,
@@ -167,11 +168,11 @@ function todayIsoDate() {
   return new Date().toISOString().slice(0, 10);
 }
 
-function toApproval(
+async function toApproval(
   item: ApprovalQueueItem,
   detail?: EmployeeConsumptionResponse | InventoryAdjustmentResponse,
   currentStock: CurrentStockResponse[] = [],
-): GmApproval {
+): Promise<GmApproval> {
   const quantityGrams = detail ? sumQuantity(detail.lines) : 0;
   const reference =
     detail && "consumptionNumber" in detail
@@ -201,7 +202,7 @@ function toApproval(
   return {
     id: item.requestId,
     type: adjustmentType,
-    requester: item.submittedByUserId,
+    requester: await userName(item.submittedByUserId),
     department: departmentFor(item),
     ...parseSummary(reference && !item.summary.includes(reference) ? `${item.summary} (${reference})` : item.summary),
     amountImpact,
@@ -271,17 +272,17 @@ function ageSinceIso(value: string | undefined | null) {
   return value ? ageSince(value) : 0;
 }
 
-function toDiscrepancy(
+async function toDiscrepancy(
   item: KitchenRequestResponse,
   source: GmDiscrepancy["source"],
   reference: string,
-): GmDiscrepancy {
+): Promise<GmDiscrepancy> {
   return {
     id: item.id,
     source,
     reference,
     summaryKey: "generalManager.discrepancy.quantityMismatch",
-    submittedBy: item.requestedByUserId,
+    submittedBy: await userName(item.requestedByUserId),
     ageMinutes: ageSinceIso(item.submittedAt),
     closeDiscrepancyPath:
       source === "Kitchen"
@@ -290,13 +291,13 @@ function toDiscrepancy(
   };
 }
 
-function toBranchDiscrepancy(item: BranchRequestResponse): GmDiscrepancy {
+async function toBranchDiscrepancy(item: BranchRequestResponse): Promise<GmDiscrepancy> {
   return {
     id: item.id,
     source: "Branch",
-    reference: item.externalRequestNumber ?? item.id.slice(0, 8),
+    reference: item.externalRequestNumber ?? shortId(item.id, "BR"),
     summaryKey: "generalManager.discrepancy.branchPendingClosure",
-    submittedBy: item.submittedByUserId,
+    submittedBy: await userName(item.submittedByUserId),
     ageMinutes: ageSinceIso(item.submittedAt),
     closeDiscrepancyPath: `/api/factory/branch-requests/${item.id}/close-discrepancy`,
   };
@@ -336,6 +337,65 @@ function toKpis(
     { id: "ap-balances", iconKey: "apBalances" as const, labelKey: "dashboardKpi.apBalances", value: String(pendingFinancialOutboundCount), subKey: "dashboardKpi.apBalancesDesc", subParams: { count: pendingFinancialOutboundCount }, tone: pendingFinancialOutboundCount > 0 ? "warning" as const : "default" as const },
     { id: "financial-push-log", iconKey: "financialPushLog" as const, labelKey: "dashboardKpi.financialPushLog", value: String(financialDeadLetters.length), subKey: "dashboardKpi.financialPushLogDesc", subParams: { count: financialDeadLetters.length }, tone: financialDeadLetters.length > 0 ? "danger" as const : "default" as const },
   ];
+}
+
+
+/**
+ * Signals are a derived view, not a stored entity — the backend has no signals
+ * table. Each row is raised only when its underlying count is non-zero, so an
+ * empty panel genuinely means "nothing needs attention".
+ */
+function buildSignals(
+  lowStockSkuCount: number,
+  expiringBatchCount: number,
+  discrepancies: GmDiscrepancy[],
+  financialDeadLetters: Array<{ id: string }>,
+  approvals: GmApproval[],
+): GmOperationalSignal[] {
+  const signals: GmOperationalSignal[] = [];
+
+  if (lowStockSkuCount > 0)
+    signals.push({
+      id: "SIG-LOW-STOCK", area: "Inventory",
+      title: `${lowStockSkuCount} SKU${lowStockSkuCount === 1 ? "" : "s"} below reorder threshold`,
+      owner: "Inventory Manager", status: "Action required", tone: "danger",
+      linkedRoute: "/dashboard/inventory/alerts-monitoring",
+    });
+
+  if (expiringBatchCount > 0)
+    signals.push({
+      id: "SIG-EXPIRY", area: "Inventory",
+      title: `${expiringBatchCount} batch${expiringBatchCount === 1 ? "" : "es"} approaching expiry`,
+      owner: "Inventory Manager", status: "Review before FEFO release", tone: "warning",
+      linkedRoute: "/dashboard/inventory/alerts-monitoring",
+    });
+
+  if (discrepancies.length > 0)
+    signals.push({
+      id: "SIG-DISCREPANCY", area: "Delivery",
+      title: `${discrepancies.length} delivery discrepanc${discrepancies.length === 1 ? "y" : "ies"} awaiting closure`,
+      owner: "Kitchen Manager", status: "Waiting receiver note", tone: "warning",
+      linkedRoute: "/dashboard/kitchen/deliveries",
+    });
+
+  if (financialDeadLetters.length > 0)
+    signals.push({
+      id: "SIG-FINANCE", area: "Finance Export",
+      title: `${financialDeadLetters.length} finance export${financialDeadLetters.length === 1 ? "" : "s"} failed after retries`,
+      owner: "Inventory Manager", status: "Technical retry required", tone: "danger",
+      linkedRoute: "/dashboard/inventory/documents-finance-status",
+    });
+
+  const critical = approvals.filter((row) => row.risk === "Critical").length;
+  if (critical > 0)
+    signals.push({
+      id: "SIG-APPROVALS", area: "Inventory",
+      title: `${critical} approval${critical === 1 ? "" : "s"} at critical risk`,
+      owner: "General Manager", status: "Escalate", tone: "danger",
+      linkedRoute: "/dashboard/general-manager",
+    });
+
+  return signals;
 }
 
 export class ApiGeneralManagerRepository implements GeneralManagerRepository {
@@ -379,25 +439,24 @@ export class ApiGeneralManagerRepository implements GeneralManagerRepository {
       ...employeeConsumptions.filter((item) => !queuedIds.has(item.id)).map(consumptionQueueItem),
     ];
     const queueItems = [...queue.items, ...fallbackItems];
-    const approvals = queueItems.map((item) => {
+    const approvals = await Promise.all(queueItems.map((item) => {
       const kitchenDetail = kitchenById.get(item.requestId);
       if (kitchenDetail) return toKitchenApproval(item, kitchenDetail, currentStock, skuById);
       const branchDetail = branchById.get(item.requestId);
       if (branchDetail) return toBranchApproval(item, branchDetail, currentStock, skuById);
       return toApproval(item, employeeById.get(item.requestId) ?? adjustmentById.get(item.requestId), currentStock);
-    });
+    }));
 
     const discrepancies: GmDiscrepancy[] = [
-      ...kitchenDiscrepancyItems.map((item) =>
-        toDiscrepancy(item, "Kitchen", item.id.slice(0, 8)),
-      ),
-      ...branchDiscrepancyItems.map(toBranchDiscrepancy),
+      ...(await Promise.all(
+        kitchenDiscrepancyItems.map((item) => toDiscrepancy(item, "Kitchen", shortId(item.id, "KR"))),
+      )),
+      ...(await Promise.all(branchDiscrepancyItems.map(toBranchDiscrepancy))),
     ];
 
     const inventoryValue = sumStockValue(currentStock);
 
     return {
-      ...generalManagerWorkspace,
       generatedAt: new Date().toLocaleString("en-GB"),
       discrepancies,
       kpis: toKpis(
@@ -413,7 +472,13 @@ export class ApiGeneralManagerRepository implements GeneralManagerRepository {
       ),
       approvals,
       analytics: dashboard.analytics,
-      signals: generalManagerWorkspace.signals,
+      signals: buildSignals(
+        dashboard.lowStockSkuCount,
+        dashboard.expiringBatchCount,
+        discrepancies,
+        financialDeadLetters,
+        approvals,
+      ),
     };
   }
 

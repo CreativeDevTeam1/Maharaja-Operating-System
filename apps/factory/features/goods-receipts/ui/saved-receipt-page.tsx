@@ -42,7 +42,7 @@ import {
   SectionCard,
   StatusBanner,
 } from "@/components";
-import { useFactoryTranslation } from "../../../lib";
+import { shortId, useFactoryTranslation } from "../../../lib";
 import { attachmentsApi } from "../../../lib/api";
 import { useSavedReceiptDetail } from "../application/use-saved-receipt";
 import { formatMoney, formatNumber } from "../domain/formatting";
@@ -72,10 +72,10 @@ export function SavedReceiptPage() {
   const { receipt, error, voidReceipt } = useSavedReceiptDetail(receiptId);
   const [voidOpen, setVoidOpen] = useState(false);
   const [downloading, setDownloading] = useState(false);
-  const hasWacSpike = receipt.lines.some((line) => line.wacPriceSpike);
+  const hasWacSpike = receipt?.lines.some((line) => line.wacPriceSpike) ?? false;
 
   async function handleDownload() {
-    if (!receipt.attachmentId) return;
+    if (!receipt?.attachmentId) return;
     setDownloading(true);
     try {
       const blob = await attachmentsApi.download(receipt.attachmentId);
@@ -89,12 +89,30 @@ export function SavedReceiptPage() {
       setDownloading(false);
     }
   }
-  const normalizedReceiptStatus = receipt.receiptStatus.toLowerCase();
+  const normalizedReceiptStatus = receipt?.receiptStatus.toLowerCase() ?? "";
   const isVoided = normalizedReceiptStatus === "voided" || normalizedReceiptStatus === "cancelled" || normalizedReceiptStatus === "canceled";
   const canVoid = Boolean(receiptId) && !isVoided;
 
   async function handleVoidReceipt() {
     await voidReceipt();
+  }
+
+  if (!receipt) {
+    return (
+      <PageContainer>
+        <StatusBanner
+          tone={error ? "danger" : "info"}
+          title={error ? t("goodsReceipts.receiptLoadFailed") : t("No receipt selected", "لم يتم اختيار إيصال")}
+          description={
+            error ??
+            t(
+              "Open a saved goods receipt from the list, or record a new one.",
+              "افتح إيصال استلام محفوظاً من القائمة، أو سجّل إيصالاً جديداً.",
+            )
+          }
+        />
+      </PageContainer>
+    );
   }
 
   return (
@@ -211,7 +229,7 @@ export function SavedReceiptPage() {
                   <TableCell className="font-mono text-xs tabular-nums">{formatNumber(line.quantityGrams)} g</TableCell>
                   <TableCell className="font-mono text-xs tabular-nums">{formatMoney(line.unitPricePerGram, 4)}</TableCell>
                   <TableCell className="font-mono text-xs font-semibold tabular-nums">{formatMoney(line.lineTotal)}</TableCell>
-                  <TableCell className="font-mono text-xs tabular-nums">{line.generatedBatchId}</TableCell>
+                  <TableCell className="font-mono text-xs tabular-nums">{shortId(line.generatedBatchId, "BAT")}</TableCell>
                   <TableCell className="font-mono text-xs tabular-nums">{line.expiryDate ?? "—"}</TableCell>
                   <TableCell className="font-mono text-xs tabular-nums">{formatNumber(line.updatedStockQuantity)} g</TableCell>
                   <TableCell className="font-mono text-xs tabular-nums">{formatMoney(line.previousWac, 4)}</TableCell>
@@ -242,7 +260,7 @@ export function SavedReceiptPage() {
         description={t("goodsReceipts.purchaseInvoiceFinanceStatusAndIdempotency")}
         contentClassName="space-y-3"
       >
-        <Metric icon={ReceiptText} label={t("goodsReceipts.purchaseinvoiceId")} value={receipt.purchaseInvoiceId} />
+        <Metric icon={ReceiptText} label={t("goodsReceipts.purchaseinvoiceId")} value={shortId(receipt.purchaseInvoiceId, "GR")} />
         <Metric icon={FileText} label={t("goodsReceipts.invoiceDate")} value={formatDate(receipt.invoiceDate)} />
         <Metric icon={History} label={t("goodsReceipts.recordedAt")} value={formatDateTime(receipt.receivedDate)} />
         <Metric
@@ -284,7 +302,7 @@ export function SavedReceiptPage() {
           >
             <DetailsDialogGrid>
               <DetailsDialogItem label={t("goodsReceipts.invoiceNumber")} value={receipt.invoiceNumber} valueClassName="font-mono text-xs" />
-              <DetailsDialogItem label={t("goodsReceipts.purchaseinvoiceId")} value={<bdi>{receipt.purchaseInvoiceId}</bdi>} valueClassName="font-mono text-xs" />
+              <DetailsDialogItem label={t("goodsReceipts.purchaseinvoiceId")} value={<bdi>{shortId(receipt.purchaseInvoiceId, "GR")}</bdi>} valueClassName="font-mono text-xs" />
               <DetailsDialogItem label={t("goodsReceipts.invoiceDate")} value={formatDate(receipt.invoiceDate)} />
               <DetailsDialogItem label={t("goodsReceipts.recordedAt")} value={formatDateTime(receipt.receivedDate)} />
               <DetailsDialogItem

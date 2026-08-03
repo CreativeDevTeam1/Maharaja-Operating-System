@@ -46,7 +46,7 @@ import {
   TableActionCell,
   TableActionHead,
 } from "@/components";
-import { formatDateTime, toneRowBg, useFactoryTranslation, useLocationNames } from "../../../lib";
+import { formatDateTime, shortId, toneRowBg, useFactoryTranslation, useLocationNames } from "../../../lib";
 import { useDispatchQueue } from "../application/use-dispatch-queue";
 import { filterDispatchQueue } from "../domain/filters";
 import { formatGrams } from "../domain/formatting";
@@ -79,13 +79,13 @@ function DispatchRecordView({ row, kind }: { row: DispatchQueueRow; kind: "reque
     <ViewDetailsDialog
       trigger={<TableActionButton label={title}><Icon className="size-3" /></TableActionButton>}
       title={title}
-      description={row.requestId}
+      description={shortId(row.requestId, "KR")}
       closeLabel={t("Close details", "إغلاق التفاصيل")}
       dir={dir}
     >
       {kind === "request" ? (
         <DetailsDialogGrid>
-          <DetailsDialogItem label={t("kitchenDispatch.requestId")} value={row.requestId} />
+          <DetailsDialogItem label={t("kitchenDispatch.requestId")} value={shortId(row.requestId, "KR")} />
           <DetailsDialogItem label={t("kitchenDispatch.kitchen")} value={kitchen} />
           <DetailsDialogItem label={t("kitchenDispatch.requester")} value={row.requester} />
           <DetailsDialogItem label={t("kitchenDispatch.approvedBy")} value={row.approvedBy ?? t("Not available", "غير متاح")} />
@@ -99,8 +99,8 @@ function DispatchRecordView({ row, kind }: { row: DispatchQueueRow; kind: "reque
         </DetailsDialogGrid>
       ) : kind === "ledger" ? (
         <DetailsDialogGrid>
-          <DetailsDialogItem label={t("kitchenDispatch.requestId")} value={row.requestId} />
-          <DetailsDialogItem label={t("Delivery ledger", "سجل التسليم")} value={row.deliveryLedgerId} />
+          <DetailsDialogItem label={t("kitchenDispatch.requestId")} value={shortId(row.requestId, "KR")} />
+          <DetailsDialogItem label={t("Delivery ledger", "سجل التسليم")} value={shortId(row.deliveryLedgerId, "DLV")} />
           <DetailsDialogItem label={t("kitchenDispatch.kitchen")} value={kitchen} />
           <DetailsDialogItem label={t("kitchenDispatch.requestStatus")} value={statusLabel(row.status, t)} />
           <DetailsDialogItem label={t("kitchenDispatch.approvedQuantityInGrams")} value={formatGrams(row.approvedQuantityGrams)} />
@@ -110,8 +110,8 @@ function DispatchRecordView({ row, kind }: { row: DispatchQueueRow; kind: "reque
         </DetailsDialogGrid>
       ) : (
         <DetailsDialogGrid>
-          <DetailsDialogItem label={t("kitchenDispatch.requestId")} value={row.requestId} />
-          <DetailsDialogItem label={t("kitchenDispatch.dispatchVoucherId")} value={row.transferVoucherId} />
+          <DetailsDialogItem label={t("kitchenDispatch.requestId")} value={shortId(row.requestId, "KR")} />
+          <DetailsDialogItem label={t("kitchenDispatch.dispatchVoucherId")} value={shortId(row.transferVoucherId, "TV")} />
           <DetailsDialogItem label={t("kitchenDispatch.kitchen")} value={kitchen} />
           <DetailsDialogItem label={t("kitchenDispatch.requestStatus")} value={statusLabel(row.status, t)} />
           <DetailsDialogItem label={t("kitchenDispatch.dispatchedAt")} value={row.dispatchedAt ? formatDateTime(row.dispatchedAt) : t("Not available", "غير متاح")} />
@@ -249,7 +249,7 @@ export function DispatchQueuePage() {
                         isOverdue && toneRowBg.danger,
                       )}
                     >
-                      <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{row.requestId}</TableCell>
+                      <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{shortId(row.requestId, "KR")}</TableCell>
                       <TableCell>{row.destinationLocationId ? locations.resolve(row.destinationLocationId) : kitchenLabel(row.kitchen, t)}</TableCell>
                       <TableCell>{row.requester}</TableCell>
                       <TableCell>{row.approvedBy ?? "—"}</TableCell>
@@ -360,7 +360,7 @@ export function DispatchQueuePage() {
                     ) : null}
                     {queue.status === "ready" ? filteredDispatchedRows.map((row) => (
                       <TableRow key={row.requestId}>
-                        <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{row.requestId}</TableCell>
+                        <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{shortId(row.requestId, "KR")}</TableCell>
                         <TableCell>{row.destinationLocationId ? locations.resolve(row.destinationLocationId) : kitchenLabel(row.kitchen, t)}</TableCell>
                         <TableCell>{row.requester}</TableCell>
                         <TableCell>{row.approvedBy ?? "—"}</TableCell>

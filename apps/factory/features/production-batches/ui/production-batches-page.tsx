@@ -61,6 +61,7 @@ import {
   UnsavedChangesGuard,
 } from "@/components";
 import { formatGrams, formatMoney, formatNumber, formatPercent, localizeValidationMessage, toneBadge, useFactoryTranslation, usePagination } from "@/lib";
+import { usersApi } from "@/lib/api";
 import { useProductionBatchesWorkspace } from "../application/use-production-batches-workspace";
 
 /** In order. The last one is the weight the batch books into stock. */
@@ -118,6 +119,11 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
   const [resumeLoadingId, setResumeLoadingId] = useState<string | null>(null);
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [directory, setDirectory] = useState<{ id: string; fullName: string }[]>([]);
+
+  useEffect(() => {
+    void usersApi.directory().then(setDirectory).catch(() => setDirectory([]));
+  }, []);
   const markTouched = (key: string) => setTouched((current) => ({ ...current, [key]: true }));
   const initialBatchLoaded = useRef(false);
   const resumeRequestId = useRef(0);
@@ -467,33 +473,33 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
           >
             <StatusBanner
               tone="info"
-              title={`${t("production.stageBatchRef")}: ${selected.id.slice(0, 12)}`}
+              title={`${t("production.stageBatchRef")}: ${selected.batchCode}`}
               description={t("production.stageHint")}
             />
 
             <div className="mt-4">
               <SummaryGrid columns={4}>
-                <SummaryItem label={t("Batch ID", "معرف الدفعة")} value={selected.id} />
+                <SummaryItem label={t("Batch", "الدفعة")} value={selected.batchCode} />
                 <SummaryItem
                   label={t("Recipe", "الوصفة")}
-                  value={recipeByVersionId.get(selected.recipeVersionId)?.name ?? selected.recipeVersionId}
+                  value={recipeByVersionId.get(selected.recipeVersionId)?.name ?? t("Unknown recipe", "وصفة غير معروفة")}
                 />
                 <SummaryItem
                   label={t("production.outputSku")}
-                  value={skuById.get(selected.outputSkuId) ? `${skuById.get(selected.outputSkuId)?.code} — ${skuById.get(selected.outputSkuId)?.nameEn}` : selected.outputSkuId}
+                  value={skuById.get(selected.outputSkuId) ? `${skuById.get(selected.outputSkuId)?.code} — ${skuById.get(selected.outputSkuId)?.nameEn}` : t("Unknown SKU", "صنف غير معروف")}
                 />
                 <SummaryItem
                   label={t("production.outputLocation")}
                   value={
                     workspace.locations.find((location) => location.id === selected.outputLocationId)
                       ? `${workspace.locations.find((location) => location.id === selected.outputLocationId)?.code}`
-                      : selected.outputLocationId
+                      : t("Unknown location", "موقع غير معروف")
                   }
                 />
                 <SummaryItem label={t("production.plannedOutput")} value={formatGrams(selected.plannedOutputQtyG)} />
                 <SummaryItem label={t("production.status")} value={selected.status} tone={selected.status === "FINALIZED" ? "success" : "info"} />
                 <SummaryItem label={t("Started at", "بدأت في")} value={new Date(selected.startedAt).toLocaleString("en-GB")} />
-                <SummaryItem label={t("Started by", "بدأها")} value={selected.startedByUserId} />
+                <SummaryItem label={t("Started by", "بدأها")} value={directory.find((p) => p.id === selected.startedByUserId)?.fullName ?? t("Unknown user", "مستخدم غير معروف")} />
                 <SummaryItem
                   label={t("production.effectiveCost")}
                   value={selected.effectiveCostPerG == null ? t("Not yet computed", "لم تُحسب بعد") : `${formatNumber(selected.effectiveCostPerG, 4)} EGP/g`}
@@ -658,7 +664,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                     const sku = skuById.get(ingredient.ingredientSkuId);
                     return (
                       <TableRow key={ingredient.id}>
-                        <TableCell>{sku ? `${sku.code} - ${sku.nameEn}` : ingredient.ingredientSkuId}</TableCell>
+                        <TableCell>{sku ? `${sku.code} - ${sku.nameEn}` : t("Unknown SKU", "صنف غير معروف")}</TableCell>
                         <TableCell className="font-mono text-xs">{formatGrams(ingredient.plannedQuantityG)}</TableCell>
                         <TableCell>
                           <Input
@@ -1050,7 +1056,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
           <TableBody>
             {pagination.pageItems.map((row) => (
               <TableRow key={row.id}>
-                <TableCell className="ps-4 font-mono text-xs">{row.id.slice(0, 12)}</TableCell>
+                <TableCell className="ps-4 font-mono text-xs">{row.batchCode}</TableCell>
                 <TableCell>
                   <Badge variant="outline" className={toneBadge[row.status === "FINALIZED" ? "success" : "info"]}>
                     {statusLabel(row.status)}
@@ -1072,8 +1078,8 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                       data-workflow-mode="resume"
                       title={t("Resume Production Batch", "استئناف دفعة الإنتاج")}
                       description={t(
-                        `Continue batch ${row.id.slice(0, 12)} from its latest completed step.`,
-                        `تابع الدفعة ${row.id.slice(0, 12)} من آخر خطوة مكتملة.`,
+                        `Continue batch ${row.batchCode} from its latest completed step.`,
+                        `تابع الدفعة ${row.batchCode} من آخر خطوة مكتملة.`,
                       )}
                       closeLabel={t("Close batch workflow", "إغلاق سير عمل الدفعة")}
                       closeDisabled={workspace.saving}

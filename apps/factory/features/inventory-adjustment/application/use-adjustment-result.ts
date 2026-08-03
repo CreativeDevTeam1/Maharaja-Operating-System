@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import type { AdjustmentResult } from "../domain/types";
-import { demoAdjustmentResult } from "../infrastructure/demo-adjustment-result";
 import { inventoryAdjustmentService } from "../infrastructure";
 import { inventoryAdjustmentsApi } from "@/lib/api";
 
@@ -12,9 +11,13 @@ function toStatus(status: string): AdjustmentResult["status"] {
   return "Pending GM Approval";
 }
 
-export function useAdjustmentResult(): AdjustmentResult {
-  const [result, setResult] = React.useState<AdjustmentResult>(
-    () => inventoryAdjustmentService.loadLastResult() ?? demoAdjustmentResult,
+/**
+ * Null when this session has not submitted an adjustment. It used to fall back to a
+ * demo record, which rendered a fabricated approval as if it were a real one.
+ */
+export function useAdjustmentResult(): AdjustmentResult | null {
+  const [result, setResult] = React.useState<AdjustmentResult | null>(
+    () => inventoryAdjustmentService.loadLastResult(),
   );
 
   React.useEffect(() => {
@@ -25,7 +28,7 @@ export function useAdjustmentResult(): AdjustmentResult {
       .then((rows) => {
         const current = rows.find((row) => row.id === stored.adjustmentId || row.adjustmentNumber === stored.adjustmentId);
         if (!current) return;
-        setResult((previous) => ({
+        setResult((previous) => previous && ({
           ...previous,
           status: toStatus(current.status),
           decidedBy: current.approvedByUserId || current.rejectedByUserId ? "General Manager" : previous.decidedBy,

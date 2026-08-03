@@ -1,6 +1,6 @@
 import type { BranchRequestResponse, LocationResponse } from "@maharaja/api/factory";
 import { branchRequestsApi, locationsApi } from "../../../lib/api";
-import { localizedCodeLabel, type FactoryLocale } from "../../../lib";
+import { localizedCodeLabel, shortId, skuName, type FactoryLocale } from "../../../lib";
 import type {
   BranchRequestDispatchRepository,
   StoredBranchDispatch,
@@ -32,14 +32,14 @@ function totalDispatched(request: BranchRequestResponse) {
   return request.lines.reduce((sum, line) => sum + (line.dispatchedQtyG ?? 0), 0);
 }
 
-function summarizeSkus(request: BranchRequestResponse) {
+async function summarizeSkus(request: BranchRequestResponse) {
   const skus = Array.from(new Set(request.lines.map((line) => line.skuId)));
   if (skus.length === 0) return "No lines";
-  if (skus.length === 1) return skus[0];
-  return `${skus[0]} +${skus.length - 1}`;
+  const first = await skuName(skus[0]);
+  return skus.length === 1 ? first : `${first} +${skus.length - 1}`;
 }
 
-function toQueueRow(request: BranchRequestResponse, branchNames: Record<string, string>): BranchLine {
+async function toQueueRow(request: BranchRequestResponse, branchNames: Record<string, string>): Promise<BranchLine> {
   const waitingHours = hoursSince(request.approvedAt ?? request.submittedAt);
   const approvedQuantityGrams = totalApproved(request);
   const isDiscrepancy = request.status === "DISCREPANCY_REVIEW";
@@ -47,7 +47,7 @@ function toQueueRow(request: BranchRequestResponse, branchNames: Record<string, 
   return {
     branchRequestId: request.id,
     branchName: request.externalRequestNumber ?? branchNames[request.branchLocationId] ?? request.branchLocationId,
-    sku: summarizeSkus(request),
+    sku: await summarizeSkus(request),
     classification: "DIRECT_DISTRIBUTION",
     sourceLocation: "Main Inventory",
     gmApproved: DISPATCHABLE_STATUSES.has(request.status),
@@ -60,7 +60,7 @@ function toQueueRow(request: BranchRequestResponse, branchNames: Record<string, 
     waitingHours,
     lastUpdate: request.dispatchedAt ?? request.approvedAt ?? request.submittedAt,
     branchConfirmationStatus: isDiscrepancy ? "DISCREPANCY" : request.receivedAt ? "CONFIRMED" : "PENDING",
-    transferVoucherId: request.dispatchVoucherId ?? "Not generated",
+    transferVoucherId: request.dispatchVoucherId ? shortId(request.dispatchVoucherId, "TV") : "Not generated",
     deliveryRecordId: request.id,
   };
 }
@@ -75,7 +75,7 @@ export class ApiBranchDistributionRepository implements BranchRequestDispatchRep
     ]);
 
     const branchNames = Object.fromEntries(locations.map((l) => [l.id, localizedCodeLabel(l, locale)]));
-    return [...full, ...partial, ...discrepancy].map((request) => toQueueRow(request, branchNames));
+    return Promise.all([...full, ...partial, ...discrepancy].map((request) => toQueueRow(request, branchNames)));
   }
 
   listReceiptQueue() {

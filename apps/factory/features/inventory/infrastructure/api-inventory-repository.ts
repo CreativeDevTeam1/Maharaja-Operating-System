@@ -15,6 +15,7 @@ import {
   locationsApi,
   skusApi,
 } from "../../../lib/api";
+import { shortId } from "../../../lib/formatting";
 import { translateKey } from "../../../lib/i18n";
 import { localizedCodeLabel, localizedName } from "../../../lib/localized-name";
 import type { FactoryInventoryRepository } from "../application/inventory-service";
@@ -152,7 +153,7 @@ function locationLabel(
 
 function skuLabel(skus: Map<string, Sku>, skuId: string): Bilingual {
   const row = skus.get(skuId);
-  return row ? codePair(row) : bilingual(skuId);
+  return row ? codePair(row) : bilingual(shortId(skuId, "SKU"));
 }
 
 function statusTone(status: string) {

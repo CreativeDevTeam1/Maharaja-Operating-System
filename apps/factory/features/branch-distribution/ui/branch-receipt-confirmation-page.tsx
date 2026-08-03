@@ -91,12 +91,12 @@ export function BranchReceiptConfirmationPage() {
               {queue.rows.map((request) => (
                 <Fragment key={request.id}>
                   <TableRow key={request.id}>
-                    <TableCell className="ps-4 font-mono text-xs">{shortId(request.id)}</TableCell>
+                    <TableCell className="ps-4 font-mono text-xs">{shortId(request.id, "BR")}</TableCell>
                     <TableCell>{request.externalRequestNumber ?? resolveLocation(request.branchLocationId)}</TableCell>
                     <TableCell>{request.status}</TableCell>
                     <TableCell className="font-mono text-xs">{request.lines.length}</TableCell>
                     <TableCell className="font-mono text-xs">{formatGrams(totalDispatched(request.lines))}</TableCell>
-                    <TableCell className="font-mono text-xs">{request.dispatchVoucherId ?? "—"}</TableCell>
+                    <TableCell className="font-mono text-xs">{shortId(request.dispatchVoucherId, "TV")}</TableCell>
                     <TableActionCell actionCount={1}>
                       <TableActionButton
                         label={t("Confirm receipt", "تأكيد الاستلام")}
@@ -130,7 +130,7 @@ export function BranchReceiptConfirmationPage() {
                               return (
                                 <TableRow key={line.id}>
                                   <TableCell className="font-mono text-xs">{shortId(line.id)}</TableCell>
-                                  <TableCell className="font-mono text-xs">{line.skuId}</TableCell>
+                                  <TableCell className="font-mono text-xs">{shortId(line.skuId, "SKU")}</TableCell>
                                   <TableCell className="font-mono text-xs">{formatGrams(dispatched)}</TableCell>
                                   <TableCell>
                                     <Input

@@ -52,6 +52,21 @@ export function AlertDetailPage() {
   const { t, isRtl, dir } = useFactoryTranslation();
   const { alert, setStatus } = useAlertDetail();
 
+  if (!alert) {
+    return (
+      <PageContainer>
+        <StatusBanner
+          tone="info"
+          title={t("No alert selected", "لم يتم اختيار تنبيه")}
+          description={t(
+            "Open an alert from the monitoring list to see its detail.",
+            "افتح تنبيهاً من قائمة المتابعة لعرض تفاصيله.",
+          )}
+        />
+      </PageContainer>
+    );
+  }
+
   const meta = categoryMeta[alert.category];
   const Icon = meta.icon;
   const isResolved = alert.status === "resolved";

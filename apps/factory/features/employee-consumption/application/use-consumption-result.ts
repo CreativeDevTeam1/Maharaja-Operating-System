@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import type { ConsumptionResult } from "../domain/types";
-import { demoConsumptionResult } from "../infrastructure/demo-consumption-result";
 import { employeeConsumptionService } from "../infrastructure";
 import { employeeConsumptionsApi } from "@/lib/api";
 
@@ -12,9 +11,10 @@ function toStatus(status: string): ConsumptionResult["status"] {
   return "Pending GM Approval";
 }
 
-export function useConsumptionResult(): ConsumptionResult {
-  const [result, setResult] = React.useState<ConsumptionResult>(
-    () => employeeConsumptionService.loadLastResult() ?? demoConsumptionResult,
+/** Null when this session has not submitted a consumption record. */
+export function useConsumptionResult(): ConsumptionResult | null {
+  const [result, setResult] = React.useState<ConsumptionResult | null>(
+    () => employeeConsumptionService.loadLastResult(),
   );
 
   React.useEffect(() => {
@@ -25,7 +25,7 @@ export function useConsumptionResult(): ConsumptionResult {
       .then((rows) => {
         const current = rows.find((row) => row.id === stored.recordId || row.consumptionNumber === stored.recordId);
         if (!current) return;
-        setResult((previous) => ({
+        setResult((previous) => previous && ({
           ...previous,
           status: toStatus(current.status),
           decidedBy: current.approvedByUserId || current.rejectedByUserId ? "General Manager" : previous.decidedBy,
