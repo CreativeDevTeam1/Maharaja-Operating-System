@@ -1,6 +1,7 @@
 import { chromium } from "@playwright/test";
 const BASE = "http://localhost:3000";
-const browser = await chromium.launch({ headless: false, slowMo: 150 });
+// HEADED=1 to watch it run; headless by default so it stays fast.
+const browser = await chromium.launch({ headless: !process.env.HEADED });
 const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
 
 await page.goto(`${BASE}/login`);
@@ -17,7 +18,9 @@ const hasFinished = await page.getByText("FIN-CHICKEN-BIRYANI").count();
 console.log("FIN-CHICKEN-BIRYANI visible under Raw Materials tab (should be 0):", hasFinished);
 
 await page.getByRole("tab", { name: "Finished Products" }).click();
-await page.waitForTimeout(1000);
+// Radix only mounts the active tabpanel, so wait for the swap rather than sleeping.
+await page.locator('[role="tab"][aria-selected="true"]', { hasText: "Finished Products" }).waitFor({ timeout: 10000 });
+await page.locator('[role="tabpanel"] table').first().waitFor({ timeout: 10000 }).catch(() => {});
 const finishedVisible = await page.getByText("FIN-CHICKEN-BIRYANI").count();
 console.log("FIN-CHICKEN-BIRYANI visible under Finished Products tab (should be >=1 if this kitchen has it):", finishedVisible);
 

@@ -1,6 +1,7 @@
 import { chromium } from "@playwright/test";
 const BASE = "http://localhost:3000";
-const browser = await chromium.launch({ headless: false, slowMo: 150 });
+// HEADED=1 to watch it run; headless by default so it stays fast.
+const browser = await chromium.launch({ headless: !process.env.HEADED });
 const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
 const errors = [];
 page.on("pageerror", (err) => errors.push(String(err)));
@@ -17,13 +18,13 @@ async function login(username) {
 await login("gm");
 await page.goto(`${BASE}/dashboard/inventory`);
 await page.getByRole("tab", { name: "Finished Products" }).click();
-await page.waitForTimeout(1000);
 const row = page.locator("table tbody tr", { hasText: "FIN-CHICKEN-BIRYANI" }).first();
 await row.waitFor({ timeout: 10000 });
 await row.getByRole("button", { name: /view stock details/i }).click();
 await page.getByText("Cost breakdown").waitFor({ timeout: 10000 });
-await page.waitForTimeout(1500);
 const prodLink = page.getByText("View production details").first();
+// The link is legitimately absent for non-production batches, so allow the wait to lapse.
+await prodLink.waitFor({ timeout: 5000 }).catch(() => {});
 if (await prodLink.count()) {
   await prodLink.click();
   await page.getByText("Total input cost").waitFor({ timeout: 10000 });
@@ -38,13 +39,12 @@ await page.keyboard.press("Escape");
 await login("kitchen");
 await page.goto(`${BASE}/dashboard/kitchen/stock`);
 await page.getByRole("tab", { name: "Finished Products" }).click();
-await page.waitForTimeout(1000);
 const kRow = page.locator("table tbody tr", { hasText: "FIN-CHICKEN-BIRYANI" }).first();
 await kRow.waitFor({ timeout: 10000 });
 await kRow.getByRole("button", { name: /view stock details/i }).click();
 await page.getByText("Cost breakdown").waitFor({ timeout: 10000 });
-await page.waitForTimeout(1500);
 const kProdLink = page.getByText("View production details").first();
+await kProdLink.waitFor({ timeout: 5000 }).catch(() => {});
 if (await kProdLink.count()) {
   await kProdLink.click();
   await page.getByText("Total input cost").waitFor({ timeout: 10000 });

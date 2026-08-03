@@ -43,6 +43,9 @@ async function stubProductionSession(page: Page, baseURL: string) {
     kitchenLocationId: "location-kitchen-main",
   }));
   await page.route("**/api/factory/notifications/recent**", (route) => fulfill(route, []));
+  // Resolving user names pulls the directory; unstubbed it reaches the real API, whose
+  // 401 on the fake token trips handleUnauthorized() and redirects the test to /login.
+  await page.route("**/api/factory/users/directory**", (route) => fulfill(route, []));
 }
 
 type ProductionStubState = {

@@ -40,9 +40,13 @@ function clearAuthStorage() {
   clearSessionCookie()
 }
 
-function handleUnauthorized() {
+function handleUnauthorized(url?: string) {
   if (typeof window === "undefined") return
   const wasOnProtectedPage = window.location.pathname !== "/login"
+  // Name the request that ended the session. A single unmocked endpoint in an E2E stub
+  // set signs the page out mid-test, and the failure then surfaces as an unrelated
+  // "element not found" — without this line, finding the culprit means digging a trace.
+  console.warn(`[auth] signed out by 401 from ${url ?? "an unknown request"}`)
   clearAuthStorage()
   // Read by the login page to show "your session expired" guidance — otherwise a 401 mid-workflow
   // silently drops the user back on the login screen with no explanation for why they were signed out.

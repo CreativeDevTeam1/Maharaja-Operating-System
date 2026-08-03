@@ -3,7 +3,8 @@ import { chromium } from "@playwright/test";
 const BASE = "http://localhost:3000";
 const PASSWORD = "P@ssw0rd!2026";
 
-const browser = await chromium.launch({ headless: false, slowMo: 200 });
+// HEADED=1 to watch it run; headless by default so it stays fast.
+const browser = await chromium.launch({ headless: !process.env.HEADED });
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const page = await context.newPage();
 
@@ -25,14 +26,14 @@ try {
   }
 
   await page.getByRole("tab", { name: "Finished Products" }).click();
-  await page.waitForTimeout(1000);
   const finishedRow = page.locator("table tbody tr", { hasText: "FIN-CHICKEN-BIRYANI" }).first();
   await finishedRow.waitFor({ timeout: 10000 });
   console.log("FIN-CHICKEN-BIRYANI found under Finished Products tab.");
 
   await finishedRow.getByRole("button", { name: /view stock details/i }).click();
   await page.getByText("Cost breakdown").waitFor({ timeout: 10000 });
-  await page.waitForTimeout(2000);
+  const dialogTable = page.locator("dialog, [role=dialog]").getByRole("table").first();
+  await dialogTable.waitFor({ timeout: 10000 }).catch(() => {});
   const batchTableVisible = await page.locator("dialog, [role=dialog]").getByRole("table").count();
   console.log("Cost breakdown table rendered:", batchTableVisible > 0);
 

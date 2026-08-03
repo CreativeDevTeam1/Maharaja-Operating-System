@@ -24,7 +24,7 @@ async function login(page, username) {
   await page.waitForURL(`${BASE}/dashboard**`, { timeout: 15000 });
 }
 
-const browser = await chromium.launch({ headless: true, slowMo: 50 });
+const browser = await chromium.launch({ headless: !process.env.HEADED });
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const page = await context.newPage();
 const consoleErrors = [];
@@ -36,7 +36,7 @@ try {
   await login(page, "gm");
   await page.goto(`${BASE}/dashboard/production/recipes`);
   await page.getByRole("button", { name: /create recipe/i }).click();
-  await page.waitForTimeout(500);
+  await page.getByRole("dialog").waitFor({ timeout: 10000 });
 
   banner("STEP 2 — Check the Output SKU field is present and is a real dropdown");
   const outputSkuTrigger = page.getByLabel("Output SKU", { exact: true });
@@ -48,7 +48,7 @@ try {
   }
 
   await outputSkuTrigger.click();
-  await page.waitForTimeout(400);
+  await page.getByRole("option").first().waitFor({ timeout: 10000 }).catch(() => {});
   const options = await page.getByRole("option").all();
   const optionTexts = [];
   for (const opt of options) optionTexts.push((await opt.textContent())?.trim());
@@ -61,7 +61,7 @@ try {
   // Pick the first option (should be a Finished-classification SKU).
   const chosenLabel = optionTexts[0];
   await options[0].click();
-  await page.waitForTimeout(300);
+  await page.getByRole("option").first().waitFor({ state: "hidden", timeout: 10000 }).catch(() => {});
 
   banner(`STEP 3 — Fill the rest of the form and submit (chosen output SKU: "${chosenLabel}")`);
   const suffix = `verify-${Date.now()}`;
@@ -73,16 +73,16 @@ try {
   // Fill the first BOM line: ingredient SKU + quantity + mark as carrier.
   const ingredientTrigger = page.locator('[id$="-0-sku"]').first();
   await ingredientTrigger.click();
-  await page.waitForTimeout(300);
+  await page.getByRole("option").first().waitFor({ timeout: 10000 });
   await page.getByRole("option").first().click();
-  await page.waitForTimeout(200);
+  await page.getByRole("option").first().waitFor({ state: "hidden", timeout: 10000 }).catch(() => {});
   await page.locator('[id$="-0-quantity"]').first().fill("100");
   await page.locator('input[type="radio"]').first().check();
 
-  await page.waitForTimeout(400);
   const submitBtn = page.getByRole("button", { name: /^create recipe$|^save$|^create$/i }).last();
   await submitBtn.click();
-  await page.waitForTimeout(1500);
+  // Dialog closing is the signal the create actually went through.
+  await page.getByRole("dialog").waitFor({ state: "hidden", timeout: 15000 }).catch(() => {});
 
   banner("STEP 4 — Confirm via the API that outputSkuId actually persisted");
   const loginResp = await page.request.post(`${API}/api/factory/auth/login`, {
@@ -153,6 +153,5 @@ try {
   await page.screenshot({ path: "/tmp/output-sku-failure.png", fullPage: true }).catch(() => {});
   process.exitCode = 1;
 } finally {
-  await page.waitForTimeout(2000);
   await browser.close();
 }

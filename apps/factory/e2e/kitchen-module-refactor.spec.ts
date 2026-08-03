@@ -44,6 +44,12 @@ async function stubKitchenSession(page: Page, baseURL: string) {
     kitchenLocationId: "location-kitchen-main",
   }));
   await page.route("**/api/factory/notifications/recent**", (route) => fulfill(route, []));
+  // The Kitchen dashboard also loads production batches, and resolving requester names
+  // pulls the user directory. Leaving either unstubbed lets the request reach the real
+  // API, whose 401 on the fake token trips handleUnauthorized() and redirects the whole
+  // test to /login — surfacing as a confusing "element not found" far from the cause.
+  await page.route("**/api/factory/production-batches**", (route) => fulfill(route, []));
+  await page.route("**/api/factory/users/directory**", (route) => fulfill(route, []));
 }
 
 type KitchenStubState = {

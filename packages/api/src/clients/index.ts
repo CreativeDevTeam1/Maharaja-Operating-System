@@ -13,7 +13,7 @@ export type ClientConfig = {
   /** Returns the current bearer token, or null if not authenticated. */
   getToken?: () => string | null | undefined;
   /** Called when a 401 lands. Default: redirect browser to /login. */
-  onUnauthorized?: () => void;
+  onUnauthorized?: (url?: string) => void;
   /** Override fetch — useful for tests. */
   fetchImpl?: typeof fetch;
   /**
@@ -137,7 +137,7 @@ export class ApiClient {
 
     let error: ApiError;
     if (res.status === 401) {
-      this.config.onUnauthorized?.();
+      this.config.onUnauthorized?.(res.url);
       error = new UnauthorizedError(message, code ?? "UNAUTHORIZED");
     } else if (res.status === 409) {
       error = new ConflictError(message, code ?? "CONFLICT");

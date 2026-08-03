@@ -1,6 +1,7 @@
 import { chromium } from "@playwright/test";
 const BASE = "http://localhost:3000";
-const browser = await chromium.launch({ headless: false, slowMo: 150 });
+// HEADED=1 to watch it run; headless by default so it stays fast.
+const browser = await chromium.launch({ headless: !process.env.HEADED });
 const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
 const consoleErrors = [];
 page.on("console", (msg) => { if (msg.type() === "error") consoleErrors.push(`${msg.text()} @ ${JSON.stringify(msg.location())}`); });
@@ -15,7 +16,7 @@ await page.getByRole("button", { name: "Sign in" }).click();
 await page.waitForURL(`${BASE}/dashboard**`, { timeout: 15000 });
 const resp = await page.goto(`${BASE}/dashboard/kitchen/stock`);
 console.log("status:", resp.status());
-await page.waitForTimeout(2000);
+await page.getByRole("heading").first().waitFor({ timeout: 15000 }).catch(() => {});
 console.log("heading:", await page.getByRole("heading").first().innerText().catch(() => "NONE"));
 console.log("console errors:", consoleErrors.length ? consoleErrors : "none");
 await browser.close();

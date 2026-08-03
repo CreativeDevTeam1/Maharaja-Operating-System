@@ -1,6 +1,7 @@
 import { chromium } from "@playwright/test";
 const BASE = "http://localhost:3000";
-const browser = await chromium.launch({ headless: false, slowMo: 150 });
+// HEADED=1 to watch it run; headless by default so it stays fast.
+const browser = await chromium.launch({ headless: !process.env.HEADED });
 const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
 const errors = [];
 page.on("pageerror", (err) => errors.push(String(err)));
@@ -14,7 +15,7 @@ await page.waitForURL(`${BASE}/dashboard**`, { timeout: 15000 });
 
 const resp = await page.goto(`${BASE}/dashboard/inventory`);
 console.log("status:", resp.status());
-await page.waitForTimeout(2500);
+await page.getByRole("tab").first().waitFor({ timeout: 15000 });
 
 const tabCount = await page.getByRole("tab").count();
 console.log("tab elements found:", tabCount);

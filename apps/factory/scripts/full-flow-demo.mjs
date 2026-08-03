@@ -76,7 +76,9 @@ async function addStage(page, stageName, quantityG) {
   await pause(1200);
 }
 
-const browser = await chromium.launch({ headless: false, slowMo: SLOW_MO });
+// Narrated demo: slow and visible on purpose. For an unattended/fast run:
+//   FLOW_HEADLESS=1 FLOW_SLOW_MO_MS=0 FLOW_PAUSE_MS=0 node scripts/full-flow-demo.mjs
+const browser = await chromium.launch({ headless: Boolean(process.env.FLOW_HEADLESS), slowMo: SLOW_MO });
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const page = await context.newPage();
 
