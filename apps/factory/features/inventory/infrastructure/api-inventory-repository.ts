@@ -119,6 +119,7 @@ function mapCurrentStock(row: CurrentStockResponse): CurrentStockItem {
     skuId: row.skuId,
     skuCode: row.skuCode,
     skuName: bilingual(row.skuNameEn, row.skuNameAr || row.skuNameEn),
+    classification: row.classification,
     locationId: row.locationId,
     locationCode: row.locationCode,
     quantityG: row.quantityG,

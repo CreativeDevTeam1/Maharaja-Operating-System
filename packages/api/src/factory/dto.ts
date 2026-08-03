@@ -96,6 +96,7 @@ export type CurrentStockResponse = {
   skuCode: string;
   skuNameEn: string;
   skuNameAr: string;
+  classification: string;
   locationId: string;
   locationCode: string;
   quantityG: number;
@@ -114,6 +115,8 @@ export type StockBatchResponse = {
   remainingValue: number;
   expiryDate?: string | null;
   receivedAt: string;
+  sourceDocumentId: string;
+  sourceDocumentType: string;
 };
 
 export type StockBatchParams = {

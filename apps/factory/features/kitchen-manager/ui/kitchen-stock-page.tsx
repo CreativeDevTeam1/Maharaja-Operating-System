@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Boxes, FileSpreadsheet, Utensils } from "lucide-react";
+import { Fragment, useEffect, useState } from "react";
+import { Boxes, Eye, FileSpreadsheet, Utensils } from "lucide-react";
 import type { CurrentStockResponse, LocationResponse } from "@maharaja/api/factory";
 import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
   Badge,
   Button,
   CardHeaderFilters,
+  DetailsDialogGrid,
+  DetailsDialogItem,
+  DetailsDialogSection,
   notify,
   Select,
   SelectContent,
@@ -20,6 +23,11 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  ViewDetailsDialog,
 } from "@maharaja/ui";
 import {
   DataTableScroll,
@@ -29,10 +37,15 @@ import {
   PageLoading,
   SectionCard,
   StatusBanner,
+  TableActionButton,
+  TableActionCell,
+  TableActionHead,
   TableEmptyRow,
 } from "@/components";
-import { downloadBlob, formatGrams, toneBadge, useFactoryTranslation } from "@/lib";
+import { downloadBlob, formatGrams, formatMoney, toneBadge, useFactoryTranslation } from "@/lib";
 import { inventoryApi, locationsApi, reportExportApi } from "@/lib/api";
+import { useStockBatches } from "@/features/inventory/application/use-stock-batches";
+import { ProductionBatchCostDetails } from "@/features/inventory/ui/sections/production-batch-cost-details";
 
 type PageState =
   | { status: "loading"; rows: CurrentStockResponse[]; locations: LocationResponse[] }
@@ -41,6 +54,8 @@ type PageState =
 
 type KitchenStockLevel = "in_stock" | "low_stock" | "out_of_stock" | "expiring_soon";
 type KitchenStockStatusFilter = "all" | KitchenStockLevel;
+type ClassificationTab = "raw" | "finished";
+const CLASSIFICATION_FINISHED = "Finished";
 
 const LOW_STOCK_THRESHOLD_G = 1000;
 const EXPIRING_SOON_WINDOW_DAYS = 7;
@@ -75,12 +90,13 @@ export function getKitchenStockLevel(row: Pick<CurrentStockResponse, "quantityG"
 }
 
 export function KitchenStockPage() {
-  const { language, t } = useFactoryTranslation();
+  const { language, t, isRtl } = useFactoryTranslation();
   const { user } = useSession();
   const myKitchenLocationId = user?.role === "kitchen_manager" ? user.kitchenLocationId ?? null : null;
   const [state, setState] = useState<PageState>({ status: "loading", rows: [], locations: [] });
   const [locationFilter, setLocationFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<KitchenStockStatusFilter>("all");
+  const [classificationTab, setClassificationTab] = useState<ClassificationTab>("raw");
   const [isExporting, setIsExporting] = useState(false);
 
   useEffect(() => {
@@ -142,7 +158,10 @@ export function KitchenStockPage() {
   const filtered = state.rows.filter((row) => {
     const matchesLocation = activeLocationFilter === "all" || row.locationId === activeLocationFilter;
     const matchesStatus = statusFilter === "all" || getKitchenStockLevel(row) === statusFilter;
-    return matchesLocation && matchesStatus;
+    const matchesClassification = classificationTab === "finished"
+      ? row.classification === CLASSIFICATION_FINISHED
+      : row.classification !== CLASSIFICATION_FINISHED;
+    return matchesLocation && matchesStatus && matchesClassification;
   });
 
   const lowStockCount = state.rows.filter((r) => r.quantityG < LOW_STOCK_THRESHOLD_G).length;
@@ -251,50 +270,182 @@ export function KitchenStockPage() {
           <p className="sr-only" role="status" aria-live="polite">
             {t("kitchenStock.resultsCount", { count: filtered.length })}
           </p>
-          <DataTableScroll className="border-t border-border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="ps-4">{t("kitchenStock.skuCode")}</TableHead>
-                  <TableHead>{t("kitchenStock.skuName")}</TableHead>
-                  <TableHead>{t("kitchenStock.location")}</TableHead>
-                  <TableHead>{t("kitchenStock.quantity")}</TableHead>
-                  <TableHead>{t("kitchenStock.status")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.map((row) => {
-                  const stockStatus = getKitchenStockLevel(row);
-                  return (
-                    <TableRow key={`${row.skuId}-${row.locationId}`} data-stock-status={stockStatus}>
-                      <TableCell className="ps-4 font-mono text-xs font-semibold">{row.skuCode}</TableCell>
-                      <TableCell>{row.skuNameEn}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {locationNames.get(row.locationId) ?? row.locationCode}
-                      </TableCell>
-                      <TableCell className="font-mono text-sm">{formatGrams(row.quantityG)}</TableCell>
-                      <TableCell>
-                        <Badge
-                          variant="outline"
-                          className={toneBadge[STOCK_STATUS_TONE[stockStatus]]}
-                        >
-                          {stockStatusLabel(stockStatus)}
-                        </Badge>
-                      </TableCell>
+          <Tabs value={classificationTab} onValueChange={(value) => setClassificationTab(value as ClassificationTab)}>
+            <TabsList className="mx-4 mt-3">
+              <TabsTrigger value="raw">{t("inventory.rawMaterials")}</TabsTrigger>
+              <TabsTrigger value="finished">{t("inventory.finishedProducts")}</TabsTrigger>
+            </TabsList>
+            <TabsContent value={classificationTab}>
+              <DataTableScroll className="border-t border-border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="ps-4">{t("kitchenStock.skuCode")}</TableHead>
+                      <TableHead>{t("kitchenStock.skuName")}</TableHead>
+                      <TableHead>{t("kitchenStock.location")}</TableHead>
+                      <TableHead>{t("kitchenStock.quantity")}</TableHead>
+                      <TableHead>{t("kitchenStock.status")}</TableHead>
+                      <TableActionHead actionCount={1}>{t("inventory.action")}</TableActionHead>
                     </TableRow>
-                  );
-                })}
-                {filtered.length === 0 ? (
-                  <TableEmptyRow
-                    colSpan={5}
-                    message={t("kitchenStock.empty")}
-                  />
-                ) : null}
-              </TableBody>
-            </Table>
-          </DataTableScroll>
+                  </TableHeader>
+                  <TableBody>
+                    {filtered.map((row) => (
+                      <KitchenStockRow
+                        key={`${row.skuId}-${row.locationId}`}
+                        row={row}
+                        locationLabel={locationNames.get(row.locationId) ?? row.locationCode}
+                        stockStatus={getKitchenStockLevel(row)}
+                        stockStatusLabel={stockStatusLabel}
+                        showCostBreakdown={classificationTab === "finished"}
+                        t={t}
+                        isRtl={isRtl}
+                      />
+                    ))}
+                    {filtered.length === 0 ? (
+                      <TableEmptyRow
+                        colSpan={6}
+                        message={t("kitchenStock.empty")}
+                      />
+                    ) : null}
+                  </TableBody>
+                </Table>
+              </DataTableScroll>
+            </TabsContent>
+          </Tabs>
         </SectionCard>
       </PageContainer>
     </ProtectedRoute>
+  );
+}
+
+function KitchenStockRow({
+  row,
+  locationLabel,
+  stockStatus,
+  stockStatusLabel,
+  showCostBreakdown,
+  t,
+  isRtl,
+}: {
+  row: CurrentStockResponse;
+  locationLabel: string;
+  stockStatus: KitchenStockLevel;
+  stockStatusLabel: (status: KitchenStockLevel) => string;
+  showCostBreakdown: boolean;
+  t: (key: string, params?: Record<string, string | number>) => string;
+  isRtl: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [expandedBatchId, setExpandedBatchId] = useState<string | null>(null);
+  const batchesState = useStockBatches(
+    showCostBreakdown && open ? row.skuId : undefined,
+    showCostBreakdown && open ? row.locationId : undefined,
+  );
+
+  return (
+    <TableRow data-stock-status={stockStatus}>
+      <TableCell className="ps-4 font-mono text-xs font-semibold">{row.skuCode}</TableCell>
+      <TableCell>{row.skuNameEn}</TableCell>
+      <TableCell className="text-sm text-muted-foreground">{locationLabel}</TableCell>
+      <TableCell className="font-mono text-sm">{formatGrams(row.quantityG)}</TableCell>
+      <TableCell>
+        <Badge variant="outline" className={toneBadge[STOCK_STATUS_TONE[stockStatus]]}>
+          {stockStatusLabel(stockStatus)}
+        </Badge>
+      </TableCell>
+      <TableActionCell actionCount={1}>
+        <ViewDetailsDialog
+          open={open}
+          onOpenChange={setOpen}
+          trigger={(
+            <TableActionButton label={t("inventory.viewStockDetails")}>
+              <Eye aria-hidden="true" />
+            </TableActionButton>
+          )}
+          title={t("inventory.viewStockDetails")}
+          description={`${row.skuCode} · ${locationLabel}`}
+          closeLabel={t("inventory.closeStockDetails")}
+          dir={isRtl ? "rtl" : "ltr"}
+        >
+          <DetailsDialogGrid>
+            <DetailsDialogItem label={t("inventory.sku")} value={<bdi>{row.skuCode}</bdi>} valueClassName="font-mono text-xs" />
+            <DetailsDialogItem label={t("inventory.item")} value={row.skuNameEn} />
+            <DetailsDialogItem label={t("inventory.location")} value={<bdi>{locationLabel}</bdi>} valueClassName="font-mono text-xs" />
+            <DetailsDialogItem label={t("inventory.quantity")} value={<bdi>{formatGrams(row.quantityG)}</bdi>} valueClassName="font-mono tabular-nums" />
+            <DetailsDialogItem label={t("inventory.wacPerGram")} value={<bdi>{formatMoney(row.currentWacPerG, "EGP", 4)}</bdi>} valueClassName="font-mono tabular-nums" />
+            <DetailsDialogItem label={t("inventory.stockValue")} value={<bdi>{formatMoney(row.stockValue)}</bdi>} valueClassName="font-mono tabular-nums" />
+          </DetailsDialogGrid>
+
+          {showCostBreakdown ? (
+            <DetailsDialogSection title={t("inventory.costBreakdown")} description={t("inventory.costBreakdownDescription")}>
+              {batchesState.status === "loading" ? (
+                <p className="text-xs text-muted-foreground">{t("inventory.costBreakdownLoading")}</p>
+              ) : null}
+              {batchesState.status === "error" ? (
+                <p className="text-xs text-danger-foreground">{batchesState.error}</p>
+              ) : null}
+              {batchesState.status === "ready" && batchesState.batches.length === 0 ? (
+                <p className="text-xs text-muted-foreground">{t("inventory.costBreakdownEmpty")}</p>
+              ) : null}
+              {batchesState.status === "ready" && batchesState.batches.length > 0 ? (
+                <Table layout="content">
+                  <TableHeader>
+                    <TableRow className="border-0 hover:bg-transparent">
+                      <TableHead className="text-xs">{t("inventory.receivedAt")}</TableHead>
+                      <TableHead className="text-end text-xs">{t("inventory.quantity")}</TableHead>
+                      <TableHead className="text-end text-xs">{t("inventory.unitPricePerGram")}</TableHead>
+                      <TableHead className="text-end text-xs">{t("inventory.remainingValue")}</TableHead>
+                      <TableHead className="text-end text-xs">{t("inventory.action")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {batchesState.batches.map((batch) => {
+                      const isProductionBatch = batch.sourceDocumentType === "ProductionBatch";
+                      const isExpanded = expandedBatchId === batch.id;
+                      return (
+                        <Fragment key={batch.id}>
+                          <TableRow>
+                            <TableCell className="font-mono text-xs text-muted-foreground">
+                              {new Date(batch.receivedAt).toLocaleDateString(isRtl ? "ar-EG" : "en-US")}
+                            </TableCell>
+                            <TableCell className="text-end font-mono text-xs tabular-nums">
+                              <span dir="ltr">{formatGrams(batch.remainingQtyG)}</span>
+                            </TableCell>
+                            <TableCell className="text-end font-mono text-xs tabular-nums">
+                              <span dir="ltr">{formatMoney(batch.unitPricePerG, "EGP", 4)}</span>
+                            </TableCell>
+                            <TableCell className="text-end font-mono text-xs tabular-nums">
+                              <span dir="ltr">{formatMoney(batch.remainingValue)}</span>
+                            </TableCell>
+                            <TableCell className="text-end">
+                              {isProductionBatch ? (
+                                <button
+                                  type="button"
+                                  className="text-xs font-medium text-primary underline underline-offset-2"
+                                  onClick={() => setExpandedBatchId(isExpanded ? null : batch.id)}
+                                >
+                                  {isExpanded ? t("inventory.hideProductionDetails") : t("inventory.viewProductionDetails")}
+                                </button>
+                              ) : null}
+                            </TableCell>
+                          </TableRow>
+                          {isExpanded ? (
+                            <TableRow>
+                              <TableCell colSpan={5} className="bg-muted/20">
+                                <ProductionBatchCostDetails productionBatchId={batch.sourceDocumentId} t={t} />
+                              </TableCell>
+                            </TableRow>
+                          ) : null}
+                        </Fragment>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              ) : null}
+            </DetailsDialogSection>
+          ) : null}
+        </ViewDetailsDialog>
+      </TableActionCell>
+    </TableRow>
   );
 }

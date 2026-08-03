@@ -8,6 +8,7 @@ import {
   CardHeaderFilters,
   DetailsDialogGrid,
   DetailsDialogItem,
+  DetailsDialogSection,
   Select,
   SelectContent,
   SelectItem,
@@ -19,20 +20,34 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   ViewDetailsDialog,
 } from "@maharaja/ui";
+import { useStockBatches } from "../../application/use-stock-batches";
+import { ProductionBatchCostDetails } from "./production-batch-cost-details";
 import { pickLanguage, type CurrentStockItem, type LanguageCode } from "../../domain/types";
 
 const ALL_LOCATIONS = "__all_locations__";
+const CLASSIFICATION_FINISHED = "Finished";
+type ClassificationTab = "raw" | "finished";
 
 export function filterCurrentStockRows(
   rows: CurrentStockItem[],
   language: LanguageCode,
   locationId: string,
   search: string,
+  classification: ClassificationTab = "raw",
 ) {
+  const classificationRows = rows.filter((row) =>
+    classification === "finished"
+      ? row.classification === CLASSIFICATION_FINISHED
+      : row.classification !== CLASSIFICATION_FINISHED,
+  );
   const query = search.trim().toLowerCase();
-  const locationRows = locationId === ALL_LOCATIONS ? rows : rows.filter((row) => row.locationId === locationId);
+  const locationRows = locationId === ALL_LOCATIONS ? classificationRows : classificationRows.filter((row) => row.locationId === locationId);
   if (!query) return locationRows;
   return locationRows.filter((row) => {
     const name = pickLanguage(row.skuName, language).toLowerCase();
@@ -56,6 +71,7 @@ export function CurrentStockSection({
   const isRtl = language === "ar";
   const t = (key: string, params?: Record<string, string | number>) => translateKey(isRtl ? "ar" : "en", key, params);
   const [internalLocationId, setInternalLocationId] = React.useState(ALL_LOCATIONS);
+  const [activeClassification, setActiveClassification] = React.useState<ClassificationTab>("raw");
   const activeLocationId = selectedLocationId ?? internalLocationId;
   // Table search was retired; the location filter is the only narrowing control.
   const search = "";
@@ -67,8 +83,8 @@ export function CurrentStockSection({
     [rows],
   );
   const visibleRows = React.useMemo(
-    () => filterCurrentStockRows(rows, language, activeLocationId, search),
-    [activeLocationId, language, rows, search],
+    () => filterCurrentStockRows(rows, language, activeLocationId, search, activeClassification),
+    [activeClassification, activeLocationId, language, rows, search],
   );
   const pagination = usePagination(visibleRows);
 
@@ -104,90 +120,201 @@ export function CurrentStockSection({
       }
       contentPadding="bare"
     >
-      <DataTableScroll className="border-t border-border">
-        <Table>
-          <TableHeader>
-            <TableRow className="border-0 hover:bg-transparent">
-              <TableHead className="ps-4 min-w-32">{t("inventory.sku")}</TableHead>
-              <TableHead>{t("inventory.item")}</TableHead>
-              <TableHead className="min-w-28">{t("inventory.location")}</TableHead>
-              <TableHead className="min-w-28 text-end">{t("inventory.quantity")}</TableHead>
-              <TableHead className="hidden min-w-28 text-end md:table-cell">{t("inventory.wacPerGram")}</TableHead>
-              <TableHead className="hidden min-w-32 pe-4 text-end md:table-cell">{t("inventory.stockValue")}</TableHead>
-              <TableActionHead actionCount={1}>{t("inventory.action")}</TableActionHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {visibleRows.length === 0 ? (
-              <TableEmptyRow colSpan={7} message={search || activeLocationId !== ALL_LOCATIONS ? t("inventory.noCurrentStockMatches") : t("inventory.noCurrentStock")} />
-            ) : null}
-            {pagination.pageItems.map((row) => (
-              <TableRow key={`${row.skuId}-${row.locationId}`}>
-                <TableCell className="ps-2 sm:ps-2.5 lg:ps-4">
-                  <span className="font-mono text-xs tabular-nums bg-muted text-muted-foreground px-1.5 py-0.5 rounded">{row.skuCode}</span>
-                </TableCell>
-                <TableCell className="font-medium">{pickLanguage(row.skuName, language)}</TableCell>
-                <TableCell className="font-mono text-xs text-muted-foreground">{row.locationCode}</TableCell>
-                <TableCell className="text-end font-mono text-xs font-semibold tabular-nums">
-                  <span dir="ltr">{formatGrams(row.quantityG)}</span>
-                </TableCell>
-                <TableCell className="hidden text-end font-mono text-xs tabular-nums text-muted-foreground md:table-cell">
-                  <span dir="ltr">{formatMoney(row.currentWacPerG, "EGP", 4)}</span>
-                </TableCell>
-                <TableCell className="hidden pe-4 text-end font-mono text-xs tabular-nums text-muted-foreground md:table-cell">
-                  <span dir="ltr">{formatMoney(row.stockValue)}</span>
-                </TableCell>
-                <TableActionCell actionCount={1}>
-                  <ViewDetailsDialog
-                    trigger={(
-                      <TableActionButton label={t("inventory.viewStockDetails")}>
-                        <Eye aria-hidden="true" />
-                      </TableActionButton>
-                    )}
-                    title={t("inventory.viewStockDetails")}
-                    description={`${row.skuCode} · ${row.locationCode}`}
-                    closeLabel={t("inventory.closeStockDetails")}
-                    dir={isRtl ? "rtl" : "ltr"}
-                  >
-                    <DetailsDialogGrid>
-                      <DetailsDialogItem
-                        label={t("inventory.sku")}
-                        value={<bdi>{row.skuCode}</bdi>}
-                        valueClassName="font-mono text-xs"
-                      />
-                      <DetailsDialogItem
-                        label={t("inventory.item")}
-                        value={pickLanguage(row.skuName, language)}
-                      />
-                      <DetailsDialogItem
-                        label={t("inventory.location")}
-                        value={<bdi>{row.locationCode}</bdi>}
-                        valueClassName="font-mono text-xs"
-                      />
-                      <DetailsDialogItem
-                        label={t("inventory.quantity")}
-                        value={<bdi>{formatGrams(row.quantityG)}</bdi>}
-                        valueClassName="font-mono tabular-nums"
-                      />
-                      <DetailsDialogItem
-                        label={t("inventory.wacPerGram")}
-                        value={<bdi>{formatMoney(row.currentWacPerG, "EGP", 4)}</bdi>}
-                        valueClassName="font-mono tabular-nums"
-                      />
-                      <DetailsDialogItem
-                        label={t("inventory.stockValue")}
-                        value={<bdi>{formatMoney(row.stockValue)}</bdi>}
-                        valueClassName="font-mono tabular-nums"
-                      />
-                    </DetailsDialogGrid>
-                  </ViewDetailsDialog>
-                </TableActionCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </DataTableScroll>
-      <TablePagination page={pagination.page} totalPages={pagination.totalPages} totalItems={pagination.totalItems} pageSize={pagination.pageSize} onPageChange={pagination.setPage} onPageSizeChange={pagination.setPageSize} />
+      <Tabs value={activeClassification} onValueChange={(value) => setActiveClassification(value as ClassificationTab)}>
+        <TabsList className="mx-4 mt-3">
+          <TabsTrigger value="raw">{t("inventory.rawMaterials")}</TabsTrigger>
+          <TabsTrigger value="finished">{t("inventory.finishedProducts")}</TabsTrigger>
+        </TabsList>
+        <TabsContent value={activeClassification}>
+          <DataTableScroll className="border-t border-border">
+            <Table>
+              <TableHeader>
+                <TableRow className="border-0 hover:bg-transparent">
+                  <TableHead className="ps-4 min-w-32">{t("inventory.sku")}</TableHead>
+                  <TableHead>{t("inventory.item")}</TableHead>
+                  <TableHead className="min-w-28">{t("inventory.location")}</TableHead>
+                  <TableHead className="min-w-28 text-end">{t("inventory.quantity")}</TableHead>
+                  <TableHead className="hidden min-w-28 text-end md:table-cell">{t("inventory.wacPerGram")}</TableHead>
+                  <TableHead className="hidden min-w-32 pe-4 text-end md:table-cell">{t("inventory.stockValue")}</TableHead>
+                  <TableActionHead actionCount={1}>{t("inventory.action")}</TableActionHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {visibleRows.length === 0 ? (
+                  <TableEmptyRow colSpan={7} message={search || activeLocationId !== ALL_LOCATIONS ? t("inventory.noCurrentStockMatches") : t("inventory.noCurrentStock")} />
+                ) : null}
+                {pagination.pageItems.map((row) => (
+                  <CurrentStockRow
+                    key={`${row.skuId}-${row.locationId}`}
+                    row={row}
+                    language={language}
+                    isRtl={isRtl}
+                    t={t}
+                    showCostBreakdown={activeClassification === "finished"}
+                  />
+                ))}
+              </TableBody>
+            </Table>
+          </DataTableScroll>
+          <TablePagination page={pagination.page} totalPages={pagination.totalPages} totalItems={pagination.totalItems} pageSize={pagination.pageSize} onPageChange={pagination.setPage} onPageSizeChange={pagination.setPageSize} />
+        </TabsContent>
+      </Tabs>
     </SectionCard>
+  );
+}
+
+function CurrentStockRow({
+  row,
+  language,
+  isRtl,
+  t,
+  showCostBreakdown,
+}: {
+  row: CurrentStockItem;
+  language: LanguageCode;
+  isRtl: boolean;
+  t: (key: string, params?: Record<string, string | number>) => string;
+  showCostBreakdown: boolean;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const [expandedBatchId, setExpandedBatchId] = React.useState<string | null>(null);
+  const batchesState = useStockBatches(
+    showCostBreakdown && open ? row.skuId : undefined,
+    showCostBreakdown && open ? row.locationId : undefined,
+  );
+
+  return (
+    <TableRow>
+      <TableCell className="ps-2 sm:ps-2.5 lg:ps-4">
+        <span className="font-mono text-xs tabular-nums bg-muted text-muted-foreground px-1.5 py-0.5 rounded">{row.skuCode}</span>
+      </TableCell>
+      <TableCell className="font-medium">{pickLanguage(row.skuName, language)}</TableCell>
+      <TableCell className="font-mono text-xs text-muted-foreground">{row.locationCode}</TableCell>
+      <TableCell className="text-end font-mono text-xs font-semibold tabular-nums">
+        <span dir="ltr">{formatGrams(row.quantityG)}</span>
+      </TableCell>
+      <TableCell className="hidden text-end font-mono text-xs tabular-nums text-muted-foreground md:table-cell">
+        <span dir="ltr">{formatMoney(row.currentWacPerG, "EGP", 4)}</span>
+      </TableCell>
+      <TableCell className="hidden pe-4 text-end font-mono text-xs tabular-nums text-muted-foreground md:table-cell">
+        <span dir="ltr">{formatMoney(row.stockValue)}</span>
+      </TableCell>
+      <TableActionCell actionCount={1}>
+        <ViewDetailsDialog
+          open={open}
+          onOpenChange={setOpen}
+          trigger={(
+            <TableActionButton label={t("inventory.viewStockDetails")}>
+              <Eye aria-hidden="true" />
+            </TableActionButton>
+          )}
+          title={t("inventory.viewStockDetails")}
+          description={`${row.skuCode} · ${row.locationCode}`}
+          closeLabel={t("inventory.closeStockDetails")}
+          dir={isRtl ? "rtl" : "ltr"}
+        >
+          <DetailsDialogGrid>
+            <DetailsDialogItem
+              label={t("inventory.sku")}
+              value={<bdi>{row.skuCode}</bdi>}
+              valueClassName="font-mono text-xs"
+            />
+            <DetailsDialogItem
+              label={t("inventory.item")}
+              value={pickLanguage(row.skuName, language)}
+            />
+            <DetailsDialogItem
+              label={t("inventory.location")}
+              value={<bdi>{row.locationCode}</bdi>}
+              valueClassName="font-mono text-xs"
+            />
+            <DetailsDialogItem
+              label={t("inventory.quantity")}
+              value={<bdi>{formatGrams(row.quantityG)}</bdi>}
+              valueClassName="font-mono tabular-nums"
+            />
+            <DetailsDialogItem
+              label={t("inventory.wacPerGram")}
+              value={<bdi>{formatMoney(row.currentWacPerG, "EGP", 4)}</bdi>}
+              valueClassName="font-mono tabular-nums"
+            />
+            <DetailsDialogItem
+              label={t("inventory.stockValue")}
+              value={<bdi>{formatMoney(row.stockValue)}</bdi>}
+              valueClassName="font-mono tabular-nums"
+            />
+          </DetailsDialogGrid>
+
+          {showCostBreakdown ? (
+            <DetailsDialogSection title={t("inventory.costBreakdown")} description={t("inventory.costBreakdownDescription")}>
+              {batchesState.status === "loading" ? (
+                <p className="text-xs text-muted-foreground">{t("inventory.costBreakdownLoading")}</p>
+              ) : null}
+              {batchesState.status === "error" ? (
+                <p className="text-xs text-danger-foreground">{batchesState.error}</p>
+              ) : null}
+              {batchesState.status === "ready" && batchesState.batches.length === 0 ? (
+                <p className="text-xs text-muted-foreground">{t("inventory.costBreakdownEmpty")}</p>
+              ) : null}
+              {batchesState.status === "ready" && batchesState.batches.length > 0 ? (
+                <Table layout="content">
+                  <TableHeader>
+                    <TableRow className="border-0 hover:bg-transparent">
+                      <TableHead className="text-xs">{t("inventory.receivedAt")}</TableHead>
+                      <TableHead className="text-end text-xs">{t("inventory.quantity")}</TableHead>
+                      <TableHead className="text-end text-xs">{t("inventory.unitPricePerGram")}</TableHead>
+                      <TableHead className="text-end text-xs">{t("inventory.remainingValue")}</TableHead>
+                      <TableHead className="text-end text-xs">{t("inventory.action")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {batchesState.batches.map((batch) => {
+                      const isProductionBatch = batch.sourceDocumentType === "ProductionBatch";
+                      const isExpanded = expandedBatchId === batch.id;
+                      return (
+                        <React.Fragment key={batch.id}>
+                          <TableRow>
+                            <TableCell className="font-mono text-xs text-muted-foreground">
+                              {new Date(batch.receivedAt).toLocaleDateString(isRtl ? "ar-EG" : "en-US")}
+                            </TableCell>
+                            <TableCell className="text-end font-mono text-xs tabular-nums">
+                              <span dir="ltr">{formatGrams(batch.remainingQtyG)}</span>
+                            </TableCell>
+                            <TableCell className="text-end font-mono text-xs tabular-nums">
+                              <span dir="ltr">{formatMoney(batch.unitPricePerG, "EGP", 4)}</span>
+                            </TableCell>
+                            <TableCell className="text-end font-mono text-xs tabular-nums">
+                              <span dir="ltr">{formatMoney(batch.remainingValue)}</span>
+                            </TableCell>
+                            <TableCell className="text-end">
+                              {isProductionBatch ? (
+                                <button
+                                  type="button"
+                                  className="text-xs font-medium text-primary underline underline-offset-2"
+                                  onClick={() => setExpandedBatchId(isExpanded ? null : batch.id)}
+                                >
+                                  {isExpanded ? t("inventory.hideProductionDetails") : t("inventory.viewProductionDetails")}
+                                </button>
+                              ) : null}
+                            </TableCell>
+                          </TableRow>
+                          {isExpanded ? (
+                            <TableRow>
+                              <TableCell colSpan={5} className="bg-muted/20">
+                                <ProductionBatchCostDetails productionBatchId={batch.sourceDocumentId} t={t} />
+                              </TableCell>
+                            </TableRow>
+                          ) : null}
+                        </React.Fragment>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              ) : null}
+            </DetailsDialogSection>
+          ) : null}
+        </ViewDetailsDialog>
+      </TableActionCell>
+    </TableRow>
   );
 }

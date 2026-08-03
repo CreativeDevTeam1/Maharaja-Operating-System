@@ -260,6 +260,7 @@ export type CurrentStockItem = {
   skuId: string;
   skuCode: string;
   skuName: Bilingual;
+  classification: string;
   locationId: string;
   locationCode: string;
   quantityG: number;
