@@ -1,0 +1,18 @@
+import { chromium } from "@playwright/test";
+const BASE = "http://localhost:3000";
+const browser = await chromium.launch({ headless: false, slowMo: 100 });
+const page = await (await browser.newContext({ viewport: { width: 1600, height: 900 } })).newPage();
+await page.goto(`${BASE}/login`);
+await page.getByPlaceholder("admin or name@maharaja.com").fill("gm");
+await page.getByPlaceholder("Enter your password").fill("P@ssw0rd!2026");
+await page.getByRole("button", { name: "Sign in" }).click();
+await page.waitForURL(`${BASE}/dashboard**`, { timeout: 15000 });
+await page.goto(`${BASE}/dashboard/production/exceptions`);
+await page.getByRole("heading", { name: "Yield & Discrepancy Exceptions" }).waitFor();
+await page.getByRole("tab", { name: "Awaiting GM review" }).click();
+await page.waitForTimeout(1500);
+const row = page.locator("table tbody tr").first();
+await row.getByRole("button", { name: "Review exception" }).click();
+await page.waitForTimeout(1500);
+await page.screenshot({ path: "/tmp/exception-dialog.png", fullPage: false });
+await browser.close();

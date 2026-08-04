@@ -108,6 +108,13 @@ export type GmAnalytics = {
 
 export type GmDiscrepancySource = "Kitchen" | "Branch";
 
+export type GmDiscrepancyLine = {
+  skuCode: string;
+  skuName: string;
+  dispatchedQtyG: number;
+  receivedQtyG: number;
+};
+
 export type GmDiscrepancy = {
   id: string;
   source: GmDiscrepancySource;
@@ -118,6 +125,8 @@ export type GmDiscrepancy = {
   age?: string;
   ageMinutes?: number;
   closeDiscrepancyPath: string;
+  /** Per-line dispatched-vs-received breakdown, when the source tracks it (Branch today). */
+  lines?: GmDiscrepancyLine[];
 };
 
 export type GeneralManagerWorkspace = {

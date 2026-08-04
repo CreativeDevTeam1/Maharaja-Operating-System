@@ -394,6 +394,8 @@ export function GeneralManagerDashboardPage() {
   const [partialQty, setPartialQty] = React.useState<Record<string, string>>({});
   const [reasonPrompt, setReasonPrompt] = React.useState<{ kind: "partial" | "reject"; approval: GmApproval } | null>(null);
   const [decisionReason, setDecisionReason] = React.useState("");
+  const [closePrompt, setClosePrompt] = React.useState<GmDiscrepancy | null>(null);
+  const [resolutionNote, setResolutionNote] = React.useState("");
 
   if (workspace.status === "loading") {
     return (
@@ -481,8 +483,18 @@ export function GeneralManagerDashboardPage() {
     setPartialFor(null);
   }
 
-  function handleCloseDiscrepancy(row: GmDiscrepancy) {
-    void workspace.closeDiscrepancy(row.closeDiscrepancyPath, row.id);
+  function openCloseDiscrepancy(row: GmDiscrepancy) {
+    setResolutionNote("");
+    setClosePrompt(row);
+  }
+
+  async function confirmCloseDiscrepancy() {
+    const note = resolutionNote.trim();
+    if (!closePrompt || !note) {
+      throw new Error(t("A resolution note is required.", "ملاحظة الحل مطلوبة."));
+    }
+    await workspace.closeDiscrepancy(closePrompt.closeDiscrepancyPath, closePrompt.id, note);
+    setClosePrompt(null);
   }
 
   return (
@@ -650,7 +662,7 @@ export function GeneralManagerDashboardPage() {
         <DiscrepanciesTable
           rows={data.discrepancies}
           deciding={workspace.deciding}
-          onClose={handleCloseDiscrepancy}
+          onClose={openCloseDiscrepancy}
         />
 
         <section id="operational-insights" className="scroll-mt-20 space-y-4 sm:space-y-5">
@@ -686,6 +698,64 @@ export function GeneralManagerDashboardPage() {
               className="min-h-24"
               value={decisionReason}
               onChange={(event) => setDecisionReason(event.target.value)}
+            />
+          </FieldBlock>
+        </ConfirmDialog>
+
+        <ConfirmDialog
+          open={closePrompt !== null}
+          onOpenChange={(open) => {
+            if (!open) {
+              setClosePrompt(null);
+              setResolutionNote("");
+            }
+          }}
+          title={t("Close discrepancy", "إغلاق تباين")}
+          description={t(
+            "Review what was actually dispatched versus received, then record how this was resolved.",
+            "راجع ما تم صرفه فعليًا مقابل ما تم استلامه، ثم سجّل كيفية حل هذا الاختلاف.",
+          )}
+          confirmLabel={t("Close discrepancy", "إغلاق تباين")}
+          cancelLabel={t("Cancel", "إلغاء")}
+          onConfirm={confirmCloseDiscrepancy}
+        >
+          {closePrompt?.lines && closePrompt.lines.length > 0 ? (
+            <div className="mb-4">
+              <DataTableScroll>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="ps-4">{t("generalManager.sku")}</TableHead>
+                      <TableHead className="text-end">{t("branchDistribution.dispatchedQuantity")}</TableHead>
+                      <TableHead className="text-end">{t("branchDistribution.receivedQuantity")}</TableHead>
+                      <TableHead className="text-end">{t("branchDistribution.discrepancyQuantity")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {closePrompt.lines.map((line) => (
+                      <TableRow key={`${line.skuCode}-${line.dispatchedQtyG}-${line.receivedQtyG}`}>
+                        <TableCell className="ps-4 font-mono text-xs">{line.skuCode}</TableCell>
+                        <TableCell className="text-end font-mono text-xs tabular-nums">{formatGrams(line.dispatchedQtyG)}</TableCell>
+                        <TableCell className="text-end font-mono text-xs tabular-nums">{formatGrams(line.receivedQtyG)}</TableCell>
+                        <TableCell className="text-end font-mono text-xs font-semibold tabular-nums text-danger-foreground">
+                          {formatGrams(Math.abs(line.dispatchedQtyG - line.receivedQtyG))}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </DataTableScroll>
+            </div>
+          ) : null}
+          <FieldBlock label={t("Resolution note", "ملاحظة الحل")} required>
+            <Textarea
+              className="min-h-24"
+              value={resolutionNote}
+              onChange={(event) => setResolutionNote(event.target.value)}
+              placeholder={t(
+                "What was found and how was it resolved? (e.g. recounted with the branch, accepted as a weighing variance, damaged in transit)",
+                "ما الذي تم التوصل إليه وكيف تم حله؟",
+              )}
             />
           </FieldBlock>
         </ConfirmDialog>

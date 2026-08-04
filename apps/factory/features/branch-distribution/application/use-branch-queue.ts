@@ -40,11 +40,11 @@ export function useBranchQueue() {
     };
   }, [load]);
 
-  const closeDiscrepancy = React.useCallback(async (requestId: string) => {
+  const closeDiscrepancy = React.useCallback(async (requestId: string, resolutionNote: string) => {
     setClosingDiscrepancy(requestId);
     setActionError(null);
     try {
-      await branchRequestDispatchService.closeDiscrepancy(requestId);
+      await branchRequestDispatchService.closeDiscrepancy(requestId, resolutionNote);
       load({ keepRows: true });
     } catch (cause) {
       setActionError(cause instanceof Error ? cause.message : "Failed to close discrepancy.");

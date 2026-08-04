@@ -291,7 +291,7 @@ async function toDiscrepancy(
   };
 }
 
-async function toBranchDiscrepancy(item: BranchRequestResponse): Promise<GmDiscrepancy> {
+async function toBranchDiscrepancy(item: BranchRequestResponse, skuById: Map<string, Sku>): Promise<GmDiscrepancy> {
   return {
     id: item.id,
     source: "Branch",
@@ -300,6 +300,17 @@ async function toBranchDiscrepancy(item: BranchRequestResponse): Promise<GmDiscr
     submittedBy: await userName(item.submittedByUserId),
     ageMinutes: ageSinceIso(item.submittedAt),
     closeDiscrepancyPath: `/api/factory/branch-requests/${item.id}/close-discrepancy`,
+    lines: item.lines
+      .filter((line) => line.receivedQtyG != null && line.receivedQtyG !== (line.dispatchedQtyG ?? 0))
+      .map((line) => {
+        const sku = skuById.get(line.skuId);
+        return {
+          skuCode: sku?.code ?? shortId(line.skuId, "SKU"),
+          skuName: sku?.nameEn ?? line.skuId,
+          dispatchedQtyG: line.dispatchedQtyG ?? 0,
+          receivedQtyG: line.receivedQtyG ?? 0,
+        };
+      }),
   };
 }
 
@@ -451,7 +462,7 @@ export class ApiGeneralManagerRepository implements GeneralManagerRepository {
       ...(await Promise.all(
         kitchenDiscrepancyItems.map((item) => toDiscrepancy(item, "Kitchen", shortId(item.id, "KR"))),
       )),
-      ...(await Promise.all(branchDiscrepancyItems.map(toBranchDiscrepancy))),
+      ...(await Promise.all(branchDiscrepancyItems.map((item) => toBranchDiscrepancy(item, skuById)))),
     ];
 
     const inventoryValue = sumStockValue(currentStock);
@@ -494,7 +505,7 @@ export class ApiGeneralManagerRepository implements GeneralManagerRepository {
     await factoryApiClient.post<void>(assertBackendDecisionPath(path), { reason });
   }
 
-  async closeDiscrepancy(path: string): Promise<void> {
-    await factoryApiClient.post<void>(assertBackendDecisionPath(path), {});
+  async closeDiscrepancy(path: string, resolutionNote: string): Promise<void> {
+    await factoryApiClient.post<void>(assertBackendDecisionPath(path), { resolutionNote });
   }
 }

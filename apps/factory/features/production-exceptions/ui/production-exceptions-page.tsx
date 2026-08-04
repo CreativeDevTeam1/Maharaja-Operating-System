@@ -17,10 +17,17 @@ import {
   FileUp,
   SearchCheck,
   ShieldAlert,
+  X,
 } from "lucide-react";
 import {
   Badge,
   Button,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
   Input,
   Table,
   TableBody,
@@ -254,18 +261,18 @@ export function ProductionExceptionsPage() {
   }
 
   if (rows === null && !error) {
-    return <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}><PageLoading variant="table" /></ProtectedRoute>;
+    return <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager", "inventory_manager"] }}><PageLoading variant="table" /></ProtectedRoute>;
   }
 
   if (rows === null && error) {
-    return <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}><PageError title={t("Could not load exceptions", "تعذر تحميل الاستثناءات")} message={error} /></ProtectedRoute>;
+    return <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager", "inventory_manager"] }}><PageError title={t("Could not load exceptions", "تعذر تحميل الاستثناءات")} message={error} /></ProtectedRoute>;
   }
 
   const awaitingExplanation = rows?.filter((row) => ["AWAITING_EXPLANATION", "NEEDS_INFORMATION"].includes(row.exceptionStatus)).length ?? 0;
   const awaitingReview = rows?.filter((row) => row.exceptionStatus === "AWAITING_GM_REVIEW").length ?? 0;
 
   return (
-    <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+    <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager", "inventory_manager"] }}>
       <PageContainer>
         <PageHeader
           icon={SearchCheck}
@@ -350,12 +357,23 @@ export function ProductionExceptionsPage() {
           const canCloseInvestigation =
             user?.role === "general_manager" || selected.investigationOwnerUserId === user?.id;
           return (
-          <SectionCard
-            icon={SearchCheck}
-            title={t("Exception details", "تفاصيل الاستثناء")}
-            description={selected.batchCode}
-            contentClassName="space-y-5"
-          >
+          <Dialog open={selected !== null} onOpenChange={(open) => { if (!open) setSelected(null); }}>
+            <DialogContent
+              size="xl"
+              className="grid max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden p-0 sm:p-0"
+            >
+              <DialogHeader className="shrink-0 flex-col items-start gap-1.5 border-b border-border bg-muted/20 px-4 py-3.5 pe-14 text-start">
+                <DialogTitle className="font-heading text-base font-semibold leading-tight">
+                  {t("Exception details", "تفاصيل الاستثناء")}
+                </DialogTitle>
+                <DialogDescription className="font-mono text-xs">{selected.batchCode}</DialogDescription>
+              </DialogHeader>
+              <DialogClose asChild>
+                <Button variant="ghost" size="icon-sm" className="absolute end-3 top-2.5 z-10" aria-label={t("Close", "إغلاق")}>
+                  <X aria-hidden="true" />
+                </Button>
+              </DialogClose>
+              <div className="min-h-0 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-5" tabIndex={0}>
             <MetricGrid columns={3}>
               <Metric icon={AlertTriangle} label={t("Status", "الحالة")} value={statusLabel(selected.exceptionStatus, t)} tone={statusTone(selected.exceptionStatus)} />
               <Metric icon={FileQuestion} label={t("Ingredient discrepancies", "انحرافات المكونات")} value={String(selected.ingredientDeviationCount)} />
@@ -364,7 +382,7 @@ export function ProductionExceptionsPage() {
 
             {deviations.length > 0 ? (
               <DataTableScroll>
-                <Table>
+                <Table layout="content">
                   <TableHeader>
                     <TableRow>
                       <TableHead>{t("Ingredient", "المكوّن")}</TableHead>
@@ -391,7 +409,7 @@ export function ProductionExceptionsPage() {
 
             {yields.length > 0 ? (
               <DataTableScroll>
-                <Table>
+                <Table layout="content">
                   <TableHeader>
                     <TableRow>
                       <TableHead>{t("Stage", "المرحلة")}</TableHead>
@@ -559,7 +577,9 @@ export function ProductionExceptionsPage() {
                 description={selected.investigationOutcome}
               />
             ) : null}
-          </SectionCard>
+              </div>
+            </DialogContent>
+          </Dialog>
           );
         })() : null}
       </PageContainer>

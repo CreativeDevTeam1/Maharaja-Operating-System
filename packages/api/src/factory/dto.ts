@@ -242,6 +242,9 @@ export type KitchenRequestResponse = {
   dispatchVoucherId: string | null;
   decisionReason: string | null;
   rejectionReason: string | null;
+  resolutionNote?: string | null;
+  closedByUserId?: string | null;
+  closedAt?: string | null;
   lines: KitchenRequestLineResponse[];
 };
 
@@ -251,6 +254,28 @@ export type KitchenRequestLineResponse = {
   requestedQtyG: number;
   approvedQtyG?: number | null;
   needByDate: string;
+};
+
+/**
+ * One line, across ALL kitchen requests regardless of current status, whose last
+ * recorded delivery ever breached the 5% auto-close tolerance — survives after the
+ * request is closed, unlike the live GM-dashboard discrepancy widget.
+ */
+export type KitchenDiscrepancyReportLineResponse = {
+  requestId: string;
+  lineId: string;
+  itemId: string;
+  destinationLocationId: string | null;
+  approvedQtyG: number;
+  receivedQtyG: number;
+  varianceQtyG: number;
+  variancePercent: number;
+  status: string;
+  dispatchedAt: string | null;
+  receivedAt: string | null;
+  resolutionNote: string | null;
+  closedByUserId: string | null;
+  closedAt: string | null;
 };
 
 export type KitchenRequestCreate = {
@@ -343,6 +368,9 @@ export type BranchRequestResponse = {
   dispatchVoucherId: string | null;
   decisionReason: string | null;
   rejectionReason: string | null;
+  resolutionNote: string | null;
+  closedByUserId: string | null;
+  closedAt: string | null;
   lines: BranchRequestLineResponse[];
 };
 
@@ -355,6 +383,33 @@ export type BranchRequestLineResponse = {
   dispatchedQtyG: number | null;
   receivedQtyG: number | null;
   needByDate: string;
+};
+
+export type CloseDiscrepancyRequest = {
+  resolutionNote: string;
+};
+
+/**
+ * One line, across ALL branch requests regardless of current status, where the
+ * received quantity ever differed from what was dispatched — survives after the
+ * request is closed, unlike the live GM-dashboard discrepancy widget.
+ */
+export type BranchDiscrepancyReportLineResponse = {
+  requestId: string;
+  externalRequestNumber: string | null;
+  branchLocationId: string;
+  lineId: string;
+  skuId: string;
+  dispatchedQtyG: number;
+  receivedQtyG: number;
+  varianceQtyG: number;
+  variancePercent: number;
+  status: string;
+  dispatchedAt: string | null;
+  receivedAt: string | null;
+  resolutionNote: string | null;
+  closedByUserId: string | null;
+  closedAt: string | null;
 };
 
 export type BranchRequestCreate = {

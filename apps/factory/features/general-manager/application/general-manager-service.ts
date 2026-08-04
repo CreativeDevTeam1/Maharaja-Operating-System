@@ -5,7 +5,7 @@ export interface GeneralManagerRepository {
   approve(path: string): Promise<void>;
   approvePartial(path: string, approvedQtyByLineId: Record<string, number>, reason: string): Promise<void>;
   reject(path: string, reason: string): Promise<void>;
-  closeDiscrepancy(path: string): Promise<void>;
+  closeDiscrepancy(path: string, resolutionNote: string): Promise<void>;
 }
 
 export class GeneralManagerService {
@@ -27,7 +27,7 @@ export class GeneralManagerService {
     return this.repository.reject(path, reason);
   }
 
-  closeDiscrepancy(path: string) {
-    return this.repository.closeDiscrepancy(path);
+  closeDiscrepancy(path: string, resolutionNote: string) {
+    return this.repository.closeDiscrepancy(path, resolutionNote);
   }
 }

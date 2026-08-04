@@ -32,11 +32,14 @@ import {
   TableHeader,
   TableRow,
   TableStateRow,
+  Textarea,
   ViewDetailsDialog,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import {
+  ConfirmDialog,
   DataTableScroll,
+  FieldBlock,
   FilterField,
   PageContainer,
   PageHeader,
@@ -69,6 +72,17 @@ export function BranchQueuePage() {
     waitingConfirmation: false,
     discrepancyOnly: false,
   });
+  const [closePrompt, setClosePrompt] = React.useState<string | null>(null);
+  const [resolutionNote, setResolutionNote] = React.useState("");
+
+  async function confirmCloseDiscrepancy() {
+    const note = resolutionNote.trim();
+    if (!closePrompt || !note) {
+      throw new Error(t("A resolution note is required.", "ملاحظة الحل مطلوبة."));
+    }
+    await queue.closeDiscrepancy(closePrompt, note);
+    setClosePrompt(null);
+  }
 
   const filtered = React.useMemo(() => filterBranchQueue(queue.rows, filters), [queue.rows, filters]);
   const summary = React.useMemo(() => summarizeBranchQueue(filtered), [filtered]);
@@ -262,7 +276,7 @@ export function BranchQueuePage() {
                           variant="default"
                           disabled={!hasDiscrepancy || queue.closingDiscrepancy === line.branchRequestId}
                           loading={queue.closingDiscrepancy === line.branchRequestId}
-                          onClick={() => void queue.closeDiscrepancy(line.branchRequestId)}
+                          onClick={() => { setResolutionNote(""); setClosePrompt(line.branchRequestId); }}
                         >
                           <CheckCircle2 className="size-3" />
                         </TableActionButton>
@@ -303,6 +317,36 @@ export function BranchQueuePage() {
           </DataTableScroll>
         </CardContent>
       </Card>
+
+      <ConfirmDialog
+        open={closePrompt !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setClosePrompt(null);
+            setResolutionNote("");
+          }
+        }}
+        title={t("Close discrepancy", "إغلاق الاختلاف")}
+        description={t(
+          "Record how this discrepancy was resolved before closing it.",
+          "سجّل كيفية حل هذا الاختلاف قبل إغلاقه.",
+        )}
+        confirmLabel={t("Close discrepancy", "إغلاق الاختلاف")}
+        cancelLabel={t("Cancel", "إلغاء")}
+        onConfirm={confirmCloseDiscrepancy}
+      >
+        <FieldBlock label={t("Resolution note", "ملاحظة الحل")} required>
+          <Textarea
+            className="min-h-24"
+            value={resolutionNote}
+            onChange={(event) => setResolutionNote(event.target.value)}
+            placeholder={t(
+              "What was found and how was it resolved?",
+              "ما الذي تم التوصل إليه وكيف تم حله؟",
+            )}
+          />
+        </FieldBlock>
+      </ConfirmDialog>
     </PageContainer>
   );
 }

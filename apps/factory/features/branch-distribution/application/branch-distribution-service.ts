@@ -38,7 +38,7 @@ export interface BranchRequestDispatchRepository {
   loadPickList(requestId: string): Promise<FefoPickListResponse>;
   dispatch(requestId: string): Promise<BranchRequestResponse>;
   confirmReceipt(requestId: string, receivedQtyByLineId: Record<string, number>): Promise<BranchRequestResponse>;
-  closeDiscrepancy(requestId: string): Promise<BranchRequestResponse>;
+  closeDiscrepancy(requestId: string, resolutionNote: string): Promise<BranchRequestResponse>;
   saveDispatchSnapshot(snapshot: StoredBranchDispatch): void;
   loadDispatchSnapshot(): StoredBranchDispatch | null;
 }
@@ -86,8 +86,8 @@ export class BranchRequestDispatchService {
     return this.repository.confirmReceipt(requestId, receivedQtyByLineId);
   }
 
-  closeDiscrepancy(requestId: string) {
-    return this.repository.closeDiscrepancy(requestId);
+  closeDiscrepancy(requestId: string, resolutionNote: string) {
+    return this.repository.closeDiscrepancy(requestId, resolutionNote);
   }
 
   saveDispatchSnapshot(snapshot: StoredBranchDispatch) {

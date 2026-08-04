@@ -50,7 +50,12 @@ async function toQueueRow(request: BranchRequestResponse, branchNames: Record<st
     sku: await summarizeSkus(request),
     classification: "DIRECT_DISTRIBUTION",
     sourceLocation: "Main Inventory",
-    gmApproved: DISPATCHABLE_STATUSES.has(request.status),
+    // toQueueRow only ever receives APPROVED_FULL/APPROVED_PARTIAL/DISCREPANCY_REVIEW
+    // rows (see listQueue below) — all three are already GM-approved by definition.
+    // DISPATCHABLE_STATUSES excludes DISCREPANCY_REVIEW, which was silently dropping
+    // every discrepancy row out of filterDirectDistribution and hiding the
+    // otherwise-fully-built "Close discrepancy" action.
+    gmApproved: true,
     dispatchOwner: "Inventory Manager",
     approvedQuantityGrams,
     dispatchedQuantityGrams: request.dispatchVoucherId ? approvedQuantityGrams : totalDispatched(request),
@@ -94,8 +99,8 @@ export class ApiBranchDistributionRepository implements BranchRequestDispatchRep
     return branchRequestsApi.confirmReceipt(requestId, { receivedQtyByLineId });
   }
 
-  closeDiscrepancy(requestId: string) {
-    return branchRequestsApi.closeDiscrepancy(requestId);
+  closeDiscrepancy(requestId: string, resolutionNote: string) {
+    return branchRequestsApi.closeDiscrepancy(requestId, { resolutionNote });
   }
 
   saveDispatchSnapshot(snapshot: StoredBranchDispatch) {

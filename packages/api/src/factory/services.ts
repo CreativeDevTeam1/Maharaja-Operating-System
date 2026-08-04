@@ -13,8 +13,10 @@ import type {
   BranchCostReportResponse,
   BranchCostReportSummaryParams,
   BranchCostReportSummaryResponse,
+  BranchDiscrepancyReportLineResponse,
   BranchRequestCreate,
   BranchRequestResponse,
+  CloseDiscrepancyRequest,
   ConfirmReceiptRequest,
   CurrentStockParams,
   CurrentStockResponse,
@@ -41,6 +43,7 @@ import type {
   InventoryAdjustmentRequest,
   InventoryAdjustmentResponse,
   KitchenAvailabilityResponse,
+  KitchenDiscrepancyReportLineResponse,
   KitchenDiscrepancyReportRequest,
   KitchenRequestCreate,
   KitchenRequestResponse,
@@ -252,13 +255,17 @@ export function kitchenRequestsApi(client: ApiClient) {
     dispatch: (id: string) => client.post<KitchenRequestResponse>(`/api/factory/kitchen/requests/${id}/dispatch`, {}),
     confirmReceipt: (id: string, body: ConfirmReceiptRequest, opts?: RequestOptions) =>
       client.post<KitchenRequestResponse>(`/api/factory/kitchen/requests/${id}/confirm-receipt`, body, opts),
-    closeDiscrepancy: (id: string, opts?: RequestOptions) =>
-      client.post<KitchenRequestResponse>(`/api/factory/kitchen/requests/${id}/close-discrepancy`, {}, opts),
+    closeDiscrepancy: (id: string, body: CloseDiscrepancyRequest, opts?: RequestOptions) =>
+      client.post<KitchenRequestResponse>(`/api/factory/kitchen/requests/${id}/close-discrepancy`, body, opts),
     discrepancyReport: (id: string, body: KitchenDiscrepancyReportRequest, opts?: RequestOptions) =>
       client.post<{ requestId: string; status: string; reported: boolean }>(
         `/api/factory/kitchen/requests/${id}/discrepancy-report`,
         body,
         opts,
+      ),
+    discrepancyHistory: (params: { from?: string; to?: string } = {}) =>
+      client.get<KitchenDiscrepancyReportLineResponse[]>(
+        `/api/factory/kitchen/requests/discrepancy-history${qs({ from: params.from, to: params.to })}`,
       ),
   };
 }
@@ -319,8 +326,16 @@ export function branchRequestsApi(client: ApiClient) {
     dispatch: (id: string) => client.post<BranchRequestResponse>(`/api/factory/branch-requests/${id}/dispatch`, {}),
     confirmReceipt: (id: string, body: ConfirmReceiptRequest, opts?: RequestOptions) =>
       client.post<BranchRequestResponse>(`/api/factory/branch-requests/${id}/confirm-receipt`, body, opts),
-    closeDiscrepancy: (id: string, opts?: RequestOptions) =>
-      client.post<BranchRequestResponse>(`/api/factory/branch-requests/${id}/close-discrepancy`, {}, opts),
+    closeDiscrepancy: (id: string, body: CloseDiscrepancyRequest, opts?: RequestOptions) =>
+      client.post<BranchRequestResponse>(`/api/factory/branch-requests/${id}/close-discrepancy`, body, opts),
+    discrepancyReport: (params: BranchCostReportSummaryParams = {}) =>
+      client.get<BranchDiscrepancyReportLineResponse[]>(
+        `/api/factory/branch-requests/discrepancy-report${qs({
+          from: params.from,
+          to: params.to,
+          branchLocationId: params.branchLocationId,
+        })}`,
+      ),
   };
 }
 
