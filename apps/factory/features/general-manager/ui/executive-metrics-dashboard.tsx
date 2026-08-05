@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   Bar,
   BarChart,
@@ -237,6 +238,7 @@ export function ExecutiveMetricsDashboard({ analytics, generatedAt }: ExecutiveM
             label: t("executiveMetrics.vsPriorWeek"),
             accessibleLabel: t("executiveMetrics.changeAccessible", { value: formatSigned(approvalDelta, locale, " percent") }),
           }}
+          action={<Link href="/dashboard">{t("View approval queue", "عرض قائمة الموافقات")}</Link>}
         />
         <KpiCard
           icon={CircleDollarSign}
@@ -250,6 +252,7 @@ export function ExecutiveMetricsDashboard({ analytics, generatedAt }: ExecutiveM
             sentiment: "info",
             label: t("executiveMetrics.vsPriorWeek"),
           }}
+          action={<Link href="/dashboard/inventory">{t("View inventory", "عرض المخزون")}</Link>}
         />
         <KpiCard
           icon={Factory}
@@ -263,6 +266,7 @@ export function ExecutiveMetricsDashboard({ analytics, generatedAt }: ExecutiveM
             sentiment: productionDelta >= 0 ? "success" : "danger",
             label: t("executiveMetrics.vsPriorWeek"),
           }}
+          action={<Link href="/dashboard/production/batches">{t("View production batches", "عرض دفعات الإنتاج")}</Link>}
         />
         <KpiCard
           icon={BadgeCheck}
@@ -276,6 +280,7 @@ export function ExecutiveMetricsDashboard({ analytics, generatedAt }: ExecutiveM
             sentiment: orderRate >= previousOrderRate ? "success" : "danger",
             label: t("executiveMetrics.vsPriorWeek"),
           }}
+          action={<Link href="/dashboard/inventory/branch-direct-distribution-queue">{t("View branch orders", "عرض طلبات الفروع")}</Link>}
         />
       </KpiCardGrid>
 

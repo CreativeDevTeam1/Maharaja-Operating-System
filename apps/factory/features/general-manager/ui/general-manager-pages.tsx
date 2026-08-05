@@ -57,7 +57,7 @@ import {
   TableActionButton,
   TableEmptyRow,
 } from "@/components";
-import { formatDuration, formatGrams, formatMoney, shortId, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
+import { formatDuration, formatGrams, formatMoney, roleLabel, shortId, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
 import { useGeneralManagerWorkspace } from "../application/use-general-manager-workspace";
 import type {
   GmApproval,
@@ -108,6 +108,14 @@ const typeKey: Record<GmApprovalType, string> = {
   "Spoilage / Theft": "generalManager.type.spoilageTheft",
 };
 
+const kpiCardHref: Record<string, string> = {
+  "pending-approvals": "#approval-workspace",
+  "sla-breaches": "#approval-workspace",
+  discrepancies: "#discrepancies-table",
+  "expiry-alerts": "/dashboard/inventory/alerts-monitoring",
+  "financial-push-log": "/dashboard/inventory/documents-finance-status",
+};
+
 const approvalPermissionByType: Partial<Record<GmApprovalType, string>> = {
   "Inventory Adjustment": "adjustments.approve",
   "Employee Consumption": "employee_consumption.approve",
@@ -139,6 +147,14 @@ const signalAreaKey: Record<string, string> = {
   Spices: "generalManager.area.spices",
   "Finance Export": "generalManager.area.financeExport",
   Delivery: "generalManager.area.delivery",
+};
+
+const signalStatusKey: Record<GmOperationalSignal["status"], string> = {
+  actionRequired: "generalManager.signal.status.actionRequired",
+  reviewFefo: "generalManager.signal.status.reviewFefo",
+  waitingReceiverNote: "generalManager.signal.status.waitingReceiverNote",
+  technicalRetry: "generalManager.signal.status.technicalRetry",
+  escalate: "generalManager.signal.status.escalate",
 };
 
 const approvalTone: Record<GmApprovalStatus, Tone> = {
@@ -526,6 +542,7 @@ export function GeneralManagerDashboardPage() {
                 value={item.value}
                 sub={item.subKey ? t(item.subKey, item.subParams) : item.sub ?? ""}
                 tone={item.tone}
+                action={kpiCardHref[item.id] ? <Link href={kpiCardHref[item.id]}>{t("View", "عرض")}</Link> : undefined}
               />
             ))}
         </MiniKpiGrid>
@@ -659,11 +676,13 @@ export function GeneralManagerDashboardPage() {
           ) : null}
         </section>
 
-        <DiscrepanciesTable
-          rows={data.discrepancies}
-          deciding={workspace.deciding}
-          onClose={openCloseDiscrepancy}
-        />
+        <div id="discrepancies-table" className="scroll-mt-20">
+          <DiscrepanciesTable
+            rows={data.discrepancies}
+            deciding={workspace.deciding}
+            onClose={openCloseDiscrepancy}
+          />
+        </div>
 
         <section id="operational-insights" className="scroll-mt-20 space-y-4 sm:space-y-5">
           <OperationalSignalsSection rows={data.signals} />
@@ -791,9 +810,9 @@ function OperationalSignalsSection({ rows }: { rows: GmOperationalSignal[] }) {
               <TableRow key={row.id} className={toneRowBg[row.tone]}>
                 <TableCell className="ps-4 font-mono text-xs font-semibold">{shortId(row.id)}</TableCell>
                 <TableCell>{t(signalAreaKey[row.area] ?? row.area)}</TableCell>
-                <TableCell>{row.title}</TableCell>
-                <TableCell>{row.owner}</TableCell>
-                <TableCell><ToneBadge label={row.status} tone={row.tone} /></TableCell>
+                <TableCell>{t(row.titleKey, { count: row.titleCount })}</TableCell>
+                <TableCell>{roleLabel(row.owner, t)}</TableCell>
+                <TableCell><ToneBadge label={t(signalStatusKey[row.status])} tone={row.tone} /></TableCell>
                 <TableActionCell actionCount={1}>
                   <TableActionButton label={`${t("generalManager.openSignal")} ${row.id}`} tooltip={t("generalManager.openSignal")} asChild>
                     <Link href={row.linkedRoute}><ExternalLink className="size-3" /></Link>
@@ -857,9 +876,9 @@ export function GmOperationsPage() {
                   <TableRow key={row.id} className={toneRowBg[row.tone]}>
                     <TableCell className="ps-4 font-mono text-xs font-semibold">{shortId(row.id)}</TableCell>
                     <TableCell>{t(signalAreaKey[row.area] ?? row.area)}</TableCell>
-                    <TableCell>{row.title}</TableCell>
-                    <TableCell>{row.owner}</TableCell>
-                    <TableCell><ToneBadge label={row.status} tone={row.tone} /></TableCell>
+                    <TableCell>{t(row.titleKey, { count: row.titleCount })}</TableCell>
+                    <TableCell>{roleLabel(row.owner, t)}</TableCell>
+                    <TableCell><ToneBadge label={t(signalStatusKey[row.status])} tone={row.tone} /></TableCell>
                 <TableActionCell actionCount={1}>
                       <TableActionButton label={t(`Open ${row.id}`, `فتح ${row.id}`)} tooltip={t("generalManager.openSignal")} asChild>
                         <Link href={row.linkedRoute}><ExternalLink className="size-3" /></Link>

@@ -119,10 +119,12 @@ try {
     banner("PASS — branch discrepancy visible in the GM dashboard's live discrepancy list, correctly tagged source 'Branch'.");
 
     banner("CHECK 4 — Close it from THIS widget (a different code path than the branch queue page) and confirm it clears the list.");
+    await discRow.getByRole("button", { name: `Close discrepancy ${requestId}` }).click();
+    await page.getByLabel(/resolution note/i).fill("Verified with the branch: 400 g short due to a receiving miscount, no further action needed.");
     const closeResponse = page.waitForResponse((r) =>
       r.request().method() === "POST" && new URL(r.url()).pathname === `/api/factory/branch-requests/${requestId}/close-discrepancy`,
     );
-    await discRow.getByRole("button", { name: `Close discrepancy ${requestId}` }).click();
+    await page.getByRole("dialog").getByRole("button", { name: /close discrepancy/i }).click();
     const closed = await closeResponse;
     if (!closed.ok()) throw new Error(`Close discrepancy failed: ${closed.status()} ${await closed.text()}`);
     await pause(2000);

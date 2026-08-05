@@ -24,10 +24,10 @@ export const generalManagerWorkspace: GeneralManagerWorkspace = {
     { id: "TH-004", type: "Spoilage / Theft", requester: "Warehouse Staff", department: "Warehouse", summary: "Missing premium nuts after shift close", amountImpact: 1840, quantityGrams: 9000, risk: "Critical", status: "Pending", age: "35 min" },
   ],
   signals: [
-    { id: "SIG-01", area: "Inventory", title: "Low stock below reorder threshold", owner: "Inventory Manager", status: "Action required", tone: "danger", linkedRoute: "/dashboard/inventory/alerts-monitoring" },
-    { id: "SIG-02", area: "Main Kitchen", title: "Partial delivery variance awaiting confirmation", owner: "Kitchen Manager", status: "Waiting receiver note", tone: "warning", linkedRoute: "/dashboard/kitchen/deliveries" },
-    { id: "SIG-03", area: "Finance Export", title: "Invoice export failed after retries", owner: "Inventory Manager", status: "Technical retry required", tone: "danger", linkedRoute: "/dashboard/inventory/documents-finance-status" },
-    { id: "SIG-04", area: "Delivery", title: "Branch partial balance open over 48 hours", owner: "Inventory Manager", status: "Escalate", tone: "warning", linkedRoute: "/dashboard/inventory/branch-direct-distribution-queue/dispatch-result" },
+    { id: "SIG-01", area: "Inventory", titleKey: "generalManager.signal.lowStock", titleCount: 3, owner: "inventory_manager", status: "actionRequired", tone: "danger", linkedRoute: "/dashboard/inventory/alerts-monitoring" },
+    { id: "SIG-02", area: "Main Kitchen", titleKey: "generalManager.signal.discrepancy", titleCount: 1, owner: "kitchen_manager", status: "waitingReceiverNote", tone: "warning", linkedRoute: "/dashboard/kitchen/deliveries" },
+    { id: "SIG-03", area: "Finance Export", titleKey: "generalManager.signal.finance", titleCount: 2, owner: "inventory_manager", status: "technicalRetry", tone: "danger", linkedRoute: "/dashboard/inventory/documents-finance-status" },
+    { id: "SIG-04", area: "Delivery", titleKey: "generalManager.signal.criticalApprovals", titleCount: 1, owner: "inventory_manager", status: "escalate", tone: "warning", linkedRoute: "/dashboard/inventory/branch-direct-distribution-queue/dispatch-result" },
   ],
   analytics: {
     currency: "EGP",

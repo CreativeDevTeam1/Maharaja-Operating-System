@@ -151,10 +151,12 @@ try {
   await queueRow.waitFor({ state: "visible", timeout: 15000 });
   await queueRow.scrollIntoViewIfNeeded();
   await pause(1000);
+  await queueRow.getByRole("button", { name: /close discrepancy/i }).click();
+  await page.getByLabel(/resolution note/i).fill("Confirmed with the branch: 300 g was miscounted at receiving, no further action needed.");
   const closeResponse = page.waitForResponse((r) =>
     r.request().method() === "POST" && new URL(r.url()).pathname === `/api/factory/branch-requests/${requestId}/close-discrepancy`,
   );
-  await queueRow.getByRole("button", { name: /close discrepancy/i }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /close discrepancy/i }).click();
   const closed = await closeResponse;
   if (!closed.ok()) throw new Error(`Close discrepancy failed: ${closed.status()} ${await closed.text()}`);
   await pause(2000);

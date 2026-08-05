@@ -164,6 +164,7 @@ export function ReceiptLineDialog({
                   value={controller.draft.invoiceDate}
                   onChange={controller.setInvoiceDate}
                   placeholder={t("goodsReceipts.selectInvoiceDate")}
+                  maxValue={new Date().toISOString().slice(0, 10)}
                   dir={dir}
                 />
               </FieldBlock>

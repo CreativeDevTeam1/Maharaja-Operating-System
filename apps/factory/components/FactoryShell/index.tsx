@@ -54,7 +54,7 @@ import {
   useTheme,
 } from "@maharaja/ui";
 import { useSession } from "@maharaja/auth";
-import { useFactoryTranslation } from "@/lib";
+import { roleLabel, useFactoryTranslation } from "@/lib";
 import { factoryNavGroups } from "../../config/navigation";
 import { useShellNotifications } from "../../features/notifications/application/use-shell-notifications";
 
@@ -282,7 +282,7 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
                 <span className="flex min-w-0 flex-col leading-none">
                   <span className="truncate text-sm font-medium">{user?.name}</span>
                   <span className="truncate text-xs capitalize text-sidebar-foreground/70">
-                    {user?.role.replaceAll("_", " ")}
+                    {user?.role ? roleLabel(user.role, t) : ""}
                   </span>
                 </span>
               </SidebarMenuButton>

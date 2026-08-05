@@ -615,6 +615,8 @@ export type EmployeeConsumptionResponse = {
   rejectedByUserId?: string | null;
   rejectedAt?: string | null;
   rejectionReason?: string | null;
+  submittedByUserId?: string | null;
+  submittedAt?: string | null;
 };
 
 export type EmployeeConsumptionLineResponse = {

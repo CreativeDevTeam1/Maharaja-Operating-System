@@ -147,6 +147,18 @@ describe("ApiClient", () => {
     });
   });
 
+  it("surfaces flat backend validation errors", async () => {
+    const { fetchImpl } = makeFetchStub({
+      status: 400,
+      body: { errors: ["Invoice date cannot be in the future."] },
+    });
+    const client = new ApiClient({ baseUrl: "https://api.example.com", fetchImpl });
+    await expect(client.post("/items", {})).rejects.toMatchObject({
+      name: "ValidationError",
+      message: "Invoice date cannot be in the future.",
+    });
+  });
+
   it("parses { error } error shape from alternate backends", async () => {
     const { fetchImpl } = makeFetchStub({
       status: 500,

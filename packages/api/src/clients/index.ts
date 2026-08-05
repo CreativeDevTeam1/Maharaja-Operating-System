@@ -129,7 +129,9 @@ export class ApiClient {
       /* ignore JSON parse failure */
     }
     const message =
-      body.message ?? body.error ?? body.title ?? `Request failed (${res.status})`;
+      body.message ?? body.error ?? body.title ??
+      (Array.isArray(body.errors) ? body.errors.join("\n") : undefined) ??
+      `Request failed (${res.status})`;
     // `code` is the localisation key for non-English clients; the message is only a
     // fallback for codes the client does not know yet. Every branch must carry it
     // through — dropping it on 401/409/422 was what left those paths English-only.

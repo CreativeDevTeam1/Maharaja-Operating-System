@@ -266,7 +266,7 @@ try {
     await pause(1500);
   }
 
-  await page.locator("table").last().scrollIntoViewIfNeeded();
+  await page.locator("table").last().scrollIntoViewIfNeeded().catch(() => {});
   await pause(1500);
 
   await page.getByRole("button", { name: "Confirm Dispatch" }).click();

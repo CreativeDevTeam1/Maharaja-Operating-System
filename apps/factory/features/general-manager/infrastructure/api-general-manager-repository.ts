@@ -368,32 +368,32 @@ function buildSignals(
   if (lowStockSkuCount > 0)
     signals.push({
       id: "SIG-LOW-STOCK", area: "Inventory",
-      title: `${lowStockSkuCount} SKU${lowStockSkuCount === 1 ? "" : "s"} below reorder threshold`,
-      owner: "Inventory Manager", status: "Action required", tone: "danger",
+      titleKey: "generalManager.signal.lowStock", titleCount: lowStockSkuCount,
+      owner: "inventory_manager", status: "actionRequired", tone: "danger",
       linkedRoute: "/dashboard/inventory/alerts-monitoring",
     });
 
   if (expiringBatchCount > 0)
     signals.push({
       id: "SIG-EXPIRY", area: "Inventory",
-      title: `${expiringBatchCount} batch${expiringBatchCount === 1 ? "" : "es"} approaching expiry`,
-      owner: "Inventory Manager", status: "Review before FEFO release", tone: "warning",
+      titleKey: "generalManager.signal.expiry", titleCount: expiringBatchCount,
+      owner: "inventory_manager", status: "reviewFefo", tone: "warning",
       linkedRoute: "/dashboard/inventory/alerts-monitoring",
     });
 
   if (discrepancies.length > 0)
     signals.push({
       id: "SIG-DISCREPANCY", area: "Delivery",
-      title: `${discrepancies.length} delivery discrepanc${discrepancies.length === 1 ? "y" : "ies"} awaiting closure`,
-      owner: "Kitchen Manager", status: "Waiting receiver note", tone: "warning",
+      titleKey: "generalManager.signal.discrepancy", titleCount: discrepancies.length,
+      owner: "kitchen_manager", status: "waitingReceiverNote", tone: "warning",
       linkedRoute: "/dashboard/kitchen/deliveries",
     });
 
   if (financialDeadLetters.length > 0)
     signals.push({
       id: "SIG-FINANCE", area: "Finance Export",
-      title: `${financialDeadLetters.length} finance export${financialDeadLetters.length === 1 ? "" : "s"} failed after retries`,
-      owner: "Inventory Manager", status: "Technical retry required", tone: "danger",
+      titleKey: "generalManager.signal.finance", titleCount: financialDeadLetters.length,
+      owner: "inventory_manager", status: "technicalRetry", tone: "danger",
       linkedRoute: "/dashboard/inventory/documents-finance-status",
     });
 
@@ -401,8 +401,8 @@ function buildSignals(
   if (critical > 0)
     signals.push({
       id: "SIG-APPROVALS", area: "Inventory",
-      title: `${critical} approval${critical === 1 ? "" : "s"} at critical risk`,
-      owner: "General Manager", status: "Escalate", tone: "danger",
+      titleKey: "generalManager.signal.criticalApprovals", titleCount: critical,
+      owner: "general_manager", status: "escalate", tone: "danger",
       linkedRoute: "/dashboard/general-manager",
     });
 

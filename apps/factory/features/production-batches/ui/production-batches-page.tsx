@@ -153,7 +153,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
 
   if (workspace.status === "loading") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+      <ProtectedRoute check={{ allOf: ["production_batches.manage"] }}>
         <PageLoading variant="table" />
       </ProtectedRoute>
     );
@@ -161,7 +161,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
 
   if (workspace.status === "error") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+      <ProtectedRoute check={{ allOf: ["production_batches.manage"] }}>
         <PageError title={t("production.loadFailed")} message={workspace.error} />
       </ProtectedRoute>
     );
@@ -516,7 +516,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
               <div className="mt-4">
                 <p className="mb-2 text-xs font-medium text-muted-foreground">{t("Recorded stages", "المراحل المسجلة")}</p>
                 <DataTableScroll>
-                  <Table>
+                  <Table layout="content">
                     <TableHeader>
                       <TableRow>
                         <TableHead className="ps-4">{t("production.stage")}</TableHead>
@@ -648,7 +648,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
             />
 
             <DataTableScroll className="mt-4">
-              <Table>
+              <Table layout="content">
                 <TableHeader>
                   <TableRow>
                     <TableHead>{t("Ingredient", "المكوّن")}</TableHead>
@@ -756,7 +756,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
 
             <div className="mt-4">
               <DataTableScroll>
-                <Table>
+                <Table layout="content">
                   <TableHeader>
                     <TableRow>
                       <TableHead className="ps-4">{t("production.ingredientSku")}</TableHead>
@@ -811,6 +811,9 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
             ) : null}
 
             <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
+              <Button variant="outline" onClick={() => setStep("consume")}>
+                {t("production.back")}
+              </Button>
               {user?.role === "kitchen_manager" ? (
                 <Button
                   variant="outline"
@@ -905,7 +908,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                 factors are read only here — they plan and flag, they never price anything. */}
             {workspace.stageYields.length > 0 ? (
               <DataTableScroll className="mt-4">
-                <Table>
+                <Table layout="content">
                   <TableHeader>
                     <TableRow>
                       <TableHead>{t("Stage", "المرحلة")}</TableHead>
@@ -948,7 +951,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
             {/* The finished-meal breakdown only exists once attribution has run at finalize. */}
             {selected.status === "FINALIZED" ? (
               <DataTableScroll className="mt-4">
-                <Table>
+                <Table layout="content">
                   <TableHeader>
                     <TableRow>
                       <TableHead>{t("Ingredient", "المكوّن")}</TableHead>
@@ -1117,7 +1120,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
   );
 
   return (
-    <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+    <ProtectedRoute check={{ allOf: ["production_batches.manage"] }}>
       <PageContainer>
         <PageHeader
           icon={Factory}

@@ -61,12 +61,17 @@ export type GmApproval = {
   partialApprovePath?: string;
 };
 
+export type GmSignalStatus = "actionRequired" | "reviewFefo" | "waitingReceiverNote" | "technicalRetry" | "escalate";
+
 export type GmOperationalSignal = {
   id: string;
   area: "Inventory" | "Main Kitchen" | "Spices" | "Finance Export" | "Delivery";
-  title: string;
+  /** Catalogue key taking a `{count}` param, e.g. "generalManager.signal.lowStock". */
+  titleKey: string;
+  titleCount: number;
+  /** Role slug (e.g. "inventory_manager") — translate with `roleLabel`. */
   owner: string;
-  status: string;
+  status: GmSignalStatus;
   tone: Tone;
   linkedRoute: string;
 };

@@ -44,15 +44,31 @@ function toItem(n: FactoryNotification, language: NotificationLanguage): Notific
   };
 }
 
+// The bell has no push channel — polling is what makes a request submitted by
+// another role actually show up without a manual page reload.
+const POLL_INTERVAL_MS = 30_000;
+
 export function useShellNotifications() {
   const { language } = useFactoryTranslation();
   const [items, setItems] = React.useState<NotificationItem[]>([]);
 
   React.useEffect(() => {
-    notificationsApi
-      .recent(20)
-      .then((rows) => setItems(rows.map((row) => toItem(row, language))))
-      .catch(() => undefined);
+    let cancelled = false;
+    const load = () => {
+      notificationsApi
+        .recent(20)
+        .then((rows) => {
+          if (!cancelled) setItems(rows.map((row) => toItem(row, language)));
+        })
+        .catch(() => undefined);
+    };
+
+    load();
+    const intervalId = setInterval(load, POLL_INTERVAL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(intervalId);
+    };
   }, [language]);
 
   const markAllRead = React.useCallback(() => {

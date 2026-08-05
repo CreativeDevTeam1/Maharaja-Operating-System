@@ -106,6 +106,11 @@ export function EmployeeConsumptionPage() {
           iconTone="info"
           title={t("employeeConsumption.employeeConsumptionRecord")}
           description={t("employeeConsumption.inventoryManagerRecordsAuthorizedDailyEmployee")}
+          actions={
+            <Button variant="outline" size="sm" asChild>
+              <a href="/dashboard/inventory/employee-consumption-history">{t("View history", "عرض السجل")}</a>
+            </Button>
+          }
         />
 
         {controller.submitted ? (

@@ -158,9 +158,12 @@ export function ProductionExceptionsPage() {
   }, [load]);
 
   useEffect(() => {
-    if (user?.role !== "general_manager") return;
+    // Every role that can reach this page now needs it: the GM to pick an investigation
+    // owner, and anyone viewing an escalation to see who it's assigned to and who acted on
+    // its history entries. Gating this to GM-only left everyone else's owner-name lookups
+    // silently resolving to nothing.
     void usersApi.directory().then(setDirectory).catch(() => setDirectory([]));
-  }, [user?.role]);
+  }, []);
 
   const visibleRows = useMemo(() => {
     if (!rows) return [];
@@ -261,18 +264,18 @@ export function ProductionExceptionsPage() {
   }
 
   if (rows === null && !error) {
-    return <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager", "inventory_manager"] }}><PageLoading variant="table" /></ProtectedRoute>;
+    return <ProtectedRoute check={{ allOf: ["production_batches.exceptions.view"] }}><PageLoading variant="table" /></ProtectedRoute>;
   }
 
   if (rows === null && error) {
-    return <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager", "inventory_manager"] }}><PageError title={t("Could not load exceptions", "تعذر تحميل الاستثناءات")} message={error} /></ProtectedRoute>;
+    return <ProtectedRoute check={{ allOf: ["production_batches.exceptions.view"] }}><PageError title={t("Could not load exceptions", "تعذر تحميل الاستثناءات")} message={error} /></ProtectedRoute>;
   }
 
   const awaitingExplanation = rows?.filter((row) => ["AWAITING_EXPLANATION", "NEEDS_INFORMATION"].includes(row.exceptionStatus)).length ?? 0;
   const awaitingReview = rows?.filter((row) => row.exceptionStatus === "AWAITING_GM_REVIEW").length ?? 0;
 
   return (
-    <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager", "inventory_manager"] }}>
+    <ProtectedRoute check={{ allOf: ["production_batches.exceptions.view"] }}>
       <PageContainer>
         <PageHeader
           icon={SearchCheck}
@@ -448,6 +451,11 @@ export function ProductionExceptionsPage() {
                 <ol className="grid gap-3">
                   {history.map((note) => {
                     const isReview = note.kind === "REVIEW";
+                    // The actor's actual identity, not a guess from note.kind — closing an
+                    // investigation also produces a REVIEW-kind entry, but the author can be
+                    // whoever owns the investigation, not only a General Manager.
+                    const authorName = directory.find((p) => p.id === note.authorUserId)?.fullName
+                      ?? (isReview ? t("General Manager", "المدير العام") : t("Kitchen Manager", "مدير المطبخ"));
                     return (
                       <li
                         key={note.id}
@@ -456,11 +464,7 @@ export function ProductionExceptionsPage() {
                         }`}
                       >
                         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                          <span className="text-sm font-semibold">
-                            {isReview
-                              ? t("General Manager", "المدير العام")
-                              : t("Kitchen Manager", "مدير المطبخ")}
-                          </span>
+                          <span className="text-sm font-semibold">{authorName}</span>
                           {note.decision ? (
                             <Badge variant="outline" className="text-[11px]">
                               {decisionLabel(note.decision)}
