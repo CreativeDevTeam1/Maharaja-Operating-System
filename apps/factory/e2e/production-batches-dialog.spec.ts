@@ -19,7 +19,7 @@ async function stubProductionSession(page: Page, baseURL: string) {
       name: "Kitchen Manager",
       email: "kitchen.manager@maharaja.test",
       role: "kitchen_manager",
-      permissions: ["attachments.manage"],
+      permissions: ["attachments.manage", "production_batches.manage"],
     },
     tokens: { accessToken: "e2e_production_popover_token", tokenType: "Bearer", expiresAt },
     issuedAt,
@@ -39,7 +39,7 @@ async function stubProductionSession(page: Page, baseURL: string) {
     username: session.user.name,
     roleId: "role-kitchen-manager",
     role: "KitchenManager",
-    permissions: ["attachments.manage"],
+    permissions: ["attachments.manage", "production_batches.manage"],
     kitchenLocationId: "location-kitchen-main",
   }));
   await page.route("**/api/factory/notifications/recent**", (route) => fulfill(route, []));
@@ -50,7 +50,7 @@ async function stubProductionSession(page: Page, baseURL: string) {
 
 type ProductionStubState = {
   createBody: Record<string, unknown> | null;
-  stageBodies: Record<string, unknown>[];
+  frozenOutputBody: Record<string, unknown> | null;
   consumed: boolean;
   acknowledged: boolean;
   acknowledgmentBody: { notes: string; attachmentIds: string[] } | null;
@@ -61,7 +61,7 @@ type ProductionStubState = {
 async function stubProductionApi(page: Page): Promise<ProductionStubState> {
   const state: ProductionStubState = {
     createBody: null,
-    stageBodies: [],
+    frozenOutputBody: null,
     consumed: false,
     acknowledged: false,
     acknowledgmentBody: null,
@@ -72,10 +72,10 @@ async function stubProductionApi(page: Page): Promise<ProductionStubState> {
   const existingBatch: Record<string, unknown> = {
     id: "11111111-1111-4111-8111-111111111111",
     batchCode: "11111111-111",
-    recipeVersionId: "recipe-version-cake",
+    recipeVersionId: "recipe-version-existing",
     outputSkuId: "sku-cake",
     outputLocationId: "location-kitchen-main",
-    plannedOutputQtyG: 4000,
+    frozenOutputWeightG: null,
     status: "IN_PROGRESS",
     startedAt: now,
     startedByUserId: "existing-user",
@@ -87,7 +87,15 @@ async function stubProductionApi(page: Page): Promise<ProductionStubState> {
     deviationAcknowledgedByUserId: null,
     deviationAcknowledgedNotes: null,
     stages: [],
-    ingredients: [],
+    ingredients: [{
+      id: "existing-ingredient-flour",
+      ingredientSkuId: "sku-flour",
+      plannedQuantityG: 3000,
+      consumedQuantityG: null,
+      costPerUnitG: null,
+      finalQuantityG: null,
+      isCarrier: true,
+    }],
   };
   const batches: Array<Record<string, unknown>> = [existingBatch];
   let createdBatch: Record<string, unknown> | null = null;
@@ -117,7 +125,7 @@ async function stubProductionApi(page: Page): Promise<ProductionStubState> {
         recipeVersionId: "recipe-version-cake",
         outputSkuId: "sku-cake",
         outputLocationId: "location-kitchen-main",
-        plannedOutputQtyG: 5000,
+        frozenOutputWeightG: null,
         status: "IN_PROGRESS",
         startedAt: now,
         startedByUserId: state.createBody.startedByUserId ?? "e2e-production-manager",
@@ -136,6 +144,7 @@ async function stubProductionApi(page: Page): Promise<ProductionStubState> {
           consumedQuantityG: null,
           costPerUnitG: null,
           finalQuantityG: null,
+          isCarrier: true,
         }],
       };
       batches.push(createdBatch);
@@ -145,57 +154,41 @@ async function stubProductionApi(page: Page): Promise<ProductionStubState> {
     if (method === "GET" && pathname.endsWith("/production-batches")) return fulfill(route, batches);
 
     if (pathname.endsWith(`/${existingBatch.id}/cost`)) {
-      return fulfill(route, { batchId: existingBatch.id, effectiveCostPerG: 0.4, totalInputCost: 1600, plannedOutputQtyG: 4000 });
+      return fulfill(route, { batchId: existingBatch.id, effectiveCostPerG: 0.4, totalInputCost: 1600, frozenOutputWeightG: null });
     }
     if (pathname.endsWith(`/${existingBatch.id}/deviations`)) return fulfill(route, []);
-    if (method === "POST" && pathname.endsWith(`/${existingBatch.id}/stages`)) {
-      const body = request.postDataJSON() as Record<string, unknown>;
-      state.stageBodies.push(body);
-      const stages = existingBatch.stages as Array<Record<string, unknown>>;
-      stages.push({
-        id: `existing-stage-${stages.length + 1}`,
-        stageName: body.stageName,
-        quantityG: body.quantityG,
-        recordedByUserId: "e2e-production-manager",
-        recordedAt: now,
-        notes: body.notes ?? null,
-      });
-      return fulfill(route, existingBatch);
-    }
     if (method === "GET" && pathname.endsWith(`/${existingBatch.id}`)) return fulfill(route, existingBatch);
 
     if (createdBatch && pathname.endsWith(`/${state.createdId}/cost`)) {
-      return fulfill(route, { batchId: state.createdId, effectiveCostPerG: 0.42, totalInputCost: 2100, plannedOutputQtyG: 5000 });
+      return fulfill(route, { batchId: state.createdId, effectiveCostPerG: 0.42, totalInputCost: 2100, frozenOutputWeightG: createdBatch.frozenOutputWeightG ?? null });
     }
     if (createdBatch && pathname.endsWith(`/${state.createdId}/deviations`)) return fulfill(route, deviations);
-
-    if (createdBatch && method === "POST" && pathname.endsWith(`/${state.createdId}/stages`)) {
-      const body = request.postDataJSON() as Record<string, unknown>;
-      state.stageBodies.push(body);
-      const stages = createdBatch.stages as Array<Record<string, unknown>>;
-      stages.push({
-        id: `stage-${stages.length + 1}`,
-        stageName: body.stageName,
-        quantityG: body.quantityG,
-        recordedByUserId: "e2e-production-manager",
-        recordedAt: now,
-        notes: body.notes ?? null,
-      });
-      return fulfill(route, createdBatch);
-    }
 
     if (createdBatch && method === "POST" && pathname.endsWith(`/${state.createdId}/consume`)) {
       state.consumed = true;
       createdBatch.hasDeviation = true;
+      const ingredients = createdBatch.ingredients as Array<Record<string, unknown>>;
+      ingredients[0].consumedQuantityG = 3150;
+      ingredients[0].costPerUnitG = 0.5;
       deviations = [{
         id: "deviation-1",
         ingredientSkuId: "sku-flour",
+        ingredientSkuCode: "PI-FLOUR",
+        ingredientNameEn: "Prepared Flour",
+        ingredientNameAr: "دقيق مجهز",
         expectedQtyG: 3000,
         actualQtyG: 3150,
         variancePercent: 5,
         tolerancePercent: 3,
         createdAt: now,
       }];
+      return fulfill(route, createdBatch);
+    }
+
+    if (createdBatch && method === "POST" && pathname.endsWith(`/${state.createdId}/frozen-output`)) {
+      const body = request.postDataJSON() as Record<string, unknown>;
+      state.frozenOutputBody = body;
+      createdBatch.frozenOutputWeightG = body.frozenOutputWeightG;
       return fulfill(route, createdBatch);
     }
 
@@ -261,10 +254,10 @@ async function stubProductionApi(page: Page): Promise<ProductionStubState> {
     },
     {
       id: "sku-flour",
-      code: "RM-FLOUR",
-      nameEn: "Flour",
-      nameAr: "دقيق",
-      classification: "Raw",
+      code: "PI-FLOUR",
+      nameEn: "Prepared Flour",
+      nameAr: "دقيق مجهز",
+      classification: "Prepared",
       unitOfMeasure: "g",
       supplierId: null,
       supplierName: null,
@@ -327,8 +320,10 @@ test.describe("Production batch Dialog source contracts", () => {
     expect(source).not.toContain('href="/dashboard/production/batches/new"');
     expect(source).not.toContain("router.push");
     expect(source).toContain('data-workflow-mode="resume"');
-    expect(source).toContain('className="md:col-span-2"');
+    expect(source).toContain('Record frozen output');
     expect(source).not.toContain("production.inputWeight");
+    expect(source).not.toContain("plannedOutputQtyG: Number");
+    expect(source).not.toContain("addStage(");
     expect(dialog).toContain('size?: "default" | "sm" | "lg" | "xl"');
     expect(workflowDialog).toContain('size = "xl"');
     expect(workflowDialog).toContain('data-slot="workflow-dialog-body"');
@@ -338,8 +333,8 @@ test.describe("Production batch Dialog source contracts", () => {
 });
 
 test.describe("Production batch Dialog interactions", () => {
-  test("resumes an existing batch in place with aligned controls and Notes last", async ({ page, baseURL }) => {
-    const state = await prepareProduction(page, baseURL ?? "http://localhost:3000");
+  test("resumes an existing batch in place at ingredient issue", async ({ page, baseURL }) => {
+    await prepareProduction(page, baseURL ?? "http://localhost:3000");
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/dashboard/production/batches");
     const originalUrl = page.url();
@@ -348,33 +343,11 @@ test.describe("Production batch Dialog interactions", () => {
     await resumeTrigger.click();
     const workflow = page.getByRole("dialog", { name: "Resume Production Batch" });
     await expect(workflow).toBeVisible();
-    await expect(workflow.locator('[aria-current="step"]')).toContainText("Record Stages");
+    await expect(workflow.locator('[aria-current="step"]')).toContainText("Issue Ingredients");
     expect(page.url()).toBe(originalUrl);
 
-    const stage = workflow.getByRole("combobox", { name: "Stage" });
-    const quantity = workflow.getByRole("spinbutton", { name: "Quantity (g)" });
-    const notes = workflow.getByRole("textbox", { name: "Notes" });
-    const [stageBox, quantityBox, notesBox] = await Promise.all([
-      stage.boundingBox(),
-      quantity.boundingBox(),
-      notes.boundingBox(),
-    ]);
-    expect(stageBox).not.toBeNull();
-    expect(quantityBox).not.toBeNull();
-    expect(notesBox).not.toBeNull();
-    expect(Math.abs(stageBox!.width - quantityBox!.width)).toBeLessThanOrEqual(1);
-    expect(notesBox!.y).toBeGreaterThan(quantityBox!.y + quantityBox!.height);
-    expect(notesBox!.width).toBeGreaterThan(quantityBox!.width * 1.5);
-
-    await quantity.fill("3900");
-    await notes.fill("Resumed after quality check");
-    await workflow.getByRole("button", { name: "Add stage" }).click();
-    await expect(workflow.getByText("Resumed after quality check", { exact: true })).toBeVisible();
-    await expect.poll(() => state.stageBodies).toContainEqual(expect.objectContaining({
-      stageName: "RECEIVING",
-      quantityG: 3900,
-      notes: "Resumed after quality check",
-    }));
+    await expect(workflow.getByRole("spinbutton", { name: "Actual weight for Prepared Flour" })).toBeVisible();
+    await expect(workflow.getByText("Recipe expects")).toBeVisible();
 
     await expect(workflow.getByRole("button", { name: "Close batch workflow" })).toBeEnabled();
     await page.keyboard.press("Escape");
@@ -383,7 +356,7 @@ test.describe("Production batch Dialog interactions", () => {
     expect(page.url()).toBe(originalUrl);
   });
 
-  test("runs the existing five-step workflow and finalizes without leaving the page", async ({ page, baseURL }) => {
+  test("runs the prepared-ingredient workflow and finalizes without leaving the page", async ({ page, baseURL }) => {
     const state = await prepareProduction(page, baseURL ?? "http://localhost:3000");
     await page.goto("/dashboard/production/batches");
     await expect(page.getByRole("heading", { name: "Production Batches" })).toBeVisible();
@@ -396,7 +369,7 @@ test.describe("Production batch Dialog interactions", () => {
     await expect(workflow).toBeVisible();
     const stepper = workflow.locator('[data-slot="workflow-stepper"]');
     await expect(stepper.getByRole("listitem")).toHaveCount(5);
-    await expect(stepper.locator('[aria-current="step"]')).toContainText("Create Batch");
+    await expect(stepper.locator('[aria-current="step"]')).toContainText("Start");
     const create = workflow.getByRole("button", { name: "Create batch" });
     await expect(create).toBeDisabled();
 
@@ -417,42 +390,20 @@ test.describe("Production batch Dialog interactions", () => {
     await expect(workflow.getByLabel("Output SKU", { exact: true })).toContainText("FG-CAKE — Chocolate Cake");
     await workflow.getByRole("combobox", { name: "Output location" }).click();
     await page.getByRole("option", { name: "KITCHEN-MAIN — Main Kitchen" }).click();
-    await workflow.getByRole("spinbutton", { name: "Planned output (g)" }).fill("5000");
     await expect(create).toBeEnabled();
     await create.click();
 
-    // Feedback is published through the shared global notification manager, so
-    // it lands in the toaster rather than inside the workflow body.
-    await expect(
-      page.locator("[data-sonner-toast]").filter({ hasText: "Production batch created" }),
-    ).toBeVisible();
-    await expect(stepper.locator('[aria-current="step"]')).toContainText("Record Stages");
+    await expect(stepper.locator('[aria-current="step"]')).toContainText("Issue Ingredients");
     expect(page.url()).toBe(originalUrl);
     await expect.poll(() => state.createBody).toMatchObject({
       recipeVersionId: "recipe-version-cake",
       outputSkuId: "sku-cake",
       outputLocationId: "location-kitchen-main",
-      plannedOutputQtyG: 5000,
     });
+    expect(state.createBody).not.toHaveProperty("plannedOutputQtyG");
 
-    await workflow.getByRole("spinbutton", { name: "Quantity (g)" }).fill("4800");
-    await workflow.getByRole("button", { name: "Add stage" }).click();
-    await expect(workflow.getByText("RECEIVING", { exact: true }).first()).toBeVisible();
-    for (const [stage, quantity] of [
-      ["PREPARATION", "4500"],
-      ["COOKING", "4200"],
-      ["FREEZING", "4000"],
-    ] as const) {
-      await workflow.getByRole("combobox", { name: "Stage" }).click();
-      await page.getByRole("option", { name: stage, exact: true }).click();
-      await workflow.getByRole("spinbutton", { name: "Quantity (g)" }).fill(quantity);
-      await workflow.getByRole("button", { name: "Add stage" }).click();
-      await expect(workflow.getByText(stage, { exact: true }).first()).toBeVisible();
-    }
-    await workflow.getByRole("button", { name: "Next" }).click();
-    await expect(stepper.locator('[aria-current="step"]')).toContainText("Consume Ingredients");
-    await workflow.getByRole("spinbutton", { name: "Actual weight for Flour" }).fill("3150");
-    await workflow.getByRole("button", { name: "Consume Ingredients" }).click();
+    await workflow.getByRole("spinbutton", { name: "Actual weight for Prepared Flour" }).fill("3150");
+    await workflow.getByRole("button", { name: "Issue Ingredients" }).click();
 
     await expect(stepper.locator('[aria-current="step"]')).toContainText("Deviations");
     await workflow.getByRole("textbox", { name: "Acknowledgment reason" }).fill("Reviewed against the scale ticket");
@@ -462,6 +413,9 @@ test.describe("Production batch Dialog interactions", () => {
       buffer: Buffer.from("89504e470d0a1a0a", "hex"),
     });
     await workflow.getByRole("button", { name: "Submit explanation" }).click();
+    await expect(stepper.locator('[aria-current="step"]')).toContainText("Freeze / Weigh");
+    await workflow.getByRole("spinbutton", { name: "Frozen output (g)" }).fill("3000");
+    await workflow.getByRole("button", { name: "Record frozen output" }).click();
     await expect(stepper.locator('[aria-current="step"]')).toContainText("Finalize");
     await expect(page.getByText("Reviewed against the scale ticket")).toBeVisible();
     await workflow.getByRole("button", { name: "Finalize" }).click();
@@ -472,7 +426,7 @@ test.describe("Production batch Dialog interactions", () => {
     await expect(trigger).toBeFocused();
     expect(page.url()).toBe(originalUrl);
     await expect(page.getByText("22222222-222", { exact: true })).toBeVisible();
-    expect(state.stageBodies).toHaveLength(4);
+    expect(state.frozenOutputBody).toEqual({ frozenOutputWeightG: 3000 });
     expect(state.consumed).toBe(true);
     expect(state.acknowledged).toBe(true);
     expect(state.acknowledgmentBody).toEqual({

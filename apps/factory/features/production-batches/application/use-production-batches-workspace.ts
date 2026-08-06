@@ -6,7 +6,6 @@ import type {
   ProductionBatchCostResponse,
   ProductionBatchDeviationResponse,
   ProductionBatchResponse,
-  ProductionStageYieldResponse,
   RecipeSummaryResponse,
   Sku,
 } from "@maharaja/api/factory";
@@ -16,21 +15,14 @@ import { ApiProductionBatchesRepository } from "../infrastructure/api-production
 const repository = new ApiProductionBatchesRepository();
 
 type ProductionState =
-  | { status: "loading"; rows: ProductionBatchResponse[]; selected: ProductionBatchResponse | null; cost: ProductionBatchCostResponse | null; deviations: ProductionBatchDeviationResponse[]; stageYields: ProductionStageYieldResponse[]; recipes: RecipeSummaryResponse[]; skus: Sku[]; locations: LocationResponse[]; error: null }
-  | { status: "ready"; rows: ProductionBatchResponse[]; selected: ProductionBatchResponse | null; cost: ProductionBatchCostResponse | null; deviations: ProductionBatchDeviationResponse[]; stageYields: ProductionStageYieldResponse[]; recipes: RecipeSummaryResponse[]; skus: Sku[]; locations: LocationResponse[]; error: null }
-  | { status: "error"; rows: ProductionBatchResponse[]; selected: ProductionBatchResponse | null; cost: ProductionBatchCostResponse | null; deviations: ProductionBatchDeviationResponse[]; stageYields: ProductionStageYieldResponse[]; recipes: RecipeSummaryResponse[]; skus: Sku[]; locations: LocationResponse[]; error: string };
+  | { status: "loading"; rows: ProductionBatchResponse[]; selected: ProductionBatchResponse | null; cost: ProductionBatchCostResponse | null; deviations: ProductionBatchDeviationResponse[]; recipes: RecipeSummaryResponse[]; skus: Sku[]; locations: LocationResponse[]; error: null }
+  | { status: "ready"; rows: ProductionBatchResponse[]; selected: ProductionBatchResponse | null; cost: ProductionBatchCostResponse | null; deviations: ProductionBatchDeviationResponse[]; recipes: RecipeSummaryResponse[]; skus: Sku[]; locations: LocationResponse[]; error: null }
+  | { status: "error"; rows: ProductionBatchResponse[]; selected: ProductionBatchResponse | null; cost: ProductionBatchCostResponse | null; deviations: ProductionBatchDeviationResponse[]; recipes: RecipeSummaryResponse[]; skus: Sku[]; locations: LocationResponse[]; error: string };
 
 export type ProductionDraft = {
   recipeVersionId: string;
   outputSkuId: string;
   outputLocationId: string;
-  plannedOutputQtyG: string;
-};
-
-export type StageDraft = {
-  stageName: string;
-  quantityG: string;
-  notes: string;
 };
 
 /**
@@ -43,13 +35,6 @@ const emptyDraft: ProductionDraft = {
   recipeVersionId: "",
   outputSkuId: "",
   outputLocationId: "",
-  plannedOutputQtyG: "",
-};
-
-const emptyStage: StageDraft = {
-  stageName: "RECEIVING",
-  quantityG: "",
-  notes: "",
 };
 
 const emptyConsume: ConsumeDraft = {};
@@ -71,7 +56,6 @@ export function useProductionBatchesWorkspace() {
     selected: null,
     cost: null,
     deviations: [],
-    stageYields: [],
     recipes: [],
     skus: [],
     locations: [],
@@ -79,8 +63,8 @@ export function useProductionBatchesWorkspace() {
   });
   // No default output kitchen: the manager runs every kitchen, so they pick one.
   const [draft, setDraft] = React.useState<ProductionDraft>(emptyDraft);
-  const [stageDraft, setStageDraft] = React.useState<StageDraft>(emptyStage);
   const [consumeDraft, setConsumeDraft] = React.useState<ConsumeDraft>(emptyConsume);
+  const [frozenOutputWeightG, setFrozenOutputWeightG] = React.useState("");
   const [acknowledgmentReason, setAcknowledgmentReason] = React.useState("");
   const [acknowledgmentEvidence, setAcknowledgmentEvidence] = React.useState<File | null>(null);
   const [saving, setSaving] = React.useState(false);
@@ -112,19 +96,19 @@ export function useProductionBatchesWorkspace() {
   const selectBatch = React.useCallback(async (id: string) => {
     setActionError(null);
     try {
-      const [selected, cost, deviations, stageYields] = await Promise.all([
+      const [selected, cost, deviations] = await Promise.all([
         repository.get(id),
         repository.cost(id).catch(() => null),
         repository.deviations(id).catch(() => [] as ProductionBatchDeviationResponse[]),
-        repository.yield(id).catch(() => [] as ProductionStageYieldResponse[]),
       ]);
-      setState((current) => ({ ...current, selected, cost, deviations, stageYields }));
+      setState((current) => ({ ...current, selected, cost, deviations }));
       setConsumeDraft((current) =>
         state.selected?.id === selected.id && Object.keys(current).length > 0
           ? current
           : expectedQuantities(selected),
       );
-      return { selected, cost, deviations, stageYields };
+      setFrozenOutputWeightG(String(selected.frozenOutputWeightG ?? cost?.frozenOutputWeightG ?? ""));
+      return { selected, cost, deviations };
     } catch (cause) {
       setActionError(cause instanceof Error ? cause.message : "Failed to load production batch.");
       return null;
@@ -139,8 +123,7 @@ export function useProductionBatchesWorkspace() {
           row.status === "IN_PROGRESS" &&
           row.recipeVersionId === draft.recipeVersionId &&
           row.outputSkuId === draft.outputSkuId &&
-          row.outputLocationId === draft.outputLocationId &&
-          row.plannedOutputQtyG === Number(draft.plannedOutputQtyG),
+          row.outputLocationId === draft.outputLocationId,
       ) ?? null,
     [draft, state.rows],
   );
@@ -154,12 +137,11 @@ export function useProductionBatchesWorkspace() {
         recipeVersionId: draft.recipeVersionId,
         outputSkuId: draft.outputSkuId,
         outputLocationId: draft.outputLocationId,
-        plannedOutputQtyG: Number(draft.plannedOutputQtyG),
       });
       setDraft(emptyDraft);
       await load();
       await selectBatch(created.id);
-      setActionMessage(`Production batch ${created.id} created (planned output ${created.plannedOutputQtyG} g).`);
+      setActionMessage(`Production batch ${created.batchCode ?? created.id} created.`);
       return created;
     } catch (cause) {
       setActionError(cause instanceof Error ? cause.message : "Failed to create production batch.");
@@ -169,27 +151,7 @@ export function useProductionBatchesWorkspace() {
     }
   }, [draft, load, selectBatch]);
 
-  const addStage = React.useCallback(async () => {
-    if (!state.selected) return;
-    setSaving(true);
-    setActionError(null);
-    try {
-      await repository.addStage(state.selected.id, {
-        stageName: stageDraft.stageName,
-        quantityG: Number(stageDraft.quantityG),
-        notes: stageDraft.notes || null,
-      });
-      setStageDraft(emptyStage);
-      await selectBatch(state.selected.id);
-      await load();
-    } catch (cause) {
-      setActionError(cause instanceof Error ? cause.message : "Failed to add stage.");
-    } finally {
-      setSaving(false);
-    }
-  }, [load, selectBatch, stageDraft, state.selected]);
-
-  const runBatchAction = React.useCallback(async (action: "consume" | "acknowledge" | "finalize") => {
+  const runBatchAction = React.useCallback(async (action: "consume" | "frozen-output" | "acknowledge" | "finalize") => {
     if (!state.selected) return;
     setActionError(null);
     if (action === "consume") {
@@ -197,6 +159,11 @@ export function useProductionBatchesWorkspace() {
         actualQtyGByIngredientSkuId: Object.fromEntries(
           Object.entries(consumeDraft).map(([skuId, quantity]) => [skuId, Number(quantity)]),
         ),
+      });
+    }
+    if (action === "frozen-output") {
+      await repository.recordFrozenOutput(state.selected.id, {
+        frozenOutputWeightG: Number(frozenOutputWeightG),
       });
     }
     if (action === "acknowledge") {
@@ -209,29 +176,28 @@ export function useProductionBatchesWorkspace() {
       setAcknowledgmentReason("");
       setAcknowledgmentEvidence(null);
     }
-    // Output quantity comes from the recorded stage weight; finalize sends nothing.
     if (action === "finalize") await repository.finalize(state.selected.id);
     const refreshed = await selectBatch(state.selected.id);
     await load();
     return refreshed;
-  }, [acknowledgmentEvidence, acknowledgmentReason, consumeDraft, load, selectBatch, state.selected]);
+  }, [acknowledgmentEvidence, acknowledgmentReason, consumeDraft, frozenOutputWeightG, load, selectBatch, state.selected]);
 
   const resetWorkflow = React.useCallback(() => {
     setDraft(emptyDraft);
-    setStageDraft(emptyStage);
     setConsumeDraft(emptyConsume);
+    setFrozenOutputWeightG("");
     setAcknowledgmentReason("");
     setAcknowledgmentEvidence(null);
     setActionError(null);
     setActionMessage(null);
-    setState((current) => ({ ...current, selected: null, cost: null, deviations: [], stageYields: [] }));
+    setState((current) => ({ ...current, selected: null, cost: null, deviations: [] }));
   }, []);
 
   return {
     ...state,
     draft,
-    stageDraft,
     consumeDraft,
+    frozenOutputWeightG,
     acknowledgmentReason,
     acknowledgmentEvidence,
     saving,
@@ -239,13 +205,12 @@ export function useProductionBatchesWorkspace() {
     actionMessage,
     duplicateOfDraft,
     updateDraft: (patch: Partial<ProductionDraft>) => setDraft((current) => ({ ...current, ...patch })),
-    updateStageDraft: (patch: Partial<StageDraft>) => setStageDraft((current) => ({ ...current, ...patch })),
     updateConsumeDraft: (ingredientSkuId: string, quantityG: string) =>
       setConsumeDraft((current) => ({ ...current, [ingredientSkuId]: quantityG })),
+    updateFrozenOutputWeightG: setFrozenOutputWeightG,
     updateAcknowledgmentReason: setAcknowledgmentReason,
     updateAcknowledgmentEvidence: setAcknowledgmentEvidence,
     createBatch,
-    addStage,
     selectBatch,
     runBatchAction,
     resetWorkflow,

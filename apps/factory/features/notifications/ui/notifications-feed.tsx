@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, ChevronRight, Clock, Inbox } from "lucide-react";
+import { Bell, ChevronRight, Clock, Flag, Inbox } from "lucide-react";
 import {
   Badge,
   Card,
@@ -18,9 +18,9 @@ import {
   Skeleton,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
-import type { Notification, NotificationSource } from "../domain/types";
+import type { Notification, NotificationPriority, NotificationSource } from "../domain/types";
 import type { NotificationTab } from "../domain/filters";
-import { kindIconMap, kindRingClass, sourceIconMap } from "./styles";
+import { kindIconMap, kindRingClass, priorityBadgeClass, sourceIconMap } from "./styles";
 import { shortId, type FactoryTranslator } from "@/lib";
 
 type LanguageCode = "en" | "ar";
@@ -40,10 +40,13 @@ export function NotificationsFeed({
   language,
   onSelect,
   t,
+  priorityLabel,
   sourceLabel,
   tab,
   onTabChange,
   tabCounts,
+  priority,
+  onPriorityChange,
   status,
   error,
   onRetry,
@@ -54,10 +57,13 @@ export function NotificationsFeed({
   language: LanguageCode;
   onSelect(notification: Notification, trigger: HTMLButtonElement): void;
   t: FactoryTranslator;
+  priorityLabel(value: NotificationPriority): string;
   sourceLabel(value: NotificationSource): string;
   tab: NotificationTab;
   onTabChange(value: NotificationTab): void;
   tabCounts: TabCounts;
+  priority: NotificationPriority | "all";
+  onPriorityChange(value: NotificationPriority | "all"): void;
   status: FeedStatus;
   error: string | null;
   onRetry(): void;
@@ -101,6 +107,22 @@ export function NotificationsFeed({
                     {option.label} ({tabCounts[option.value]})
                   </SelectItem>
                 ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1.5 sm:w-44">
+            <Label className="text-xs">{t("notifications.priority")}</Label>
+            <Select value={priority} onValueChange={(value) => onPriorityChange(value as NotificationPriority | "all")}>
+              <SelectTrigger aria-label={t("notifications.priorityFilter")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("notifications.allPriorities")}</SelectItem>
+                <SelectItem value="Critical">{t("notifications.critical")}</SelectItem>
+                <SelectItem value="High">{t("notifications.high")}</SelectItem>
+                <SelectItem value="Normal">{t("notifications.normal")}</SelectItem>
+                <SelectItem value="Low">{t("notifications.low")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -175,6 +197,10 @@ export function NotificationsFeed({
                       <div className="flex flex-wrap items-center gap-1.5">
                         <p className={cn("text-sm", row.unread ? "font-semibold text-foreground" : "text-foreground/90")}>{title}</p>
                         {row.unread ? <span className="size-1.5 shrink-0 rounded-full bg-info" aria-hidden /> : null}
+                        <Badge variant="outline" className={cn("h-5 text-[10px]", priorityBadgeClass(row.priority))}>
+                          <Flag className="me-1 size-3" />
+                          {priorityLabel(row.priority)}
+                        </Badge>
                         <Badge variant="outline" className="h-5 text-[10px]">
                           <SourceIcon className="me-1 size-3" />
                           {sourceLabel(row.source)}

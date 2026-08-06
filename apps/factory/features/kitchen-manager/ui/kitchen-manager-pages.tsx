@@ -630,7 +630,7 @@ export function KitchenRequestsPage() {
               <TableBody>
                 {displayedRequests.length === 0 ? <TableEmptyRow colSpan={9} message={t("kitchenManager.noRequestsMatchTheCurrentFilters")} /> : null}
                 {displayedRequests.map((row) => (
-                  <TableRow key={row.id} data-request-area={row.area} data-request-status={row.status}>
+                  <TableRow key={row.id} data-request-area={row.areaLocationId ?? undefined} data-request-status={row.status}>
                     <TableCell className="ps-4 font-mono text-xs font-semibold">{shortId(row.id, "KR")}</TableCell>
                     <TableCell>{row.owner}</TableCell>
                     <TableCell>{locations.resolveName(row.areaLocationId)}</TableCell>

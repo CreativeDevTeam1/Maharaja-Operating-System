@@ -51,6 +51,8 @@ import type {
   KitchenTransferResponse,
   PrepLossRequest,
   PrepLossResponse,
+  PrepBatchRequest,
+  PrepBatchResponse,
   ListAttendanceParams,
   ListBranchRequestsParams,
   ListDeadLettersParams,
@@ -82,6 +84,7 @@ import type {
   UserDirectoryEntry,
   ProductionBatchResponse,
   ProductionBatchStageRequest,
+  RecordFrozenOutputRequest,
   ProductionStageYieldResponse,
   ProductionBatchSummaryParams,
   PunchLogRequest,
@@ -279,6 +282,8 @@ export function kitchenTransfersApi(client: ApiClient) {
 
 export function kitchenStockApi(client: ApiClient) {
   return {
+    recordPrepBatch: (batchId: string, body: PrepBatchRequest, opts?: RequestOptions) =>
+      client.post<PrepBatchResponse>(`/api/factory/kitchen/stock/${batchId}/prep-batches`, body, opts),
     recordPrepLoss: (batchId: string, body: PrepLossRequest, opts?: RequestOptions) =>
       client.post<PrepLossResponse>(`/api/factory/kitchen/stock/${batchId}/prep-loss`, body, opts),
   };
@@ -590,6 +595,8 @@ export function productionBatchesApi(client: ApiClient) {
       client.post<ProductionBatchResponse>(`/api/factory/production-batches/${id}/stages`, body, opts),
     consume: (id: string, body: ProductionBatchConsumeRequest, opts?: RequestOptions) =>
       client.post<ProductionBatchResponse>(`/api/factory/production-batches/${id}/consume`, body, opts),
+    recordFrozenOutput: (id: string, body: RecordFrozenOutputRequest, opts?: RequestOptions) =>
+      client.post<ProductionBatchResponse>(`/api/factory/production-batches/${id}/frozen-output`, body, opts),
     acknowledgeDeviations: (id: string, body: AcknowledgeDeviationsRequest, opts?: RequestOptions) =>
       client.post<ProductionBatchResponse>(`/api/factory/production-batches/${id}/acknowledge-deviations`, body, opts),
     exceptions: (status?: string) =>
@@ -605,7 +612,6 @@ export function productionBatchesApi(client: ApiClient) {
       client.get<ProductionBatchDeviationResponse[]>(`/api/factory/production-batches/${id}/deviations`),
     yield: (id: string) =>
       client.get<ProductionStageYieldResponse[]>(`/api/factory/production-batches/${id}/yield`),
-    // Output quantity comes from the recorded stage weight, not from anything sent here.
     finalize: (id: string, opts?: RequestOptions) =>
       client.post<ProductionBatchResponse>(`/api/factory/production-batches/${id}/finalize`, {}, opts),
   };

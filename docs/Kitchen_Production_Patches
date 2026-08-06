@@ -1,0 +1,299 @@
+ Kitchen Prep and Production Batch Operating Model
+
+  ## Summary
+  This model separates prep from production and makes production accounting based on actual prepared
+  ingredients issued into the batch and actual frozen output weight.
+
+  Core rule:
+
+  `Raw SKU -> Prep Batch -> Prepared SKU -> Production Batch -> Frozen Finished SKU`
+
+  Prep batches create real prepared ingredient stock. Production batches consume only prepared ingredient
+  stock. Production no longer uses vague stage weights, planned output weight, or cooking-stage weight.
+
+  Assumption: each recipe version defines one fixed expected batch formula. If the kitchen needs half/double
+  batches later, add an explicit multiplier; do not use planned output weight.
+
+  ## Business Model
+
+  ### SKU Types
+  Use real SKUs for prepared ingredients.
+
+  Examples:
+  - `Raw Chicken`
+  - `Prepared Chicken`
+  - `Raw Cucumber`
+  - `Prepared Cucumber`
+  - `Frozen Chicken Biryani`
+
+  A meal production recipe must consume prepared SKUs only. It must not consume raw ingredients directly.
+
+  ### Prep Batch
+  Purpose: convert raw stock into prepared ingredient stock.
+
+  Example:
+  - Input: `Raw Chicken`, 10,000g
+  - Output: `Prepared Chicken`, 8,700g
+  - Prep loss: 1,300g
+  - Cost rule: full raw input cost transfers to prepared output
+  - Output stock: one new `Prepared Chicken` inventory batch at higher cost/g
+
+  Prep loss lives inside the prep batch. The old standalone “prep loss” stock re-rating flow should be removed
+  from normal navigation or demoted to admin correction only.
+
+  ### Production Batch
+  Purpose: convert prepared ingredient stock into frozen finished product.
+
+  Production batch flow:
+
+  ```text
+  Start Batch
+  -> Issue Prepared Ingredients
+  -> Review Ingredient Deviations
+  -> Freeze / Final Weigh
+  -> Carrier Attribution
+  -> Finalize
+  ```
+
+  There is no `Cooking` stage in this accounting flow. There is no required `Receiving -> Preparation ->
+  Cooking -> Freezing` chain. Cooking loss must not be accidentally charged to the carrier.
+
+  ## Recipe Rules
+
+  Each recipe version defines expected ingredient weights.
+
+  Example: `Chicken Biryani`
+
+  ```text
+  Prepared Chicken: 300g
+  Prepared Cucumber: 50g
+  Prepared Rice: 250g
+  Prepared Sauce: 40g
+  Carrier ingredient: Prepared Rice
+  ```
+
+  For a batch, expected ingredient weights come from the recipe version.
+
+  The recipe must have exactly one carrier ingredient. The carrier absorbs freezing/final output loss only.
+
+  Validation:
+  - recipe BOM ingredients must be prepared SKUs for meal production
+  - exactly one BOM line must be marked as carrier
+  - expected ingredient quantity must be greater than zero
+  - output SKU must be a finished/frozen SKU
+
+  ## Production Accounting
+
+  ### Ingredient Issue
+  The kitchen weighs each prepared ingredient issued into the batch.
+
+  For each BOM line:
+
+  ```text
+  expectedQtyG = recipe BOM quantity
+  actualIssuedQtyG = user-entered issued weight
+  varianceG = actualIssuedQtyG - expectedQtyG
+  variancePercent = abs(varianceG / expectedQtyG)
+  ```
+
+  If variance exceeds the SKU tolerance, create a production deviation using the existing KM explanation and
+  GM review flow.
+
+  This catches:
+  - overuse
+  - underuse
+  - wrong weighing
+  - missing prepared stock
+  - possible theft or misuse
+
+  ### Frozen Output
+  After freezing/final packing, the kitchen enters one weight:
+
+  ```text
+  frozenOutputWeightG
+  ```
+
+  The system calculates:
+
+  ```text
+  totalIssuedWeightG = sum(actualIssuedQtyG)
+  freezingLossG = totalIssuedWeightG - frozenOutputWeightG
+  ```
+
+  Validation:
+  - `frozenOutputWeightG > 0`
+  - `frozenOutputWeightG <= totalIssuedWeightG`
+  - if `freezingLossG < 0`, block finalization
+  - if `freezingLossG` exceeds carrier issued weight, create/block with `unabsorbedShrinkG`
+
+  ### Carrier Attribution
+  The carrier absorbs freezing loss:
+
+  ```text
+  carrierFinalWeightG = carrierActualIssuedQtyG - freezingLossG
+  ```
+
+  Other ingredients keep their issued quantities.
+
+  If `carrierFinalWeightG < 0`:
+  - set carrier final weight to `0`
+  - record `unabsorbedShrinkG`
+  - require GM review before finalization
+
+  ### Cost
+  Cost comes from prepared ingredient stock consumed.
+
+  ```text
+  totalBatchCost = sum(consumed prepared ingredient batch costs)
+  finishedOutputUnitCost = totalBatchCost / frozenOutputWeightG
+  ```
+
+  Do not reprice the batch at cooking. Do not use planned output quantity for accounting.
+
+  ## UX Flow
+
+  ### Prep Batches Page
+  Replace normal `Prep Loss` with `Prep Batches`.
+
+  Screen sections:
+  - select raw input SKU and source kitchen stock batch
+  - select prepared output SKU
+  - enter raw input weight
+  - enter prepared output weight
+  - show prep loss and output cost/g preview
+  - submit creates prepared stock batch
+
+  Display:
+  ```text
+  Raw in: 10,000g
+  Prepared out: 8,700g
+  Prep loss: 1,300g
+  Cost retained: EGP X
+  Prepared cost/g: EGP Y
+  ```
+
+  ### Production Batches Page
+  Replace vague stage wizard with:
+
+  1. `Start`
+  Recipe, output SKU, output location.
+
+  2. `Issue Ingredients`
+  Table per BOM line:
+  - prepared SKU
+  - expected weight
+  - available prepared stock
+  - actual issued weight
+  - FEFO batch draw preview
+  - variance
+
+  3. `Deviations`
+  Show ingredient deviations and require KM explanation if needed.
+
+  4. `Freeze / Final Weigh`
+  Enter frozen output weight.
+  Show:
+  ```text
+  Total issued: 100,000g
+  Frozen output: 94,000g
+  Freezing loss: 6,000g
+  Carrier: Prepared Rice
+  Carrier after loss: 24,000g
+  ```
+
+  5. `Finalize`
+  Book finished frozen SKU stock batch.
+
+  ## API and Data Changes
+
+  ### Remove or Deprecate
+  - planned output quantity as accounting input
+  - required stage chain for normal production
+  - standalone prep-loss page from normal kitchen flow
+  - cooking stage from production-batch accounting
+
+  ### Add / Adjust
+  - recipe BOM remains ingredient-level expected weights
+  - production start no longer requires `PlannedOutputQtyG`
+  - production issue ingredients remains actual quantity per ingredient
+  - final output endpoint records `FrozenOutputWeightG`
+  - finalization uses actual ingredient issue sum and frozen output weight
+  - prepared ingredient SKUs must be distinguishable in catalogue
+
+  Minimum API shape:
+
+  ```csharp
+  StartProductionBatchRequest(
+      Guid RecipeVersionId,
+      Guid OutputSkuId,
+      Guid OutputLocationId
+  )
+
+  RecordFrozenOutputRequest(
+      decimal FrozenOutputWeightG,
+      DateTimeOffset? RecordedAt,
+      string? Notes
+  )
+  ```
+
+  Keep existing deviation review flow.
+
+  ## Acceptance Criteria
+
+  - Kitchen can prep raw ingredients into prepared SKU stock.
+  - Prepared SKU stock appears in inventory with correct cost/g.
+  - Meal production recipes consume prepared SKUs only.
+  - Production batch does not ask for planned output weight.
+  - Production batch does not ask for cooking weight.
+  - Production batch does not require vague stage weights.
+  - Ingredient-level actual issue creates deviations against recipe expected weights.
+  - Frozen output loss is calculated from total actual issued prepared ingredients.
+  - Carrier absorbs only freezing/final output loss.
+  - Finished frozen stock is booked at `total input cost / frozen output weight`.
+  - GM review flow still blocks finalization when deviations require approval.
+
+  ## Test Scenarios
+
+  1. Prep batch converts `Raw Chicken 10,000g` into `Prepared Chicken 8,700g`; prepared stock keeps full input
+  cost.
+  2. Production batch consumes prepared ingredients matching recipe exactly; no ingredient deviation.
+  3. Production batch issues too much prepared chicken; ingredient deviation is created.
+  4. Frozen output is less than total issued; carrier final quantity is reduced by the difference.
+  5. Frozen output is greater than total issued; finalization is blocked.
+  6. Freezing loss exceeds carrier issued weight; `unabsorbedShrinkG` is recorded and GM review is required.
+  7. Production recipe with raw SKU ingredient is rejected for meal production.
+  8. Recipe without exactly one carrier cannot start production.
+  9. Existing KM explanation and GM review flow still works for ingredient and output deviations.
+
+  ## Figma Flow
+
+  Create one FigJam/Figma flow with these nodes:
+
+  ```text
+  Raw Stock in Kitchen
+  -> Prep Batch
+  -> Prepared SKU Stock
+  -> Start Production Batch
+  -> Issue Prepared Ingredients
+  -> Ingredient Deviation Check
+  -> Freeze / Final Weigh
+  -> Carrier Attribution
+  -> Finalize Finished Frozen Stock
+  ```
+
+  Use swimlanes:
+  - Kitchen Manager
+  - Inventory/System
+  - General Manager
+
+  Decision diamonds:
+  - ingredient variance over tolerance?
+  - frozen output greater than issued?
+  - freezing loss exceeds carrier?
+  - GM resolved deviation?
+
+  Key callouts:
+  - “Prepared SKUs are real inventory.”
+  - “Production consumes prepared SKUs only.”
+  - “No cooking weight in accounting.”
+  - “Carrier absorbs freezing/final output loss only.”

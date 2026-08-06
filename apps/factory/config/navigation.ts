@@ -179,7 +179,7 @@ export const factoryNavGroups: FactoryNavGroup[] = [
     items: [
       { label: "Kitchen", labelKey: "nav.kitchen", href: factoryRoutes.kitchen, icon: ChefHat, check: { allOf: ["kitchen_requests.read"] } },
       { label: "Kitchen Stock", labelKey: "nav.kitchenStock", href: factoryRoutes.kitchenStock, icon: Utensils, check: { allOf: ["inventory.view"] } },
-      { label: "Record Prep Loss", labelKey: "nav.kitchenPrep", href: factoryRoutes.kitchenPrep, icon: Scissors, check: { allOf: ["inventory.view", "kitchen_stock.prep_loss.record"] } },
+      { label: "Prep Batches", labelKey: "nav.kitchenPrep", href: factoryRoutes.kitchenPrep, icon: Scissors, check: { allOf: ["inventory.view", "kitchen_stock.prep_loss.record"] } },
       { label: "Kitchen Requests", labelKey: "nav.kitchenRequests", href: factoryRoutes.kitchenRequests, icon: ClipboardList, check: { allOf: ["kitchen_requests.read"] } },
       { label: "Kitchen Deliveries", labelKey: "nav.kitchenDeliveries", href: factoryRoutes.kitchenDeliveries, icon: PackageCheck, check: { allOf: ["kitchen_requests.read"] } },
       { label: "Kitchen Discrepancy Report", labelKey: "nav.kitchenDiscrepancyReport", href: factoryRoutes.kitchenDiscrepancyReport, icon: GitMerge, check: { allOf: ["kitchen_requests.discrepancies.manage"] } },

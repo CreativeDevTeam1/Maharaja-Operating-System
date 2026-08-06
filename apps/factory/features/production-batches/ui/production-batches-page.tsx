@@ -6,7 +6,6 @@ import {
   AlertTriangle,
   Boxes,
   CheckCircle2,
-  ChefHat,
   Factory,
   FileUp,
   Flame,
@@ -51,8 +50,6 @@ import {
   PageLoading,
   SectionCard,
   StatusBanner,
-  SummaryGrid,
-  SummaryItem,
   TableActionButton,
   TableActionCell,
   TableActionHead,
@@ -63,9 +60,6 @@ import {
 import { formatGrams, formatMoney, formatNumber, formatPercent, localizeValidationMessage, toneBadge, useFactoryTranslation, usePagination } from "@/lib";
 import { usersApi } from "@/lib/api";
 import { useProductionBatchesWorkspace } from "../application/use-production-batches-workspace";
-
-/** In order. The last one is the weight the batch books into stock. */
-const stageOptions = ["RECEIVING", "PREPARATION", "COOKING", "FREEZING"];
 
 /** Inline field error announced to screen readers the moment it appears. */
 function FieldError({ id, message }: { id: string; message?: string }) {
@@ -78,13 +72,14 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   );
 }
 
-type WizardStep = "create" | "stages" | "consume" | "deviations" | "finalize";
+type WizardStep = "create" | "consume" | "deviations" | "freeze" | "finalize";
 
 function continuationStep(batch: ProductionBatchResponse, deviationCount: number): WizardStep {
   if (batch.status === "FINALIZED") return "finalize";
   const ingredientsConsumed = batch.ingredients.some((ingredient) => ingredient.consumedQuantityG != null);
-  if (!ingredientsConsumed) return "stages";
+  if (!ingredientsConsumed) return "consume";
   if (deviationCount > 0 && !batch.deviationAcknowledgedAt) return "deviations";
+  if (!batch.frozenOutputWeightG) return "freeze";
   return "finalize";
 }
 
@@ -96,10 +91,10 @@ function StepIndicator({ current }: { current: WizardStep }) {
       aria-label={t("Production batch workflow progress", "تقدم سير عمل دفعة الإنتاج")}
       currentStep={current}
       steps={[
-        { id: "create", label: t("Create Batch", "إنشاء الدفعة") },
-        { id: "stages", label: t("Record Stages", "تسجيل المراحل") },
-        { id: "consume", label: t("Consume Ingredients", "استهلاك المكونات") },
+        { id: "create", label: t("Start", "البدء") },
+        { id: "consume", label: t("Issue Ingredients", "صرف المكونات") },
         { id: "deviations", label: t("Deviations", "الانحرافات") },
+        { id: "freeze", label: t("Freeze / Weigh", "التجميد / الوزن") },
         { id: "finalize", label: t("Finalize", "الإنهاء") },
       ]}
     />
@@ -142,7 +137,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
     setCreateOpen(false);
     setResumeBatchId(id);
     setResumeLoadingId(id);
-    setStep("stages");
+    setStep("consume");
     setTouched({});
     workspace.resetWorkflow();
     const result = await workspace.selectBatch(id);
@@ -170,31 +165,19 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
   const validDraft =
     workspace.draft.recipeVersionId &&
     workspace.draft.outputSkuId &&
-    workspace.draft.outputLocationId &&
-    Number(workspace.draft.plannedOutputQtyG) > 0;
+    workspace.draft.outputLocationId;
 
   const draftDirty =
     step === "create" &&
     !workspace.saving &&
-    Boolean(workspace.draft.recipeVersionId || workspace.draft.outputSkuId || workspace.draft.plannedOutputQtyG);
+    Boolean(workspace.draft.recipeVersionId || workspace.draft.outputSkuId || workspace.draft.outputLocationId);
 
   const draftErrors = {
     recipeVersionId: workspace.draft.recipeVersionId ? undefined : t("Choose a recipe version.", "اختر إصدار الوصفة."),
     outputSkuId: workspace.draft.outputSkuId ? undefined : t("The selected recipe has no output SKU.", "الوصفة المحددة ليس لها صنف مخرج."),
     outputLocationId: workspace.draft.outputLocationId ? undefined : t("Choose an output location.", "اختر موقع المخرج."),
-    plannedOutputQtyG: Number(workspace.draft.plannedOutputQtyG) > 0 ? undefined : t("Planned output must be greater than zero.", "يجب أن تكون الكمية المخططة أكبر من صفر."),
   };
   const showError = (key: string, message?: string) => (touched[key] ? message : undefined);
-
-  const validStage =
-    workspace.selected &&
-    workspace.stageDraft.stageName &&
-    Number(workspace.stageDraft.quantityG) > 0;
-
-  const stageErrors = {
-    stageName: workspace.stageDraft.stageName ? undefined : t("Choose a stage.", "اختر مرحلة."),
-    quantityG: Number(workspace.stageDraft.quantityG) > 0 ? undefined : t("Quantity must be greater than zero.", "يجب أن تكون الكمية أكبر من صفر."),
-  };
 
   const selected = workspace.selected;
   const statusLabel = (status: string) => {
@@ -220,18 +203,33 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
   const validConsume = consumeRows.length > 0 && consumeRows.every((row) => row.valid);
   const consumeRowError = t("Enter a weight greater than zero.", "أدخل وزنًا أكبر من صفر.");
 
-  // The batch books whatever the last stage weighed. Appending a stage to stageOptions
-  // moves this on its own, which is how freezing will slot in.
-  const outputStageName = stageOptions[stageOptions.length - 1];
-  const actualOutputQtyG =
-    [...(selected?.stages ?? [])].reverse().find((stage) => stage.stageName === outputStageName)?.quantityG ?? null;
-  const validFinalize = Boolean(selected && actualOutputQtyG !== null && actualOutputQtyG > 0);
-  const finalizeError = validFinalize
-    ? undefined
-    : t(
-        `Record the ${outputStageName} stage weight before finalizing — that weight is what gets booked into stock.`,
-        "سجّل وزن المرحلة الأخيرة قبل الإنهاء، فهو الوزن الذي يُقيَّد في المخزون.",
-      );
+  const totalIssuedWeightG = consumeRows.reduce(
+    (sum, row) => sum + (row.ingredient.consumedQuantityG ?? (row.valid ? Number(row.entered) : 0)),
+    0,
+  );
+  const frozenOutputWeightG = Number(workspace.frozenOutputWeightG);
+  const validFrozenOutput =
+    workspace.frozenOutputWeightG.trim() !== "" &&
+    Number.isFinite(frozenOutputWeightG) &&
+    frozenOutputWeightG > 0 &&
+    totalIssuedWeightG > 0 &&
+    frozenOutputWeightG <= totalIssuedWeightG;
+  const frozenOutputError =
+    workspace.frozenOutputWeightG.trim() === ""
+      ? t("Enter frozen output weight.", "أدخل وزن المنتج المجمد.")
+      : !Number.isFinite(frozenOutputWeightG) || frozenOutputWeightG <= 0
+        ? t("Frozen output must be greater than zero.", "يجب أن يكون وزن المنتج المجمد أكبر من صفر.")
+        : frozenOutputWeightG > totalIssuedWeightG
+          ? t("Frozen output cannot be greater than total issued weight.", "لا يمكن أن يزيد وزن المنتج المجمد عن إجمالي المصروف.")
+          : undefined;
+  const freezingLossG = validFrozenOutput ? totalIssuedWeightG - frozenOutputWeightG : null;
+  const carrier = selected?.ingredients.find((ingredient) => ingredient.isCarrier)
+    ?? selected?.ingredients.find((ingredient) => ingredient.finalQuantityG != null && ingredient.finalQuantityG < (ingredient.consumedQuantityG ?? 0))
+    ?? selected?.ingredients.find((ingredient) => ingredient.finalQuantityG === 0)
+    ?? selected?.ingredients[0];
+  const carrierFinalWeightG =
+    carrier && freezingLossG !== null ? Math.max((carrier.consumedQuantityG ?? 0) - freezingLossG, 0) : null;
+  const validFinalize = Boolean(selected && (selected.frozenOutputWeightG ?? workspace.cost?.frozenOutputWeightG ?? frozenOutputWeightG) > 0);
   const hasDeviations = workspace.deviations.length > 0;
   const selectedOutputLocation = selected
     ? workspace.locations.find((location) => location.id === selected.outputLocationId)
@@ -256,27 +254,28 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
 
   async function doCreate() {
     const created = await workspace.createBatch();
-    if (created) setStep("stages");
+    if (created) setStep("consume");
   }
 
   async function handleConsume() {
     try {
       const refreshed = await workspace.runBatchAction("consume");
-      setStep(refreshed?.deviations.length ? "deviations" : "finalize");
+      setStep(refreshed?.deviations.length ? "deviations" : "freeze");
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
       if (!msg.toLowerCase().includes("already been consumed")) throw e;
-      setStep(hasDeviations ? "deviations" : "finalize");
+      setStep(hasDeviations ? "deviations" : "freeze");
     }
   }
 
   async function handleAcknowledge() {
     await workspace.runBatchAction("acknowledge");
-    setStep("finalize");
+    setStep("freeze");
   }
 
-  function advanceFromStages() {
-    setStep("consume");
+  async function handleFrozenOutput() {
+    await workspace.runBatchAction("frozen-output");
+    setStep("finalize");
   }
 
   function resetPopoverWorkflow() {
@@ -438,19 +437,6 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                 </Select>
                 <FieldError id="batch-output-location-error" message={showError("outputLocationId", draftErrors.outputLocationId)} />
               </FieldBlock>
-              <FieldBlock label={`${t("production.plannedOutput")} (g)`} required>
-                <Input
-                  type="number"
-                  min="1"
-                  step="1"
-                  value={workspace.draft.plannedOutputQtyG}
-                  aria-invalid={Boolean(showError("plannedOutputQtyG", draftErrors.plannedOutputQtyG))}
-                  aria-describedby={showError("plannedOutputQtyG", draftErrors.plannedOutputQtyG) ? "batch-planned-output-error" : undefined}
-                  onChange={(event) => workspace.updateDraft({ plannedOutputQtyG: event.target.value })}
-                  onBlur={() => markTouched("plannedOutputQtyG")}
-                />
-                <FieldError id="batch-planned-output-error" message={showError("plannedOutputQtyG", draftErrors.plannedOutputQtyG)} />
-              </FieldBlock>
             </FormGrid>
             <div className="mt-6 flex flex-wrap items-center justify-end gap-2">
               <Button
@@ -464,147 +450,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
           </SectionCard>
         ) : null}
 
-        {/* ── Step 2: Record Stages ── */}
-        {step === "stages" && selected ? (
-          <SectionCard
-            icon={ChefHat}
-            title={t("production.recordStage")}
-            description={t("production.recordStageDescription")}
-          >
-            <StatusBanner
-              tone="info"
-              title={`${t("production.stageBatchRef")}: ${selected.batchCode}`}
-              description={t("production.stageHint")}
-            />
-
-            <div className="mt-4">
-              <SummaryGrid columns={4}>
-                <SummaryItem label={t("Batch", "الدفعة")} value={selected.batchCode} />
-                <SummaryItem
-                  label={t("Recipe", "الوصفة")}
-                  value={recipeByVersionId.get(selected.recipeVersionId)?.name ?? t("Unknown recipe", "وصفة غير معروفة")}
-                />
-                <SummaryItem
-                  label={t("production.outputSku")}
-                  value={skuById.get(selected.outputSkuId) ? `${skuById.get(selected.outputSkuId)?.code} — ${skuById.get(selected.outputSkuId)?.nameEn}` : t("Unknown SKU", "صنف غير معروف")}
-                />
-                <SummaryItem
-                  label={t("production.outputLocation")}
-                  value={
-                    workspace.locations.find((location) => location.id === selected.outputLocationId)
-                      ? `${workspace.locations.find((location) => location.id === selected.outputLocationId)?.code}`
-                      : t("Unknown location", "موقع غير معروف")
-                  }
-                />
-                <SummaryItem label={t("production.plannedOutput")} value={formatGrams(selected.plannedOutputQtyG)} />
-                <SummaryItem label={t("production.status")} value={selected.status} tone={selected.status === "FINALIZED" ? "success" : "info"} />
-                <SummaryItem label={t("Started at", "بدأت في")} value={new Date(selected.startedAt).toLocaleString("en-GB")} />
-                <SummaryItem label={t("Started by", "بدأها")} value={directory.find((p) => p.id === selected.startedByUserId)?.fullName ?? t("Unknown user", "مستخدم غير معروف")} />
-                <SummaryItem
-                  label={t("production.effectiveCost")}
-                  value={selected.effectiveCostPerG == null ? t("Not yet computed", "لم تُحسب بعد") : `${formatNumber(selected.effectiveCostPerG, 4)} EGP/g`}
-                />
-                <SummaryItem
-                  label={t("production.deviations")}
-                  value={selected.hasDeviation ? t("Deviation flagged", "يوجد انحراف") : t("No deviation", "لا يوجد انحراف")}
-                  tone={selected.hasDeviation ? "warning" : "success"}
-                />
-              </SummaryGrid>
-            </div>
-
-            {selected.stages.length > 0 ? (
-              <div className="mt-4">
-                <p className="mb-2 text-xs font-medium text-muted-foreground">{t("Recorded stages", "المراحل المسجلة")}</p>
-                <DataTableScroll>
-                  <Table layout="content">
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="ps-4">{t("production.stage")}</TableHead>
-                        <TableHead>{t("production.quantity")}</TableHead>
-                        <TableHead>{t("Recorded at", "سُجلت في")}</TableHead>
-                        <TableHead>{t("Recorded by", "سجلها")}</TableHead>
-                        <TableHead>{t("production.notes")}</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {selected.stages.map((stage) => (
-                        <TableRow key={stage.id}>
-                          <TableCell className="ps-4 font-mono text-xs">{stage.stageName}</TableCell>
-                          <TableCell className="font-mono text-xs">{formatGrams(stage.quantityG)}</TableCell>
-                          <TableCell className="font-mono text-xs">{new Date(stage.recordedAt).toLocaleString("en-GB")}</TableCell>
-                          <TableCell className="font-mono text-xs">{stage.recordedByUserId}</TableCell>
-                          <TableCell className="text-xs text-muted-foreground">{stage.notes ?? "-"}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </DataTableScroll>
-              </div>
-            ) : null}
-
-            <FormGrid columns={3} className="mt-4">
-              <FieldBlock label={t("production.stage")} required>
-                <Select
-                  value={workspace.stageDraft.stageName}
-                  onValueChange={(stageName) => { workspace.updateStageDraft({ stageName }); markTouched("stageName"); }}
-                >
-                  <SelectTrigger
-                    aria-label={t("production.stage")}
-                    aria-invalid={Boolean(showError("stageName", stageErrors.stageName))}
-                    aria-describedby={showError("stageName", stageErrors.stageName) ? "batch-stage-name-error" : undefined}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {stageOptions.map((stage) => (
-                      <SelectItem key={stage} value={stage}>
-                        {stage}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FieldError id="batch-stage-name-error" message={showError("stageName", stageErrors.stageName)} />
-              </FieldBlock>
-              <FieldBlock label={`${t("production.quantity")} (g)`} required>
-                <Input
-                  type="number"
-                  min="1"
-                  step="1"
-                  value={workspace.stageDraft.quantityG}
-                  aria-invalid={Boolean(showError("stageQuantityG", stageErrors.quantityG))}
-                  aria-describedby={showError("stageQuantityG", stageErrors.quantityG) ? "batch-stage-quantity-error" : undefined}
-                  onChange={(event) => workspace.updateStageDraft({ quantityG: event.target.value })}
-                  onBlur={() => markTouched("stageQuantityG")}
-                />
-                <FieldError id="batch-stage-quantity-error" message={showError("stageQuantityG", stageErrors.quantityG)} />
-              </FieldBlock>
-              <FieldBlock label={t("production.notes")} className="md:col-span-2">
-                <Textarea
-                  rows={3}
-                  className="min-h-20 resize-y"
-                  value={workspace.stageDraft.notes}
-                  onChange={(event) => workspace.updateStageDraft({ notes: event.target.value })}
-                />
-              </FieldBlock>
-            </FormGrid>
-
-            <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
-              <Button
-                variant="outline"
-                disabled={!validStage || workspace.saving}
-                onClick={() => void workspace.addStage()}
-              >
-                <Plus className="size-3.5" />
-                {t("production.addStage")}
-              </Button>
-              <Button onClick={advanceFromStages}>
-                {t("production.next")}
-              </Button>
-            </div>
-          </SectionCard>
-        ) : null}
-
-        {/* ── Step 3: Consume ── */}
+        {/* ── Step 2: Issue Ingredients ── */}
         {step === "consume" && selected ? (
           <SectionCard
             icon={Play}
@@ -614,8 +460,8 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
             <MetricGrid columns={3}>
               <Metric
                 icon={Scale}
-                label={t("production.plannedOutput")}
-                value={formatGrams(selected.plannedOutputQtyG)}
+                label={t("Expected issue", "الصرف المتوقع")}
+                value={formatGrams(selected.ingredients.reduce((sum, ingredient) => sum + ingredient.plannedQuantityG, 0))}
               />
               <Metric
                 icon={Flame}
@@ -706,7 +552,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
             </DataTableScroll>
 
             <div className="mt-6 flex flex-wrap items-center justify-end gap-2">
-              <Button variant="outline" onClick={() => setStep("stages")}>
+              <Button variant="outline" onClick={() => setStep("create")}>
                 {t("production.back")}
               </Button>
               <Button disabled={!validConsume} onClick={() => void handleConsume()}>
@@ -749,8 +595,8 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
               />
               <Metric
                 icon={Boxes}
-                label={t("production.plannedOutput")}
-                value={workspace.cost ? formatGrams(workspace.cost.plannedOutputQtyG) : "-"}
+                label={t("Total issued", "إجمالي المصروف")}
+                value={formatGrams(totalIssuedWeightG)}
               />
             </MetricGrid>
 
@@ -824,8 +670,85 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                   {t("Submit explanation", "إرسال التفسير")}
                 </Button>
               ) : null}
-              <Button onClick={() => setStep("finalize")}>
-                {t("production.nextFinalize")}
+              <Button onClick={() => setStep("freeze")}>
+                {t("production.next")}
+              </Button>
+            </div>
+          </SectionCard>
+        ) : null}
+
+        {/* ── Step 4: Freeze / Final Weigh ── */}
+        {step === "freeze" && selected ? (
+          <SectionCard
+            icon={Scale}
+            title={t("Freeze / Final Weigh", "التجميد / الوزن النهائي")}
+            description={t(
+              "Enter the actual frozen output weight. Freezing loss is charged only to the carrier ingredient.",
+              "أدخل وزن المنتج المجمد الفعلي. يُحمَّل فقد التجميد على المكوّن الحامل فقط.",
+            )}
+          >
+            <MetricGrid columns={4}>
+              <Metric icon={Scale} label={t("Total issued", "إجمالي المصروف")} value={formatGrams(totalIssuedWeightG)} />
+              <Metric
+                icon={Scale}
+                label={t("Frozen output", "المخرج المجمد")}
+                value={workspace.frozenOutputWeightG ? formatGrams(frozenOutputWeightG) : "-"}
+                tone={frozenOutputError ? "warning" : undefined}
+              />
+              <Metric
+                icon={AlertTriangle}
+                label={t("Freezing loss", "فقد التجميد")}
+                value={freezingLossG === null ? "-" : formatGrams(freezingLossG)}
+                tone={freezingLossG && freezingLossG > 0 ? "warning" : "success"}
+              />
+              <Metric
+                icon={Boxes}
+                label={t("Carrier after loss", "الحامل بعد الفقد")}
+                value={carrierFinalWeightG === null ? "-" : formatGrams(carrierFinalWeightG)}
+                tone={carrierFinalWeightG === 0 && freezingLossG && freezingLossG > (carrier?.consumedQuantityG ?? 0) ? "warning" : undefined}
+              />
+            </MetricGrid>
+
+            <FormGrid columns={2} className="mt-4">
+              <FieldBlock label={`${t("Frozen output", "المخرج المجمد")} (g)`} required>
+                <Input
+                  type="number"
+                  min="1"
+                  step="0.0001"
+                  value={workspace.frozenOutputWeightG}
+                  aria-invalid={Boolean(showError("frozenOutputWeightG", frozenOutputError))}
+                  aria-describedby={showError("frozenOutputWeightG", frozenOutputError) ? "batch-frozen-output-error" : undefined}
+                  onChange={(event) => workspace.updateFrozenOutputWeightG(event.target.value)}
+                  onBlur={() => markTouched("frozenOutputWeightG")}
+                />
+                <FieldError id="batch-frozen-output-error" message={showError("frozenOutputWeightG", frozenOutputError)} />
+              </FieldBlock>
+              <FieldBlock label={t("Carrier ingredient", "المكوّن الحامل")}>
+                <div className="flex h-9 items-center rounded-md border border-border/60 px-3 text-sm text-foreground">
+                  {carrier ? (skuById.get(carrier.ingredientSkuId)?.nameEn ?? carrier.ingredientSkuId) : "-"}
+                </div>
+              </FieldBlock>
+            </FormGrid>
+
+            {freezingLossG !== null && freezingLossG > (carrier?.consumedQuantityG ?? 0) ? (
+              <StatusBanner
+                tone="warning"
+                className="mt-4"
+                title={t("Carrier cannot absorb all loss", "الحامل لا يستوعب كامل الفقد")}
+                description={t(
+                  `Unabsorbed shrink is ${formatGrams(freezingLossG - (carrier?.consumedQuantityG ?? 0))}. GM review is required before finalization.`,
+                  `الفقد غير المسند ${formatGrams(freezingLossG - (carrier?.consumedQuantityG ?? 0))}. يلزم مراجعة المدير العام قبل الإنهاء.`,
+                )}
+              />
+            ) : null}
+
+            <div className="mt-6 flex flex-wrap items-center justify-end gap-2">
+              <Button variant="outline" onClick={() => setStep(hasDeviations ? "deviations" : "consume")}>
+                {t("production.back")}
+              </Button>
+              <Button disabled={!validFrozenOutput} onClick={() => void handleFrozenOutput()}>
+                <Scale className="size-3.5" />
+                {t("Record frozen output", "تسجيل المخرج المجمد")}
               </Button>
             </div>
           </SectionCard>
@@ -845,12 +768,10 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
             />
 
             <MetricGrid columns={3} className="mt-4">
-              <Metric icon={Scale} label={t("production.plannedOutput")} value={formatGrams(selected.plannedOutputQtyG)} />
               <Metric
                 icon={Scale}
-                label={t("production.actualOutput")}
-                value={actualOutputQtyG === null ? "-" : formatGrams(actualOutputQtyG)}
-                tone={actualOutputQtyG === null ? "warning" : undefined}
+                label={t("Frozen output", "المخرج المجمد")}
+                value={formatGrams(selected.frozenOutputWeightG ?? workspace.cost?.frozenOutputWeightG ?? frozenOutputWeightG)}
               />
               <Metric
                 icon={MapPin}
@@ -874,15 +795,6 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
               />
             </MetricGrid>
 
-            {finalizeError ? (
-              <StatusBanner
-                tone="warning"
-                className="mt-4"
-                title={t("No output weight recorded", "لم يُسجَّل وزن المخرج")}
-                description={finalizeError}
-              />
-            ) : null}
-
             {selected.deviationAcknowledgedNotes ? (
               <StatusBanner
                 tone="warning"
@@ -904,50 +816,6 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
               />
             ) : null}
 
-            {/* Where the weight actually went, against what the recipe said it would. The declared
-                factors are read only here — they plan and flag, they never price anything. */}
-            {workspace.stageYields.length > 0 ? (
-              <DataTableScroll className="mt-4">
-                <Table layout="content">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t("Stage", "المرحلة")}</TableHead>
-                      <TableHead>{t("In", "الداخل")}</TableHead>
-                      <TableHead>{t("Out", "الخارج")}</TableHead>
-                      <TableHead>{t("Measured loss", "الفقد المقاس")}</TableHead>
-                      <TableHead>{t("Expected", "المتوقع")}</TableHead>
-                      <TableHead>{t("Variance", "الانحراف")}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {workspace.stageYields.map((row) => (
-                      <TableRow key={row.stageName}>
-                        <TableCell>{row.stageName}</TableCell>
-                        <TableCell className="font-mono text-xs">{formatGrams(row.inputWeightG)}</TableCell>
-                        <TableCell className="font-mono text-xs">{formatGrams(row.outputWeightG)}</TableCell>
-                        <TableCell className="font-mono text-xs">{formatPercent(row.actualLossFactor * 100)}</TableCell>
-                        <TableCell className="font-mono text-xs">
-                          {row.expectedLossFactor == null ? "-" : formatPercent(row.expectedLossFactor * 100)}
-                        </TableCell>
-                        <TableCell className="font-mono text-xs">
-                          {row.varianceFactor == null ? (
-                            "-"
-                          ) : (
-                            <Badge
-                              variant="outline"
-                              className={toneBadge[row.varianceFactor > 0.02 ? "warning" : "success"]}
-                            >
-                              {formatPercent(row.varianceFactor * 100)}
-                            </Badge>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </DataTableScroll>
-            ) : null}
-
             {/* The finished-meal breakdown only exists once attribution has run at finalize. */}
             {selected.status === "FINALIZED" ? (
               <DataTableScroll className="mt-4">
@@ -967,7 +835,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                       const consumed = ingredient.consumedQuantityG ?? 0;
                       const final = ingredient.finalQuantityG;
                       const cost = consumed * (ingredient.costPerUnitG ?? 0);
-                      const carried = final !== null && final !== undefined && final < consumed;
+                      const carried = ingredient.isCarrier || (final !== null && final !== undefined && final < consumed);
                       return (
                         <TableRow key={ingredient.id}>
                           <TableCell>
@@ -995,7 +863,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
             ) : null}
 
             <div className="mt-6 flex flex-wrap items-center justify-end gap-2">
-              <Button variant="outline" onClick={() => setStep(hasDeviations ? "deviations" : "consume")}>
+              <Button variant="outline" onClick={() => setStep("freeze")}>
                 {t("production.back")}
               </Button>
               <Button disabled={!validFinalize} onClick={() => setFinalizeOpen(true)}>
@@ -1052,7 +920,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
             <TableRow>
               <TableHead className="ps-4">{t("production.batch")}</TableHead>
               <TableHead>{t("production.status")}</TableHead>
-              <TableHead>{t("production.plannedOutput")}</TableHead>
+              <TableHead>{t("Frozen output", "المخرج المجمد")}</TableHead>
               <TableActionHead actionCount={1}>{t("production.actions")}</TableActionHead>
             </TableRow>
           </TableHeader>
@@ -1065,7 +933,9 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                     {statusLabel(row.status)}
                   </Badge>
                 </TableCell>
-                <TableCell className="font-mono text-xs">{formatGrams(row.plannedOutputQtyG)}</TableCell>
+                <TableCell className="font-mono text-xs">
+                  {row.frozenOutputWeightG == null ? "-" : formatGrams(row.frozenOutputWeightG)}
+                </TableCell>
                 <TableActionCell actionCount={1}>
                   <Dialog open={resumeBatchId === row.id} onOpenChange={(open) => changeResumeOpen(row.id, open)}>
                     <DialogTrigger asChild>

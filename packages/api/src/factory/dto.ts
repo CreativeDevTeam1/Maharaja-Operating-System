@@ -315,14 +315,18 @@ export type KitchenTransferLineRequest = {
   quantityG: number;
 };
 
-/** Trimming takes weight but no money: the batch holds its value and its rate per gram rises. */
-export type PrepLossRequest = {
-  weightOutG: number;
+/** Prep converts raw stock into a prepared SKU batch while retaining the full raw input cost. */
+export type PrepBatchRequest = {
+  rawInputWeightG: number;
+  preparedOutputSkuId: string;
+  preparedOutputWeightG: number;
 };
 
-export type PrepLossResponse = {
-  batchId: string;
+export type PrepBatchResponse = {
+  rawBatchId: string;
+  preparedBatchId: string;
   skuId: string;
+  preparedSkuId: string;
   weightInG: number;
   weightOutG: number;
   lostQtyG: number;
@@ -330,6 +334,9 @@ export type PrepLossResponse = {
   ratePerGAfter: number;
   retainedValue: number;
 };
+
+export type PrepLossRequest = { weightOutG: number };
+export type PrepLossResponse = PrepBatchResponse & { batchId: string };
 
 export type KitchenTransferResponse = {
   id: string;
@@ -1048,7 +1055,6 @@ export type ProductionBatchCreateRequest = {
   recipeVersionId: string;
   outputSkuId: string;
   outputLocationId: string;
-  plannedOutputQtyG: number;
 };
 
 /**
@@ -1066,7 +1072,8 @@ export type ProductionBatchResponse = {
   recipeVersionId: string;
   outputSkuId: string;
   outputLocationId: string;
-  plannedOutputQtyG: number;
+  plannedOutputQtyG?: number;
+  frozenOutputWeightG?: number | null;
   status: "IN_PROGRESS" | "FINALIZED" | string;
   startedAt: string;
   startedByUserId: string;
@@ -1100,6 +1107,7 @@ export type ProductionBatchIngredientResponse = {
   id: string;
   ingredientSkuId: string;
   plannedQuantityG: number;
+  isCarrier?: boolean;
   consumedQuantityG?: number | null;
   costPerUnitG?: number | null;
   /** Weight left in the finished output once the batch's shrink was charged to the carrier. */
@@ -1120,6 +1128,12 @@ export type ProductionStageYieldResponse = {
 export type ProductionBatchStageRequest = {
   stageName: "RECEIVING" | "PREPARATION" | "COOKING" | "FREEZING" | string;
   quantityG: number;
+  recordedAt?: string | null;
+  notes?: string | null;
+};
+
+export type RecordFrozenOutputRequest = {
+  frozenOutputWeightG: number;
   recordedAt?: string | null;
   notes?: string | null;
 };
@@ -1195,7 +1209,8 @@ export type ProductionBatchCostResponse = {
   batchId: string;
   effectiveCostPerG?: number | null;
   totalInputCost?: number | null;
-  plannedOutputQtyG: number;
+  plannedOutputQtyG?: number;
+  frozenOutputWeightG?: number | null;
 };
 
 export type ProductionBatchDeviationResponse = {
