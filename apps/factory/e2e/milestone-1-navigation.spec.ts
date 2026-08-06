@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const password = process.env.FACTORY_E2E_PASSWORD ?? "";
+const generalManagerUsername = process.env.FACTORY_E2E_GM_USERNAME ?? "gm";
 
 async function loginAs(page: Page, username: string, home: RegExp) {
   await page.goto("/login");
@@ -58,7 +59,7 @@ test.describe("Milestone 1 navigation contracts", () => {
   });
 
   test("General Manager sees consolidated navigation without Branch Requests", async ({ page }) => {
-    await loginAs(page, "gm", /\/dashboard$/);
+    await loginAs(page, generalManagerUsername, /\/dashboard$/);
 
     const primaryNav = page.getByRole("navigation", { name: "Primary navigation" });
     const groupLabels = primaryNav.locator('[data-sidebar="group-label"]');

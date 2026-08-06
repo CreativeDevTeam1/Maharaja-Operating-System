@@ -3,16 +3,12 @@ import type { KitchenManagerWorkspace } from "../domain/types";
 
 export const kitchenManagerWorkspace: KitchenManagerWorkspace = {
   generatedAt: "2026-05-31 10:45",
-  kpis: [
-    { id: "pending", iconKey: "requests", label: "Pending requests", value: "8", sub: "4 Main Kitchen / 4 Spices", tone: "warning" },
-    { id: "approved", iconKey: "approved", label: "Approved for dispatch", value: "6", sub: "Awaiting inventory issue", tone: "info" },
-    { id: "deliveries", iconKey: "deliveries", label: "Delivery confirmations", value: "5", sub: "2 require variance notes", tone: "danger" },
-    { id: "sla", iconKey: "sla", label: "Request SLA risk", value: "3", sub: "Needed within 2 hours", tone: "danger" },
-  ],
+  kitchenCount: 2,
+  overdueRequestCount: 1,
   requestQueue: [
     {
-      id: "KR-2038", area: "Main Kitchen", station: "Bakery line", skuSummary: "Flour Type 55, Butter, Heavy Cream",
-      requestedGrams: 86000, approvedGrams: 74000, status: "Approved", priority: "High", neededBy: "Today 13:00",
+      id: "KR-2038", areaLocationId: null, station: "Bakery line", skuSummary: "Flour Type 55, Butter, Heavy Cream",
+      requestedGrams: 86000, approvedGrams: 74000, status: "Approved", neededBy: "Today 13:00",
       owner: "Main Kitchen Manager", assignedStaff: "Omar Hassan", createdAt: "Today 08:05", updatedAt: "Today 10:12",
       operationalNote: "Bakery service-window replenishment.",
       requestedItems: [
@@ -22,8 +18,8 @@ export const kitchenManagerWorkspace: KitchenManagerWorkspace = {
       ],
     },
     {
-      id: "KR-2037", area: "Spices", station: "Spice prep", skuSummary: "Saffron, Cardamom, Cinnamon",
-      requestedGrams: 4200, approvedGrams: 0, status: "Pending GM Approval", priority: "Critical", neededBy: "Today 12:00",
+      id: "KR-2037", areaLocationId: null, station: "Spice prep", skuSummary: "Saffron, Cardamom, Cinnamon",
+      requestedGrams: 4200, approvedGrams: 0, status: "Pending GM Approval", neededBy: "Today 12:00",
       owner: "Spices Kitchen Manager", createdAt: "Today 09:18", updatedAt: "Today 09:18",
       operationalNote: "High-value spices require GM approval.",
       requestedItems: [
@@ -33,8 +29,8 @@ export const kitchenManagerWorkspace: KitchenManagerWorkspace = {
       ],
     },
     {
-      id: "KR-2036", area: "Main Kitchen", station: "Cold desserts", skuSummary: "Cream Cheese, Yogurt, Pistachios",
-      requestedGrams: 39000, approvedGrams: 18000, status: "Partially Fulfilled", priority: "Medium", neededBy: "Today 15:00",
+      id: "KR-2036", areaLocationId: null, station: "Cold desserts", skuSummary: "Cream Cheese, Yogurt, Pistachios",
+      requestedGrams: 39000, approvedGrams: 18000, status: "Partially Fulfilled", neededBy: "Today 15:00",
       owner: "Main Kitchen Manager", assignedStaff: "Mariam Adel", createdAt: "Today 07:42", updatedAt: "Today 09:55",
       operationalNote: "Cream Cheese carton short by 1.5 kg.",
       requestedItems: [
@@ -44,8 +40,8 @@ export const kitchenManagerWorkspace: KitchenManagerWorkspace = {
       ],
     },
     {
-      id: "KR-2035", area: "Spices", station: "Masala batch", skuSummary: "Cumin, Turmeric, Black Pepper",
-      requestedGrams: 12000, approvedGrams: 12000, status: "Fulfilled", priority: "Medium", neededBy: "Today 09:00",
+      id: "KR-2035", areaLocationId: null, station: "Masala batch", skuSummary: "Cumin, Turmeric, Black Pepper",
+      requestedGrams: 12000, approvedGrams: 12000, status: "Fulfilled", neededBy: "Today 09:00",
       owner: "Spices Kitchen Manager", assignedStaff: "Youssef Ali", createdAt: "Yesterday 16:20", updatedAt: "Today 08:44",
       requestedItems: [
         { id: "KRL-2035-1", name: "Cumin", requestedGrams: 5000, approvedGrams: 5000 },
@@ -55,20 +51,20 @@ export const kitchenManagerWorkspace: KitchenManagerWorkspace = {
     },
   ],
   deliveries: [
-    { id: "DL-KR-2038", requestId: "KR-2038", area: "Main Kitchen", dispatchedGrams: 74000, receivedGrams: 74000, varianceGrams: 0, status: "Confirmed", driverNote: "Delivered to bakery cold room", updatedAt: "10:20" },
-    { id: "DL-KR-2036", requestId: "KR-2036", area: "Main Kitchen", dispatchedGrams: 18000, receivedGrams: 16500, varianceGrams: -1500, status: "Partial", driverNote: "Cream Cheese carton short by 1.5kg", updatedAt: "09:55" },
-    { id: "DL-KR-2034", requestId: "KR-2034", area: "Spices", dispatchedGrams: 3200, receivedGrams: 0, varianceGrams: -3200, status: "Ready for confirmation", driverNote: "Waiting for Spices receiver", updatedAt: "09:30" },
+    { id: "DL-KR-2038", requestId: "KR-2038", areaLocationId: null, dispatchedGrams: 74000, receivedGrams: 74000, varianceGrams: 0, status: "Confirmed", driverNote: "Delivered to bakery cold room", updatedAt: "10:20" },
+    { id: "DL-KR-2036", requestId: "KR-2036", areaLocationId: null, dispatchedGrams: 18000, receivedGrams: 16500, varianceGrams: -1500, status: "Partial", driverNote: "Cream Cheese carton short by 1.5kg", updatedAt: "09:55" },
+    { id: "DL-KR-2034", requestId: "KR-2034", areaLocationId: null, dispatchedGrams: 3200, receivedGrams: 0, varianceGrams: -3200, status: "Ready for confirmation", driverNote: "Waiting for Spices receiver", updatedAt: "09:30" },
   ],
   discrepancies: [],
   consumption: [
-    { id: "KC-551", area: "Main Kitchen", sku: "Heavy Cream", plannedGrams: 42000, actualGrams: 43800, varianceGrams: 1800, batch: "B-3398", status: "Over plan" },
-    { id: "KC-552", area: "Spices", sku: "Saffron Strands", plannedGrams: 620, actualGrams: 590, varianceGrams: -30, batch: "B-SF-091", status: "Under plan" },
-    { id: "KC-553", area: "Main Kitchen", sku: "Flour Type 55", plannedGrams: 120000, actualGrams: 120000, varianceGrams: 0, batch: "B-FL-455", status: "On plan" },
+    { id: "KC-551", areaLocationId: null, sku: "Heavy Cream", plannedGrams: 42000, actualGrams: 43800, varianceGrams: 1800, batch: "B-3398", status: "Over plan" },
+    { id: "KC-552", areaLocationId: null, sku: "Saffron Strands", plannedGrams: 620, actualGrams: 590, varianceGrams: -30, batch: "B-SF-091", status: "Under plan" },
+    { id: "KC-553", areaLocationId: null, sku: "Flour Type 55", plannedGrams: 120000, actualGrams: 120000, varianceGrams: 0, batch: "B-FL-455", status: "On plan" },
   ],
   alerts: [
-    { id: "KA-902", area: "Spices", priority: "Critical", title: "Saffron request blocked by GM approval", owner: "Spices Kitchen Manager", age: "48 min", linkedRecord: "KR-2037" },
-    { id: "KA-901", area: "Main Kitchen", priority: "High", title: "Partial delivery variance requires receiver note", owner: "Main Kitchen Manager", age: "1 h 12 min", linkedRecord: "DL-KR-2036" },
-    { id: "KA-900", area: "Main Kitchen", priority: "Medium", title: "Heavy Cream usage over plan by 1,800 g", owner: "Main Kitchen Manager", age: "2 h", linkedRecord: "KC-551" },
+    { id: "KA-902", areaLocationId: null, priority: "Critical", title: "Saffron request blocked by GM approval", owner: "Spices Kitchen Manager", age: "48 min", linkedRecord: "KR-2037" },
+    { id: "KA-901", areaLocationId: null, priority: "High", title: "Partial delivery variance requires receiver note", owner: "Main Kitchen Manager", age: "1 h 12 min", linkedRecord: "DL-KR-2036" },
+    { id: "KA-900", areaLocationId: null, priority: "Medium", title: "Heavy Cream usage over plan by 1,800 g", owner: "Main Kitchen Manager", age: "2 h", linkedRecord: "KC-551" },
   ],
 };
 

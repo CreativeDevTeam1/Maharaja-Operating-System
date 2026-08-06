@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { AlertCircle, CheckCircle2, ExternalLink, Flag, Link2, ShieldAlert } from "lucide-react";
+import { AlertCircle, CheckCircle2, ExternalLink, Link2, ShieldAlert } from "lucide-react";
 import {
   Badge,
   Button,
@@ -18,8 +18,6 @@ import {
   categoryLabel,
   detailCategoryLabel,
   moduleLabel,
-  priorityBadgeClass,
-  priorityLabel,
   statusBadgeClass,
   statusLabel,
 } from "./styles";
@@ -89,10 +87,6 @@ export function AlertDetailsDialog({ row, trigger, onStatusChange }: AlertDetail
       }
     >
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Badge variant="outline" className={cn("h-5 text-[10px]", priorityBadgeClass(row.priority))}>
-          <Flag className="me-1 size-3" aria-hidden="true" />
-          {priorityLabel(row.priority, t)}
-        </Badge>
         <Badge variant="outline" className={cn("h-5 text-[10px]", statusBadgeClass(row.status))}>
           {statusLabel(row.status, t)}
         </Badge>
@@ -101,7 +95,6 @@ export function AlertDetailsDialog({ row, trigger, onStatusChange }: AlertDetail
       <DetailsDialogGrid>
         <DetailsDialogItem label={t("alertsMonitoring.alertType")} value={categoryLabel(row.category, isRtl)} />
         <DetailsDialogItem label={t("alertsMonitoring.status")} value={statusLabel(row.status, t)} />
-        <DetailsDialogItem label={t("alertsMonitoring.priority")} value={priorityLabel(row.priority, t)} />
         <DetailsDialogItem label={t("alertsMonitoring.location")} value={row.location} />
         <DetailsDialogItem label={t("alertsMonitoring.relatedSku")} value={row.sku} />
         <DetailsDialogItem label={t("alertsMonitoring.relatedEntity")} value={row.affectedEntity} />

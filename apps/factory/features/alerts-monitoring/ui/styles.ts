@@ -1,6 +1,6 @@
 import { AlertCircle, AlertOctagon, AlertTriangle, Calendar, Clock, FileWarning, TrendingUp } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import type { AlertCategory, AlertPriority, AlertStatus } from "../domain/types";
+import type { AlertCategory, AlertStatus } from "../domain/types";
 
 export type CategoryTone = "warning" | "danger" | "info";
 
@@ -23,20 +23,6 @@ export const categoryMeta: Record<AlertCategory, CategoryMeta> = {
   FINANCE_PUSH_FAILURE: { en: "Finance export failure", ar: "فشل الدفع المالي", detailEn: "Finance export failure", detailAr: "فشل الدفع المالي", icon: AlertCircle, tone: "danger" },
 };
 
-export function priorityClass(priority: AlertPriority): string {
-  if (priority === "Critical") return "text-danger-foreground dark:text-danger-foreground";
-  if (priority === "High") return "text-warning-foreground dark:text-warning-foreground";
-  if (priority === "Low") return "text-muted-foreground";
-  return "text-foreground";
-}
-
-export function priorityBadgeClass(priority: AlertPriority): string {
-  if (priority === "Critical") return "border-danger/30 bg-danger/10 text-danger-foreground dark:text-danger-foreground";
-  if (priority === "High") return "border-warning/30 bg-warning/10 text-warning-foreground dark:text-warning-foreground";
-  if (priority === "Low") return "border-border bg-muted text-muted-foreground";
-  return "border-info/30 bg-info/10 text-info-foreground dark:text-info-foreground";
-}
-
 export function statusBadgeClass(status: AlertStatus): string {
   if (status === "unread") return "border-info/30 bg-info/10 text-info-foreground dark:text-info-foreground";
   if (status === "active") return "border-warning/30 bg-warning/10 text-warning-foreground dark:text-warning-foreground";
@@ -53,13 +39,6 @@ export function categoryIconClass(tone: CategoryTone): string {
 import type { FactoryTranslator } from "@/lib";
 
 export type Translate = FactoryTranslator;
-
-export function priorityLabel(value: AlertPriority, t: Translate): string {
-  if (value === "Critical") return t("alertsMonitoring.critical");
-  if (value === "High") return t("alertsMonitoring.high");
-  if (value === "Low") return t("alertsMonitoring.low");
-  return t("alertsMonitoring.normal");
-}
 
 export function statusLabel(value: AlertStatus, t: Translate): string {
   if (value === "unread") return t("alertsMonitoring.unread");

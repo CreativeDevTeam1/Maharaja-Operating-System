@@ -9,7 +9,6 @@ import {
   formatRelativeTime,
   notificationMessage,
   notificationTitle,
-  priorityLabel,
   type NotificationLanguage,
 } from "../infrastructure/notification-localization";
 
@@ -20,17 +19,7 @@ function priorityToKind(priority?: string): NotificationItem["kind"] {
   return "info";
 }
 
-function toPriority(priority?: string): NonNullable<NotificationItem["priority"]> {
-  const p = priority?.toLowerCase();
-  if (p === "urgent" || p === "critical") return "Critical";
-  if (p === "high" || p === "medium") return "High";
-  if (p === "low") return "Low";
-  return "Normal";
-}
-
 function toItem(n: FactoryNotification, language: NotificationLanguage): NotificationItem {
-  const priority = toPriority(n.priority);
-
   return {
     id: n.id,
     kind: priorityToKind(n.priority),
@@ -38,8 +27,6 @@ function toItem(n: FactoryNotification, language: NotificationLanguage): Notific
     message: notificationMessage(n, language),
     time: formatRelativeTime(n.createdAt, language),
     unread: !n.isRead,
-    priority,
-    priorityLabel: priorityLabel(priority, language),
     href: `/dashboard/notifications#${encodeURIComponent(n.id)}`,
   };
 }

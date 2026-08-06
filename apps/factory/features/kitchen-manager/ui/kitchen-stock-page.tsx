@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { Boxes, Eye, FileSpreadsheet, Utensils } from "lucide-react";
 import type { CurrentStockResponse, LocationResponse } from "@maharaja/api/factory";
-import { ProtectedRoute, useSession } from "@maharaja/auth";
+import { ProtectedRoute } from "@maharaja/auth";
 import {
   Badge,
   Button,
@@ -91,8 +91,6 @@ export function getKitchenStockLevel(row: Pick<CurrentStockResponse, "quantityG"
 
 export function KitchenStockPage() {
   const { language, t, isRtl } = useFactoryTranslation();
-  const { user } = useSession();
-  const myKitchenLocationId = user?.role === "kitchen_manager" ? user.kitchenLocationId ?? null : null;
   const [state, setState] = useState<PageState>({ status: "loading", rows: [], locations: [] });
   const [locationFilter, setLocationFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<KitchenStockStatusFilter>("all");
@@ -104,13 +102,9 @@ export function KitchenStockPage() {
 
     async function loadStock() {
       try {
-        const allLocations = await locationsApi.list({ type: "Kitchen", isActive: true });
-        // Kitchen Manager is scoped 1:1 to a kitchen; the current-stock endpoint already
-        // silently confines results to that kitchen regardless of locationId requested, so
-        // querying every kitchen location here would just return the same rows N times.
-        const locations = myKitchenLocationId
-          ? allLocations.filter((loc) => loc.id === myKitchenLocationId)
-          : allLocations;
+        // Every kitchen: one Kitchen Manager owns stock across all of them, and the
+        // location filter below is what narrows the table to one.
+        const locations = await locationsApi.list({ type: "Kitchen", isActive: true });
         const stockResults = await Promise.all(
           locations.map((loc) => inventoryApi.currentStock({ locationId: loc.id }))
         );
@@ -130,7 +124,7 @@ export function KitchenStockPage() {
     return () => {
       active = false;
     };
-  }, [myKitchenLocationId]);
+  }, []);
 
   if (state.status === "loading") {
     return (
@@ -154,9 +148,8 @@ export function KitchenStockPage() {
   const locationNames = new Map(
     state.locations.map((location) => [location.id, language === "ar" ? location.nameAr : location.nameEn]),
   );
-  const activeLocationFilter = myKitchenLocationId ?? locationFilter;
   const filtered = state.rows.filter((row) => {
-    const matchesLocation = activeLocationFilter === "all" || row.locationId === activeLocationFilter;
+    const matchesLocation = locationFilter === "all" || row.locationId === locationFilter;
     const matchesStatus = statusFilter === "all" || getKitchenStockLevel(row) === statusFilter;
     const matchesClassification = classificationTab === "finished"
       ? row.classification === CLASSIFICATION_FINISHED
@@ -212,69 +205,74 @@ export function KitchenStockPage() {
           }
         />
 
-        {lowStockCount > 0 ? (
-          <StatusBanner
-            tone="warning"
-            title={t("kitchenStock.lowStockWarning")}
-            description={t("kitchenStock.lowStockHint")}
-          />
-        ) : null}
-
-        <SectionCard
-          icon={Boxes}
-          title={t("kitchenStock.currentStock")}
-          description={t("kitchenStock.currentStockDesc")}
-          headerActions={
-            <CardHeaderFilters aria-label={t("kitchenStock.filters")}>
-              <Select value={activeLocationFilter} onValueChange={setLocationFilter}>
-                <SelectTrigger
-                  className="bg-background"
-                  aria-label={t("kitchenStock.filterLocation")}
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {!myKitchenLocationId ? (
-                    <SelectItem value="all">{t("kitchenStock.allLocations")}</SelectItem>
-                  ) : null}
-                  {state.locations.map((location) => (
-                    <SelectItem key={location.id} value={location.id}>
-                      {locationNames.get(location.id) ?? location.code}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              <Select
-                value={statusFilter}
-                onValueChange={(value) => setStatusFilter(value as KitchenStockStatusFilter)}
-              >
-                <SelectTrigger
-                  className="bg-background"
-                  aria-label={t("kitchenStock.statusFilter")}
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t("kitchenStock.allStatuses")}</SelectItem>
-                  <SelectItem value="in_stock">{t("kitchenStock.in_stock")}</SelectItem>
-                  <SelectItem value="low_stock">{t("kitchenStock.low_stock")}</SelectItem>
-                  <SelectItem value="out_of_stock">{t("kitchenStock.out_of_stock")}</SelectItem>
-                  <SelectItem value="expiring_soon">{t("kitchenStock.expiring_soon")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </CardHeaderFilters>
-          }
-          contentPadding="bare"
+        <Tabs
+          className="space-y-4 sm:space-y-5"
+          value={classificationTab}
+          onValueChange={(value) => setClassificationTab(value as ClassificationTab)}
         >
-          <p className="sr-only" role="status" aria-live="polite">
-            {t("kitchenStock.resultsCount", { count: filtered.length })}
-          </p>
-          <Tabs value={classificationTab} onValueChange={(value) => setClassificationTab(value as ClassificationTab)}>
-            <TabsList className="mx-4 mt-3">
-              <TabsTrigger value="raw">{t("inventory.rawMaterials")}</TabsTrigger>
-              <TabsTrigger value="finished">{t("inventory.finishedProducts")}</TabsTrigger>
-            </TabsList>
+          {/* Nudged down to sit closer to the card it controls. `relative` rather than a
+              margin so only the tab list shifts — the card below stays where it is. */}
+          <TabsList className="relative top-[10px]">
+            <TabsTrigger value="raw">{t("inventory.rawMaterials")}</TabsTrigger>
+            <TabsTrigger value="finished">{t("inventory.finishedProducts")}</TabsTrigger>
+          </TabsList>
+
+          {lowStockCount > 0 ? (
+            <StatusBanner
+              tone="warning"
+              title={t("kitchenStock.lowStockWarning")}
+              description={t("kitchenStock.lowStockHint")}
+            />
+          ) : null}
+
+          <SectionCard
+            icon={Boxes}
+            title={t("kitchenStock.currentStock")}
+            description={t("kitchenStock.currentStockDesc")}
+            headerActions={
+              <CardHeaderFilters aria-label={t("kitchenStock.filters")}>
+                <Select value={locationFilter} onValueChange={setLocationFilter}>
+                  <SelectTrigger
+                    className="bg-background"
+                    aria-label={t("kitchenStock.filterLocation")}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t("kitchenStock.allLocations")}</SelectItem>
+                    {state.locations.map((location) => (
+                      <SelectItem key={location.id} value={location.id}>
+                        {locationNames.get(location.id) ?? location.code}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <Select
+                  value={statusFilter}
+                  onValueChange={(value) => setStatusFilter(value as KitchenStockStatusFilter)}
+                >
+                  <SelectTrigger
+                    className="bg-background"
+                    aria-label={t("kitchenStock.statusFilter")}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t("kitchenStock.allStatuses")}</SelectItem>
+                    <SelectItem value="in_stock">{t("kitchenStock.in_stock")}</SelectItem>
+                    <SelectItem value="low_stock">{t("kitchenStock.low_stock")}</SelectItem>
+                    <SelectItem value="out_of_stock">{t("kitchenStock.out_of_stock")}</SelectItem>
+                    <SelectItem value="expiring_soon">{t("kitchenStock.expiring_soon")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </CardHeaderFilters>
+            }
+            contentPadding="bare"
+          >
+            <p className="sr-only" role="status" aria-live="polite">
+              {t("kitchenStock.resultsCount", { count: filtered.length })}
+            </p>
             <TabsContent value={classificationTab}>
               <DataTableScroll className="border-t border-border">
                 <Table>
@@ -311,8 +309,8 @@ export function KitchenStockPage() {
                 </Table>
               </DataTableScroll>
             </TabsContent>
-          </Tabs>
-        </SectionCard>
+          </SectionCard>
+        </Tabs>
       </PageContainer>
     </ProtectedRoute>
   );

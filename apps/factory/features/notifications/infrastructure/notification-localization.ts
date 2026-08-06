@@ -1,5 +1,4 @@
 import type { FactoryNotification } from "@maharaja/api/factory";
-import type { NotificationPriority } from "../domain/types";
 
 export type NotificationLanguage = "en" | "ar";
 
@@ -26,14 +25,6 @@ function numberText(metadata: NotificationMetadata, key: string): string {
     return new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 }).format(value);
   }
   return text(metadata, key);
-}
-
-export function priorityLabel(priority: NotificationPriority, language: NotificationLanguage): string {
-  if (language !== "ar") return priority;
-  if (priority === "Critical") return "حرجة";
-  if (priority === "High") return "عالية";
-  if (priority === "Low") return "منخفضة";
-  return "عادية";
 }
 
 export function formatNotificationType(type?: string | null, language: NotificationLanguage = "en"): string {

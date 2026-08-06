@@ -9,16 +9,31 @@ import type {
 import type { DispatchQueueRow, RequestStatus } from "../domain/types";
 
 const STORAGE_KEY = "maharaja_last_kitchen_dispatch";
-const DISPATCHABLE_STATUSES = new Set(["APPROVED_FULL", "APPROVED_PARTIAL"]);
 export const MAIN_KITCHEN_KEY = "__MAIN_KITCHEN__";
 
+/**
+ * Backend KitchenRequest.Statuses → the dispatch queue's own status vocabulary.
+ *
+ * CLOSED and DISCREPANCY_REVIEW were previously unmapped and fell to CANCELLED, which
+ * read as "someone called this off" on a delivery that had actually landed short.
+ * DISCREPANCY_TERMINAL already existed in the union and in BLOCKED_DISPATCH_STATUSES —
+ * nothing ever produced it until now.
+ */
+const API_STATUS_TO_UI: Record<string, RequestStatus> = {
+  APPROVED_FULL: "APPROVED",
+  APPROVED_PARTIAL: "PARTIALLY_FULFILLED",
+  DISPATCHED: "FULFILLED",
+  RECEIVED: "FULFILLED",
+  CLOSED: "FULFILLED",
+  DISCREPANCY_REVIEW: "DISCREPANCY_TERMINAL",
+  REJECTED: "REJECTED",
+};
+
 function statusToUiStatus(status: string): RequestStatus {
-  if (status === "APPROVED_FULL") return "APPROVED";
-  if (status === "APPROVED_PARTIAL") return "PARTIALLY_FULFILLED";
-  if (status === "DISPATCHED") return "FULFILLED";
-  if (status === "RECEIVED") return "FULFILLED";
-  if (status === "REJECTED") return "REJECTED";
-  return DISPATCHABLE_STATUSES.has(status) ? "APPROVED" : "CANCELLED";
+  // DRAFT and SUBMITTED have no dispatch-queue equivalent and this screen never lists
+  // them. CANCELLED is the deliberate fallback because it sits in
+  // BLOCKED_DISPATCH_STATUSES: an unrecognised status fails closed, never dispatchable.
+  return API_STATUS_TO_UI[status] ?? "CANCELLED";
 }
 
 function hoursSince(value: string) {

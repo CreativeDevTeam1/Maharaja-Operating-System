@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const password = process.env.FACTORY_E2E_PASSWORD ?? "";
+const generalManagerUsername = process.env.FACTORY_E2E_GM_USERNAME ?? "gm";
 
 async function loginAs(page: Page, username: string, home: RegExp) {
   await page.goto("/login");
@@ -14,7 +15,8 @@ test.describe("Milestone 2 navigation regressions", () => {
   test.skip(!password, "Set FACTORY_E2E_PASSWORD for the dedicated role accounts.");
 
   test("inventory location filter is Back-safe and stock View preserves page context", async ({ page }) => {
-    await loginAs(page, "inventory", /\/dashboard\/inventory$/);
+    await loginAs(page, "inventory", /\/dashboard(?:\/inventory)?$/);
+    await page.goto("/dashboard/inventory");
 
     const location = page.getByRole("combobox", { name: "Location filter" });
     await location.click();
@@ -47,7 +49,7 @@ test.describe("Milestone 2 navigation regressions", () => {
   });
 
   test("goods receipt pickers search labels and dirty navigation is guarded", async ({ page }) => {
-    await loginAs(page, "inventory", /\/dashboard\/inventory$/);
+    await loginAs(page, "inventory", /\/dashboard(?:\/inventory)?$/);
     await page.goto("/dashboard/inventory/new-goods-receipt");
 
     // The workflow starts empty; the form lives in the shared dialog.
@@ -92,7 +94,7 @@ test.describe("Milestone 2 navigation regressions", () => {
   });
 
   test("approval and recipe table actions open accessible in-context details", async ({ page }) => {
-    await loginAs(page, "gm", /\/dashboard$/);
+    await loginAs(page, generalManagerUsername, /\/dashboard$/);
 
     await page.goto("/dashboard#approval-workspace");
     const approvalTrigger = page.getByRole("button", { name: /^View / }).first();
@@ -117,7 +119,7 @@ test.describe("Milestone 2 navigation regressions", () => {
   });
 
   test("production batch table actions open a resumable in-context workflow", async ({ page }) => {
-    await loginAs(page, "gm", /\/dashboard$/);
+    await loginAs(page, generalManagerUsername, /\/dashboard$/);
     await page.goto("/dashboard/production/batches");
 
     const batchRow = page.locator("tbody tr").filter({ hasText: "In progress" }).first();

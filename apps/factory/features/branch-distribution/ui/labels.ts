@@ -1,4 +1,4 @@
-import type { ConfirmationStatus, DirectLineStatus, Priority } from "../domain/types";
+import type { ConfirmationStatus, DirectLineStatus } from "../domain/types";
 
 import type { FactoryTranslator } from "@/lib";
 
@@ -30,19 +30,6 @@ export function confirmationLabel(value: ConfirmationStatus, t: Translate): stri
   }
 }
 
-export function priorityLabel(value: Priority, t: Translate): string {
-  switch (value) {
-    case "Critical":
-      return t("branchDistribution.critical");
-    case "High":
-      return t("branchDistribution.high");
-    case "Low":
-      return t("branchDistribution.low");
-    case "Normal":
-      return t("branchDistribution.normal");
-  }
-}
-
 export function statusClass(status: DirectLineStatus): string {
   if (status === "PARTIALLY_DISPATCHED") return "border-warning/30 bg-warning/10 text-warning-foreground dark:text-warning-foreground";
   if (status === "DISCREPANCY") return "border-danger/30 bg-danger/10 text-danger-foreground dark:text-danger-foreground";
@@ -57,9 +44,3 @@ export function confirmationClass(status: ConfirmationStatus): string {
   return "border-info/30 bg-info/10 text-info-foreground dark:text-info-foreground";
 }
 
-export function priorityClass(priority: Priority): string {
-  if (priority === "Critical") return "text-danger-foreground dark:text-danger-foreground";
-  if (priority === "High") return "text-warning-foreground dark:text-warning-foreground";
-  if (priority === "Low") return "text-muted-foreground";
-  return "text-foreground";
-}

@@ -1,4 +1,4 @@
-import type { Kitchen, Priority, RequestStatus } from "../domain/types";
+import type { Kitchen, RequestStatus } from "../domain/types";
 
 import type { FactoryTranslator } from "@/lib";
 
@@ -27,28 +27,9 @@ export function statusLabel(value: RequestStatus, t: Translate): string {
   }
 }
 
-export function priorityLabel(value: Priority, t: Translate): string {
-  switch (value) {
-    case "Critical":
-      return t("kitchenDispatch.critical");
-    case "High":
-      return t("kitchenDispatch.high");
-    case "Low":
-      return t("kitchenDispatch.low");
-    case "Normal":
-      return t("kitchenDispatch.normal");
-  }
-}
-
 export function statusClass(status: RequestStatus): string {
   if (status === "PARTIALLY_FULFILLED") return "border-warning/30 bg-warning/10 text-warning-foreground dark:text-warning-foreground";
   if (status === "APPROVED") return "border-success/30 bg-success/10 text-success-foreground dark:text-success-foreground";
   return "border-border bg-muted text-muted-foreground";
 }
 
-export function priorityClass(priority: Priority): string {
-  if (priority === "Critical") return "text-danger-foreground dark:text-danger-foreground";
-  if (priority === "High") return "text-warning-foreground dark:text-warning-foreground";
-  if (priority === "Low") return "text-muted-foreground";
-  return "text-foreground";
-}

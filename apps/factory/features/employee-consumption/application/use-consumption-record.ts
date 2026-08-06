@@ -8,6 +8,13 @@ import { employeeConsumptionService } from "../infrastructure";
 
 const INITIAL_LOOKUPS: ConsumptionLookups = { employees: [], skus: [] };
 
+function uniqueLookupOptions(next: ConsumptionLookups): ConsumptionLookups {
+  return {
+    employees: [...new Set(next.employees)],
+    skus: [...new Map(next.skus.map((sku) => [sku.id, sku])).values()],
+  };
+}
+
 /** A blank line for the dialog to start editing from. */
 export function blankConsumptionLine(employees: string[], skus: ConsumptionSkuOption[]): ConsumptionLine {
   return newLine(employees, skus);
@@ -67,7 +74,7 @@ export function useConsumptionRecord(): ConsumptionRecordController {
       .getLookups()
       .then((next) => {
         if (cancelled) return;
-        setLookups(next);
+        setLookups(uniqueLookupOptions(next));
         // The workflow starts empty; lines are added through the dialog.
         setLines([]);
         setLoading(false);

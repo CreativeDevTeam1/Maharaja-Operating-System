@@ -10,7 +10,6 @@ const items: NotificationItem[] = [
     message: "BASMATI-2026-071 expires in 3 days.",
     time: "08:40",
     unread: true,
-    priority: "High",
   },
   {
     id: "wac",
@@ -19,7 +18,6 @@ const items: NotificationItem[] = [
     message: "Tomato paste increased 18.4% above the 30-day average.",
     time: "08:27",
     unread: true,
-    priority: "Critical",
   },
   {
     id: "receipt",
@@ -67,7 +65,6 @@ export const LongArabicContent: Story = {
         message: "دفعة أرز بسمتي بالمخزون الرئيسي ستنتهي خلال ثلاثة أيام وتتطلب مراجعة فورية.",
         time: "٠٨:٤٠",
         unread: true,
-        priority: "High",
       },
     ],
   },

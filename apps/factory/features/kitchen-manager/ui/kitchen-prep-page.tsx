@@ -8,7 +8,7 @@ import type {
   PrepLossResponse,
   StockBatchResponse,
 } from "@maharaja/api/factory";
-import { ProtectedRoute, useSession } from "@maharaja/auth";
+import { ProtectedRoute } from "@maharaja/auth";
 import {
   Button,
   Input,
@@ -64,8 +64,6 @@ function prepRejection(batch: StockBatchResponse, entered: string) {
 
 export function KitchenPrepPage() {
   const { t, language } = useFactoryTranslation();
-  const { user } = useSession();
-  const myKitchenLocationId = user?.role === "kitchen_manager" ? user.kitchenLocationId ?? null : null;
 
   const [state, setState] = useState<PageState>({ status: "loading" });
   const [locations, setLocations] = useState<LocationResponse[]>([]);
@@ -84,11 +82,11 @@ export function KitchenPrepPage() {
     let active = true;
     async function load() {
       try {
+        // Every kitchen: one Kitchen Manager preps for all of them.
         const all = await locationsApi.list({ type: "Kitchen", isActive: true });
-        const scoped = myKitchenLocationId ? all.filter((loc) => loc.id === myKitchenLocationId) : all;
         if (!active) return;
-        setLocations(scoped);
-        setLocationId(scoped[0]?.id ?? "");
+        setLocations(all);
+        setLocationId(all[0]?.id ?? "");
         setState({ status: "ready" });
       } catch (cause) {
         if (!active) return;
@@ -99,7 +97,7 @@ export function KitchenPrepPage() {
     return () => {
       active = false;
     };
-  }, [myKitchenLocationId]);
+  }, []);
 
   useEffect(() => {
     if (!locationId) return;

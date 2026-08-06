@@ -42,6 +42,8 @@ export function formatDateTime(iso: string | null | undefined): string {
  */
 export function shortId(id: string | null | undefined, prefix?: string): string {
   if (!id) return "—";
+  if (prefix && id.toUpperCase().startsWith(`${prefix.toUpperCase()}-`)) return id;
+  if (!prefix && id.startsWith("#")) return id;
   const code = id.slice(0, 8).toUpperCase();
   return prefix ? `${prefix}-${code}` : `#${code}`;
 }

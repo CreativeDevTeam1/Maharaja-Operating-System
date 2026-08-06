@@ -42,6 +42,7 @@ test("lets the GM inspect and resolve a documented production exception", async 
     kitchenLocationId: null,
   }));
   await page.route("**/api/factory/notifications/recent**", (route) => json(route, []));
+  await page.route("**/api/factory/users/directory**", (route) => json(route, []));
   await page.route("**/api/factory/production-batches/**", async (route) => {
     const request = route.request();
     const pathname = new URL(request.url()).pathname;

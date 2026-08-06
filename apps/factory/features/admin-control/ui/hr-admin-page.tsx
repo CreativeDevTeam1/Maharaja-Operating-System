@@ -490,7 +490,7 @@ export function HrAdminPage() {
                   <TableHead>{t("admin.contactInformation")}</TableHead>
                   <TableHead>{t("admin.jobInformation")}</TableHead>
                   <TableHead>{t("admin.shift")}</TableHead>
-                  <TableActionHead actionCount={1}>{t("admin.actions")}</TableActionHead>
+                  <TableActionHead actionCount={2}>{t("admin.actions")}</TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -515,7 +515,7 @@ export function HrAdminPage() {
                       <TableCell className="overflow-hidden">
                         {assignedShift ? <><div className="truncate" title={isRtl ? assignedShift.nameAr : assignedShift.nameEn}>{isRtl ? assignedShift.nameAr : assignedShift.nameEn}</div><div dir="ltr" className="mt-0.5 text-start text-xs text-muted-foreground">{assignedShift.startsAt.slice(0, 5)}–{assignedShift.endsAt.slice(0, 5)}</div></> : t("admin.notAssigned")}
                       </TableCell>
-                      <TableActionCell actionCount={1}>
+                      <TableActionCell actionCount={2}>
                         {active ? (
                           <AlertDialogTrigger asChild>
                             <TableActionButton

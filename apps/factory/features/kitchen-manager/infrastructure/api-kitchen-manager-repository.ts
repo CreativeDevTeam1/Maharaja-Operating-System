@@ -1,5 +1,5 @@
 import type { KitchenRequestResponse, ProductionBatchResponse } from "@maharaja/api/factory";
-import { attachmentsApi, kitchenRequestsApi, productionBatchesApi } from "../../../lib/api";
+import { attachmentsApi, kitchenRequestsApi, locationsApi, productionBatchesApi } from "../../../lib/api";
 import { shortId } from "../../../lib/formatting";
 import { userName } from "../../../lib/user-names";
 
@@ -8,25 +8,30 @@ import type {
   KitchenAlert,
   KitchenConsumption,
   KitchenDelivery,
+  KitchenDeliveryStatus,
   KitchenDiscrepancyCase,
   KitchenManagerWorkspace,
   KitchenRequest,
   KitchenRequestStatus,
 } from "../domain/types";
-// Only the KPI catalogue (ids, labels, icons) is reused; all values below are live.
-import { kitchenManagerWorkspace } from "./mock-kitchen-manager-repository";
 
 function sumApproved(request: KitchenRequestResponse) {
   return request.lines.reduce((sum, line) => sum + (line.approvedQtyG ?? 0), 0);
 }
 
+// Covers every KitchenRequest.Statuses value the backend can emit. CLOSED and
+// DISCREPANCY_REVIEW were missing, so finished requests fell through to the "Draft"
+// default and a delivery still short of stock read as untouched paperwork.
 const apiStatusMap: Record<string, KitchenRequestStatus> = {
+  DRAFT: "Draft",
   SUBMITTED: "Pending GM Approval",
   APPROVED: "Approved",
   APPROVED_FULL: "Approved",
   APPROVED_PARTIAL: "Partially Fulfilled",
   DISPATCHED: "Partially Fulfilled",
   RECEIVED: "Fulfilled",
+  CLOSED: "Fulfilled",
+  DISCREPANCY_REVIEW: "Discrepancy Review",
   REJECTED: "Rejected",
 };
 
@@ -36,13 +41,12 @@ async function toRequest(request: KitchenRequestResponse): Promise<KitchenReques
   const neededBy = request.lines.map((l) => l.needByDate).filter(Boolean).sort()[0] ?? "—";
   return {
     id: request.id,
-    area: "Main Kitchen",
+    areaLocationId: request.destinationLocationId ?? null,
     station: "—",
     skuSummary: `${request.lines.length} item${request.lines.length !== 1 ? "s" : ""}`,
     requestedGrams: totalRequested,
     approvedGrams: totalApproved,
     status: apiStatusMap[request.status] ?? "Draft",
-    priority: "Medium",
     neededBy,
     owner: await userName(request.requestedByUserId),
     assignedStaff: request.approvedByUserId ? await userName(request.approvedByUserId) : undefined,
@@ -58,18 +62,47 @@ async function toRequest(request: KitchenRequestResponse): Promise<KitchenReques
   };
 }
 
-function toDelivery(request: KitchenRequestResponse): KitchenDelivery {
+/**
+ * A delivery is a dispatched request, so its state is the request's own timestamps —
+ * not a constant. It used to be hardcoded to "In transit" with 0 g received, which made
+ * a confirmed delivery indistinguishable from an untouched one and left the dashboard's
+ * confirmation count permanently at zero.
+ *
+ * `receivedByLineId` carries the quantities actually weighed in, for the lines that
+ * varied enough to be recorded. A confirmed line with no recorded variance was received
+ * in full — that is what confirming within tolerance means.
+ */
+function toDelivery(
+  request: KitchenRequestResponse,
+  receivedByLineId: Map<string, number>,
+): KitchenDelivery {
   const dispatchedGrams = sumApproved(request);
+  const confirmed = request.receivedAt !== null;
+  const receivedGrams = confirmed
+    ? request.lines.reduce((sum, line) => {
+        const approved = line.approvedQtyG ?? 0;
+        return sum + (receivedByLineId.get(line.id) ?? approved);
+      }, 0)
+    : 0;
+
+  const status: KitchenDeliveryStatus = request.status === "DISCREPANCY_REVIEW"
+    ? "Exception"
+    : confirmed
+      ? receivedGrams < dispatchedGrams ? "Partial" : "Confirmed"
+      : "In transit";
+
   return {
     id: request.dispatchVoucherId ?? request.id,
     requestId: request.id,
-    area: "Main Kitchen",
+    areaLocationId: request.destinationLocationId ?? null,
     dispatchedGrams,
-    receivedGrams: 0,
-    varianceGrams: -dispatchedGrams,
-    status: "In transit",
-    driverNote: "Accept received quantities to move stock into kitchen storage.",
-    updatedAt: request.dispatchedAt ?? request.approvedAt ?? request.submittedAt,
+    receivedGrams,
+    varianceGrams: receivedGrams - dispatchedGrams,
+    status,
+    driverNote: confirmed
+      ? "Received into kitchen storage."
+      : "Accept received quantities to move stock into kitchen storage.",
+    updatedAt: request.receivedAt ?? request.dispatchedAt ?? request.approvedAt ?? request.submittedAt,
     lines: request.lines.map((line) => ({
       id: line.id,
       itemId: line.itemId,
@@ -82,7 +115,7 @@ function toDelivery(request: KitchenRequestResponse): KitchenDelivery {
 function toDiscrepancyCase(request: KitchenRequestResponse): KitchenDiscrepancyCase {
   return {
     requestId: request.id,
-    area: "Main Kitchen",
+    areaLocationId: request.destinationLocationId ?? null,
     dispatchedGrams: sumApproved(request),
     updatedAt: request.receivedAt ?? request.dispatchedAt ?? request.submittedAt,
   };
@@ -105,7 +138,7 @@ async function loadConsumption(): Promise<KitchenConsumption[]> {
         const variance = row.actualQtyG - row.expectedQtyG;
         return {
           id: row.id,
-          area: "Main Kitchen",
+          areaLocationId: batch.outputLocationId ?? null,
           sku: row.ingredientNameEn || row.ingredientSkuCode,
           plannedGrams: row.expectedQtyG,
           actualGrams: row.actualQtyG,
@@ -149,7 +182,7 @@ function buildAlerts(
     const waited = hoursAgo(request.createdAt);
     alerts.push({
       id: `PENDING-${request.id}`,
-      area: request.area,
+      areaLocationId: request.areaLocationId,
       priority: waited > 24 ? "Critical" : waited > 4 ? "High" : "Medium",
       title: `Request waiting on GM approval since ${age(request.createdAt)}`,
       owner: request.owner,
@@ -161,7 +194,7 @@ function buildAlerts(
   for (const delivery of deliveries) {
     alerts.push({
       id: `DELIVERY-${delivery.id}`,
-      area: delivery.area,
+      areaLocationId: delivery.areaLocationId,
       priority: hoursAgo(delivery.updatedAt) > 24 ? "High" : "Medium",
       title: "Dispatched delivery awaiting receipt confirmation",
       owner: "Kitchen Manager",
@@ -173,7 +206,7 @@ function buildAlerts(
   for (const row of consumption.filter((item) => item.status !== "On plan")) {
     alerts.push({
       id: `USAGE-${row.id}`,
-      area: row.area,
+      areaLocationId: row.areaLocationId,
       priority: Math.abs(row.varianceGrams) > 1000 ? "High" : "Medium",
       title: `${row.sku} usage ${row.status === "Over plan" ? "over" : "under"} plan by ${Math.abs(Math.round(row.varianceGrams)).toLocaleString("en-US")} g`,
       owner: "Kitchen Manager",
@@ -188,37 +221,35 @@ function buildAlerts(
 
 export class ApiKitchenManagerRepository implements KitchenManagerRepository {
   async getWorkspace(): Promise<KitchenManagerWorkspace> {
-    const [allRequests, dispatched, discrepancyReview, consumption] = await Promise.all([
+    const [allRequests, discrepancyReview, discrepancyLines, kitchens, consumption] = await Promise.all([
       kitchenRequestsApi.list({ limit: 100, offset: 0 }),
-      kitchenRequestsApi.list({ status: "DISPATCHED", limit: 100, offset: 0 }),
       kitchenRequestsApi.list({ status: "DISCREPANCY_REVIEW", limit: 100, offset: 0 }).catch(() => []),
+      kitchenRequestsApi.discrepancyHistory().catch(() => []),
+      locationsApi.list({ type: "Kitchen", isActive: true }).catch(() => []),
       loadConsumption(),
     ]);
+
+    const receivedByLineId = new Map(discrepancyLines.map((line) => [line.lineId, line.receivedQtyG]));
     const requestQueue = await Promise.all(allRequests.map(toRequest));
-    const deliveries = dispatched.map(toDelivery);
+    // Every request that has been dispatched is a delivery record, whatever it did next.
+    // Listing only status=DISPATCHED dropped the confirmed and closed ones — the exact
+    // rows the "delivery confirmations" figure is meant to count.
+    const deliveries = allRequests
+      .filter((request) => request.dispatchedAt !== null)
+      .map((request) => toDelivery(request, receivedByLineId));
     const discrepancies = discrepancyReview.map(toDiscrepancyCase);
-    const pending = allRequests.filter((r) => r.status === "SUBMITTED").length;
-    const approved = allRequests.filter((r) => r.status === "APPROVED" || r.status === "APPROVED_FULL" || r.status === "APPROVED_PARTIAL").length;
-    // KPI ids/labels/icons come from the catalogue below; every value is computed
-    // from the rows just loaded.
-    const slaRisk = requestQueue.filter(
-      (row) => row.status === "Pending GM Approval" && hoursAgo(row.createdAt) > 24,
-    ).length;
 
     return {
       generatedAt: new Date().toLocaleString("en-GB"),
+      kitchenCount: kitchens.length,
+      overdueRequestCount: requestQueue.filter(
+        (row) => row.status === "Pending GM Approval" && hoursAgo(row.createdAt) > 24,
+      ).length,
       requestQueue,
       deliveries,
       discrepancies,
       consumption,
       alerts: buildAlerts(requestQueue, deliveries, consumption),
-      kpis: kitchenManagerWorkspace.kpis.map((kpi) => {
-        if (kpi.id === "pending") return { ...kpi, value: String(pending), sub: `${pending} awaiting approval` };
-        if (kpi.id === "approved") return { ...kpi, value: String(approved), sub: "Awaiting inventory issue", tone: approved ? "info" : "success" };
-        if (kpi.id === "deliveries") return { ...kpi, value: String(deliveries.length), sub: "Waiting receipt confirmation", tone: deliveries.length ? "warning" : "success" };
-        if (kpi.id === "sla") return { ...kpi, value: String(slaRisk), sub: "Pending over 24 hours", tone: slaRisk ? "danger" : "success" };
-        return kpi;
-      }),
     };
   }
 

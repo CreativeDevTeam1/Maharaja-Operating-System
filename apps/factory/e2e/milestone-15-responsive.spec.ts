@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const password = process.env.FACTORY_E2E_PASSWORD ?? "";
+const generalManagerUsername = process.env.FACTORY_E2E_GM_USERNAME ?? "gm";
 
 async function loginAs(page: Page, username: string, home: RegExp = /\/dashboard(?:\/|$)/) {
   await page.goto("/login");
@@ -49,7 +50,7 @@ test.describe("Milestone 15 responsive validation", () => {
   test.skip(!password, "Set FACTORY_E2E_PASSWORD for the dedicated role accounts.");
 
   test("dashboard KPI grid has no page overflow at tablet and desktop breakpoints", async ({ page }) => {
-    await loginAs(page, "gm");
+    await loginAs(page, generalManagerUsername);
 
     for (const viewport of [
       { width: 360, height: 800 },
@@ -67,7 +68,7 @@ test.describe("Milestone 15 responsive validation", () => {
 
   test("tables scroll internally and table actions meet tablet touch target size", async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
-    await loginAs(page, "inventory", /\/dashboard\/inventory$/);
+    await loginAs(page, "inventory", /\/dashboard(?:\/inventory)?$/);
 
     await page.goto("/dashboard/inventory/documents-finance-status");
     await expect(page.getByRole("heading", { name: "Finance Export Status" })).toBeVisible();
@@ -83,7 +84,7 @@ test.describe("Milestone 15 responsive validation", () => {
 
   test("goods receipt form stacks on narrow viewports and preserves draft values across orientation change", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
-    await loginAs(page, "inventory", /\/dashboard\/inventory$/);
+    await loginAs(page, "inventory", /\/dashboard(?:\/inventory)?$/);
     await page.goto("/dashboard/inventory/new-goods-receipt");
 
     // The form lives in the shared dialog, opened from the empty state.
@@ -115,7 +116,7 @@ test.describe("Milestone 15 responsive validation", () => {
 
   test("Arabic tablet layout and long table content do not create page-level overflow", async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
-    await loginAs(page, "inventory", /\/dashboard\/inventory$/);
+    await loginAs(page, "inventory", /\/dashboard(?:\/inventory)?$/);
     await page.evaluate(() => {
       window.localStorage.setItem("maharaja-language", "ar");
       document.cookie = "maharaja-language=ar; path=/; max-age=31536000; samesite=lax";
@@ -138,7 +139,7 @@ test.describe("Milestone 15 responsive validation", () => {
     ]) {
       await page.setViewportSize(viewport);
       await page.goto("/dashboard/kitchen");
-      await expect(page.getByText("Scoped to Main Kitchen", { exact: true })).toBeVisible();
+      await expect(page.getByText(/^Across \d+ kitchens?$/)).toBeVisible();
       await expectNoPageHorizontalOverflow(page);
     }
   });

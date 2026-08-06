@@ -96,7 +96,8 @@ async function installNotificationApi(page: Page, state: { failFeed: boolean; de
       const isCenterFeed = url.searchParams.get("limit") === "50";
       if (isCenterFeed && state.delayFeed) {
         state.delayFeed = false;
-        await new Promise((resolve) => setTimeout(resolve, 300));
+        // Keep the state observable even in the 650 ms slow-motion UAT project.
+        await new Promise((resolve) => setTimeout(resolve, 2_000));
       }
       if (isCenterFeed && state.failFeed) {
         await route.fulfill({ status: 500, json: { message: "Notification feed unavailable" } });
@@ -161,11 +162,11 @@ test.describe("shared Factory Notification Center", () => {
     await expect(card).toBeVisible();
     await expect(card.getByRole("status", { name: "Loading notifications" })).toBeVisible();
     await expect(card.getByLabel("Notification view")).toBeVisible();
-    await expect(card.getByLabel("Priority filter")).toBeVisible();
+    await expect(card.getByLabel("Priority filter")).toHaveCount(0);
     await expect(card.getByLabel("Source filter")).toHaveCount(0);
     await expect(card.getByRole("switch")).toHaveCount(0);
     await expect(page.locator("[data-slot='mini-kpi']")).toHaveCount(0);
-    await expect(card.getByRole("combobox")).toHaveCount(2);
+    await expect(card.getByRole("combobox")).toHaveCount(1);
     await expect(page.getByRole("link", { name: /back to dashboard/i })).toHaveCount(0);
     await expect(page.getByRole("link", { name: /notification settings/i })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /refresh|reload/i })).toHaveCount(0);
@@ -216,11 +217,6 @@ test.describe("shared Factory Notification Center", () => {
     expect(Number.parseFloat(transitionDuration)).toBeLessThanOrEqual(0.01);
     await page.keyboard.press("Escape");
 
-    await page.getByLabel("Priority filter").click();
-    await page.getByRole("option", { name: "Low" }).click();
-    await expect(card.getByText("You're all caught up")).toBeVisible();
-    await page.getByLabel("Priority filter").click();
-    await page.getByRole("option", { name: "All priorities" }).click();
     const documentRow = card.locator("[data-notification-id='notif-document']");
     await documentRow.click();
     await page.getByRole("dialog").locator("[data-notification-cta='close']").click();
@@ -263,7 +259,7 @@ test.describe("shared Factory Notification Center", () => {
       await page.goto("/dashboard/notifications");
       await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
       const card = page.locator("[data-slot='notification-center-card']");
-      await expect(card.getByRole("combobox")).toHaveCount(2);
+      await expect(card.getByRole("combobox")).toHaveCount(1);
       if (viewport.width >= 768) {
         const header = await feedHeaderGeometry(page);
         expect(header.filters.right).toBeLessThan(header.heading.left);

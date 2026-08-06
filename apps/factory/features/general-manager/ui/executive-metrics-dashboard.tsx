@@ -75,7 +75,10 @@ const ordersConfig = {
 
 const analyticsChartIds = [
   "production",
+  "inventory",
+  "approvals",
   "finance",
+  "performance",
   "orders",
 ] as const;
 
@@ -370,6 +373,7 @@ export function ExecutiveMetricsDashboard({ analytics, generatedAt }: ExecutiveM
         <ChartCard
           title={t("executiveMetrics.crossFunctionalPerformance")}
           description={t("executiveMetrics.crossFunctionalDescription")}
+          action={reportingWindowSelect("performance", t("executiveMetrics.crossFunctionalPerformance"))}
           footer={t("executiveMetrics.crossFunctionalGuidance")}
           className="xl:col-span-2"
           contentClassName="gap-4"

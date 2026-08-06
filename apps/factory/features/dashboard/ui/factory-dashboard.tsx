@@ -35,22 +35,10 @@ import { GeneralManagerDashboardPage } from "../../general-manager/ui/general-ma
 import { InventoryManagerDashboardPage } from "../../inventory/ui/inventory-manager-dashboard";
 import { KitchenManagerDashboardPage } from "../../kitchen-manager/ui/kitchen-manager-pages";
 
-const priorityClass = {
-  high: "text-danger-foreground dark:text-danger-foreground",
-  medium: "text-warning-foreground dark:text-warning-foreground",
-  low: "text-muted-foreground",
-};
-
 const statusClass = {
   approved: "border-success/20 bg-success/10 text-success-foreground dark:text-success-foreground",
   pending: "border-info/20 bg-info/10 text-info-foreground dark:text-info-foreground",
   exception: "border-danger/20 bg-danger/10 text-danger-foreground dark:text-danger-foreground",
-};
-
-const priorityKey: Record<WorkQueueItem["priority"], string> = {
-  high: "dashboard.priority.high",
-  medium: "dashboard.priority.medium",
-  low: "dashboard.priority.low",
 };
 
 const statusKey: Record<WorkQueueItem["status"], string> = {
@@ -133,7 +121,6 @@ function GeneralFactoryDashboard() {
                   <TableHead className="ps-6">{t("dashboard.colReference")}</TableHead>
                   <TableHead>{t("dashboard.colDescription")}</TableHead>
                   <TableHead>{t("dashboard.colAge")}</TableHead>
-                  <TableHead>{t("dashboard.colPriority")}</TableHead>
                   <TableHead>{t("dashboard.colStatus")}</TableHead>
                   <TableActionHead actionCount={1}>
                     {t("Actions", "الإجراءات")}
@@ -153,9 +140,6 @@ function GeneralFactoryDashboard() {
                       <div className="text-xs text-muted-foreground">{t(item.sourceKey)}</div>
                     </TableCell>
                     <TableCell className="font-mono text-xs">{formatDuration(item.ageMinutes, t)}</TableCell>
-                    <TableCell className={cn("text-xs font-medium", priorityClass[item.priority])}>
-                      {t(priorityKey[item.priority])}
-                    </TableCell>
                     <TableCell>
                       <Badge variant="outline" className={cn("capitalize", statusClass[item.status])}>
                         {t(statusKey[item.status])}

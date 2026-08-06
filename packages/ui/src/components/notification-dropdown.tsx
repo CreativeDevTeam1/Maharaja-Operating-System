@@ -23,8 +23,6 @@ type NotificationItem = {
   message?: React.ReactNode
   time: React.ReactNode
   unread?: boolean
-  priority?: "Critical" | "High" | "Normal" | "Low"
-  priorityLabel?: React.ReactNode
   href?: string
   onView?: () => void
 }
@@ -52,13 +50,6 @@ const kindClass: Record<NotificationKind, string> = {
   success: "bg-success/10 text-success-foreground dark:text-success-foreground ring-success/20",
   warning: "bg-warning/10 text-warning-foreground dark:text-warning-foreground ring-warning/20",
   urgent: "bg-danger/10 text-danger-foreground dark:text-danger-foreground ring-danger/20",
-}
-
-const priorityClass = {
-  Critical: "border-danger/30 bg-danger/10 text-danger-foreground dark:text-danger-foreground",
-  High: "border-warning/30 bg-warning/10 text-warning-foreground dark:text-warning-foreground",
-  Normal: "border-border bg-muted text-muted-foreground",
-  Low: "border-border bg-muted text-muted-foreground",
 }
 
 function NotificationDropdown({
@@ -137,16 +128,6 @@ function NotificationDropdown({
                       <p className={cn("truncate text-sm", item.unread ? "font-semibold text-foreground" : "text-foreground/90")}>
                         {item.title}
                       </p>
-                      {item.priority && item.priority !== "Normal" && item.priority !== "Low" && (
-                        <span
-                          className={cn(
-                            "rounded-full border px-1.5 text-[9px] font-semibold leading-4",
-                            priorityClass[item.priority],
-                          )}
-                        >
-                          {item.priorityLabel ?? item.priority}
-                        </span>
-                      )}
                       {item.unread && <span className="size-1.5 shrink-0 rounded-full bg-info" aria-hidden />}
                     </div>
                     {item.message && (

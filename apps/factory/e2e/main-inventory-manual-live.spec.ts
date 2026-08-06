@@ -94,14 +94,13 @@ test.describe("Main Inventory manual live browser coverage", () => {
     await expect(pageHeader.getByRole("button", { name: "Export Excel" })).toBeVisible();
     await expect(stockTable.getByRole("button", { name: "Export Excel" })).toHaveCount(0);
 
-    const firstSku = (await stockTable.locator("tbody tr").first().locator("td").first().innerText()).trim();
-    await page.getByRole("searchbox", { name: "Search stock by SKU, item, or location" }).fill(firstSku);
-    await expect
-      .poll(async () => stockTable.locator("tbody tr").locator("td:first-child").allInnerTexts())
-      .toEqual(expect.arrayContaining([firstSku]));
-    await expect
-      .poll(async () => new Set(await stockTable.locator("tbody tr").locator("td:first-child").allInnerTexts()).size)
-      .toBe(1);
+    const locationFilter = stockTable.getByRole("combobox", { name: "Location filter" });
+    await locationFilter.click();
+    const locationOption = page.getByRole("option").filter({ hasNotText: "All locations" }).first();
+    const selectedLocation = (await locationOption.textContent())?.trim() ?? "";
+    await locationOption.click();
+    await expect(page).toHaveURL(/\?location=/);
+    await expect(stockTable.locator("tbody tr").first()).toBeVisible();
 
     const download = page.waitForEvent("download");
     await pageHeader.getByRole("button", { name: "Export Excel" }).click();
@@ -109,7 +108,7 @@ test.describe("Main Inventory manual live browser coverage", () => {
     expect(exportBody).not.toBeNull();
     expect(exportBody!.titleEn).toBe("Main Inventory");
     expect(exportBody!.rows.length).toBeGreaterThan(0);
-    expect(exportBody!.rows.every((row) => row[0] === firstSku)).toBe(true);
+    expect(exportBody!.rows.every((row) => row[2] === selectedLocation)).toBe(true);
   });
 
   test("Inventory Manager can create and retrieve supplier and SKU records", async ({ page }) => {
@@ -126,7 +125,6 @@ test.describe("Main Inventory manual live browser coverage", () => {
     await page.locator("#sup-email").fill(`inventory-e2e-${unique}@example.com`);
     await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await page.getByRole("searchbox", { name: "Search suppliers" }).fill(supplierName);
     await expect(page.locator("tbody")).toContainText(supplierName);
 
     await page.goto("/dashboard/skus");
@@ -140,7 +138,6 @@ test.describe("Main Inventory manual live browser coverage", () => {
     await page.getByRole("option").first().click();
     await dialog.getByRole("button", { name: "Save" }).click();
     await expect(dialog).toHaveCount(0);
-    await page.getByRole("searchbox", { name: "Search SKUs" }).fill(skuCode);
     await expect(page.locator("tbody")).toContainText(skuCode);
   });
 
@@ -188,7 +185,11 @@ test.describe("Main Inventory manual live browser coverage", () => {
   test("Inventory Manager can submit adjustment and consumption requests for GM approval", async ({ page }) => {
     await login(page);
     await page.goto("/dashboard/inventory/inventory-adjustment");
-    await page.locator('input[type="number"]').fill("1");
+    await page.getByRole("button", { name: "Add New Adjustment" }).click();
+    const adjustmentDialog = page.getByRole("dialog", { name: "Add New Adjustment" });
+    await adjustmentDialog.getByRole("spinbutton", { name: "Quantity in grams" }).fill("1");
+    await adjustmentDialog.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(adjustmentDialog).toHaveCount(0);
     const adjustmentResponse = page.waitForResponse((response) =>
       response.request().method() === "POST"
       && new URL(response.url()).pathname === "/api/factory/inventory-adjustments",
@@ -224,7 +225,7 @@ test.describe("Main Inventory manual live browser coverage", () => {
     expect(kitchenHref).toBeTruthy();
     await page.goto(kitchenHref!);
     await page.getByRole("button", { name: "Load pick list" }).click();
-    await expect(page.getByRole("heading", { name: /pick-list preview/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /pick[- ]list preview/i })).toBeVisible();
     await expect(page.getByRole("heading", { name: /FEFO batch breakdown/i })).toBeVisible();
 
     await page.goto("/dashboard/inventory/branch-direct-distribution-queue");

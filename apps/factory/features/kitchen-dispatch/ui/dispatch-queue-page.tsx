@@ -6,6 +6,7 @@ import {
   BookOpen,
   Clock,
   Eye,
+  FileWarning,
   PackageSearch,
   ReceiptText,
   Send,
@@ -55,7 +56,7 @@ import {
   type DispatchQueueFilters,
   type Kitchen,
 } from "../domain/types";
-import { kitchenLabel, priorityClass, priorityLabel, statusClass, statusLabel } from "./labels";
+import { kitchenLabel, statusClass, statusLabel } from "./labels";
 import { DispatchMegaFilter, type DispatchAdvancedFilters, type DispatchQueueView } from "./dispatch-mega-filter";
 
 function fulfillmentPercent(approved: number, dispatched: number) {
@@ -89,7 +90,6 @@ function DispatchRecordView({ row, kind }: { row: DispatchQueueRow; kind: "reque
           <DetailsDialogItem label={t("kitchenDispatch.requester")} value={row.requester} />
           <DetailsDialogItem label={t("kitchenDispatch.approvedBy")} value={row.approvedBy ?? t("Not available", "غير متاح")} />
           <DetailsDialogItem label={t("kitchenDispatch.requestStatus")} value={statusLabel(row.status, t)} />
-          <DetailsDialogItem label={t("kitchenDispatch.priority")} value={priorityLabel(row.priority, t)} />
           <DetailsDialogItem label={t("kitchenDispatch.approvedQuantityInGrams")} value={formatGrams(row.approvedQuantityGrams)} />
           <DetailsDialogItem label={t("kitchenDispatch.alreadyDispatchedQuantity")} value={formatGrams(row.dispatchedQuantityGrams)} />
           <DetailsDialogItem label={t("kitchenDispatch.classification")} value={row.classification} />
@@ -218,21 +218,20 @@ export function DispatchQueuePage() {
                   <TableHead className="min-w-40">{t("kitchenDispatch.remainingBalance")}</TableHead>
                   <TableHead className="min-w-36">{t("kitchenDispatch.classification")}</TableHead>
                   <TableHead className="min-w-56">{t("kitchenDispatch.earliestExpiryFefoBatchHint")}</TableHead>
-                  <TableHead className="min-w-32">{t("kitchenDispatch.waitingTime")}</TableHead>
-                  <TableHead className="min-w-28">{t("kitchenDispatch.priority")}</TableHead>
                   <TableHead className="min-w-32">{t("kitchenDispatch.lastUpdateTime")}</TableHead>
-                  <TableActionHead actionCount={4}>{t("kitchenDispatch.actions")}</TableActionHead>
+                  <TableHead className="min-w-28">{t("kitchenDispatch.priority")}</TableHead>
+                  <TableActionHead actionCount={5}>{t("kitchenDispatch.actions")}</TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {queue.status === "loading" ? (
-                  <TableStateRow colSpan={15} state="loading">{t("common.loadingRows")}</TableStateRow>
+                  <TableStateRow colSpan={14} state="loading">{t("common.loadingRows")}</TableStateRow>
                 ) : null}
                 {queue.status === "error" ? (
-                  <TableStateRow colSpan={15} state="error">{queue.error}</TableStateRow>
+                  <TableStateRow colSpan={14} state="error">{queue.error}</TableStateRow>
                 ) : null}
                 {queue.status === "ready" && filteredRows.length === 0 ? (
-                  <TableStateRow colSpan={15}>{t("kitchenDispatch.noRequestsMatchTheCurrentFilters")}</TableStateRow>
+                  <TableStateRow colSpan={14}>{t("kitchenDispatch.noRequestsMatchTheCurrentFilters")}</TableStateRow>
                 ) : null}
                 {queue.status === "ready" ? filteredRows.map((row) => {
                   const remaining = row.approvedQuantityGrams - row.dispatchedQuantityGrams;
@@ -290,9 +289,6 @@ export function DispatchQueuePage() {
                           <Clock className="size-3" />
                           {row.waitingHours} h
                         </span>
-                      </TableCell>
-                      <TableCell>
-                        <span className={cn("text-xs font-semibold", priorityClass(row.priority))}>{priorityLabel(row.priority, t)}</span>
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">{row.lastUpdateTime}</TableCell>
                       <TableActionCell actionCount={5}>

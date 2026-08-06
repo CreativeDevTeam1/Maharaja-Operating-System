@@ -13,7 +13,7 @@ import {
 } from "@maharaja/ui";
 import { FilterField } from "@/components";
 import { useFactoryTranslation } from "@/lib";
-import type { DispatchQueueFilters, Priority, RequestStatus } from "../domain/types";
+import type { DispatchQueueFilters, RequestStatus } from "../domain/types";
 
 /** Which of the two request sets the single table renders. */
 export type DispatchQueueView = "approved" | "dispatched";
@@ -68,7 +68,6 @@ export function DispatchMegaFilter({ filters, view, onApply }: DispatchMegaFilte
   const activeCount =
     (view !== "approved" ? 1 : 0) +
     (filters.status !== "all" ? 1 : 0) +
-    (filters.priority !== "all" ? 1 : 0) +
     REFINEMENTS.filter((key) => filters[key]).length;
 
   function patch<K extends keyof DispatchAdvancedFilters>(key: K, value: DispatchAdvancedFilters[K]) {
@@ -119,23 +118,6 @@ export function DispatchMegaFilter({ filters, view, onApply }: DispatchMegaFilte
                 <SelectItem value="all">{t("kitchenDispatch.allStatuses")}</SelectItem>
                 <SelectItem value="APPROVED">{t("kitchenDispatch.approved")}</SelectItem>
                 <SelectItem value="PARTIALLY_FULFILLED">{t("kitchenDispatch.partiallyFulfilled_2")}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="min-w-0 space-y-1.5">
-            <Select
-              value={draft.priority}
-              onValueChange={(value) => patch("priority", value as Priority | "all")}
-            >
-              <SelectTrigger aria-label={t("kitchenDispatch.priorityFilter")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t("kitchenDispatch.allPriorities")}</SelectItem>
-                <SelectItem value="Critical">{t("kitchenDispatch.critical")}</SelectItem>
-                <SelectItem value="High">{t("kitchenDispatch.high")}</SelectItem>
-                <SelectItem value="Normal">{t("kitchenDispatch.normal")}</SelectItem>
-                <SelectItem value="Low">{t("kitchenDispatch.low")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
