@@ -9,22 +9,23 @@ const password = process.env.FACTORY_E2E_PASSWORD ?? "";
 const baseURL = process.env.FACTORY_E2E_BASE_URL ?? "http://localhost:3000";
 
 test.describe("Alerts filter source contracts", () => {
-  test("exposes only Location and Priority, inside the shared card header", () => {
+  test("exposes only Location, inside the shared card header", () => {
     const source = fs.readFileSync(path.join(workspaceRoot, alertsPagePath), "utf8");
 
-    // The two surviving filters live in the header controls slot.
+    // The one surviving filter lives in the header controls slot.
     expect(source).toContain("<CardHeaderFilters");
     expect(source).toContain("headerActions={");
     expect(source).toContain('aria-label={t("alertsMonitoring.locationFilter")}');
-    expect(source).toContain('aria-label={t("alertsMonitoring.priorityFilter")}');
 
     // The retired filters are gone from the view entirely.
+    expect(source).not.toContain("alertsMonitoring.priorityFilter");
     expect(source).not.toContain("alertsMonitoring.statusFilter");
     expect(source).not.toContain("alertsMonitoring.readState");
     expect(source).not.toContain("alertsMonitoring.allAlerts");
     // No control may write to the retired dimensions. The neutral values are
     // still handed to the unchanged domain contract, so the literal names
     // remain — what must be gone is any way to change them.
+    expect(source).not.toMatch(/patch\(\s*"priority"/);
     expect(source).not.toMatch(/patch\(\s*"status"/);
     expect(source).not.toMatch(/patch\(\s*"unreadOnly"/);
     expect(source).not.toMatch(/onValueChange=\{[^}]*unreadOnly/);
@@ -60,8 +61,6 @@ test.describe("Alerts filter source contracts", () => {
         "alertsMonitoring.filters",
         "alertsMonitoring.location",
         "alertsMonitoring.locationFilter",
-        "alertsMonitoring.priority",
-        "alertsMonitoring.priorityFilter",
       ]) {
         expect(keys, `${locale}: ${kept}`).toContain(kept);
       }
@@ -111,7 +110,6 @@ test.describe("Alerts filter source contracts", () => {
       "alertsMonitoring.linkedRecord",
       "alertsMonitoring.linkedModule",
       "alertsMonitoring.status",
-      "alertsMonitoring.priority",
       "alertsMonitoring.location",
       "alertsMonitoring.triggerReason",
       "alertsMonitoring.businessImpact",
@@ -140,7 +138,7 @@ test.describe("Alerts filter source contracts", () => {
 
 /**
  * Low-stock alerts are derived from current stock: <=2500g is Critical,
- * <=5000g is High. These rows give two locations and both priorities.
+ * <=5000g is High. These rows give two locations.
  */
 const stockRows = [
   {
@@ -201,23 +199,22 @@ async function openAlerts(
 test.describe("Alerts filters behave correctly in the card header", () => {
   test.skip(!password, "Set FACTORY_E2E_PASSWORD for the inventory account.");
 
-  test("only Location and Priority are offered, and both narrow the table", async ({ browser }) => {
+  test("only Location is offered, and it narrows the table", async ({ browser }) => {
     const page = await openAlerts(browser);
 
     const header = page.locator('[data-layout="interactive"]').first();
     const filters = header.locator('[data-slot="card-header-filters"]');
     await expect(filters).toBeVisible();
 
-    // Exactly two filter controls, and the retired ones are absent.
-    await expect(filters.getByRole("combobox")).toHaveCount(2);
+    // Exactly one filter control, and the retired ones are absent.
+    await expect(filters.getByRole("combobox")).toHaveCount(1);
+    await expect(page.getByRole("combobox", { name: "Priority filter" })).toHaveCount(0);
     await expect(page.getByRole("combobox", { name: "Status filter" })).toHaveCount(0);
     await expect(page.getByRole("combobox", { name: "Read state filter" })).toHaveCount(0);
     await expect(page.getByText("Read state", { exact: true })).toHaveCount(0);
 
     const location = page.getByRole("combobox", { name: "Location filter" });
-    const priority = page.getByRole("combobox", { name: "Priority filter" });
     await expect(location).toBeVisible();
-    await expect(priority).toBeVisible();
 
     // Both alerts visible before filtering.
     await expect(page.getByText("RAW-FLOUR", { exact: true })).toHaveCount(1);
@@ -233,41 +230,31 @@ test.describe("Alerts filters behave correctly in the card header", () => {
     await page.getByRole("option", { name: "All locations" }).click();
     await expect(page.getByText("RAW-FLOUR", { exact: true })).toHaveCount(1);
 
-    // Priority narrows independently.
-    await priority.click();
-    await page.getByRole("option", { name: "Critical", exact: true }).click();
-    await expect(page.getByText("RAW-FLOUR", { exact: true })).toHaveCount(1);
-    await expect(page.getByText("RAW-SUGAR", { exact: true })).toHaveCount(0);
-
-    await priority.click();
-    await page.getByRole("option", { name: "All priorities" }).click();
-    await expect(page.getByText("RAW-SUGAR", { exact: true })).toHaveCount(1);
-
     await page.context().close();
   });
 
   test("filters are operable by keyboard and keep focus on the trigger", async ({ browser }) => {
     const page = await openAlerts(browser);
-    const priority = page.getByRole("combobox", { name: "Priority filter" });
+    const location = page.getByRole("combobox", { name: "Location filter" });
 
-    await priority.focus();
-    await expect(priority).toBeFocused();
+    await location.focus();
+    await expect(location).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("listbox")).toBeVisible();
 
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
     await expect(page.getByRole("listbox")).toHaveCount(0);
-    await expect(priority).toBeFocused();
-    await expect(priority).toHaveAttribute("aria-expanded", "false");
+    await expect(location).toBeFocused();
+    await expect(location).toHaveAttribute("aria-expanded", "false");
 
     // Escape closes without committing a further change.
-    const committed = await priority.textContent();
+    const committed = await location.textContent();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("listbox")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("listbox")).toHaveCount(0);
-    expect(await priority.textContent()).toBe(committed);
+    expect(await location.textContent()).toBe(committed);
 
     await page.context().close();
   });
@@ -299,7 +286,6 @@ test.describe("Alerts filters behave correctly in the card header", () => {
     for (const label of [
       "Alert type",
       "Status",
-      "Priority",
       "Location",
       "Trigger reason",
       "Business impact",
@@ -472,13 +458,16 @@ test.describe("Alerts filters behave correctly in the card header", () => {
       const page = await openAlerts(browser, "en", viewport);
       const filters = page.locator('[data-slot="card-header-filters"]');
       await expect(filters).toBeVisible();
-      await expect(filters.getByRole("combobox")).toHaveCount(2);
+      await expect(filters.getByRole("combobox")).toHaveCount(1);
 
-      // Equal filter tracks, and no horizontal page overflow.
+      // Equal filter tracks, and no horizontal page overflow. With a single filter
+      // left there is nothing to compare against, so only the overflow guard applies.
       const widths = await filters
         .locator('[data-slot="select-trigger"]')
         .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().width));
-      expect(Math.abs(widths[0]! - widths[1]!)).toBeLessThanOrEqual(1);
+      for (const width of widths.slice(1)) {
+        expect(Math.abs(width - widths[0]!)).toBeLessThanOrEqual(1);
+      }
 
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
