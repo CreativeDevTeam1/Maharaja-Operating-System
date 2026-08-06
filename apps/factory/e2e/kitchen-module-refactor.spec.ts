@@ -41,7 +41,6 @@ async function stubKitchenSession(page: Page, baseURL: string) {
     roleId: "role-kitchen-manager",
     role: "KitchenManager",
     permissions: [],
-    kitchenLocationId: "location-kitchen-main",
   }));
   await page.route("**/api/factory/notifications/recent**", (route) => fulfill(route, []));
   // The Kitchen dashboard also loads production batches, and resolving requester names
@@ -49,7 +48,10 @@ async function stubKitchenSession(page: Page, baseURL: string) {
   // API, whose 401 on the fake token trips handleUnauthorized() and redirects the whole
   // test to /login — surfacing as a confusing "element not found" far from the cause.
   await page.route("**/api/factory/production-batches**", (route) => fulfill(route, []));
-  await page.route("**/api/factory/users/directory**", (route) => fulfill(route, []));
+  await page.route("**/api/factory/users/directory**", (route) => fulfill(route, [
+    { id: "Kitchen Manager", fullName: "Kitchen Manager" },
+    { id: "Omar Hassan", fullName: "Omar Hassan" },
+  ]));
 }
 
 type KitchenStubState = {
@@ -63,7 +65,7 @@ async function stubKitchenApi(page: Page): Promise<KitchenStubState> {
     {
       id: "KR-9001",
       status: "APPROVED",
-      requestedByUserId: "Main Kitchen Manager",
+      requestedByUserId: "Kitchen Manager",
       destinationLocationId: "location-kitchen-main",
       submittedAt: "2026-07-22T07:00:00.000Z",
       approvedByUserId: "Omar Hassan",
@@ -81,8 +83,8 @@ async function stubKitchenApi(page: Page): Promise<KitchenStubState> {
     {
       id: "KR-9002",
       status: "SUBMITTED",
-      requestedByUserId: "Main Kitchen Manager",
-      destinationLocationId: "location-kitchen-main",
+      requestedByUserId: "Kitchen Manager",
+      destinationLocationId: "location-kitchen-spices",
       submittedAt: now,
       approvedByUserId: null,
       approvedAt: null,
@@ -135,18 +137,33 @@ async function stubKitchenApi(page: Page): Promise<KitchenStubState> {
     isActive: true,
     isDefault: true,
     address: null,
+  }, {
+    id: "location-kitchen-spices",
+    code: "KITCHEN-SPICES",
+    nameEn: "Spices Kitchen",
+    nameAr: "مطبخ البهارات",
+    type: "Kitchen",
+    isActive: true,
+    isDefault: false,
+    address: null,
   }]));
-  await page.route("**/api/factory/inventory/current-stock**", (route) => fulfill(route, [{
-    skuId: "sku-flour",
-    skuCode: "RAW-FLOUR",
-    skuNameEn: "Flour Type 55",
-    locationId: "location-kitchen-main",
-    locationCode: "KITCHEN-MAIN",
-    quantityG: 80000,
-    currentWacPerG: 0.04,
-    stockValue: 3200,
-    earliestExpiry: "2026-08-15",
-  }]));
+  // Kitchen Stock queries every kitchen now, so the stub has to honour locationId the
+  // way the real endpoint does — otherwise each kitchen returns the same row again.
+  await page.route("**/api/factory/inventory/current-stock**", (route) => {
+    const rows = [{
+      skuId: "sku-flour",
+      skuCode: "RAW-FLOUR",
+      skuNameEn: "Flour Type 55",
+      locationId: "location-kitchen-main",
+      locationCode: "KITCHEN-MAIN",
+      quantityG: 80000,
+      currentWacPerG: 0.04,
+      stockValue: 3200,
+      earliestExpiry: "2026-08-15",
+    }];
+    const locationId = new URL(route.request().url()).searchParams.get("locationId");
+    return fulfill(route, locationId ? rows.filter((row) => row.locationId === locationId) : rows);
+  });
 
   return state;
 }
@@ -272,7 +289,7 @@ test.describe("Kitchen module interactions", () => {
     for (const direction of ["ltr", "rtl"] as const) {
       const language = direction === "rtl" ? "ar" : "en";
       const allLabel = direction === "rtl" ? "الكل" : "All";
-      const spicesLabel = direction === "rtl" ? "التوابل" : "Spices";
+      const spicesLabel = direction === "rtl" ? "مطبخ البهارات" : "Spices Kitchen";
       const approvedLabel = direction === "rtl" ? "معتمد" : "Approved";
       const rowActionsLabel = direction === "rtl" ? "إجراءات الصف" : "Row actions";
       await page.context().addCookies([
@@ -365,7 +382,7 @@ test.describe("Kitchen module interactions", () => {
         expect(listboxBox!.x + listboxBox!.width).toBeLessThanOrEqual(viewport.width + 1);
         await page.getByRole("option", { name: spicesLabel, exact: true }).click();
         await expect(areaFilter).toBeFocused();
-        await expect(page.locator("tbody tr[data-request-area]")).toHaveCount(0);
+        await expect(page.locator("tbody tr[data-request-area]")).toHaveCount(1);
 
         await areaFilter.press("Enter");
         await page.getByRole("option", { name: allLabel, exact: true }).click();
