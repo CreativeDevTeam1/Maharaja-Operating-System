@@ -8,7 +8,6 @@ export const factoryNotificationItems: NotificationItem[] = [
     message: "Olive Oil Extra Virgin 5L dropped below reorder point.",
     time: "12 min ago",
     unread: true,
-    priority: "High",
     href: "/dashboard/inventory/alerts-monitoring",
   },
   {

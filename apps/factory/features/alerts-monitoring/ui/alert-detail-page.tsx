@@ -12,7 +12,6 @@ import {
   ClipboardCheck,
   Clock,
   ExternalLink,
-  Flag,
   Mail,
   MapPin,
   PackageSearch,
@@ -42,8 +41,6 @@ import {
   categoryMeta,
   detailCategoryLabel,
   moduleLabel,
-  priorityBadgeClass,
-  priorityLabel,
   statusBadgeClass,
   statusLabel,
 } from "./styles";
@@ -83,10 +80,6 @@ export function AlertDetailPage() {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-lg font-semibold tracking-tight sm:text-xl">{detailCategoryLabel(alert.category, isRtl)}</h1>
-              <Badge variant="outline" className={cn("h-5 text-[10px]", priorityBadgeClass(alert.priority))}>
-                <Flag className="me-1 size-3" />
-                {priorityLabel(alert.priority, t)}
-              </Badge>
               <Badge variant="outline" className={cn("h-5 text-[10px]", statusBadgeClass(alert.status))}>
                 {statusLabel(alert.status, t)}
               </Badge>

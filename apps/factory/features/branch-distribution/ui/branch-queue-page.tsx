@@ -54,7 +54,7 @@ import { filterBranchQueue, summarizeBranchQueue } from "../domain/filters";
 import { formatGrams } from "../domain/formatting";
 import type { BranchQueueFilters } from "../domain/types";
 import { BranchMegaFilter } from "./branch-mega-filter";
-import { confirmationClass, confirmationLabel, priorityClass, priorityLabel, statusClass, statusLabel } from "./labels";
+import { confirmationClass, confirmationLabel, statusClass, statusLabel } from "./labels";
 
 function fulfillmentPercent(approved: number, dispatched: number) {
   if (approved <= 0) return 0;
@@ -154,7 +154,7 @@ export function BranchQueuePage() {
                   <TableHead className="min-w-36">{t("branchDistribution.dispatchedQuantity")}</TableHead>
                   <TableHead className="min-w-36">{t("branchDistribution.remainingQuantity")}</TableHead>
                   <TableHead className="min-w-36">{t("branchDistribution.status")}</TableHead>
-                  <TableHead className="min-w-32">{t("branchDistribution.prioritySla")}</TableHead>
+                  <TableHead className="min-w-32">{t("branchDistribution.sla")}</TableHead>
                   <TableHead className="min-w-32">{t("branchDistribution.lastUpdate")}</TableHead>
                   <TableHead className="min-w-44">{t("branchDistribution.branchConfirmationStatus")}</TableHead>
                   <TableActionHead actionCount={5}>{t("branchDistribution.actions")}</TableActionHead>
@@ -221,13 +221,10 @@ export function BranchQueuePage() {
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        <div className="min-w-0">
-                          <p className={cn("text-xs font-semibold", priorityClass(line.priority))}>{priorityLabel(line.priority, t)}</p>
-                          <p className="mt-0.5 inline-flex items-center gap-1 font-mono text-[11px] text-muted-foreground">
-                            <Clock className="size-3" />
-                            {line.waitingHours}/{line.slaHours} h
-                          </p>
-                        </div>
+                        <p className="inline-flex items-center gap-1 font-mono text-[11px] text-muted-foreground">
+                          <Clock className="size-3" />
+                          {line.waitingHours}/{line.slaHours} h
+                        </p>
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">{line.lastUpdate}</TableCell>
                       <TableCell>
@@ -253,7 +250,7 @@ export function BranchQueuePage() {
                             <DetailsDialogItem label={t("branchDistribution.dispatchedQuantity")} value={formatGrams(line.dispatchedQuantityGrams)} valueClassName="font-mono tabular-nums" />
                             <DetailsDialogItem label={t("branchDistribution.remainingQuantity")} value={formatGrams(remaining)} valueClassName="font-mono tabular-nums" />
                             <DetailsDialogItem label={t("branchDistribution.status")} value={statusLabel(line.status, t)} />
-                            <DetailsDialogItem label={t("branchDistribution.prioritySla")} value={`${priorityLabel(line.priority, t)} · ${line.waitingHours}/${line.slaHours} h`} />
+                            <DetailsDialogItem label={t("branchDistribution.sla")} value={`${line.waitingHours}/${line.slaHours} h`} />
                             <DetailsDialogItem wide label={t("branchDistribution.branchConfirmationStatus")} value={confirmationLabel(line.branchConfirmationStatus, t)} />
                           </DetailsDialogGrid>
                         </ViewDetailsDialog>

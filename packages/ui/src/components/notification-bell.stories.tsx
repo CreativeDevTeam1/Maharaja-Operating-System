@@ -15,7 +15,6 @@ const meta = {
         message: "KR-2026-00314 requires review.",
         time: "09:10",
         unread: true,
-        priority: "Normal",
       },
     ],
   },

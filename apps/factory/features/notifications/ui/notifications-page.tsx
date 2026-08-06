@@ -10,7 +10,7 @@ import {
 } from "@/components";
 import { useFactoryTranslation } from "../../../lib";
 import { filterNotifications, summarize, type NotificationTab } from "../domain/filters";
-import type { Notification, NotificationPriority, NotificationSource } from "../domain/types";
+import type { Notification, NotificationSource } from "../domain/types";
 import { useNotificationsFeed } from "../application/use-notifications-feed";
 import { NotificationDetailSheet } from "./notification-detail-sheet";
 import { NotificationsFeed } from "./notifications-feed";
@@ -21,12 +21,11 @@ export function NotificationsPage() {
   const { status, rows, error, markAsRead, markAllRead, dismiss, retry } = useNotificationsFeed();
 
   const [tab, setTab] = React.useState<NotificationTab>("all");
-  const [priority, setPriority] = React.useState<NotificationPriority | "all">("all");
   const [selectedNotification, setSelectedNotification] = React.useState<Notification | null>(null);
   const [isDetailOpen, setIsDetailOpen] = React.useState(false);
   const returnFocusRef = React.useRef<HTMLButtonElement | null>(null);
 
-  const filteredRows = React.useMemo(() => filterNotifications(rows, { tab, priority }), [priority, rows, tab]);
+  const filteredRows = React.useMemo(() => filterNotifications(rows, { tab, priority: "all" }), [rows, tab]);
   const summary = React.useMemo(() => summarize(rows), [rows]);
 
   const handleMarkAllRead = React.useCallback(() => {
@@ -70,16 +69,6 @@ export function NotificationsPage() {
     dismiss(notification.id);
     notify.success(t("notifications.notificationDismissed"));
   }, [dismiss, handleDetailOpenChange, t]);
-
-  const priorityLabel = React.useCallback(
-    (value: NotificationPriority) => {
-      if (value === "Critical") return t("notifications.critical");
-      if (value === "High") return t("notifications.high");
-      if (value === "Low") return t("notifications.low");
-      return t("notifications.normal");
-    },
-    [t],
-  );
 
   const sourceLabel = React.useCallback(
     (value: NotificationSource) => {
@@ -147,13 +136,10 @@ export function NotificationsPage() {
         language={language}
         onSelect={handleSelect}
         t={t}
-        priorityLabel={priorityLabel}
         sourceLabel={sourceLabel}
         tab={tab}
         onTabChange={setTab}
         tabCounts={tabCounts}
-        priority={priority}
-        onPriorityChange={setPriority}
         status={status}
         error={error}
         onRetry={retry}
@@ -164,7 +150,6 @@ export function NotificationsPage() {
         open={isDetailOpen}
         language={language}
         t={t}
-        priorityLabel={priorityLabel}
         sourceLabel={sourceLabel}
         returnFocusRef={returnFocusRef}
         onOpenChange={handleDetailOpenChange}

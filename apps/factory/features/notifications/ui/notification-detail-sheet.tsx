@@ -17,10 +17,9 @@ import {
   NotificationDrawerContent,
   Sheet,
 } from "@maharaja/ui";
-import { cn } from "@maharaja/ui/lib/utils";
 import { shortId, type FactoryTranslator } from "@/lib";
-import type { Notification, NotificationPriority, NotificationSource } from "../domain/types";
-import { kindIconMap, kindRingClass, priorityBadgeClass, sourceIconMap } from "./styles";
+import type { Notification, NotificationSource } from "../domain/types";
+import { kindIconMap, kindRingClass, sourceIconMap } from "./styles";
 
 type LocalizedText = string | { en: string; ar: string };
 
@@ -34,7 +33,6 @@ export function NotificationDetailSheet({
   open,
   language,
   t,
-  priorityLabel,
   sourceLabel,
   returnFocusRef,
   onOpenChange,
@@ -44,7 +42,6 @@ export function NotificationDetailSheet({
   open: boolean;
   language: "en" | "ar";
   t: FactoryTranslator;
-  priorityLabel(value: NotificationPriority): string;
   sourceLabel(value: NotificationSource): string;
   returnFocusRef: React.RefObject<HTMLButtonElement | null>;
   onOpenChange(open: boolean): void;
@@ -57,7 +54,6 @@ export function NotificationDetailSheet({
           notification={notification}
           language={language}
           t={t}
-          priorityLabel={priorityLabel}
           sourceLabel={sourceLabel}
           returnFocusRef={returnFocusRef}
           onDismiss={onDismiss}
@@ -71,7 +67,6 @@ function NotificationSheetContent({
   notification,
   language,
   t,
-  priorityLabel,
   sourceLabel,
   returnFocusRef,
   onDismiss,
@@ -79,7 +74,6 @@ function NotificationSheetContent({
   notification: Notification;
   language: "en" | "ar";
   t: FactoryTranslator;
-  priorityLabel(value: NotificationPriority): string;
   sourceLabel(value: NotificationSource): string;
   returnFocusRef: React.RefObject<HTMLButtonElement | null>;
   onDismiss(notification: Notification): void;
@@ -107,9 +101,6 @@ function NotificationSheetContent({
       }
       status={
         <div className="flex flex-wrap items-center gap-2" aria-label={t("Notification status", "حالة الإشعار")}>
-          <Badge variant="outline" className={cn("h-6 text-[10px]", priorityBadgeClass(notification.priority))}>
-            {priorityLabel(notification.priority)}
-          </Badge>
           <Badge variant="outline" className="h-6 gap-1.5 text-[10px] text-muted-foreground">
             <MailOpen className="size-3" />
             {notification.unread ? t("notifications.unread") : t("notifications.read")}

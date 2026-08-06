@@ -5,7 +5,6 @@ import {
   BadgeAlert,
   CheckCircle2,
   Eye,
-  Flag,
   MapPin,
   PackageSearch,
   ShieldAlert,
@@ -46,33 +45,28 @@ import {
 import { formatDateTime, toneRowBg, useFactoryTranslation, usePagination } from "../../../lib";
 import { useAlertsQueue } from "../application/use-alerts-queue";
 import { filterAlerts, summarizeAlerts, uniqueLocations } from "../domain/filters";
-import type { AlertPriority, AlertsQueueFilters } from "../domain/types";
+import type { AlertsQueueFilters } from "../domain/types";
 import {
   categoryIconClass,
   categoryLabel,
   categoryMeta,
-  priorityClass,
-  priorityLabel,
   statusBadgeClass,
   statusLabel,
 } from "./styles";
 import { AlertDetailsDialog } from "./alert-details-dialog";
 
-/** The two dimensions the Alerts triage queue exposes as filters. */
-type AlertsFilterState = Pick<AlertsQueueFilters, "priority" | "location">;
+/** The dimension the Alerts triage queue exposes as a filter. */
+type AlertsFilterState = Pick<AlertsQueueFilters, "location">;
 
 export function AlertsMonitoringPage() {
   const { t, isRtl } = useFactoryTranslation();
 
   const queue = useAlertsQueue();
-  const [filters, setFilters] = React.useState<AlertsFilterState>({
-    priority: "all",
-    location: "all",
-  });
+  const [filters, setFilters] = React.useState<AlertsFilterState>({ location: "all" });
   const filteredRows = React.useMemo(
-    // Status and read-state are no longer user-facing filters. The shared
+    // Priority, status and read-state are no longer user-facing filters. The shared
     // domain contract still supports them, so pass their neutral values.
-    () => filterAlerts(queue.rows, { ...filters, status: "all", unreadOnly: false }),
+    () => filterAlerts(queue.rows, { ...filters, priority: "all", status: "all", unreadOnly: false }),
     [queue.rows, filters],
   );
   const pagination = usePagination(filteredRows);
@@ -142,20 +136,6 @@ export function AlertsMonitoringPage() {
                 </SelectContent>
               </Select>
             </FilterField>
-            <FilterField label={t("alertsMonitoring.priority")} width="md">
-              <Select value={filters.priority} onValueChange={(value) => patch("priority", value as AlertPriority | "all")}>
-                <SelectTrigger aria-label={t("alertsMonitoring.priorityFilter")}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t("alertsMonitoring.allPriorities")}</SelectItem>
-                  <SelectItem value="Critical">{t("alertsMonitoring.critical")}</SelectItem>
-                  <SelectItem value="High">{t("alertsMonitoring.high")}</SelectItem>
-                  <SelectItem value="Normal">{t("alertsMonitoring.normal")}</SelectItem>
-                  <SelectItem value="Low">{t("alertsMonitoring.low")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </FilterField>
           </CardHeaderFilters>
         }
         contentPadding="bare"
@@ -164,8 +144,7 @@ export function AlertsMonitoringPage() {
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="min-w-24 ps-4">{t("alertsMonitoring.priority")}</TableHead>
-                  <TableHead className="min-w-40">{t("alertsMonitoring.alertType")}</TableHead>
+                  <TableHead className="min-w-40 ps-4">{t("alertsMonitoring.alertType")}</TableHead>
                   <TableHead className="min-w-56">{t("alertsMonitoring.skuRelatedEntity")}</TableHead>
                   <TableHead className="min-w-32">{t("alertsMonitoring.location")}</TableHead>
                   <TableHead className="min-w-72">{t("alertsMonitoring.message")}</TableHead>
@@ -177,13 +156,13 @@ export function AlertsMonitoringPage() {
               </TableHeader>
               <TableBody>
                 {queue.status === "loading" ? (
-                  <TableStateRow colSpan={9} state="loading">{t("common.loadingRows")}</TableStateRow>
+                  <TableStateRow colSpan={8} state="loading">{t("common.loadingRows")}</TableStateRow>
                 ) : null}
                 {queue.status === "error" ? (
-                  <TableStateRow colSpan={9} state="error">{queue.error}</TableStateRow>
+                  <TableStateRow colSpan={8} state="error">{queue.error}</TableStateRow>
                 ) : null}
                 {queue.status === "ready" && filteredRows.length === 0 ? (
-                  <TableEmptyRow colSpan={9} message={t("alertsMonitoring.noAlertsMatchTheCurrentFilters")} />
+                  <TableEmptyRow colSpan={8} message={t("alertsMonitoring.noAlertsMatchTheCurrentFilters")} />
                 ) : null}
                 {queue.status === "ready" ? pagination.pageItems.map((row) => {
                   const meta = categoryMeta[row.category];
@@ -200,12 +179,6 @@ export function AlertsMonitoringPage() {
                       )}
                     >
                       <TableCell className="ps-4">
-                        <span className={cn("inline-flex items-center gap-1.5 text-xs font-semibold", priorityClass(row.priority))}>
-                          <Flag className="size-3" />
-                          {priorityLabel(row.priority, t)}
-                        </span>
-                      </TableCell>
-                      <TableCell>
                         <div className="flex items-center gap-2">
                           <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-md ring-1", categoryIconClass(meta.tone))}>
                             <Icon className="size-3.5" />
