@@ -16,7 +16,7 @@ import {
   Truck,
   XCircle,
 } from "lucide-react";
-import { ProtectedRoute } from "@maharaja/auth";
+import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
   Badge,
   Button,
@@ -37,6 +37,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Tabs,
+  TabsList,
+  TabsTrigger,
   Textarea,
   ViewDetailsDialog,
 } from "@maharaja/ui";
@@ -61,6 +64,8 @@ import { formatDateTime, formatGrams, shortId, toneBadge, toneRowBg, useFactoryT
   useLocationNames, type Tone } from "@/lib";
 import { useKitchenManagerWorkspace } from "../application/use-kitchen-manager-workspace";
 import { CreateKitchenRequestDialog } from "./create-kitchen-request-dialog";
+import { KitchenDecisionDialog } from "./kitchen-decision-dialog";
+import { KitchenRequestChainSection } from "./kitchen-request-chain";
 import type {
   KitchenAlertPriority,
   KitchenConsumption,
@@ -73,7 +78,8 @@ import type {
 
 const requestStatusKey: Record<KitchenRequestStatus, string> = {
   Draft: "kitchenManager.requestStatus.draft",
-  "Pending GM Approval": "kitchenManager.requestStatus.pendingGmApproval",
+  "Pending approval": "kitchenManager.requestStatus.pendingApproval",
+  "Awaiting stock": "kitchenManager.requestStatus.awaitingStock",
   Approved: "kitchenManager.requestStatus.approved",
   "Partially Fulfilled": "kitchenManager.requestStatus.partiallyFulfilled",
   Fulfilled: "kitchenManager.requestStatus.fulfilled",
@@ -97,7 +103,10 @@ const consumptionStatusKey: Record<KitchenConsumption["status"], string> = {
 
 const requestTone: Record<KitchenRequestStatus, Tone> = {
   Draft: "default",
-  "Pending GM Approval": "warning",
+  "Pending approval": "warning",
+  // Info, not warning: nothing is wrong and nobody is late — it is simply not actionable
+  // until goods arrive, and warning would put it in the approver's field of view for nothing.
+  "Awaiting stock": "info",
   Approved: "info",
   "Partially Fulfilled": "warning",
   Fulfilled: "success",
@@ -218,6 +227,14 @@ function KitchenRequestView({ row }: { row: KitchenRequest }) {
         </div>
       </DetailsDialogSection>
 
+      {row.shortfallReason ? (
+        <DetailsDialogSection title={t("kitchenManager.whyThisIsAPartRequest")} icon={FileWarning}>
+          <p className="rounded-lg border border-border bg-muted/20 p-3 text-xs text-muted-foreground">{row.shortfallReason}</p>
+        </DetailsDialogSection>
+      ) : null}
+
+      <KitchenRequestChainSection requestId={row.id} />
+
       {row.operationalNote ? (
         <DetailsDialogSection title={t("Operational context", "السياق التشغيلي")} icon={FileWarning}>
           <p className="rounded-lg border border-border bg-muted/20 p-3 text-xs text-muted-foreground">{row.operationalNote}</p>
@@ -283,7 +300,7 @@ export function KitchenManagerDashboardPage() {
   const allDeliveries = data.deliveries;
   const allAlerts = data.alerts;
 
-  const pendingRequests = allRequests.filter((row) => row.status === "Pending GM Approval");
+  const pendingRequests = allRequests.filter((row) => row.status === "Pending approval");
   const approvedRequests = allRequests.filter(
     (row) => row.status === "Approved" || row.status === "Partially Fulfilled",
   );
@@ -452,25 +469,42 @@ export function KitchenManagerDashboardPage() {
   );
 }
 
+/**
+ * Which half of the queue is on screen. There is deliberately no "all": a part request and
+ * the request it came from are different kinds of work — one is a fresh decision, the other
+ * is a shortfall waiting on the warehouse — and mixing them made the queue harder to read
+ * than either list on its own.
+ */
+type OriginFilter = "manual" | "part";
+
 export function KitchenRequestsPage() {
   const { t } = useFactoryTranslation();
   const locations = useLocationNames();
   const workspace = useKitchenManagerWorkspace();
+  const { can } = useSession();
   const [rejecting, setRejecting] = React.useState<string | null>(null);
   const [rejectReason, setRejectReason] = React.useState("");
+  const [deciding, setDeciding] = React.useState<string | null>(null);
   const [areaFilter, setAreaFilter] = React.useState<string>("all");
   const [statusFilter, setStatusFilter] = React.useState<"all" | KitchenRequestStatus>("all");
+  const [originFilter, setOriginFilter] = React.useState<OriginFilter>("manual");
+
+  // The gate mirrors the backend exactly. A Kitchen Manager used to see an Approve button
+  // that always answered 403; approval is a GM/IM decision, and rejection stays GM-only.
+  const canApprove = can({ roles: ["general_manager", "inventory_manager"] });
+  const canReject = can({ roles: ["general_manager"] });
+  const actionCount = 1 + (canApprove ? 1 : 0) + (canReject ? 1 : 0);
 
   if (workspace.status === "loading") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager", "inventory_manager"] }}>
         <PageLoading variant="table" />
       </ProtectedRoute>
     );
   }
   if (workspace.status === "error") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager", "inventory_manager"] }}>
         <PageError title={t("kitchenManager.couldnTLoadKitchenRequests")} message={workspace.error} />
       </ProtectedRoute>
     );
@@ -479,14 +513,19 @@ export function KitchenRequestsPage() {
   const kitchenOptions = [...new Set(
     data.requestQueue.map((row) => row.areaLocationId).filter((id): id is string => id !== null),
   )];
+  const isPartRequest = (row: KitchenRequest) => row.origin === "Backorder";
+  const partRequestCount = data.requestQueue.filter(isPartRequest).length;
+  const originalRequestCount = data.requestQueue.length - partRequestCount;
+  const tabTotal = originFilter === "part" ? partRequestCount : originalRequestCount;
   const filteredRequests = data.requestQueue.filter((row) => {
     const matchesArea = areaFilter === "all" || row.areaLocationId === areaFilter;
     const matchesStatus = statusFilter === "all" || row.status === statusFilter;
-    return matchesArea && matchesStatus;
+    const matchesOrigin = originFilter === "part" ? isPartRequest(row) : !isPartRequest(row);
+    return matchesArea && matchesStatus && matchesOrigin;
   });
 
   return (
-    <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+    <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager", "inventory_manager"] }}>
       <PageContainer>
         <KitchenHeader
           title={t("kitchenManager.kitchenRequestQueue")}
@@ -497,6 +536,16 @@ export function KitchenRequestsPage() {
         {workspace.actionError ? (
           <StatusBanner tone="danger" title={t("Decision failed", "فشل القرار")} description={workspace.actionError} />
         ) : null}
+        <KitchenDecisionDialog
+          // Remount per request: a fresh decision starts from a fresh dialog, with no reason
+          // text or custom quantities carried over from the last one.
+          key={deciding ?? "none"}
+          requestId={deciding}
+          onOpenChange={(open) => {
+            if (!open) setDeciding(null);
+          }}
+          onDecided={() => workspace.reload()}
+        />
         <ConfirmDialog
           open={rejecting !== null}
           onOpenChange={(open) => {
@@ -537,6 +586,22 @@ export function KitchenRequestsPage() {
             />
           </FieldBlock>
         </ConfirmDialog>
+        {/*
+          Sits above the card, not inside its filter row: this splits the queue into two
+          lists rather than narrowing one, so it reads as a view switch and not as another
+          filter stacked alongside area and status.
+        */}
+        <Tabs value={originFilter} onValueChange={(value) => setOriginFilter(value as OriginFilter)}>
+          <TabsList aria-label={t("kitchenManager.requestType")}>
+            <TabsTrigger value="manual">
+              {t("kitchenManager.originalRequestsWithCount", { count: String(originalRequestCount) })}
+            </TabsTrigger>
+            <TabsTrigger value="part">
+              {t("kitchenManager.partRequestsWithCount", { count: String(partRequestCount) })}
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+
         <SectionCard
           icon={ClipboardList}
           title={t("kitchenManager.requests")}
@@ -574,7 +639,8 @@ export function KitchenRequestsPage() {
                   </SelectTrigger>
                   <SelectContent align="start">
                     <SelectItem value="all">{t("kitchenManager.all")}</SelectItem>
-                    <SelectItem value="Pending GM Approval">{t("kitchenManager.pendingGmApproval")}</SelectItem>
+                    <SelectItem value="Pending approval">{t("kitchenManager.pendingApproval")}</SelectItem>
+                    <SelectItem value="Awaiting stock">{t("kitchenManager.requestStatus.awaitingStock")}</SelectItem>
                     <SelectItem value="Approved">{t("kitchenManager.approved_2")}</SelectItem>
                     <SelectItem value="Partially Fulfilled">{t("kitchenManager.partiallyFulfilled")}</SelectItem>
                   </SelectContent>
@@ -584,10 +650,14 @@ export function KitchenRequestsPage() {
           }
           contentPadding="bare"
         >
+          {/*
+            Counted against the active tab, not the whole queue: with the list split in two,
+            "3 of 11" would compare against rows the tab is not showing at all.
+          */}
           <p className="sr-only" role="status" aria-live="polite">
             {t(
-              `Showing ${filteredRequests.length} of ${data.requestQueue.length} requests.`,
-              `عرض ${filteredRequests.length} من أصل ${data.requestQueue.length} طلبات.`,
+              `Showing ${filteredRequests.length} of ${tabTotal} requests.`,
+              `عرض ${filteredRequests.length} من أصل ${tabTotal} طلبات.`,
             )}
           </p>
           <DataTableScroll divider>
@@ -601,41 +671,82 @@ export function KitchenRequestsPage() {
                   <TableHead>{t("kitchenManager.requested")}</TableHead>
                   <TableHead>{t("kitchenManager.approved")}</TableHead>
                   <TableHead>{t("kitchenManager.status")}</TableHead>
-                  <TableActionHead actionCount={3}>{t("kitchenManager.actions")}</TableActionHead>
+                  <TableActionHead actionCount={actionCount}>{t("kitchenManager.actions")}</TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredRequests.length === 0 ? <TableEmptyRow colSpan={8} message={t("kitchenManager.noRequestsMatchTheCurrentFilters")} /> : null}
                 {filteredRequests.map((row) => (
-                  <TableRow key={row.id} data-request-area={row.areaLocationId ?? "unassigned"} data-request-status={row.status}>
-                    <TableCell className="ps-4 font-mono text-xs font-semibold">{shortId(row.id, "KR")}</TableCell>
+                  <TableRow
+                    key={row.id}
+                    data-request-area={row.areaLocationId ?? "unassigned"}
+                    data-request-status={row.status}
+                    data-request-origin={row.origin ?? "Manual"}
+                  >
+                    <TableCell className="ps-4 font-mono text-xs font-semibold">
+                      {shortId(row.id, "KR")}
+                      {row.parentRequestId ? (
+                        <span className="mt-0.5 block font-normal text-[11px] text-muted-foreground">
+                          {t("kitchenManager.partOf", { ref: shortId(row.parentRequestId, "KR") })}
+                        </span>
+                      ) : null}
+                    </TableCell>
                     <TableCell>{row.owner}</TableCell>
                     <TableCell>{locations.resolveName(row.areaLocationId)}</TableCell>
                     <TableCell className="text-xs text-muted-foreground">{row.skuSummary}</TableCell>
                     <TableCell className="font-mono text-xs">{formatGrams(row.requestedGrams)}</TableCell>
                     <TableCell className="font-mono text-xs">{row.approvedGrams ? formatGrams(row.approvedGrams) : "-"}</TableCell>
-                    <TableCell><StatusBadge label={t(requestStatusKey[row.status])} tone={requestTone[row.status]} /></TableCell>
-                    <TableActionCell actionCount={3}>
+                    {/*
+                      Secondary badges sit under the status rather than beside it: the column
+                      is sized for one badge, and a second one on the same line gets clipped
+                      mid-word — which is worse than not showing it at all.
+                    */}
+                    <TableCell>
+                      <div className="flex flex-col items-start gap-1">
+                        <StatusBadge label={t(requestStatusKey[row.status])} tone={requestTone[row.status]} />
+                        {row.openPartRequestCount ? (
+                          <Badge variant="outline" className={toneBadge.info}>
+                            {t("kitchenManager.openPartRequests", { count: String(row.openPartRequestCount) })}
+                          </Badge>
+                        ) : null}
+                        {row.overdue ? (
+                          <Badge variant="outline" className={toneBadge.danger}>
+                            {t("kitchenManager.overdue")}
+                          </Badge>
+                        ) : null}
+                      </div>
+                      {row.status === "Awaiting stock" ? (
+                        // TableCell is whitespace-nowrap, so the explainer has to opt back
+                        // into wrapping and cap its own width or it just runs off the column.
+                        <p className="mt-1 max-w-56 text-[11px] whitespace-normal text-muted-foreground">
+                          {t("kitchenManager.awaitingStockExplainer")}
+                        </p>
+                      ) : null}
+                    </TableCell>
+                    <TableActionCell actionCount={actionCount}>
                       <KitchenRequestView row={row} />
-                      <TableActionButton
-                        label={t(`Approve ${shortId(row.id, "KR")}`, `اعتماد ${shortId(row.id, "KR")}`)}
-                        tooltip={t("Governed self-approval — recorded in the audit trail", "اعتماد ذاتي محوكم — يُسجل في سجل التدقيق")}
-                        variant="default"
-                        disabled={row.status !== "Pending GM Approval" || workspace.confirming === row.id}
-                        loading={workspace.confirming === row.id}
-                        onClick={() => void workspace.approveRequest(row.id)}
-                      >
-                        <CheckCircle2 className="size-3" />
-                      </TableActionButton>
-                      <TableActionButton
-                        label={t(`Reject ${shortId(row.id, "KR")}`, `رفض ${shortId(row.id, "KR")}`)}
-                        tooltip={t("Reject with reason", "رفض مع ذكر السبب")}
-                        variant="destructive"
-                        disabled={row.status !== "Pending GM Approval" || workspace.confirming === row.id}
-                        onClick={() => setRejecting(row.id)}
-                      >
-                        <XCircle className="size-3" />
-                      </TableActionButton>
+                      {canApprove ? (
+                        <TableActionButton
+                          label={t(`Decide ${shortId(row.id, "KR")}`, `اتخاذ قرار ${shortId(row.id, "KR")}`)}
+                          tooltip={t("kitchenManager.decideTooltip")}
+                          variant="default"
+                          disabled={row.status !== "Pending approval" || workspace.confirming === row.id}
+                          onClick={() => setDeciding(row.id)}
+                        >
+                          <CheckCircle2 className="size-3" />
+                        </TableActionButton>
+                      ) : null}
+                      {canReject ? (
+                        <TableActionButton
+                          label={t(`Reject ${shortId(row.id, "KR")}`, `رفض ${shortId(row.id, "KR")}`)}
+                          tooltip={t("Reject with reason", "رفض مع ذكر السبب")}
+                          variant="destructive"
+                          disabled={row.status !== "Pending approval" || workspace.confirming === row.id}
+                          onClick={() => setRejecting(row.id)}
+                        >
+                          <XCircle className="size-3" />
+                        </TableActionButton>
+                      ) : null}
                     </TableActionCell>
                   </TableRow>
                 ))}

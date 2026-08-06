@@ -1,17 +1,20 @@
 import type { KitchenRequestResponse, ProductionBatchResponse } from "@maharaja/api/factory";
 import { attachmentsApi, kitchenRequestsApi, locationsApi, productionBatchesApi } from "../../../lib/api";
 import { shortId } from "../../../lib/formatting";
+import { skuName } from "../../../lib/sku-names";
 import { userName } from "../../../lib/user-names";
 
 import type { KitchenManagerRepository } from "../application/kitchen-manager-service";
 import type {
   KitchenAlert,
+  KitchenAvailabilitySnapshot,
   KitchenConsumption,
   KitchenDelivery,
   KitchenDeliveryStatus,
   KitchenDiscrepancyCase,
   KitchenManagerWorkspace,
   KitchenRequest,
+  KitchenRequestChain,
   KitchenRequestStatus,
 } from "../domain/types";
 
@@ -24,7 +27,10 @@ function sumApproved(request: KitchenRequestResponse) {
 // default and a delivery still short of stock read as untouched paperwork.
 const apiStatusMap: Record<string, KitchenRequestStatus> = {
   DRAFT: "Draft",
-  SUBMITTED: "Pending GM Approval",
+  SUBMITTED: "Pending approval",
+  // A part request the warehouse cannot serve yet. Distinct from SUBMITTED on purpose:
+  // nobody can act on it, so it must not read as sitting in the approval queue.
+  AWAITING_STOCK: "Awaiting stock",
   APPROVED: "Approved",
   APPROVED_FULL: "Approved",
   APPROVED_PARTIAL: "Partially Fulfilled",
@@ -53,6 +59,13 @@ async function toRequest(request: KitchenRequestResponse): Promise<KitchenReques
     createdAt: request.submittedAt,
     updatedAt: request.receivedAt ?? request.dispatchedAt ?? request.approvedAt ?? request.submittedAt,
     operationalNote: request.decisionReason ?? request.rejectionReason ?? undefined,
+    parentRequestId: request.parentRequestId ?? null,
+    origin: request.origin ?? "Manual",
+    backorderSequence: request.backorderSequence ?? 0,
+    shortfallReason: request.shortfallReason ?? null,
+    // Surfaced, never silently extended: a part request that has outlived its need-by date
+    // is still the kitchen's problem, and hiding it would be the same as moving the date.
+    overdue: isOverdue(neededBy, request.status),
     requestedItems: request.lines.map((line) => ({
       id: line.id,
       name: line.itemId,
@@ -60,6 +73,24 @@ async function toRequest(request: KitchenRequestResponse): Promise<KitchenReques
       approvedGrams: line.approvedQtyG ?? undefined,
     })),
   };
+}
+
+const OPEN_STATUSES = new Set(["SUBMITTED", "AWAITING_STOCK", "APPROVED_FULL", "APPROVED_PARTIAL"]);
+
+function isOverdue(neededBy: string, status: string): boolean {
+  if (!OPEN_STATUSES.has(status) || neededBy === "—") return false;
+  const due = new Date(neededBy).getTime();
+  return Number.isFinite(due) && due < Date.now();
+}
+
+/** How many part requests are still open beneath each parent, keyed by parent id. */
+function countOpenPartRequests(requests: KitchenRequestResponse[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const request of requests) {
+    if (!request.parentRequestId || !OPEN_STATUSES.has(request.status)) continue;
+    counts.set(request.parentRequestId, (counts.get(request.parentRequestId) ?? 0) + 1);
+  }
+  return counts;
 }
 
 /**
@@ -178,7 +209,7 @@ function buildAlerts(
 ): KitchenAlert[] {
   const alerts: KitchenAlert[] = [];
 
-  for (const request of requests.filter((row) => row.status === "Pending GM Approval")) {
+  for (const request of requests.filter((row) => row.status === "Pending approval")) {
     const waited = hoursAgo(request.createdAt);
     alerts.push({
       id: `PENDING-${request.id}`,
@@ -230,7 +261,9 @@ export class ApiKitchenManagerRepository implements KitchenManagerRepository {
     ]);
 
     const receivedByLineId = new Map(discrepancyLines.map((line) => [line.lineId, line.receivedQtyG]));
-    const requestQueue = await Promise.all(allRequests.map(toRequest));
+    const openPartRequests = countOpenPartRequests(allRequests);
+    const requestQueue = (await Promise.all(allRequests.map(toRequest)))
+      .map((row) => ({ ...row, openPartRequestCount: openPartRequests.get(row.id) ?? 0 }));
     // Every request that has been dispatched is a delivery record, whatever it did next.
     // Listing only status=DISPATCHED dropped the confirmed and closed ones — the exact
     // rows the "delivery confirmations" figure is meant to count.
@@ -243,7 +276,7 @@ export class ApiKitchenManagerRepository implements KitchenManagerRepository {
       generatedAt: new Date().toLocaleString("en-GB"),
       kitchenCount: kitchens.length,
       overdueRequestCount: requestQueue.filter(
-        (row) => row.status === "Pending GM Approval" && hoursAgo(row.createdAt) > 24,
+        (row) => row.status === "Pending approval" && hoursAgo(row.createdAt) > 24,
       ).length,
       requestQueue,
       deliveries,
@@ -259,6 +292,62 @@ export class ApiKitchenManagerRepository implements KitchenManagerRepository {
 
   async approveRequest(requestId: string): Promise<void> {
     await kitchenRequestsApi.approveFull(requestId);
+  }
+
+  async approvePartial(
+    requestId: string,
+    approvedQtyByLineId: Record<string, number>,
+    reason: string,
+  ): Promise<void> {
+    await kitchenRequestsApi.approvePartial(requestId, { approvedQtyByLineId, reason });
+  }
+
+  async getAvailability(requestId: string): Promise<KitchenAvailabilitySnapshot> {
+    const rows = await kitchenRequestsApi.availability(requestId);
+
+    return {
+      requestId,
+      // Every row is checked in one pass server-side, so they share a timestamp.
+      checkedAt: rows[0]?.checkedAt ?? new Date().toISOString(),
+      lines: await Promise.all(rows.map(async (row, index) => {
+        const available = row.availableAtMainG ?? row.onHandG;
+        return {
+          // lineId is newer than this endpoint; fall back to position so an older backend
+          // still renders rather than collapsing every row onto an undefined key.
+          lineId: row.lineId ?? `line-${index}`,
+          itemId: row.skuId,
+          // The endpoint returns only the Guid. Resolved through the session-cached
+          // catalogue, the same way every other screen turns a SKU id into a name.
+          itemName: await skuName(row.skuId),
+          requestedG: row.requestedG,
+          availableG: available,
+          shortfallG: row.shortfallG ?? Math.max(0, row.requestedG - available),
+        };
+      })),
+    };
+  }
+
+  async getChain(requestId: string): Promise<KitchenRequestChain> {
+    const chain = await kitchenRequestsApi.chain(requestId);
+
+    return {
+      rootRequestId: chain.rootRequestId,
+      totalRequestedGrams: chain.totalRequestedQtyG,
+      totalApprovedGrams: chain.totalApprovedQtyG,
+      totalReceivedGrams: chain.totalReceivedQtyG,
+      nodes: chain.nodes.map((node) => ({
+        id: node.id,
+        parentRequestId: node.parentRequestId,
+        origin: node.origin,
+        backorderSequence: node.backorderSequence,
+        status: apiStatusMap[node.status] ?? "Draft",
+        rawStatus: node.status,
+        submittedAt: node.submittedAt,
+        requestedGrams: node.requestedQtyG,
+        approvedGrams: node.approvedQtyG,
+        receivedGrams: node.receivedQtyG,
+      })),
+    };
   }
 
   async rejectRequest(requestId: string, reason: string): Promise<void> {

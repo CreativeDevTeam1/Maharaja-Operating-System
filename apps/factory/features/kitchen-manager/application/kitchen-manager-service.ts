@@ -1,11 +1,20 @@
-import type { KitchenManagerWorkspace } from "../domain/types";
+import type {
+  KitchenAvailabilitySnapshot,
+  KitchenManagerWorkspace,
+  KitchenRequestChain,
+} from "../domain/types";
 
 export interface KitchenManagerRepository {
   getWorkspace(): Promise<KitchenManagerWorkspace>;
   confirmDelivery(requestId: string, receivedQtyByLineId: Record<string, number>): Promise<void>;
   approveRequest(requestId: string): Promise<void>;
+  /** Commits a quantity per line; the backend opens a part request for whatever is left. */
+  approvePartial(requestId: string, approvedQtyByLineId: Record<string, number>, reason: string): Promise<void>;
   rejectRequest(requestId: string, reason: string): Promise<void>;
   submitDiscrepancyReport(requestId: string, notes: string, costImpact: number | null, files: File[]): Promise<void>;
+  /** Requested / available / shortfall per line, as of now. */
+  getAvailability(requestId: string): Promise<KitchenAvailabilitySnapshot>;
+  getChain(requestId: string): Promise<KitchenRequestChain>;
 }
 
 export class KitchenManagerService {
@@ -21,6 +30,18 @@ export class KitchenManagerService {
 
   approveRequest(requestId: string) {
     return this.repository.approveRequest(requestId);
+  }
+
+  approvePartial(requestId: string, approvedQtyByLineId: Record<string, number>, reason: string) {
+    return this.repository.approvePartial(requestId, approvedQtyByLineId, reason);
+  }
+
+  getAvailability(requestId: string) {
+    return this.repository.getAvailability(requestId);
+  }
+
+  getChain(requestId: string) {
+    return this.repository.getChain(requestId);
   }
 
   rejectRequest(requestId: string, reason: string) {

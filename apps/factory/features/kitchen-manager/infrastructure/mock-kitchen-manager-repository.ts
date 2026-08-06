@@ -1,5 +1,9 @@
 import type { KitchenManagerRepository } from "../application/kitchen-manager-service";
-import type { KitchenManagerWorkspace } from "../domain/types";
+import type {
+  KitchenAvailabilitySnapshot,
+  KitchenManagerWorkspace,
+  KitchenRequestChain,
+} from "../domain/types";
 
 export const kitchenManagerWorkspace: KitchenManagerWorkspace = {
   generatedAt: "2026-05-31 10:45",
@@ -19,7 +23,7 @@ export const kitchenManagerWorkspace: KitchenManagerWorkspace = {
     },
     {
       id: "KR-2037", areaLocationId: null, station: "Spice prep", skuSummary: "Saffron, Cardamom, Cinnamon",
-      requestedGrams: 4200, approvedGrams: 0, status: "Pending GM Approval", neededBy: "Today 12:00",
+      requestedGrams: 4200, approvedGrams: 0, status: "Pending approval", neededBy: "Today 12:00",
       owner: "Spices Kitchen Manager", createdAt: "Today 09:18", updatedAt: "Today 09:18",
       operationalNote: "High-value spices require GM approval.",
       requestedItems: [
@@ -81,11 +85,50 @@ export class MockKitchenManagerRepository implements KitchenManagerRepository {
     return undefined;
   }
 
+  async approvePartial(): Promise<void> {
+    return undefined;
+  }
+
   async rejectRequest(): Promise<void> {
     return undefined;
   }
 
   async submitDiscrepancyReport(): Promise<void> {
     return undefined;
+  }
+
+  /** Deliberately short: the fixture exists so the decision screen renders a shortfall. */
+  async getAvailability(requestId: string): Promise<KitchenAvailabilitySnapshot> {
+    return {
+      requestId,
+      checkedAt: "2026-05-31T10:45:00Z",
+      lines: [
+        { lineId: "KRL-2038-1", itemId: "SKU-1042", itemName: "Chicken breast", requestedG: 24_000, availableG: 16_500, shortfallG: 7_500 },
+        { lineId: "KRL-2038-2", itemId: "SKU-2210", itemName: "Basmati rice", requestedG: 5_000, availableG: 5_000, shortfallG: 0 },
+      ],
+    };
+  }
+
+  async getChain(requestId: string): Promise<KitchenRequestChain> {
+    return {
+      rootRequestId: requestId,
+      totalRequestedGrams: 24_000,
+      totalApprovedGrams: 24_000,
+      totalReceivedGrams: 16_500,
+      nodes: [
+        {
+          id: requestId, parentRequestId: null, origin: "Manual", backorderSequence: 0,
+          status: "Partially Fulfilled", rawStatus: "APPROVED_PARTIAL",
+          submittedAt: "2026-05-31T08:05:00Z",
+          requestedGrams: 24_000, approvedGrams: 16_500, receivedGrams: 16_500,
+        },
+        {
+          id: `${requestId}-P1`, parentRequestId: requestId, origin: "Backorder", backorderSequence: 1,
+          status: "Awaiting stock", rawStatus: "AWAITING_STOCK",
+          submittedAt: "2026-05-31T10:45:00Z",
+          requestedGrams: 7_500, approvedGrams: 0, receivedGrams: 0,
+        },
+      ],
+    };
   }
 }
