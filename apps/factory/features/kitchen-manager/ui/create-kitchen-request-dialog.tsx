@@ -20,7 +20,7 @@ import {
   Spinner,
 } from "@maharaja/ui";
 import { FieldBlock, FormGrid, StatusBanner } from "@/components";
-import { formatGrams, useFactoryTranslation } from "@/lib";
+import { formatGrams, shortId, useFactoryTranslation } from "@/lib";
 import { useNewKitchenRequest } from "../application/use-new-kitchen-request";
 
 type CreateKitchenRequestDialogProps = {
@@ -116,7 +116,7 @@ export function CreateKitchenRequestDialog({
               </div>
             ) : null}
             {complete && request.createdId ? (
-              <StatusBanner tone="success" title={t("kitchenManager.requestSubmitted")} description={request.createdId} />
+              <StatusBanner tone="success" title={t("kitchenManager.requestSubmitted")} description={shortId(request.createdId, "KR")} />
             ) : null}
             {request.draftRestored && !complete ? (
               <StatusBanner
