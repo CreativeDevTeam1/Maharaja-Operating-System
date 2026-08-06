@@ -1,20 +1,13 @@
-import type { Tone } from "@/lib";
-
-export type KitchenArea = "Main Kitchen" | "Spices";
-export type KitchenRequestStatus = "Draft" | "Pending GM Approval" | "Approved" | "Partially Fulfilled" | "Fulfilled" | "Rejected";
+/**
+ * Rows below carry `areaLocationId` — the kitchen a row belongs to, as a location id
+ * rather than a fixed label. One Kitchen Manager runs every kitchen, so the set of
+ * kitchens is data: adding a virtual kitchen must not require a code change here or a
+ * new entry in a hardcoded union. The label is resolved at render time via
+ * `useLocationNames`, which also picks the right language.
+ */
+export type KitchenRequestStatus = "Draft" | "Pending GM Approval" | "Approved" | "Partially Fulfilled" | "Fulfilled" | "Discrepancy Review" | "Rejected";
 export type KitchenDeliveryStatus = "In transit" | "Ready for confirmation" | "Partial" | "Confirmed" | "Exception";
 export type KitchenAlertPriority = "Critical" | "High" | "Medium";
-export type KitchenKpiIconKey = "requests" | "approved" | "deliveries" | "sla";
-
-export type KitchenKpi = {
-  id: string;
-  iconKey: KitchenKpiIconKey;
-  label: string;
-  value: string;
-  sub: string;
-  tone: Tone;
-};
-
 export type KitchenRequestItem = {
   id?: string;
   name: string;
@@ -24,13 +17,12 @@ export type KitchenRequestItem = {
 
 export type KitchenRequest = {
   id: string;
-  area: KitchenArea;
+  areaLocationId: string | null;
   station: string;
   skuSummary: string;
   requestedGrams: number;
   approvedGrams: number;
   status: KitchenRequestStatus;
-  priority: KitchenAlertPriority;
   neededBy: string;
   owner: string;
   assignedStaff?: string;
@@ -43,7 +35,7 @@ export type KitchenRequest = {
 export type KitchenDelivery = {
   id: string;
   requestId: string;
-  area: KitchenArea;
+  areaLocationId: string | null;
   dispatchedGrams: number;
   receivedGrams: number;
   varianceGrams: number;
@@ -62,7 +54,7 @@ export type KitchenDeliveryLine = {
 
 export type KitchenConsumption = {
   id: string;
-  area: KitchenArea;
+  areaLocationId: string | null;
   sku: string;
   plannedGrams: number;
   actualGrams: number;
@@ -73,7 +65,7 @@ export type KitchenConsumption = {
 
 export type KitchenAlert = {
   id: string;
-  area: KitchenArea;
+  areaLocationId: string | null;
   priority: KitchenAlertPriority;
   title: string;
   owner: string;
@@ -83,14 +75,21 @@ export type KitchenAlert = {
 
 export type KitchenDiscrepancyCase = {
   requestId: string;
-  area: KitchenArea;
+  areaLocationId: string | null;
   dispatchedGrams: number;
   updatedAt: string;
 };
 
 export type KitchenManagerWorkspace = {
   generatedAt: string;
-  kpis: KitchenKpi[];
+  /** Active Kitchen locations in the system — the scope one Kitchen Manager covers. */
+  kitchenCount: number;
+  /**
+   * Requests still awaiting GM approval more than 24 h after submission. Counted at
+   * fetch time rather than during render: "now" is not a pure value, and the workspace
+   * re-renders on a 2 s poll.
+   */
+  overdueRequestCount: number;
   requestQueue: KitchenRequest[];
   deliveries: KitchenDelivery[];
   discrepancies: KitchenDiscrepancyCase[];
