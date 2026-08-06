@@ -126,6 +126,12 @@ function DialogContent({
   )
 }
 
+/**
+ * Title stacked above its description — the reading order a dialog header implies.
+ * The old default laid the two out in a row, which pushed the description alongside
+ * the title and wrapped both into narrow columns; every caller that cared already
+ * overrode it back to `flex-col items-start gap-1.5`, so that is now the default.
+ */
 function DialogHeader({
   className,
   ...props
@@ -133,7 +139,7 @@ function DialogHeader({
   return (
     <div
       data-slot="dialog-header"
-      className={cn("flex items-start gap-4 text-start", className)}
+      className={cn("flex flex-col items-start gap-1.5 text-start", className)}
       {...props}
     />
   )
