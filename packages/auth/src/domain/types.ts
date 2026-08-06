@@ -16,8 +16,6 @@ export type AuthUser = {
   role: AuthRole;
   permissions: AuthPermission[];
   avatarUrl?: string;
-  /** Kitchen Manager's assigned kitchen location id; null/undefined for unscoped roles (e.g. GM). */
-  kitchenLocationId?: string | null;
 };
 
 export type AuthTokenSet = {

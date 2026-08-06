@@ -39,7 +39,6 @@ export class ApiAuthRepository implements AuthRepository {
           email: credentials.email,
           role,
           permissions: uniquePermissions(response.permissions),
-          kitchenLocationId: response.kitchenLocationId ?? null,
         },
         issuedAt: now.toISOString(),
         expiresAt: response.expiresAtUtc,
@@ -71,7 +70,6 @@ export class ApiAuthRepository implements AuthRepository {
           name: currentUser.username,
           role: mapRole(currentUser.role),
           permissions: uniquePermissions(currentUser.permissions),
-          kitchenLocationId: currentUser.kitchenLocationId ?? null,
         },
       },
     };

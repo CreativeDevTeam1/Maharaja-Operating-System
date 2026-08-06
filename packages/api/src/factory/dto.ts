@@ -13,8 +13,6 @@ export type FactoryLoginResponse = {
   role: string;
   permissions: string[];
   expiresAtUtc: string;
-  /** Kitchen Manager's assigned kitchen location id; null for unscoped roles. */
-  kitchenLocationId?: string | null;
 };
 
 export type FactoryCurrentUserResponse = {
@@ -23,8 +21,6 @@ export type FactoryCurrentUserResponse = {
   roleId: string;
   role: string;
   permissions: string[];
-  /** Kitchen Manager's assigned kitchen location id; null for unscoped roles. */
-  kitchenLocationId?: string | null;
 };
 
 // ─── Suppliers ───────────────────────────────────────────────────────────────

@@ -10,7 +10,6 @@ import type {
   RecipeSummaryResponse,
   Sku,
 } from "@maharaja/api/factory";
-import { useSession } from "@maharaja/auth";
 import { attachmentsApi, locationsApi, recipesApi, skusApi } from "@/lib/api";
 import { ApiProductionBatchesRepository } from "../infrastructure/api-production-batches-repository";
 
@@ -66,8 +65,6 @@ function expectedQuantities(batch: ProductionBatchResponse): ConsumeDraft {
 }
 
 export function useProductionBatchesWorkspace() {
-  const { user } = useSession();
-  const myKitchenLocationId = user?.role === "kitchen_manager" ? user.kitchenLocationId ?? null : null;
   const [state, setState] = React.useState<ProductionState>({
     status: "loading",
     rows: [],
@@ -80,9 +77,8 @@ export function useProductionBatchesWorkspace() {
     locations: [],
     error: null,
   });
-  const [draft, setDraft] = React.useState<ProductionDraft>(() =>
-    myKitchenLocationId ? { ...emptyDraft, outputLocationId: myKitchenLocationId } : emptyDraft,
-  );
+  // No default output kitchen: the manager runs every kitchen, so they pick one.
+  const [draft, setDraft] = React.useState<ProductionDraft>(emptyDraft);
   const [stageDraft, setStageDraft] = React.useState<StageDraft>(emptyStage);
   const [consumeDraft, setConsumeDraft] = React.useState<ConsumeDraft>(emptyConsume);
   const [acknowledgmentReason, setAcknowledgmentReason] = React.useState("");
@@ -102,18 +98,12 @@ export function useProductionBatchesWorkspace() {
         locationsApi.list({ type: "Kitchen", isActive: true }).catch(() => [] as LocationResponse[]),
         locationsApi.list({ type: "Factory", isActive: true }).catch(() => [] as LocationResponse[]),
       ]);
-      // Kitchen Manager is scoped to a single kitchen (1:1); GM/others see all kitchens.
-      // The backend already scopes `rows`/`recipes` server-side — this just keeps the
-      // picker from offering another kitchen's location as a choice.
-      const scopedKitchenLocations = myKitchenLocationId
-        ? kitchenLocations.filter((location) => location.id === myKitchenLocationId)
-        : kitchenLocations;
-      const locations = [...scopedKitchenLocations, ...factoryLocations];
+      const locations = [...kitchenLocations, ...factoryLocations];
       setState((current) => ({ ...current, status: "ready", rows, recipes, skus, locations, error: null }));
     } catch (cause) {
       setState((current) => ({ ...current, status: "error", error: cause instanceof Error ? cause.message : "Failed to load production batches." }));
     }
-  }, [myKitchenLocationId]);
+  }, []);
 
   React.useEffect(() => {
     void load();
@@ -166,7 +156,7 @@ export function useProductionBatchesWorkspace() {
         outputLocationId: draft.outputLocationId,
         plannedOutputQtyG: Number(draft.plannedOutputQtyG),
       });
-      setDraft(myKitchenLocationId ? { ...emptyDraft, outputLocationId: myKitchenLocationId } : emptyDraft);
+      setDraft(emptyDraft);
       await load();
       await selectBatch(created.id);
       setActionMessage(`Production batch ${created.id} created (planned output ${created.plannedOutputQtyG} g).`);
@@ -177,7 +167,7 @@ export function useProductionBatchesWorkspace() {
     } finally {
       setSaving(false);
     }
-  }, [draft, load, myKitchenLocationId, selectBatch]);
+  }, [draft, load, selectBatch]);
 
   const addStage = React.useCallback(async () => {
     if (!state.selected) return;
@@ -227,7 +217,7 @@ export function useProductionBatchesWorkspace() {
   }, [acknowledgmentEvidence, acknowledgmentReason, consumeDraft, load, selectBatch, state.selected]);
 
   const resetWorkflow = React.useCallback(() => {
-    setDraft(myKitchenLocationId ? { ...emptyDraft, outputLocationId: myKitchenLocationId } : emptyDraft);
+    setDraft(emptyDraft);
     setStageDraft(emptyStage);
     setConsumeDraft(emptyConsume);
     setAcknowledgmentReason("");
@@ -235,7 +225,7 @@ export function useProductionBatchesWorkspace() {
     setActionError(null);
     setActionMessage(null);
     setState((current) => ({ ...current, selected: null, cost: null, deviations: [], stageYields: [] }));
-  }, [myKitchenLocationId]);
+  }, []);
 
   return {
     ...state,
