@@ -729,6 +729,8 @@ export type AuditLogItem = {
   area: string;
   affectedEntity: string;
   affectedId: string;
+  beforeState: Record<string, unknown> | unknown[] | null;
+  afterState: Record<string, unknown> | unknown[] | null;
   isSelfApproval: boolean;
   idempotencyKey: string | null;
   reference: string | null;

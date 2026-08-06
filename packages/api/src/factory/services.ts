@@ -447,7 +447,7 @@ export function factoryAdminApi(client: ApiClient) {
         })}`,
       ),
     setDefaultReceivingLocation: (body: SetDefaultReceivingLocationRequest, opts?: RequestOptions) =>
-      client.put<LocationResponse>("/api/factory/admin/settings/default-receiving-location", body, opts),
+      client.put<LocationResponse>("/api/factory/locations/default-receiving", body, opts),
   };
 }
 

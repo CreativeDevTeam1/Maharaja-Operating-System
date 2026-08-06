@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Edit, MapPin, Plus, Save } from "lucide-react";
+import { Edit, MapPin, Plus, Save, Star } from "lucide-react";
 import type { LocationCreate, LocationResponse, LocationUpdate } from "@maharaja/api/factory";
 import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
@@ -47,10 +47,13 @@ import {
   TableEmptyRow,
 } from "@/components";
 import { toneBadge, useFactoryTranslation } from "@/lib";
-import { locationsApi } from "@/lib/api";
+import { factoryAdminApi, locationsApi } from "@/lib/api";
 
 const LOCATION_TYPES = ["Factory", "Kitchen", "Branch", "Virtual"] as const;
 const FLOW_CRITICAL_CODES = new Set(["FACTORY-MAIN", "KITCHEN-MAIN", "KITCHEN-SPICES"]);
+// Branch has no "default" consumer anywhere in the system today — every branch request
+// names its branch explicitly — so it's left out rather than showing a toggle with no effect.
+const DEFAULTABLE_TYPES = new Set(["Factory", "Kitchen"]);
 
 type LocationType = (typeof LOCATION_TYPES)[number];
 type ActiveFilter = "all" | "active" | "inactive";
@@ -131,6 +134,8 @@ export function AdminLocationsPage() {
   const [form, setForm] = React.useState<LocationForm>(emptyCreateForm);
   const [submitting, setSubmitting] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
+  const [actionError, setActionError] = React.useState<string | null>(null);
+  const [settingDefault, setSettingDefault] = React.useState<string | null>(null);
 
   const load = React.useCallback(async () => {
     try {
@@ -223,9 +228,23 @@ export function AdminLocationsPage() {
     }
   }
 
+  async function setDefaultLocation(location: LocationResponse) {
+    if (!canManage || !DEFAULTABLE_TYPES.has(location.type) || !location.isActive || location.isDefault) return;
+    setSettingDefault(location.id);
+    setActionError(null);
+    try {
+      await factoryAdminApi.setDefaultReceivingLocation({ locationId: location.id });
+      await load();
+    } catch (cause) {
+      setActionError(mutationErrorMessage(cause));
+    } finally {
+      setSettingDefault(null);
+    }
+  }
+
   if (state.status === "loading") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager", "factory_admin"] }}>
+      <ProtectedRoute check={{ allOf: ["locations.manage"] }}>
         <PageLoading variant="table" />
       </ProtectedRoute>
     );
@@ -233,7 +252,7 @@ export function AdminLocationsPage() {
 
   if (state.status === "error") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager", "factory_admin"] }}>
+      <ProtectedRoute check={{ allOf: ["locations.manage"] }}>
         <PageError title={t("adminLocations.loadFailed")} message={state.error} />
       </ProtectedRoute>
     );
@@ -246,7 +265,7 @@ export function AdminLocationsPage() {
   const selectedIsFlowCritical = target ? FLOW_CRITICAL_CODES.has(target.code) : false;
 
   return (
-    <ProtectedRoute check={{ roles: ["general_manager", "factory_admin"] }}>
+    <ProtectedRoute check={{ allOf: ["locations.manage"] }}>
       <PageContainer>
         <PageHeader
           icon={MapPin}
@@ -268,6 +287,8 @@ export function AdminLocationsPage() {
             description={t("adminLocations.readOnlyDescription")}
           />
         ) : null}
+
+        {actionError ? <StatusBanner tone="danger" title={t("adminLocations.setDefaultFailed")} description={actionError} /> : null}
 
         <MiniKpiGrid>
           <MiniKpi icon={MapPin} label={t("adminLocations.total")} value={String(totalLocations)} tone="default" />
@@ -321,7 +342,7 @@ export function AdminLocationsPage() {
                   <TableHead>{t("adminLocations.address")}</TableHead>
                   <TableHead>{t("adminLocations.default")}</TableHead>
                   <TableHead>{t("adminLocations.status")}</TableHead>
-                  {canManage ? <TableActionHead actionCount={1}>{t("adminLocations.actions")}</TableActionHead> : null}
+                  {canManage ? <TableActionHead actionCount={2}>{t("adminLocations.actions")}</TableActionHead> : null}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -349,11 +370,19 @@ export function AdminLocationsPage() {
                       </Badge>
                     </TableCell>
                     {canManage ? (
-                      <TableActionCell actionCount={1}>
+                      <TableActionCell actionCount={2}>
                         <TableActionButton label={t("adminLocations.edit")} asChild>
                           <button type="button" onClick={() => openEdit(row)}>
                             <Edit className="size-3" />
                           </button>
+                        </TableActionButton>
+                        <TableActionButton
+                          label={t("adminLocations.setAsDefault")}
+                          disabled={!DEFAULTABLE_TYPES.has(row.type) || !row.isActive || row.isDefault}
+                          loading={settingDefault === row.id}
+                          onClick={() => void setDefaultLocation(row)}
+                        >
+                          <Star className="size-3" />
                         </TableActionButton>
                       </TableActionCell>
                     ) : null}

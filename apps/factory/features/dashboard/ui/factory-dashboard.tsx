@@ -59,7 +59,7 @@ const statusKey: Record<WorkQueueItem["status"], string> = {
   exception: "dashboard.status.exception",
 };
 
-const dashboardAccess: PermissionCheck = { roles: ["general_manager", "inventory_manager", "kitchen_manager", "factory_admin"] };
+const dashboardAccess: PermissionCheck = { anyOf: ["admin.dashboard.view", "inventory.view", "kitchen_requests.read"] };
 
 export function FactoryDashboard() {
   const { user, status } = useSession();

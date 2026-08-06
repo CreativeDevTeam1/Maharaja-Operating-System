@@ -85,7 +85,7 @@ function sameVersionLine(
 
 export function RecipesPage() {
   const { t, language, dir } = useFactoryTranslation();
-  const { user } = useSession();
+  const { can } = useSession();
   const workspace = useRecipesWorkspace();
   const pagination = usePagination(workspace.rows ?? []);
   const [createOpen, setCreateOpen] = useState(false);
@@ -99,7 +99,7 @@ export function RecipesPage() {
 
   if (workspace.status === "loading") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+      <ProtectedRoute check={{ allOf: ["recipes.read"] }}>
         <PageLoading variant="table" />
       </ProtectedRoute>
     );
@@ -107,7 +107,7 @@ export function RecipesPage() {
 
   if (workspace.status === "error") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+      <ProtectedRoute check={{ allOf: ["recipes.read"] }}>
         <PageError title={t("recipes.loadFailed")} message={workspace.error} />
       </ProtectedRoute>
     );
@@ -152,7 +152,9 @@ export function RecipesPage() {
         line.ingredientItemId || line.quantityPerUnit)
   ));
   const skuById = new Map(workspace.skus.map((sku) => [sku.id, sku]));
-  const canSetPrimary = user?.role === "general_manager";
+  const canManage = can({ allOf: ["recipes.manage"] });
+  const canSetPrimary = can({ allOf: ["recipes.set_primary"] });
+  const canSetYieldStandards = can({ allOf: ["skus.deviation_standards"] });
   const dateLocale = language === "ar" ? "ar-EG" : "en-GB";
 
   function requestCreateOpen(nextOpen: boolean) {
@@ -233,14 +235,14 @@ export function RecipesPage() {
   }
 
   return (
-    <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+    <ProtectedRoute check={{ allOf: ["recipes.read"] }}>
       <PageContainer>
         <PageHeader
           icon={BookOpen}
           iconTone="info"
           title={t("recipes.title")}
           description={t("recipes.description")}
-          actions={(
+          actions={canManage ? (
             <Dialog open={createOpen} onOpenChange={requestCreateOpen}>
               <DialogTrigger asChild>
                 <Button>
@@ -350,7 +352,7 @@ export function RecipesPage() {
                     expectations={workspace.draft}
                     onExpectationsChange={workspace.updateDraft}
                     expectationErrors={draftErrors}
-                    canSetYieldStandards={canSetPrimary}
+                    canSetYieldStandards={canSetYieldStandards}
                   />
 
                   <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
@@ -365,7 +367,7 @@ export function RecipesPage() {
                 </form>
               </WorkflowDialogContent>
             </Dialog>
-          )}
+          ) : undefined}
         />
 
         <StatusBanner
@@ -396,7 +398,7 @@ export function RecipesPage() {
                   <TableHead>{t("recipes.versionCount")}</TableHead>
                   <TableHead>{t("recipes.visibility")}</TableHead>
                   <TableHead>{t("recipes.primary")}</TableHead>
-                  <TableActionHead actionCount={2}>{t("recipes.actions")}</TableActionHead>
+                  <TableActionHead actionCount={canManage ? 2 : 1}>{t("recipes.actions")}</TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -413,7 +415,7 @@ export function RecipesPage() {
                     <TableCell>
                       {row.primaryRecipeFlag ? <CheckCircle2 className="size-4 text-success" aria-label={t("recipes.yes")} /> : "-"}
                     </TableCell>
-                    <TableActionCell actionCount={2}>
+                    <TableActionCell actionCount={canManage ? 2 : 1}>
                       <ViewDetailsDialog
                         trigger={<TableActionButton label={t("recipes.view")}><Eye className="size-3" aria-hidden="true" /></TableActionButton>}
                         title={t("recipes.view")}
@@ -440,7 +442,7 @@ export function RecipesPage() {
                         </DetailsDialogGrid>
                       </ViewDetailsDialog>
 
-                      <Dialog
+                      {canManage ? <Dialog
                         open={manageOpen && manageRecipeId === row.id}
                         onOpenChange={(nextOpen) => requestManageOpen(nextOpen, row.id)}
                       >
@@ -507,7 +509,7 @@ export function RecipesPage() {
                                     expectations={workspace.versionDraft}
                                     onExpectationsChange={workspace.updateVersionDraft}
                                     expectationErrors={versionErrors}
-                                    canSetYieldStandards={canSetPrimary}
+                                    canSetYieldStandards={canSetYieldStandards}
                                     onChange={workspace.updateVersionLine}
                                     onAdd={workspace.addVersionLine}
                                     onRemove={workspace.removeVersionLine}
@@ -607,7 +609,7 @@ export function RecipesPage() {
                                     {t("recipes.setPrimary")}
                                   </Button>
                                 ) : null}
-                                <Button
+                                {canManage ? <Button
                                   size="sm"
                                   variant="destructive"
                                   disabled={!selected.currentVersionId || workspace.saving || currentVersion?.isArchived || versionDirty}
@@ -615,12 +617,12 @@ export function RecipesPage() {
                                 >
                                   <Archive className="size-3.5" aria-hidden="true" />
                                   {t("recipes.archiveCurrentVersion")}
-                                </Button>
+                                </Button> : null}
                               </div>
                             </div>
                           )}
                         </WorkflowDialogContent>
-                      </Dialog>
+                      </Dialog> : null}
                     </TableActionCell>
                   </TableRow>
                 ))}

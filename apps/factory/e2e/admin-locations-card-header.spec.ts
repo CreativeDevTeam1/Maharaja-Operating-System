@@ -35,6 +35,16 @@ const locations = [
     isActive: true,
   },
   {
+    id: "location-factory-secondary",
+    code: "FACTORY-SECONDARY",
+    nameEn: "Secondary Factory",
+    nameAr: "المصنع الثانوي",
+    type: "Factory",
+    address: "Industrial Zone 2",
+    isDefault: false,
+    isActive: true,
+  },
+  {
     id: "location-virtual",
     code: "VIRTUAL-ARCHIVE",
     nameEn: "Archive",
@@ -72,6 +82,7 @@ async function fulfill(route: Route, json: unknown, status = 200) {
 }
 
 async function prepareLocationPage(page: Page, language: Language) {
+  const currentLocations = locations.map((location) => ({ ...location }));
   await page.context().addCookies([
     {
       name: "maharaja_auth_session",
@@ -121,12 +132,20 @@ async function prepareLocationPage(page: Page, language: Language) {
       const isActive = url.searchParams.get("isActive");
       return fulfill(
         route,
-        locations.filter(
+        currentLocations.filter(
           (location) =>
             (!type || location.type === type) &&
             (isActive === null || location.isActive === (isActive === "true")),
         ),
       );
+    }
+
+    if (url.pathname === "/api/factory/locations/default-receiving" && request.method() === "PUT") {
+      const { locationId } = request.postDataJSON() as { locationId: string };
+      const selected = currentLocations.find((location) => location.id === locationId);
+      if (!selected) return fulfill(route, { message: "Location not found" }, 404);
+      for (const location of currentLocations) location.isDefault = location.id === locationId;
+      return fulfill(route, selected);
     }
 
     return fulfill(route, []);
@@ -276,6 +295,17 @@ test("Locations header filters and actions preserve behavior and accessibility",
     detailedReport: true,
     detailedReportOptions: { html: true },
   });
+});
+
+test("Locations lets an administrator change the default receiving factory", async ({ page }) => {
+  await prepareLocationPage(page, "en");
+  const card = locationsCard(page, "en");
+  const secondary = card.getByRole("row").filter({ hasText: "FACTORY-SECONDARY" });
+
+  await secondary.getByRole("button", { name: "Set as default receiving location" }).click();
+
+  await expect(secondary.getByText("Default", { exact: true })).toBeVisible();
+  await expect(card.getByRole("row").filter({ hasText: "FACTORY-MAIN" }).getByText("Default", { exact: true })).toHaveCount(0);
 });
 
 for (const language of ["en", "ar"] as const) {

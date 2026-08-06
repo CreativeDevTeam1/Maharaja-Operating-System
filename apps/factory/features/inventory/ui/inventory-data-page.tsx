@@ -21,7 +21,7 @@ import { useInventoryWorkspace } from "../application/use-inventory-workspace";
 import { type CurrentStockItem, type LanguageCode } from "../domain/types";
 import { CurrentStockSection, filterCurrentStockRows } from "./sections/current-stock";
 
-const inventoryDataAccess: PermissionCheck = { roles: ["general_manager", "inventory_manager", "kitchen_manager"] };
+const inventoryDataAccess: PermissionCheck = { allOf: ["inventory.view"] };
 const ALL_LOCATIONS = "__all_locations__";
 
 function totalQuantity(rows: CurrentStockItem[]) {

@@ -124,7 +124,7 @@ export function useAdminAudit() {
     setStatus("loading");
     setError(null);
     try {
-      setAudit(await factoryAdminApi.audit({ limit: 100 }));
+      setAudit(await factoryAdminApi.audit({ limit: 500 }));
       setStatus("ready");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Failed to load the audit log.");

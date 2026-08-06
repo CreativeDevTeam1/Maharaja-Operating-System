@@ -105,7 +105,7 @@ function accountEmail(username: string) {
 
 export function RoleManagementPage() {
   const { t, isRtl } = useFactoryTranslation();
-  const { can } = useSession();
+  const { can, user } = useSession();
   const access = useRoleManagement();
   const [draft, setDraft] = React.useState(EMPTY_USER_DRAFT);
   const [createOpen, setCreateOpen] = React.useState(false);
@@ -152,7 +152,9 @@ export function RoleManagementPage() {
   );
 
   const canManageUsers = can({ allOf: ["users.manage"] });
-  const canManageRoles = can({ allOf: ["roles.manage"] });
+  const canManageAccess = user?.role === "general_manager";
+  const canManageRoles = canManageAccess;
+  const generalManagerRoleId = access.roles.find((role) => role.name === "GeneralManager")?.id;
   const effectiveRoleId = draft.roleId || access.roles[0]?.id || "";
   // What the form is still waiting for. Drives both the disabled submit and the hint beside it,
   // so a dead Create button always states which fields are keeping it dead.
@@ -345,7 +347,7 @@ export function RoleManagementPage() {
               <Badge variant="outline">{t("admin.permissionCount", { count: access.permissions.length })}</Badge>
             </>
           }
-          actions={canManageUsers ? (
+          actions={canManageAccess ? (
             <Dialog
               open={createOpen}
               onOpenChange={(open) => {
@@ -433,6 +435,7 @@ export function RoleManagementPage() {
               getCheckboxLabel={(role, permission) => t("admin.permissionToggleLabel", { role: role.name, permission: permission.name })}
               showCodes={!isRtl}
               onPermissionChange={(roleId, permissionCode, checked) => {
+                if (roleId === generalManagerRoleId) return;
                 setRoleSaveError(null);
                 setSelectedRolePermissions((current) => {
                   const existing = current[roleId] ?? rolePermissionValue[roleId] ?? [];
@@ -509,7 +512,7 @@ export function RoleManagementPage() {
                         <DialogTrigger asChild>
                           <TableActionButton
                             label={t("admin.editPermissions")}
-                            disabled={!canManageUsers}
+                            disabled={!canManageAccess || row.role === "GeneralManager"}
                             loading={savingUserPermissions === row.id}
                           >
                             <SlidersHorizontal aria-hidden="true" />

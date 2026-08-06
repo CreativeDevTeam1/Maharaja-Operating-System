@@ -6,7 +6,7 @@ const session = {
     name: "Notification Administrator",
     email: "notifications@maharaja.test",
     role: "factory_admin",
-    permissions: ["users.read"],
+    permissions: ["admin.dashboard.view", "notifications.view"],
   },
   tokens: {
     accessToken: "e2e_notification_navigation_token",
@@ -101,7 +101,7 @@ async function prepareNotificationFixture(page: Page) {
   });
 }
 
-test("preserves persistent and timed notifications across a Next route transition", async ({
+test("clears read notification attention while preserving timed feedback across a route transition", async ({
   page,
 }) => {
   await prepareNotificationFixture(page);
@@ -127,6 +127,7 @@ test("preserves persistent and timed notifications across a Next route transitio
     exact: true,
   });
   await expect(success).toBeVisible();
+  await expect(alertTitle).toHaveCount(0);
 
   await page
     .getByRole("navigation", { name: "Primary navigation" })
@@ -134,8 +135,8 @@ test("preserves persistent and timed notifications across a Next route transitio
     .click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
-  await expect(alertTitle).toBeVisible();
+  await expect(alertTitle).toHaveCount(0);
   await expect(success).toBeVisible();
   await expect(success).toHaveCount(0, { timeout: 7_000 });
-  await expect(alertTitle).toBeVisible();
+  await expect(alertTitle).toHaveCount(0);
 });

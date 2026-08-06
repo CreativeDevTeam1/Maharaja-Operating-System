@@ -27,7 +27,42 @@ const notifications = [
     isRead: true,
     createdAt: "2026-07-21T12:00:00Z",
   },
+  {
+    id: "notif-approval",
+    recipientUserId: "inventory-user",
+    type: "inventory_adjustment_submitted",
+    priority: "normal",
+    titleEn: "Adjustment awaiting approval",
+    titleAr: "تسوية بانتظار الموافقة",
+    messageEn: "Open the submitted adjustment record.",
+    messageAr: "افتح سجل التسوية المرسل.",
+    sourceEventId: "adjustment-request-123",
+    isRead: true,
+    createdAt: "2026-07-21T11:00:00Z",
+  },
 ];
+
+const routedNotificationCases = [
+  { id: "notif-receipt", type: "goods_receipt_recorded", sourceEventId: "receipt-123", expectedHref: "/dashboard/inventory/goods-receipts/saved?id=receipt-123" },
+  { id: "notif-wac", type: "wac_spike_detected", expectedHref: "/dashboard/inventory/goods-receipts" },
+  { id: "notif-expiry-soon", type: "expiry_soon", expectedHref: "/dashboard/inventory" },
+  { id: "notif-expired", type: "inventory_batches_expired", expectedHref: "/dashboard/inventory/inventory-adjustment" },
+  { id: "notif-production", type: "production.finalized", sourceEventId: "batch-123", expectedHref: "/dashboard/production/batches/batch-123" },
+  { id: "notif-branch", type: "approval.queue", sourceEventId: "branch-123", expectedHref: "/dashboard/inventory/branch-direct-distribution-queue" },
+  { id: "notif-kitchen", type: "kitchen_request_submitted", sourceEventId: "kitchen-123", expectedHref: "/dashboard/kitchen/requests?request=kitchen-123" },
+];
+
+notifications.push(...routedNotificationCases.map(({ expectedHref: _, ...item }) => ({
+  ...item,
+  recipientUserId: "inventory-user",
+  priority: "normal",
+  titleEn: item.type,
+  titleAr: item.type,
+  messageEn: "Route audit",
+  messageAr: "Route audit",
+  isRead: true,
+  createdAt: "2026-07-21T10:00:00Z",
+})));
 
 async function loginAsInventory(page: Page) {
   await page.goto("/login");
@@ -37,7 +72,24 @@ async function loginAsInventory(page: Page) {
   await expect(page).toHaveURL(/\/dashboard$/);
 }
 
-function installNotificationApi(page: Page, state: { failFeed: boolean; delayFeed: boolean }) {
+async function installNotificationApi(page: Page, state: { failFeed: boolean; delayFeed: boolean }) {
+  await page.route("**/api/factory/kitchen/requests**", async (route) => {
+    await route.fulfill({ json: [{
+      id: "kitchen-123",
+      status: "SUBMITTED",
+      requestedByUserId: "inventory-user",
+      submittedAt: "2026-07-21T10:00:00Z",
+      approvedByUserId: null,
+      approvedAt: null,
+      dispatchedAt: null,
+      receivedAt: null,
+      dispatchVoucherId: null,
+      decisionReason: null,
+      rejectionReason: null,
+      lines: [{ id: "line-123", itemId: "sku-123", requestedQtyG: 1000, approvedQtyG: null, needByDate: "2026-07-22" }],
+    }] });
+  });
+
   return page.route("**/api/factory/notifications/**", async (route) => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith("/recent")) {
@@ -99,6 +151,7 @@ test.describe("shared Factory Notification Center", () => {
   test.skip(!password, "Set FACTORY_E2E_PASSWORD for the inventory account.");
 
   test("uses the focused card header and opens details in-context with accessible focus behavior", async ({ page }) => {
+    test.setTimeout(60_000);
     const apiState = { failFeed: false, delayFeed: true };
     await installNotificationApi(page, apiState);
     await loginAsInventory(page);
@@ -142,10 +195,10 @@ test.describe("shared Factory Notification Center", () => {
     await expect(page).toHaveURL(/\/dashboard\/notifications#notif-low-stock$/);
     await expect(page).not.toHaveURL(/\/dashboard\/notifications\/notif-low-stock/);
     await expect(sheet.getByText("Cardamom stock is below the replenishment threshold.")).toBeVisible();
-    await expect(sheet.getByRole("link", { name: "Open Inventory Workspace" })).toBeVisible();
-    await expect(sheet.getByRole("link", { name: "Open Inventory Workspace" })).toHaveAttribute(
+    await expect(sheet.getByRole("link", { name: "Replenish stock" })).toBeVisible();
+    await expect(sheet.getByRole("link", { name: "Replenish stock" })).toHaveAttribute(
       "href",
-      "/dashboard/inventory",
+      "/dashboard/inventory/new-goods-receipt",
     );
     await expectStackedDrawerActions(page);
 
@@ -170,8 +223,27 @@ test.describe("shared Factory Notification Center", () => {
     await page.getByRole("option", { name: "All priorities" }).click();
     const documentRow = card.locator("[data-notification-id='notif-document']");
     await documentRow.click();
-    await page.getByRole("dialog").getByRole("button", { name: "Dismiss" }).click();
-    await expect(documentRow).toHaveCount(0);
+    await page.getByRole("dialog").locator("[data-notification-cta='close']").click();
+    await expect(documentRow).toBeVisible();
+
+    await card.locator("[data-notification-id='notif-approval']").click();
+    await expect(page.getByRole("dialog").getByRole("link", { name: "Open linked record" })).toHaveAttribute(
+      "href",
+      "/dashboard/general-manager/approvals?approval=adjustment-request-123",
+    );
+    await page.getByRole("dialog").locator("[data-notification-cta='close']").click();
+
+    for (const routeCase of routedNotificationCases) {
+      await card.locator(`[data-notification-id='${routeCase.id}']`).click();
+      await expect(page.getByRole("dialog").locator("[data-notification-cta='primary']")).toHaveAttribute(
+        "href",
+        routeCase.expectedHref,
+      );
+      await page.getByRole("dialog").locator("[data-notification-cta='close']").click();
+    }
+
+    await page.goto("/dashboard/kitchen/requests?request=kitchen-123");
+    await expect(page.getByRole("dialog", { name: "Request details" })).toBeVisible();
   });
 
   test("resolves logical end to the left in RTL and remains overflow-safe at supported widths", async ({ page }) => {

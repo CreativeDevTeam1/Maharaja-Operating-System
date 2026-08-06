@@ -32,7 +32,7 @@ export function DispatchResultPage({ requestId }: { requestId?: string }) {
   const result = snapshot?.result;
 
   return (
-    <ProtectedRoute check={{ roles: ["general_manager", "inventory_manager"] }}>
+    <ProtectedRoute check={{ allOf: ["kitchen_requests.dispatch"] }}>
     <PageContainer>
       <PageHeader
         icon={CheckCircle2}

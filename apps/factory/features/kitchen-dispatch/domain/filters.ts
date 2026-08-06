@@ -18,22 +18,3 @@ export function filterDispatchQueue(
     return true;
   });
 }
-
-export type DispatchQueueSummary = {
-  total: number;
-  partialCount: number;
-  overdueCount: number;
-  totalRemaining: number;
-};
-
-export function summarizeDispatchQueue(rows: DispatchQueueRow[]): DispatchQueueSummary {
-  let partialCount = 0;
-  let overdueCount = 0;
-  let totalRemaining = 0;
-  for (const row of rows) {
-    if (row.status === "PARTIALLY_FULFILLED") partialCount += 1;
-    if (row.waitingHours > 48) overdueCount += 1;
-    totalRemaining += row.approvedQuantityGrams - row.dispatchedQuantityGrams;
-  }
-  return { total: rows.length, partialCount, overdueCount, totalRemaining };
-}

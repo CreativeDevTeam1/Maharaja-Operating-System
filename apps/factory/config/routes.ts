@@ -9,6 +9,7 @@ export const factoryRoutes = {
   kitchenConsumption: "/dashboard/kitchen/consumption",
   kitchenAlerts: "/dashboard/kitchen/alerts",
   gmOperations: "/dashboard/general-manager/operations",
+  gmApprovals: "/dashboard/general-manager/approvals",
   gmAnalytics: "/dashboard/general-manager/analytics",
   adminRoles: "/dashboard/admin/roles",
   adminAudit: "/dashboard/admin/audit",

@@ -59,20 +59,12 @@ export function useNotificationsFeed() {
     });
   }, []);
 
-  const dismiss = React.useCallback((id: string) => {
-    setState((current) => ({
-      ...current,
-      rows: current.rows.filter((row) => row.id !== id),
-    }));
-  }, []);
-
   return {
     status: state.status,
     rows: state.rows,
     error: state.error,
     markAsRead,
     markAllRead,
-    dismiss,
     retry,
   };
 }

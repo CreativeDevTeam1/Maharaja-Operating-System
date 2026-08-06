@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Bell, CheckCheck, ShieldAlert } from "lucide-react";
+import { useSession } from "@maharaja/auth";
 import { Button, notify } from "@maharaja/ui";
 import {
   PageContainer,
@@ -17,8 +18,9 @@ import { NotificationsFeed } from "./notifications-feed";
 
 export function NotificationsPage() {
   const { t, language } = useFactoryTranslation();
+  const { user } = useSession();
 
-  const { status, rows, error, markAsRead, markAllRead, dismiss, retry } = useNotificationsFeed();
+  const { status, rows, error, markAsRead, markAllRead, retry } = useNotificationsFeed();
 
   const [tab, setTab] = React.useState<NotificationTab>("all");
   const [priority, setPriority] = React.useState<NotificationPriority | "all">("all");
@@ -64,12 +66,6 @@ export function NotificationsPage() {
     url.hash = "";
     window.history.replaceState(window.history.state, "", url);
   }, []);
-
-  const handleDismiss = React.useCallback((notification: Notification) => {
-    handleDetailOpenChange(false);
-    dismiss(notification.id);
-    notify.success(t("notifications.notificationDismissed"));
-  }, [dismiss, handleDetailOpenChange, t]);
 
   const priorityLabel = React.useCallback(
     (value: NotificationPriority) => {
@@ -164,11 +160,12 @@ export function NotificationsPage() {
         open={isDetailOpen}
         language={language}
         t={t}
+        role={user?.role}
         priorityLabel={priorityLabel}
         sourceLabel={sourceLabel}
         returnFocusRef={returnFocusRef}
         onOpenChange={handleDetailOpenChange}
-        onDismiss={handleDismiss}
+        onClose={() => handleDetailOpenChange(false)}
       />
     </PageContainer>
   );

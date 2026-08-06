@@ -167,7 +167,7 @@ export function ConsumptionHistoryPage() {
                   return (
                     <TableRow key={row.id}>
                       <TableCell className="ps-4 font-mono text-xs font-semibold">{row.consumptionNumber || shortId(row.id, "EC")}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{formatDate(row.consumptionDate)}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground"><bdi>{formatDate(row.consumptionDate)}</bdi></TableCell>
                       <TableCell className="font-mono text-xs">{formatGrams(totalQtyG)}</TableCell>
                       <TableCell className="text-xs text-muted-foreground">{nameFor(row.submittedByUserId) ?? "—"}</TableCell>
                       <TableCell><ApprovalStatusBadge state={state}>{statusLabel(row.status, t)}</ApprovalStatusBadge></TableCell>
@@ -181,7 +181,7 @@ export function ConsumptionHistoryPage() {
                         >
                           <DetailsDialogGrid>
                             <DetailsDialogItem label={t("Record", "السجل")} value={row.consumptionNumber || shortId(row.id, "EC")} />
-                            <DetailsDialogItem label={t("Date", "التاريخ")} value={formatDate(row.consumptionDate)} />
+                            <DetailsDialogItem label={t("Date", "التاريخ")} value={<bdi>{formatDate(row.consumptionDate)}</bdi>} />
                             <DetailsDialogItem label={t("Status", "الحالة")} value={statusLabel(row.status, t)} />
                             <DetailsDialogItem label={t("Total quantity", "إجمالي الكمية")} value={formatGrams(totalQtyG)} />
                             <DetailsDialogItem label={t("Submitted by", "مقدم الطلب")} value={nameFor(row.submittedByUserId) ?? t("Unknown", "غير معروف")} />

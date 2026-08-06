@@ -56,6 +56,8 @@ import {
   SummaryItem,
   TableActionButton,
   TableEmptyRow,
+  TablePagination,
+  type TablePaginationProps,
 } from "@/components";
 import { formatDuration, formatGrams, formatMoney, roleLabel, shortId, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
 import { useGeneralManagerWorkspace } from "../application/use-general-manager-workspace";
@@ -109,8 +111,8 @@ const typeKey: Record<GmApprovalType, string> = {
 };
 
 const kpiCardHref: Record<string, string> = {
-  "pending-approvals": "#approval-workspace",
-  "sla-breaches": "#approval-workspace",
+  "pending-approvals": "/dashboard/general-manager/approvals",
+  "sla-breaches": "/dashboard/general-manager/approvals",
   discrepancies: "#discrepancies-table",
   "expiry-alerts": "/dashboard/inventory/alerts-monitoring",
   "financial-push-log": "/dashboard/inventory/documents-finance-status",
@@ -119,17 +121,14 @@ const kpiCardHref: Record<string, string> = {
 const approvalPermissionByType: Partial<Record<GmApprovalType, string>> = {
   "Inventory Adjustment": "adjustments.approve",
   "Employee Consumption": "employee_consumption.approve",
+  "Kitchen Request": "kitchen_requests.approve",
+  "Branch Distribution": "branch_requests.approve",
 };
 
 function canDecideApproval(
   row: GmApproval,
   can: (check?: PermissionCheck) => boolean,
-  role: string | null | undefined,
 ) {
-  if (role === "general_manager") {
-    return true;
-  }
-
   const permission = approvalPermissionByType[row.type];
   return permission ? can({ allOf: [permission] }) : false;
 }
@@ -193,27 +192,34 @@ function GmHeader({
       description={description}
       actions={showActions ? (
         <Button size="sm" asChild>
-          <Link href="/dashboard#approval-workspace"><ClipboardCheck className="size-3.5" />{t("generalManager.approvalQueue")}</Link>
+          <Link href="/dashboard/general-manager/approvals"><ClipboardCheck className="size-3.5" />{t("generalManager.approvalQueue")}</Link>
         </Button>
       ) : undefined}
     />
   );
 }
-function ApprovalsTable({
+export function ApprovalsTable({
   rows,
   deciding,
   onApprove,
   onApprovePartial,
   onReject,
+  pagination,
+  openRowId,
+  onOpenRowChange,
 }: {
   rows: GmApproval[];
   deciding?: string | null;
   onApprove?: (row: GmApproval) => void;
   onApprovePartial?: (row: GmApproval) => void;
   onReject?: (row: GmApproval) => void;
+  /** Omit for the compact dashboard-widget usage; pass it on the dedicated queue page. */
+  pagination?: Omit<TablePaginationProps, "className">;
+  openRowId?: string | null;
+  onOpenRowChange?: (rowId: string | null) => void;
 }) {
   const { t, dir } = useFactoryTranslation();
-  const { can, user } = useSession();
+  const { can } = useSession();
   return (
     <SectionCard
       icon={ClipboardCheck}
@@ -238,7 +244,7 @@ function ApprovalsTable({
           </TableHeader>
           <TableBody>
             {rows.map((row) => {
-              const canDecide = canDecideApproval(row, can, user?.role);
+              const canDecide = canDecideApproval(row, can);
               const summary = row.reasonKey
                 ? t("workQueue.titleWithReason", { reference: row.reference ?? row.id, reason: t(row.reasonKey) })
                 : row.summary ?? row.reference ?? row.id;
@@ -256,6 +262,8 @@ function ApprovalsTable({
                 <TableActionCell actionCount={4}>
                   <ViewDetailsDialog
                     trigger={<TableActionButton label={t(`View ${row.id}`, `عرض ${row.id}`)} tooltip={t("generalManager.openRecord")}><Eye className="size-3" /></TableActionButton>}
+                    open={openRowId === undefined ? undefined : openRowId === row.id}
+                    onOpenChange={(open) => onOpenRowChange?.(open ? row.id : null)}
                     title={t("Record details", "تفاصيل السجل")}
                     description={shortId(row.id)}
                     closeLabel={t("Close details", "إغلاق التفاصيل")}
@@ -330,6 +338,7 @@ function ApprovalsTable({
           </TableBody>
         </Table>
       </DataTableScroll>
+      {pagination ? <TablePagination {...pagination} /> : null}
     </SectionCard>
   );
 }
@@ -415,14 +424,14 @@ export function GeneralManagerDashboardPage() {
 
   if (workspace.status === "loading") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager"] }}>
+      <ProtectedRoute check={{ anyOf: ["approvals.view", "admin.dashboard.view"] }}>
         <PageLoading variant="table" />
       </ProtectedRoute>
     );
   }
   if (workspace.status === "error") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager"] }}>
+      <ProtectedRoute check={{ anyOf: ["approvals.view", "admin.dashboard.view"] }}>
         <PageError title={t("generalManager.couldnTLoadGmWorkspace")} message={workspace.error} />
       </ProtectedRoute>
     );
@@ -514,7 +523,7 @@ export function GeneralManagerDashboardPage() {
   }
 
   return (
-    <ProtectedRoute check={{ roles: ["general_manager"] }}>
+    <ProtectedRoute check={{ anyOf: ["approvals.view", "admin.dashboard.view"] }}>
       <PageContainer spacing="loose">
         <PageHeader
           icon={ShieldCheck}
@@ -558,7 +567,7 @@ export function GeneralManagerDashboardPage() {
           description={data.approvals.length > 0 ? t("generalManager.governedRequestsThatControlStockCost") : t("generalManager.noApprovals")}
           actions={data.approvals.length > 0 ? (
             <Button variant="outline" size="sm" asChild>
-              <Link href="#approval-workspace">{t("generalManager.reviewApprovals")}</Link>
+              <Link href="/dashboard/general-manager/approvals">{t("generalManager.reviewApprovals")}</Link>
             </Button>
           ) : undefined}
         />
@@ -832,14 +841,14 @@ export function GmOperationsPage() {
 
   if (workspace.status === "loading") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager"] }}>
+      <ProtectedRoute check={{ anyOf: ["approvals.view", "admin.dashboard.view"] }}>
         <PageLoading variant="table" />
       </ProtectedRoute>
     );
   }
   if (workspace.status === "error") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager"] }}>
+      <ProtectedRoute check={{ anyOf: ["approvals.view", "admin.dashboard.view"] }}>
         <PageError title={t("generalManager.couldnTLoadOperations")} message={workspace.error} />
       </ProtectedRoute>
     );
@@ -847,7 +856,7 @@ export function GmOperationsPage() {
   const data = workspace.data;
 
   return (
-    <ProtectedRoute check={{ roles: ["general_manager"] }}>
+    <ProtectedRoute check={{ anyOf: ["approvals.view", "admin.dashboard.view"] }}>
       <PageContainer>
         <GmHeader
           title={t("generalManager.operationsMonitoring")}
@@ -900,14 +909,14 @@ export function GmAnalyticsPage() {
 
   if (workspace.status === "loading") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager"] }}>
+      <ProtectedRoute check={{ allOf: ["admin.dashboard.view"] }}>
         <PageLoading variant="detail" />
       </ProtectedRoute>
     );
   }
   if (workspace.status === "error") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager"] }}>
+      <ProtectedRoute check={{ allOf: ["admin.dashboard.view"] }}>
         <PageError title={t("generalManager.couldnTLoadAnalytics")} message={workspace.error} />
       </ProtectedRoute>
     );
@@ -915,7 +924,7 @@ export function GmAnalyticsPage() {
   const data = workspace.data;
 
   return (
-    <ProtectedRoute check={{ roles: ["general_manager"] }}>
+    <ProtectedRoute check={{ allOf: ["admin.dashboard.view"] }}>
       <PageContainer spacing="loose">
         <GmHeader
           title={t("generalManager.executiveMetrics")}

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Fragment } from "react";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -16,7 +17,7 @@ import {
   Truck,
   XCircle,
 } from "lucide-react";
-import { ProtectedRoute } from "@maharaja/auth";
+import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
   Badge,
   Button,
@@ -176,7 +177,7 @@ function KitchenDeliveryView({ row }: { row: KitchenDelivery }) {
   );
 }
 
-function KitchenRequestView({ row }: { row: KitchenRequest }) {
+function KitchenRequestView({ row, open, onOpenChange }: { row: KitchenRequest; open?: boolean; onOpenChange?: (open: boolean) => void }) {
   const { t, dir } = useFactoryTranslation();
   const requestedItems: KitchenRequestItem[] = row.requestedItems?.length
     ? row.requestedItems
@@ -185,6 +186,8 @@ function KitchenRequestView({ row }: { row: KitchenRequest }) {
   return (
     <ViewDetailsDialog
       trigger={<TableActionButton label={t(`View ${shortId(row.id, "KR")}`, `عرض ${shortId(row.id, "KR")}`)} tooltip={t("kitchenManager.view")}><ClipboardList className="size-3" /></TableActionButton>}
+      open={open}
+      onOpenChange={onOpenChange}
       title={t("kitchenManager.requestDetails")}
       description={shortId(row.id, "KR")}
       closeLabel={t("Close request details", "إغلاق تفاصيل الطلب")}
@@ -266,18 +269,20 @@ function KitchenHeader({
 
 export function KitchenManagerDashboardPage() {
   const { t } = useFactoryTranslation();
+  const { can } = useSession();
   const workspace = useKitchenManagerWorkspace();
+  const canSubmit = can({ allOf: ["kitchen_requests.submit"] });
 
   if (workspace.status === "loading") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+      <ProtectedRoute check={{ allOf: ["kitchen_requests.read"] }}>
         <PageLoading variant="table" />
       </ProtectedRoute>
     );
   }
   if (workspace.status === "error") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+      <ProtectedRoute check={{ allOf: ["kitchen_requests.read"] }}>
         <PageError title={t("kitchenManager.couldnTLoadKitchenWorkspace")} message={workspace.error} />
       </ProtectedRoute>
     );
@@ -322,11 +327,13 @@ export function KitchenManagerDashboardPage() {
   ];
 
   return (
-    <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+    <ProtectedRoute check={{ allOf: ["kitchen_requests.read"] }}>
       <PageContainer spacing="loose">
         <KitchenHeader
           title={t("kitchenManager.kitchenManagerDashboard")}
           description={t("kitchenManager.dailyControlSurfaceForMainKitchen")}
+          showRequestActions={canSubmit}
+          onRequestCreated={() => workspace.reload()}
         />
 
         {mainKitchenAlerts.length > 0 ? (
@@ -444,6 +451,12 @@ export function KitchenManagerDashboardPage() {
 
 export function KitchenRequestsPage() {
   const { t } = useFactoryTranslation();
+  const { can } = useSession();
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const canDecide = can({ allOf: ["kitchen_requests.approve"] });
+  const canSubmit = can({ allOf: ["kitchen_requests.submit"] });
   const workspace = useKitchenManagerWorkspace();
   const [rejecting, setRejecting] = React.useState<string | null>(null);
   const [rejectReason, setRejectReason] = React.useState("");
@@ -452,14 +465,14 @@ export function KitchenRequestsPage() {
 
   if (workspace.status === "loading") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+      <ProtectedRoute check={{ allOf: ["kitchen_requests.read"] }}>
         <PageLoading variant="table" />
       </ProtectedRoute>
     );
   }
   if (workspace.status === "error") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+      <ProtectedRoute check={{ allOf: ["kitchen_requests.read"] }}>
         <PageError title={t("kitchenManager.couldnTLoadKitchenRequests")} message={workspace.error} />
       </ProtectedRoute>
     );
@@ -470,14 +483,24 @@ export function KitchenRequestsPage() {
     const matchesStatus = statusFilter === "all" || row.status === statusFilter;
     return matchesArea && matchesStatus;
   });
+  const linkedRequestId = searchParams.get("request");
+  const linkedRequest = data.requestQueue.find((row) => row.id === linkedRequestId) ?? null;
+  const displayedRequests = linkedRequest ? [linkedRequest] : filteredRequests;
+
+  function setLinkedRequest(requestId: string | null) {
+    const next = new URLSearchParams(searchParams.toString());
+    if (requestId) next.set("request", requestId);
+    else next.delete("request");
+    router.replace(next.size ? `${pathname}?${next.toString()}` : pathname, { scroll: false });
+  }
 
   return (
-    <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+    <ProtectedRoute check={{ allOf: ["kitchen_requests.read"] }}>
       <PageContainer>
         <KitchenHeader
           title={t("kitchenManager.kitchenRequestQueue")}
           description={t("kitchenManager.trackRequestLifecycleFromDraftTo")}
-          showRequestActions
+          showRequestActions={canSubmit}
           onRequestCreated={() => workspace.reload()}
         />
         {workspace.actionError ? (
@@ -558,8 +581,8 @@ export function KitchenRequestsPage() {
         >
           <p className="sr-only" role="status" aria-live="polite">
             {t(
-              `Showing ${filteredRequests.length} of ${data.requestQueue.length} requests.`,
-              `عرض ${filteredRequests.length} من أصل ${data.requestQueue.length} طلبات.`,
+              `Showing ${displayedRequests.length} of ${data.requestQueue.length} requests.`,
+              `عرض ${displayedRequests.length} من أصل ${data.requestQueue.length} طلبات.`,
             )}
           </p>
           <DataTableScroll divider>
@@ -574,12 +597,12 @@ export function KitchenRequestsPage() {
                   <TableHead>{t("kitchenManager.approved")}</TableHead>
                   <TableHead>{t("kitchenManager.priority")}</TableHead>
                   <TableHead>{t("kitchenManager.status")}</TableHead>
-                  <TableActionHead actionCount={3}>{t("kitchenManager.actions")}</TableActionHead>
+                  <TableActionHead actionCount={canDecide ? 3 : 1}>{t("kitchenManager.actions")}</TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredRequests.length === 0 ? <TableEmptyRow colSpan={9} message={t("kitchenManager.noRequestsMatchTheCurrentFilters")} /> : null}
-                {filteredRequests.map((row) => (
+                {displayedRequests.length === 0 ? <TableEmptyRow colSpan={9} message={t("kitchenManager.noRequestsMatchTheCurrentFilters")} /> : null}
+                {displayedRequests.map((row) => (
                   <TableRow key={row.id} data-request-area={row.area} data-request-status={row.status}>
                     <TableCell className="ps-4 font-mono text-xs font-semibold">{shortId(row.id, "KR")}</TableCell>
                     <TableCell>{row.owner}</TableCell>
@@ -589,11 +612,17 @@ export function KitchenRequestsPage() {
                     <TableCell className="font-mono text-xs">{row.approvedGrams ? formatGrams(row.approvedGrams) : "-"}</TableCell>
                     <TableCell><StatusBadge label={t(priorityKey[row.priority])} tone={priorityTone[row.priority]} /></TableCell>
                     <TableCell><StatusBadge label={t(requestStatusKey[row.status])} tone={requestTone[row.status]} /></TableCell>
-                    <TableActionCell actionCount={3}>
-                      <KitchenRequestView row={row} />
+                    <TableActionCell actionCount={canDecide ? 3 : 1}>
+                      <KitchenRequestView
+                        row={row}
+                        open={linkedRequestId === null ? undefined : linkedRequestId === row.id}
+                        onOpenChange={(open) => setLinkedRequest(open ? row.id : null)}
+                      />
+                      {canDecide ? (
+                        <>
                       <TableActionButton
                         label={t(`Approve ${shortId(row.id, "KR")}`, `اعتماد ${shortId(row.id, "KR")}`)}
-                        tooltip={t("Governed self-approval — recorded in the audit trail", "اعتماد ذاتي محوكم — يُسجل في سجل التدقيق")}
+                        tooltip={t("Approve request", "اعتماد الطلب")}
                         variant="default"
                         disabled={row.status !== "Pending GM Approval" || workspace.confirming === row.id}
                         loading={workspace.confirming === row.id}
@@ -610,6 +639,8 @@ export function KitchenRequestsPage() {
                       >
                         <XCircle className="size-3" />
                       </TableActionButton>
+                        </>
+                      ) : null}
                     </TableActionCell>
                   </TableRow>
                 ))}
@@ -624,6 +655,9 @@ export function KitchenRequestsPage() {
 
 export function KitchenDeliveriesPage() {
   const { t } = useFactoryTranslation();
+  const { can } = useSession();
+  const canReceive = can({ allOf: ["kitchen_requests.receive"] });
+  const canReport = can({ allOf: ["kitchen_requests.discrepancies.report"] });
   const workspace = useKitchenManagerWorkspace();
   const [reportFor, setReportFor] = React.useState<string | null>(null);
   const [reportNotes, setReportNotes] = React.useState("");
@@ -633,14 +667,14 @@ export function KitchenDeliveriesPage() {
 
   if (workspace.status === "loading") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+      <ProtectedRoute check={{ allOf: ["kitchen_requests.read"] }}>
         <PageLoading variant="table" />
       </ProtectedRoute>
     );
   }
   if (workspace.status === "error") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+      <ProtectedRoute check={{ allOf: ["kitchen_requests.read"] }}>
         <PageError title={t("kitchenManager.couldnTLoadDeliveries")} message={workspace.error} />
       </ProtectedRoute>
     );
@@ -648,7 +682,7 @@ export function KitchenDeliveriesPage() {
   const data = workspace.data;
 
   return (
-    <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+    <ProtectedRoute check={{ allOf: ["kitchen_requests.read"] }}>
       <PageContainer>
         <KitchenHeader
           title={t("kitchenManager.deliveryConfirmation")}
@@ -684,7 +718,7 @@ export function KitchenDeliveriesPage() {
                   <TableHead>{t("kitchenManager.variance")}</TableHead>
                   <TableHead>{t("kitchenManager.status")}</TableHead>
                   <TableHead>{t("kitchenManager.note")}</TableHead>
-                  <TableActionHead actionCount={2}>{t("kitchenManager.actions")}</TableActionHead>
+                  <TableActionHead actionCount={canReceive ? 2 : 1}>{t("kitchenManager.actions")}</TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -699,9 +733,9 @@ export function KitchenDeliveriesPage() {
                       <TableCell className="font-mono text-xs">{formatGrams(row.varianceGrams)}</TableCell>
                       <TableCell><StatusBadge label={t(deliveryStatusKey[row.status])} tone={deliveryTone[row.status]} /></TableCell>
                       <TableCell className="text-xs text-muted-foreground">{row.driverNote}</TableCell>
-                      <TableActionCell actionCount={2}>
+                      <TableActionCell actionCount={canReceive ? 2 : 1}>
                         <KitchenDeliveryView row={row} />
-                        <TableActionButton
+                        {canReceive ? <TableActionButton
                           label={t("kitchenManager.confirm")}
                           variant="default"
                           disabled={row.status === "Confirmed" || workspace.confirming === row.requestId}
@@ -709,7 +743,7 @@ export function KitchenDeliveriesPage() {
                           onClick={() => void workspace.confirmDelivery(row.requestId)}
                         >
                           <PackageCheck className="size-3" />
-                        </TableActionButton>
+                        </TableActionButton> : null}
                       </TableActionCell>
                     </TableRow>
                     {row.lines?.length ? (
@@ -740,6 +774,7 @@ export function KitchenDeliveriesPage() {
                                           type="number"
                                           min="0"
                                           step="1"
+                                          disabled={!canReceive}
                                           className="h-8 w-32 font-mono"
                                           value={workspace.receivedQtyByLineId[line.id] ?? String(line.approvedQtyG)}
                                           onChange={(event) => workspace.updateReceivedQty(line.id, event.target.value)}
@@ -791,7 +826,7 @@ export function KitchenDeliveriesPage() {
                       {t("Dispatched", "المرسل")}: <span dir="ltr">{formatGrams(row.dispatchedGrams)}</span> / {row.updatedAt}
                     </p>
                   </div>
-                  {reportFor === row.requestId ? null : (
+                  {!canReport || reportFor === row.requestId ? null : (
                     <Button size="sm" variant="outline" onClick={() => { setReportFor(row.requestId); setReportNotes(""); setReportCostImpact(""); setReportFiles([]); setReportSubmitted(null); }}>
                       <FileWarning className="size-3.5" />
                       {t("Report discrepancy", "الإبلاغ عن تباين")}
@@ -857,14 +892,14 @@ export function KitchenConsumptionPage() {
 
   if (workspace.status === "loading") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+      <ProtectedRoute check={{ allOf: ["kitchen_requests.read"] }}>
         <PageLoading variant="table" />
       </ProtectedRoute>
     );
   }
   if (workspace.status === "error") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+      <ProtectedRoute check={{ allOf: ["kitchen_requests.read"] }}>
         <PageError title={t("kitchenManager.couldnTLoadConsumption")} message={workspace.error} />
       </ProtectedRoute>
     );
@@ -872,7 +907,7 @@ export function KitchenConsumptionPage() {
   const data = workspace.data;
 
   return (
-    <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+    <ProtectedRoute check={{ allOf: ["kitchen_requests.read"] }}>
       <PageContainer>
         <KitchenHeader
           title={t("kitchenManager.kitchenConsumptionMonitoring")}
@@ -929,14 +964,14 @@ export function KitchenAlertsPage() {
 
   if (workspace.status === "loading") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+      <ProtectedRoute check={{ allOf: ["kitchen_requests.read"] }}>
         <PageLoading variant="table" />
       </ProtectedRoute>
     );
   }
   if (workspace.status === "error") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+      <ProtectedRoute check={{ allOf: ["kitchen_requests.read"] }}>
         <PageError title={t("kitchenManager.couldnTLoadKitchenAlerts")} message={workspace.error} />
       </ProtectedRoute>
     );
@@ -946,7 +981,7 @@ export function KitchenAlertsPage() {
   const topAlert = data.alerts.find((row) => row.priority === "Critical") ?? data.alerts[0];
 
   return (
-    <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+    <ProtectedRoute check={{ allOf: ["kitchen_requests.read"] }}>
       <PageContainer>
         <KitchenHeader
           title={t("kitchenManager.kitchenAlerts")}

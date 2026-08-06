@@ -4,12 +4,13 @@ import * as React from "react";
 import {
   ArrowUpRight,
   BadgeAlert,
-  BellOff,
   BookOpen,
   Clock3,
   Layers3,
   MailOpen,
+  PackagePlus,
   ReceiptText,
+  X,
 } from "lucide-react";
 import {
   Badge,
@@ -34,21 +35,23 @@ export function NotificationDetailSheet({
   open,
   language,
   t,
+  role,
   priorityLabel,
   sourceLabel,
   returnFocusRef,
   onOpenChange,
-  onDismiss,
+  onClose,
 }: {
   notification: Notification | null;
   open: boolean;
   language: "en" | "ar";
   t: FactoryTranslator;
+  role?: string;
   priorityLabel(value: NotificationPriority): string;
   sourceLabel(value: NotificationSource): string;
   returnFocusRef: React.RefObject<HTMLButtonElement | null>;
   onOpenChange(open: boolean): void;
-  onDismiss(notification: Notification): void;
+  onClose(): void;
 }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -57,10 +60,11 @@ export function NotificationDetailSheet({
           notification={notification}
           language={language}
           t={t}
+          role={role}
           priorityLabel={priorityLabel}
           sourceLabel={sourceLabel}
           returnFocusRef={returnFocusRef}
-          onDismiss={onDismiss}
+          onClose={onClose}
         />
       ) : null}
     </Sheet>
@@ -71,18 +75,20 @@ function NotificationSheetContent({
   notification,
   language,
   t,
+  role,
   priorityLabel,
   sourceLabel,
   returnFocusRef,
-  onDismiss,
+  onClose,
 }: {
   notification: Notification;
   language: "en" | "ar";
   t: FactoryTranslator;
+  role?: string;
   priorityLabel(value: NotificationPriority): string;
   sourceLabel(value: NotificationSource): string;
   returnFocusRef: React.RefObject<HTMLButtonElement | null>;
-  onDismiss(notification: Notification): void;
+  onClose(): void;
 }) {
   const title = language === "ar" ? notification.title.ar : notification.title.en;
   const message = language === "ar" ? notification.message.ar : notification.message.en;
@@ -90,7 +96,7 @@ function NotificationSheetContent({
   const category = localized(notification.category, language);
   const KindIcon = kindIconMap[notification.kind];
   const SourceIcon = sourceIconMap[notification.source];
-  const primaryAction = getPrimaryAction(notification, t);
+  const primaryAction = getPrimaryAction(notification, t, role);
 
   return (
     <NotificationDrawerContent
@@ -119,7 +125,12 @@ function NotificationSheetContent({
       messageLabel={t("notifications.message")}
       message={message}
       contextTitle={t("Notification context", "سياق الإشعار")}
-      contextDescription={t("Source, classification, and delivery details.", "تفاصيل المصدر والتصنيف والتسليم.")}
+      contextDescription={notification.source === "Alerts"
+        ? t(
+            "Reading clears the notification badge. Handle the linked issue to clear the operational alert.",
+            "تؤدي القراءة إلى مسح شارة الإشعار. عالج المشكلة المرتبطة لإغلاق التنبيه التشغيلي.",
+          )
+        : t("Source, classification, and delivery details.", "تفاصيل المصدر والتصنيف والتسليم.")}
       contextItems={[
         { icon: SourceIcon, label: t("notifications.source"), value: sourceLabel(notification.source) },
         { icon: Layers3, label: t("notifications.category"), value: category || "—" },
@@ -131,22 +142,22 @@ function NotificationSheetContent({
         },
       ]}
       primaryAction={
-        <Button size="default" asChild data-notification-cta="primary">
+        primaryAction ? <Button size="default" asChild data-notification-cta="primary">
           <a href={primaryAction.href}>
             <primaryAction.Icon className="size-4" />
             {primaryAction.label}
           </a>
-        </Button>
+        </Button> : null
       }
       secondaryAction={
         <Button
           variant="outline"
           size="default"
-          onClick={() => onDismiss(notification)}
-          data-notification-cta="dismiss"
+          onClick={onClose}
+          data-notification-cta="close"
         >
-          <BellOff className="size-4" />
-          {t("notifications.dismiss")}
+          <X className="size-4" />
+          {t("Close", "إغلاق")}
         </Button>
       }
       onCloseAutoFocus={(event) => {
@@ -159,7 +170,57 @@ function NotificationSheetContent({
   );
 }
 
-function getPrimaryAction(notification: Notification, t: FactoryTranslator) {
+function getPrimaryAction(notification: Notification, t: FactoryTranslator, role?: string) {
+  const type = notification.type?.toLowerCase() ?? "";
+  if (type.includes("low_stock") || type === "stock.low") {
+    return {
+      href: "/dashboard/inventory/new-goods-receipt",
+      label: t("Replenish stock", "إعادة تزويد المخزون"),
+      Icon: PackagePlus,
+    };
+  }
+  if (type === "goods_receipt_recorded") {
+    return {
+      href: notification.href,
+      label: t("Open goods receipt", "فتح استلام البضائع"),
+      Icon: ReceiptText,
+    };
+  }
+  if (type === "wac_spike_detected") {
+    return {
+      href: notification.href,
+      label: t("Review goods receipts", "مراجعة استلامات البضائع"),
+      Icon: ReceiptText,
+    };
+  }
+  if (type === "expiry_soon") {
+    return {
+      href: notification.href,
+      label: t("Review expiring inventory", "مراجعة المخزون القريب من الانتهاء"),
+      Icon: BadgeAlert,
+    };
+  }
+  if (type === "inventory_batches_expired") {
+    return {
+      href: notification.href,
+      label: t("Record expiry adjustment", "تسجيل تسوية انتهاء الصلاحية"),
+      Icon: BadgeAlert,
+    };
+  }
+  if (type === "production.finalized") {
+    return {
+      href: notification.href,
+      label: t("Open production batch", "فتح دفعة الإنتاج"),
+      Icon: BookOpen,
+    };
+  }
+  if (type === "approval.queue") {
+    return {
+      href: notification.href,
+      label: t("Open branch distribution", "فتح توزيع الفروع"),
+      Icon: ArrowUpRight,
+    };
+  }
   if (notification.source === "Alerts") {
     return {
       href: "/dashboard/inventory/alerts-monitoring",
@@ -181,6 +242,16 @@ function getPrimaryAction(notification: Notification, t: FactoryTranslator) {
       Icon: BookOpen,
     };
   }
+  if (notification.source === "Approvals" && notification.type === "kitchen_request_submitted" && role === "inventory_manager") {
+    return {
+      href: notification.requestId
+        ? `/dashboard/kitchen/requests?request=${encodeURIComponent(notification.requestId)}`
+        : "/dashboard/kitchen/requests",
+      label: t("notifications.openLinkedRecord"),
+      Icon: ArrowUpRight,
+    };
+  }
+  if (notification.href === "/dashboard/notifications") return null;
   return {
     href: notification.href,
     label: t("notifications.openLinkedRecord"),

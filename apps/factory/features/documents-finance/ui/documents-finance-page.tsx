@@ -64,7 +64,7 @@ import { FinanceMegaFilter } from "./finance-mega-filter";
 export function DocumentsFinancePage() {
   const { t, isRtl } = useFactoryTranslation();
   const { can } = useSession();
-  const canRetryFinanceExport = can({ roles: ["general_manager", "factory_admin"] });
+  const canRetryFinanceExport = can({ allOf: ["dead_letters.manage"] });
 
   const state = useDocumentsFinance();
 
@@ -116,7 +116,7 @@ export function DocumentsFinancePage() {
   );
 
   return (
-    <ProtectedRoute check={{ roles: ["general_manager", "inventory_manager", "factory_admin"] }}>
+    <ProtectedRoute check={{ allOf: ["documents.view"] }}>
       <PageContainer>
         <PageHeader
           icon={FileText}

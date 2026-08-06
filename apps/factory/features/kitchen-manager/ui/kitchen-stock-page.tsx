@@ -134,7 +134,7 @@ export function KitchenStockPage() {
 
   if (state.status === "loading") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+      <ProtectedRoute check={{ allOf: ["inventory.view"] }}>
         <PageLoading variant="data-table" />
       </ProtectedRoute>
     );
@@ -142,7 +142,7 @@ export function KitchenStockPage() {
 
   if (state.status === "error") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+      <ProtectedRoute check={{ allOf: ["inventory.view"] }}>
         <PageError
           title={t("kitchenStock.loadFailed")}
           message={state.error}
@@ -197,7 +197,7 @@ export function KitchenStockPage() {
   }
 
   return (
-    <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+    <ProtectedRoute check={{ allOf: ["inventory.view"] }}>
       <PageContainer>
         <PageHeader
           icon={Utensils}

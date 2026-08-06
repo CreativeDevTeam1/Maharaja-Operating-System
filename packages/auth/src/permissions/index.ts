@@ -7,6 +7,7 @@ export function hasPermission(user: AuthUser | null | undefined, permission: Aut
 export function canAccess(user: AuthUser | null | undefined, check?: PermissionCheck) {
   if (!check) return true;
   if (!user) return false;
+  if (user.role === "general_manager") return true;
 
   if (check.roles?.length && !check.roles.includes(user.role)) {
     return false;

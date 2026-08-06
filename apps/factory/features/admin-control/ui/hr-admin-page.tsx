@@ -155,10 +155,10 @@ export function HrAdminPage() {
   ), [hr.shifts]);
 
   if (hr.status === "loading") {
-    return <ProtectedRoute check={{ roles: ["general_manager", "factory_admin"] }}><PageLoading variant="table" /></ProtectedRoute>;
+    return <ProtectedRoute check={{ allOf: ["hr.manage"] }}><PageLoading variant="table" /></ProtectedRoute>;
   }
   if (hr.status === "error") {
-    return <ProtectedRoute check={{ roles: ["general_manager", "factory_admin"] }}><PageError title={t("admin.hrLoadFailed")} message={hr.error ?? ""} /></ProtectedRoute>;
+    return <ProtectedRoute check={{ allOf: ["hr.manage"] }}><PageError title={t("admin.hrLoadFailed")} message={hr.error ?? ""} /></ProtectedRoute>;
   }
 
   // What the form is still waiting for, across both the employee and the shift halves. Drives
@@ -275,7 +275,7 @@ export function HrAdminPage() {
   }
 
   return (
-    <ProtectedRoute check={{ roles: ["general_manager", "factory_admin"] }}>
+    <ProtectedRoute check={{ allOf: ["hr.manage"] }}>
       <PageContainer spacing="loose">
         <PageHeader
           icon={Users}

@@ -413,7 +413,7 @@ export class ApiGeneralManagerRepository implements GeneralManagerRepository {
   async getWorkspace(): Promise<GeneralManagerWorkspace> {
     const [queue, employeeConsumptions, inventoryAdjustments, kitchenRequests, branchRequests, kitchenDiscrepancyItems, branchDiscrepancyItems, currentStock, skus, productionBatches, attendanceRows, financialDeadLetters, dashboard] =
       await Promise.all([
-        factoryAdminApi.approvalQueue({ limit: 100 }),
+        factoryAdminApi.approvalQueue({ limit: 100 }).catch(() => ({ totalCount: 0, items: [] })),
         safeList(() => employeeConsumptionsApi.list({ status: "Submitted", limit: 100 })),
         safeList(() => inventoryAdjustmentsApi.list({ status: "Submitted", limit: 100 })),
         safeList(() => kitchenRequestsApi.list({ status: "SUBMITTED", limit: 100 })),

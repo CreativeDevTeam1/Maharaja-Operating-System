@@ -86,6 +86,7 @@ export * from "./components/workflow-dialog";
 export * from "./components/workflow-stepper";
 export * from "./lib/navigation";
 export * from "./lib/tone";
+export * from "./hooks/use-category-axis-width";
 export * from "./hooks/use-chart-direction";
 export * from "./hooks/use-chart-motion";
 export * from "./providers/app-preferences-provider";

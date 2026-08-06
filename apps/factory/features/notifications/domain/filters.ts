@@ -57,7 +57,7 @@ export function isThisWeek(row: Notification): boolean {
 export function summarize(rows: Notification[]): NotificationsSummary {
   return {
     unreadCount: rows.filter((r) => r.unread).length,
-    urgentCount: rows.filter((r) => r.kind === "urgent" || r.priority === "Critical").length,
+    urgentCount: rows.filter((r) => r.unread && (r.kind === "urgent" || r.priority === "Critical")).length,
     todayCount: rows.filter((r) => isToday(r)).length,
     weekCount: rows.filter((r) => isThisWeek(r)).length,
   };

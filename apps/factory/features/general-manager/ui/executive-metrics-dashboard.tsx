@@ -52,11 +52,6 @@ const productionConfig = {
   productionPlanKg: { label: "Production plan", color: chartColorPreset.semantic.neutral },
 } satisfies ChartConfig;
 
-const inventoryConfig = {
-  value: { label: "Inventory value", color: chartColorPreset.semantic.info },
-  atRiskValue: { label: "At-risk value", color: chartColorPreset.semantic.warning },
-} satisfies ChartConfig;
-
 const approvalConfig = {
   Approved: { label: "Approved", color: chartColorPreset.semantic.success },
   Pending: { label: "Pending", color: chartColorPreset.semantic.warning },
@@ -157,10 +152,6 @@ export function ExecutiveMetricsDashboard({ analytics, generatedAt }: ExecutiveM
     productionActualKg: { ...productionConfig.productionActualKg, label: t("executiveMetrics.actual") },
     productionPlanKg: { ...productionConfig.productionPlanKg, label: t("executiveMetrics.target") },
   } satisfies ChartConfig), [t]);
-  const inventoryChartConfig = React.useMemo(() => ({
-    value: { ...inventoryConfig.value, label: t("executiveMetrics.inventoryValue") },
-    atRiskValue: { ...inventoryConfig.atRiskValue, label: t("executiveMetrics.atRiskValue") },
-  } satisfies ChartConfig), [t]);
   const approvalChartConfig = React.useMemo(() => ({
     Approved: { ...approvalConfig.Approved, label: t("generalManager.approvalStatus.approved") },
     Pending: { ...approvalConfig.Pending, label: t("generalManager.approvalStatus.pending") },
@@ -178,10 +169,6 @@ export function ExecutiveMetricsDashboard({ analytics, generatedAt }: ExecutiveM
     ordersCompleted: { ...ordersConfig.ordersCompleted, label: t("executiveMetrics.completed") },
     ordersDelayed: { ...ordersConfig.ordersDelayed, label: t("executiveMetrics.delayed") },
   } satisfies ChartConfig), [t]);
-  const inventoryRows = React.useMemo(() => analytics.inventoryByLocation.map((item) => ({
-    ...item,
-    location: language === "ar" ? item.locationAr : item.location,
-  })), [analytics.inventoryByLocation, language]);
   const performanceRows = React.useMemo(() => analytics.performanceByArea.map((item) => ({
     ...item,
     area: t(`executiveMetrics.area.${item.area.toLowerCase()}`),
@@ -292,6 +279,7 @@ export function ExecutiveMetricsDashboard({ analytics, generatedAt }: ExecutiveM
           description={t("executiveMetrics.productionVsPlanDescription")}
           action={reportingWindowSelect("production", t("executiveMetrics.productionVsPlan"))}
           footer={t("executiveMetrics.productionGuidance")}
+          className="xl:col-span-2"
         >
           <ChartContainer config={productionChartConfig} className="h-72 w-full aspect-auto" aria-label={t("executiveMetrics.productionVsPlanAccessible")} data-testid="production-chart">
             <BarChart data={productionPeriods} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} accessibilityLayer>
@@ -311,33 +299,6 @@ export function ExecutiveMetricsDashboard({ analytics, generatedAt }: ExecutiveM
               { key: "period", header: t("executiveMetrics.period"), format: (value) => formatPeriod(String(value)) },
               { key: "productionActualKg", header: t("executiveMetrics.actualKg") },
               { key: "productionPlanKg", header: t("executiveMetrics.planKg") },
-            ]}
-          />
-        </ChartCard>
-
-        <ChartCard
-          title={t("executiveMetrics.inventoryDistribution")}
-          description={t("executiveMetrics.inventoryDistributionDescription")}
-          footer={t("executiveMetrics.inventoryGuidance")}
-        >
-          <ChartContainer config={inventoryChartConfig} className="h-72 w-full aspect-auto" aria-label={t("executiveMetrics.inventoryDistributionAccessible")} data-testid="inventory-chart">
-            <BarChart data={inventoryRows} layout="vertical" margin={{ top: 8, right: 8, left: 8, bottom: 0 }} accessibilityLayer>
-              <CartesianGrid horizontal={false} stroke={chartColorPreset.surface.grid} />
-              <XAxis type="number" reversed={reversed} tickFormatter={(value) => formatInventoryValue(Number(value))} tick={{ fill: chartColorPreset.surface.axis }} tickLine={false} axisLine={false} />
-              <YAxis type="category" dataKey="location" orientation={yAxisOrientation} tick={{ fill: chartColorPreset.surface.axis }} tickLine={false} axisLine={false} width={96} />
-              <ChartTooltip cursor={{ fill: chartColorPreset.surface.backgroundMuted }} content={<ChartTooltipContent formatter={(value, name) => <><span className="text-[var(--chart-axis)]">{inventoryChartConfig[String(name) as keyof typeof inventoryChartConfig]?.label}</span><span className="ms-auto font-mono font-medium text-[var(--chart-tooltip-foreground)]">{formatInventoryValue(Number(value))}</span></>} />} />
-              <ChartLegend content={<ChartLegendContent />} />
-              <Bar dataKey="value" stackId="inventory" fill="var(--color-value)" activeBar={{ fill: chartColorPreset.interaction.hover[1] }} radius={[0, 4, 4, 0]} isAnimationActive={motion.isAnimationActive} animationDuration={motion.animationDuration} />
-              <Bar dataKey="atRiskValue" stackId="inventory" fill="var(--color-atRiskValue)" activeBar={{ fill: chartColorPreset.interaction.hover[3] }} radius={[0, 4, 4, 0]} isAnimationActive={motion.isAnimationActive} animationDuration={motion.animationDuration} />
-            </BarChart>
-          </ChartContainer>
-          <ChartDataTable
-            caption={t("executiveMetrics.inventoryDistribution")}
-            rows={inventoryRows}
-            columns={[
-              { key: "location", header: t("executiveMetrics.location") },
-              { key: "value", header: t("executiveMetrics.inventoryValue"), format: (value) => formatInventoryValue(Number(value)) },
-              { key: "atRiskValue", header: t("executiveMetrics.atRiskValue"), format: (value) => formatInventoryValue(Number(value)) },
             ]}
           />
         </ChartCard>

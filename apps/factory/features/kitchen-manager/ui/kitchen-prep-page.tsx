@@ -158,7 +158,7 @@ export function KitchenPrepPage() {
 
   if (state.status === "loading") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+      <ProtectedRoute check={{ allOf: ["inventory.view", "kitchen_stock.prep_loss.record"] }}>
         <PageLoading variant="data-table" />
       </ProtectedRoute>
     );
@@ -166,14 +166,14 @@ export function KitchenPrepPage() {
 
   if (state.status === "error") {
     return (
-      <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+      <ProtectedRoute check={{ allOf: ["inventory.view", "kitchen_stock.prep_loss.record"] }}>
         <PageError title={t("Could not load kitchens", "تعذّر تحميل المطابخ")} message={state.error} />
       </ProtectedRoute>
     );
   }
 
   return (
-    <ProtectedRoute check={{ roles: ["general_manager", "kitchen_manager"] }}>
+    <ProtectedRoute check={{ allOf: ["inventory.view", "kitchen_stock.prep_loss.record"] }}>
       <PageContainer>
         <PageHeader
           icon={Scissors}

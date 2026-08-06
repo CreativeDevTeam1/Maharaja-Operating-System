@@ -89,7 +89,7 @@ export function RecordDispatchPage({ initialRequestId = "" }: { initialRequestId
   ) ?? 0;
 
   return (
-    <ProtectedRoute check={{ roles: ["general_manager", "inventory_manager"] }}>
+    <ProtectedRoute check={{ allOf: ["kitchen_requests.dispatch"] }}>
     <PageContainer>
       <PageHeader
         icon={Truck}

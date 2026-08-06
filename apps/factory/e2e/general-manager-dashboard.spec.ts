@@ -30,6 +30,7 @@ test.describe("General Manager consolidated dashboard", () => {
     await expect(primaryNav.getByRole("link", { name: "Dashboard", exact: true })).toHaveCount(1);
     await expect(primaryNav.getByRole("link", { name: "General Manager", exact: true })).toHaveCount(0);
     await expect(primaryNav.getByRole("link", { name: "Unified Approval Queue", exact: true })).toHaveCount(0);
+    await expect(primaryNav.getByRole("link", { name: "GM Approval Queue", exact: true })).toBeVisible();
     await expect(primaryNav.getByRole("link", { name: "Executive Metrics", exact: true })).toBeVisible();
 
     await expect(page.getByRole("heading", { name: "Operations Dashboard" })).toBeVisible();
@@ -69,6 +70,16 @@ test.describe("General Manager consolidated dashboard", () => {
     await expect(reject).toBeEnabled();
     await reject.click();
     await expect(page.getByRole("dialog").getByRole("textbox", { name: "Rejection reason" })).toBeVisible();
+  });
+
+  test("opens the exact approval record from a notification deep link", async ({ page }) => {
+    await page.goto("/dashboard/general-manager/approvals");
+    const viewButton = page.getByRole("button", { name: /^View / }).first();
+    const recordId = (await viewButton.getAttribute("aria-label"))?.replace(/^View /, "");
+    expect(recordId).toBeTruthy();
+
+    await page.goto(`/dashboard/general-manager/approvals?approval=${encodeURIComponent(recordId!)}`);
+    await expect(page.getByRole("dialog", { name: "Record details" })).toBeVisible();
   });
 
   test("loads Executive Metrics and keeps reporting windows local to each analytics card", async ({ page }) => {
@@ -142,14 +153,13 @@ test.describe("General Manager consolidated dashboard", () => {
   test("preserves legacy links, keyboard discovery, responsive LTR, and responsive RTL", async ({ page }, testInfo) => {
     await page.goto("/dashboard/general-manager");
     await expect(page).toHaveURL(/\/dashboard$/);
-    await page.goto("/dashboard/general-manager/approvals");
-    await expect(page).toHaveURL(/\/dashboard#approval-workspace$/);
 
     const reviewApprovals = page.getByRole("link", { name: "Review approvals" }).first();
     await reviewApprovals.focus();
     await expect(reviewApprovals).toBeFocused();
     await reviewApprovals.press("Enter");
-    await expect(page).toHaveURL(/#approval-workspace$/);
+    await expect(page).toHaveURL(/\/dashboard\/general-manager\/approvals$/);
+    await expect(page.getByRole("heading", { name: "GM Approval Queue" })).toBeVisible();
 
     for (const viewport of [
       { width: 360, height: 800 },
@@ -172,7 +182,7 @@ test.describe("General Manager consolidated dashboard", () => {
     });
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await expect(page.locator("#approval-workspace")).toBeVisible();
+    await expect(page.getByRole("region", { name: "قائمة الموافقة" })).toBeVisible();
     await expectNoPageHorizontalOverflow(page);
     await testInfo.attach("dashboard-tablet-rtl", {
       body: await page.screenshot(),

@@ -19,11 +19,34 @@ function priorityToKind(priority?: string): Notification["kind"] {
 function typeToSource(type?: string): Notification["source"] {
   if (!type) return "System";
   const lower = type.toLowerCase();
+  // Order matters: "submitted" approval requests (kitchen/branch/adjustment/consumption)
+  // must be checked before the broader inventory/alert buckets below, since e.g.
+  // "inventory_adjustment_submitted" would otherwise match the Inventory bucket first.
+  if (lower.includes("approval") || lower.includes("dispatch") || lower.endsWith("_submitted")) return "Approvals";
+  if (lower.includes("alert") || lower.includes("expir") || lower.includes("low_stock") || lower === "stock.low" || lower.includes("wac_spike")) return "Alerts";
   if (lower.includes("inventory") || lower.includes("stock") || lower.includes("receipt")) return "Inventory";
-  if (lower.includes("alert") || lower.includes("expir") || lower.includes("low")) return "Alerts";
   if (lower.includes("document") || lower.includes("finance") || lower.includes("export")) return "Documents";
-  if (lower.includes("approval") || lower.includes("dispatch") || lower.includes("adjustment") || lower.includes("consumption")) return "Approvals";
   return "System";
+}
+
+function notificationHref(type: string, requestId: string | null | undefined): string {
+  const normalized = type.toLowerCase();
+  if (requestId && normalized.includes("submitted")) {
+    return `/dashboard/general-manager/approvals?approval=${encodeURIComponent(requestId)}`;
+  }
+  if (requestId && normalized === "goods_receipt_recorded") {
+    return `/dashboard/inventory/goods-receipts/saved?id=${encodeURIComponent(requestId)}`;
+  }
+  if (requestId && normalized === "production.finalized") {
+    return `/dashboard/production/batches/${encodeURIComponent(requestId)}`;
+  }
+  if (normalized === "low_stock_detected" || normalized === "stock.low") return "/dashboard/inventory/new-goods-receipt";
+  if (normalized === "wac_spike_detected") return "/dashboard/inventory/goods-receipts";
+  if (normalized === "expiry_soon") return "/dashboard/inventory";
+  if (normalized === "inventory_batches_expired") return "/dashboard/inventory/inventory-adjustment";
+  if (normalized === "approval.queue") return "/dashboard/inventory/branch-direct-distribution-queue";
+  if (normalized.includes("approval")) return "/dashboard/general-manager/approvals";
+  return "/dashboard/notifications";
 }
 
 function toPriority(priority?: string): Notification["priority"] {
@@ -52,7 +75,9 @@ function toNotification(n: FactoryNotification): Notification {
     },
     createdAt: n.createdAt,
     unread: !n.isRead,
-    href: "/dashboard/notifications",
+    href: notificationHref(n.type, n.sourceEventId),
+    type: n.type,
+    requestId: n.sourceEventId,
     category: {
       en: formatNotificationType(n.type, "en"),
       ar: formatNotificationType(n.type, "ar"),

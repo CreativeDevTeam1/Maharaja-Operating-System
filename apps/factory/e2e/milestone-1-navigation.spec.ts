@@ -73,11 +73,11 @@ test.describe("Milestone 1 navigation contracts", () => {
     await expect(primaryNav.getByRole("link", { name: "General Manager", exact: true })).toHaveCount(0);
     await expect(primaryNav.getByRole("link", { name: "Unified Approval Queue" })).toHaveCount(0);
     await expect(primaryNav.getByRole("link", { name: "GM Approvals" })).toHaveCount(0);
-    await expect(primaryNav.getByRole("link", { name: "GM Approval Queue" })).toHaveCount(0);
+    await expect(primaryNav.getByRole("link", { name: "GM Approval Queue" })).toBeVisible();
     await page.goto("/dashboard/general-manager");
     await expect(page).toHaveURL(/\/dashboard$/);
     await page.goto("/dashboard/general-manager/approvals");
-    await expect(page).toHaveURL(/\/dashboard#approval-workspace$/);
-    await expect(page).toHaveTitle("Dashboard — Maharaja Factory OS");
+    await expect(page).toHaveURL(/\/dashboard\/general-manager\/approvals$/);
+    await expect(page).toHaveTitle("GM Approval Queue — Maharaja Factory OS");
   });
 });

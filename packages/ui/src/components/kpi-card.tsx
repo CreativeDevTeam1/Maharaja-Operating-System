@@ -174,7 +174,14 @@ function KpiCard({
                     {action ? (
                       <div
                         data-slot="kpi-card-action"
-                        className="ms-auto shrink-0 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a]:rounded-md [&_a]:px-1 [&_a]:font-medium [&_a]:text-foreground [&_a]:underline-offset-4 [&_a]:outline-none [&_a]:hover:underline [&_a]:focus-visible:ring-3 [&_a]:focus-visible:ring-ring/50 [&_button]:min-h-11"
+                        // The whole card should be clickable, not just this small label. Rather
+                        // than a `::after` pseudo-overlay (unreliable hit-testing across nested
+                        // stacking contexts), the action's own `<a>`/`<button>` is stretched with
+                        // `absolute inset-0` to the full Card (the nearest `relative` ancestor),
+                        // with its content pinned to the bottom-right corner via flex so it still
+                        // reads as a small label. That's a real, directly-clickable element sized
+                        // to the whole card, not a hit-testing trick.
+                        className="ms-auto shrink-0 [&_a]:absolute [&_a]:inset-0 [&_a]:z-10 [&_a]:flex [&_a]:items-end [&_a]:justify-end [&_a]:rounded-md [&_a]:p-4 [&_a]:font-medium [&_a]:text-foreground [&_a]:underline-offset-4 [&_a]:outline-none [&_a]:hover:underline [&_a]:sm:p-5 [&_a]:lg:p-5 [&_button]:absolute [&_button]:inset-0 [&_button]:z-10 [&_button]:flex [&_button]:items-end [&_button]:justify-end [&_button]:p-4 [&_button]:sm:p-5 [&_button]:lg:p-5"
                       >
                         {action}
                       </div>

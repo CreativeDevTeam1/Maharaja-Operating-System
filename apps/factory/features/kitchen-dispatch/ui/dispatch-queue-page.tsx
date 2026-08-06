@@ -6,7 +6,6 @@ import {
   BookOpen,
   Clock,
   Eye,
-  FileWarning,
   PackageSearch,
   ReceiptText,
   Send,
@@ -185,7 +184,7 @@ export function DispatchQueuePage() {
   );
 
   return (
-    <ProtectedRoute check={{ roles: ["general_manager", "inventory_manager"] }}>
+    <ProtectedRoute check={{ allOf: ["kitchen_requests.dispatch"] }}>
     <PageContainer>
       <PageHeader
         icon={Send}
@@ -219,10 +218,10 @@ export function DispatchQueuePage() {
                   <TableHead className="min-w-40">{t("kitchenDispatch.remainingBalance")}</TableHead>
                   <TableHead className="min-w-36">{t("kitchenDispatch.classification")}</TableHead>
                   <TableHead className="min-w-56">{t("kitchenDispatch.earliestExpiryFefoBatchHint")}</TableHead>
-                  <TableHead className="min-w-32">{t("kitchenDispatch.slaWaitingTime")}</TableHead>
+                  <TableHead className="min-w-32">{t("kitchenDispatch.waitingTime")}</TableHead>
                   <TableHead className="min-w-28">{t("kitchenDispatch.priority")}</TableHead>
                   <TableHead className="min-w-32">{t("kitchenDispatch.lastUpdateTime")}</TableHead>
-                  <TableActionHead actionCount={5}>{t("kitchenDispatch.actions")}</TableActionHead>
+                  <TableActionHead actionCount={4}>{t("kitchenDispatch.actions")}</TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -238,16 +237,12 @@ export function DispatchQueuePage() {
                 {queue.status === "ready" ? filteredRows.map((row) => {
                   const remaining = row.approvedQuantityGrams - row.dispatchedQuantityGrams;
                   const isPartial = row.status === "PARTIALLY_FULFILLED";
-                  const isOverdue = row.waitingHours > 48;
                   const canDispatch = !BLOCKED_DISPATCH_STATUSES.includes(row.status) && remaining > 0;
 
                   return (
                     <TableRow
                       key={row.requestId}
-                      className={cn(
-                        isPartial && toneRowBg.warning,
-                        isOverdue && toneRowBg.danger,
-                      )}
+                      className={cn(isPartial && toneRowBg.warning)}
                     >
                       <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{shortId(row.requestId, "KR")}</TableCell>
                       <TableCell>{row.destinationLocationId ? locations.resolve(row.destinationLocationId) : kitchenLabel(row.kitchen, t)}</TableCell>
@@ -291,12 +286,7 @@ export function DispatchQueuePage() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <span
-                          className={cn(
-                            "inline-flex items-center gap-1.5 font-mono text-xs tabular-nums",
-                            isOverdue ? "font-semibold text-danger-foreground dark:text-danger-foreground" : "text-muted-foreground",
-                          )}
-                        >
+                        <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums text-muted-foreground">
                           <Clock className="size-3" />
                           {row.waitingHours} h
                         </span>
@@ -318,13 +308,6 @@ export function DispatchQueuePage() {
                         </TableActionButton>
                         <DispatchRecordView row={row} kind="ledger" />
                         <DispatchRecordView row={row} kind="voucher" />
-                        <TableActionButton
-                          variant="destructive"
-                          disabled={!isOverdue}
-                          label={t("kitchenDispatch.openExceptionIfOverdue")}
-                        >
-                          <FileWarning className="size-3" />
-                        </TableActionButton>
                       </TableActionCell>
                     </TableRow>
                   );

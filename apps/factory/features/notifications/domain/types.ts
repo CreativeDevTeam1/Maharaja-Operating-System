@@ -19,6 +19,8 @@ export type Notification = {
   unread: boolean;
   href: string;
   category?: string | Bilingual;
+  type?: string;
+  requestId?: string | null;
 };
 
 export type NotificationsSummary = {
