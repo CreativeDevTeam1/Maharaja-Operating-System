@@ -1,17 +1,21 @@
 "use client"
 
-import { useDirection } from "#components/direction"
-
-/** Logical chart-axis values that keep chronological and categorical plots readable in RTL. */
+/**
+ * Chart axis direction. Plots always read left-to-right — value axis on the left,
+ * time oldest-first, horizontal bars growing rightward — in Arabic as well as
+ * English, so an axis reads identically whichever language the page is in.
+ *
+ * Deliberately *not* derived from the UI language: Arabic mirrors the page chrome
+ * but keeps its plots unmirrored.
+ */
+// ponytail: constant, not language-derived. Keeps the `use` prefix and hook shape so
+// the two chart files stay untouched. To let Arabic mirror again:
+//   const isRtl = useDirection() === "rtl"   // from "#components/direction"
+//   return { reversed: isRtl, yAxisOrientation: isRtl ? "right" : "left" } as const
 function useChartDirection() {
-  const direction = useDirection()
-  const isRtl = direction === "rtl"
-
   return {
-    direction,
-    isRtl,
-    reversed: isRtl,
-    yAxisOrientation: isRtl ? "right" : "left",
+    reversed: false,
+    yAxisOrientation: "left",
   } as const
 }
 

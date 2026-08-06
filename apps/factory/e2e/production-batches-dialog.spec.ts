@@ -71,6 +71,7 @@ async function stubProductionApi(page: Page): Promise<ProductionStubState> {
   const now = "2026-07-22T09:00:00.000Z";
   const existingBatch: Record<string, unknown> = {
     id: "11111111-1111-4111-8111-111111111111",
+    batchCode: "11111111-111",
     recipeVersionId: "recipe-version-cake",
     outputSkuId: "sku-cake",
     outputLocationId: "location-kitchen-main",
@@ -112,6 +113,7 @@ async function stubProductionApi(page: Page): Promise<ProductionStubState> {
       state.createBody = request.postDataJSON() as Record<string, unknown>;
       createdBatch = {
         id: state.createdId,
+        batchCode: "22222222-222",
         recipeVersionId: "recipe-version-cake",
         outputSkuId: "sku-cake",
         outputLocationId: "location-kitchen-main",

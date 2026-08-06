@@ -6,6 +6,7 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -111,6 +112,11 @@ function SupplierFormBody({
     <>
       <DialogHeader>
         <DialogTitle>{mode === "create" ? t("suppliers.newSupplier") : t("suppliers.editSupplier")}</DialogTitle>
+        <DialogDescription>
+          {mode === "create"
+            ? t("Add the supplier contact and business details.", "أضف بيانات المورد وبيانات التواصل.")
+            : t("Update the supplier contact and business details.", "حدّث بيانات المورد وبيانات التواصل.")}
+        </DialogDescription>
       </DialogHeader>
       <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4 mt-1">
         {error ? <FieldError message={error} /> : null}

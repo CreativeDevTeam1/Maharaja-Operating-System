@@ -93,7 +93,7 @@ function DeadLetterDetails({ detail, t }: { detail: DeadLetterDetail; t: Factory
         <DetailsDialogGrid>
           <DetailsDialogItem icon={Hash} label={t("admin.deadLetterId")} value={<bdi>{detail.id}</bdi>} valueClassName="font-mono text-xs" />
           <DetailsDialogItem icon={FileText} label={t("admin.recordType")} value={detail.recordType} />
-          <DetailsDialogItem icon={Hash} label={t("admin.recordId")} value={<bdi>{detail.recordId}</bdi>} valueClassName="font-mono text-xs" />
+          <DetailsDialogItem icon={Hash} label={t("admin.recordId")} value={<bdi>{shortId(detail.recordId)} / {detail.recordId}</bdi>} valueClassName="font-mono text-xs" />
           <DetailsDialogItem
             icon={Clock3}
             label={t("admin.originalCreatedAt")}

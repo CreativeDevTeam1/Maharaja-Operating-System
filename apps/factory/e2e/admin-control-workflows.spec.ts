@@ -39,7 +39,7 @@ test.describe("admin control workflows", () => {
     await expect(page.getByText(/supplier invoice value/i)).toBeVisible();
     await expect(page.getByText(/finance export failures/i)).toBeVisible();
     await expect(page.getByRole("button", { name: /^Export CSV$/i }).first()).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Export Excel$/i }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Export Excel$/i })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /mark.*paid|reconcile|edit accounting/i })).toHaveCount(0);
   });
 

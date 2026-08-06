@@ -92,12 +92,14 @@ test.describe("Table alignment adapts between LTR and RTL", () => {
   test("deliberately end-aligned numeric columns mirror with their headers", async ({ browser }) => {
     // Current-stock table: Quantity column is text-end + font-mono.
     const en = await openAsInventory(browser, "en");
+    await en.goto("/dashboard/inventory");
     const enCol = await probeColumn(en, 0, 3);
     expect(enCol.head.visual).toBe("right");
     expect(enCol.cell.visual).toBe("right");
     await en.context().close();
 
     const ar = await openAsInventory(browser, "ar");
+    await ar.goto("/dashboard/inventory");
     const arCol = await probeColumn(ar, 0, 3);
     expect(arCol.head.visual).toBe("left");
     expect(arCol.cell.visual).toBe("left");

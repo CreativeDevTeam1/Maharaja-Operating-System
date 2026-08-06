@@ -5,6 +5,7 @@ node_modules
 dist
 coverage
 playwright-report
+manual-uat-results
 test-results*
 .env
 .env*.local

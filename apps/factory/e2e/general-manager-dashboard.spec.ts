@@ -2,10 +2,11 @@ import { expect, test, type Page } from "@playwright/test";
 import { checkA11y, injectAxe } from "axe-playwright";
 
 const password = process.env.FACTORY_E2E_PASSWORD ?? "";
+const generalManagerUsername = process.env.FACTORY_E2E_GM_USERNAME ?? "gm";
 
 async function loginAsGeneralManager(page: Page) {
   await page.goto("/login");
-  await page.locator("#email:visible").fill("gm");
+  await page.locator("#email:visible").fill(generalManagerUsername);
   await page.locator("#password:visible").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);

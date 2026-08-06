@@ -80,7 +80,10 @@ const ordersConfig = {
 
 const analyticsChartIds = [
   "production",
+  "inventory",
+  "approvals",
   "finance",
+  "performance",
   "orders",
 ] as const;
 
@@ -318,6 +321,7 @@ export function ExecutiveMetricsDashboard({ analytics, generatedAt }: ExecutiveM
         <ChartCard
           title={t("executiveMetrics.inventoryDistribution")}
           description={t("executiveMetrics.inventoryDistributionDescription")}
+          action={reportingWindowSelect("inventory", t("executiveMetrics.inventoryDistribution"))}
           footer={t("executiveMetrics.inventoryGuidance")}
         >
           <ChartContainer config={inventoryChartConfig} className="h-72 w-full aspect-auto" aria-label={t("executiveMetrics.inventoryDistributionAccessible")} data-testid="inventory-chart">
@@ -345,6 +349,7 @@ export function ExecutiveMetricsDashboard({ analytics, generatedAt }: ExecutiveM
         <ChartCard
           title={t("executiveMetrics.approvalMix")}
           description={t("executiveMetrics.approvalMixDescription")}
+          action={reportingWindowSelect("approvals", t("executiveMetrics.approvalMix"))}
           value={approvalTotal.toLocaleString(locale)}
           detail={t("executiveMetrics.totalDecisions")}
           footer={t("executiveMetrics.approvalGuidance")}
@@ -409,6 +414,7 @@ export function ExecutiveMetricsDashboard({ analytics, generatedAt }: ExecutiveM
         <ChartCard
           title={t("executiveMetrics.crossFunctionalPerformance")}
           description={t("executiveMetrics.crossFunctionalDescription")}
+          action={reportingWindowSelect("performance", t("executiveMetrics.crossFunctionalPerformance"))}
           footer={t("executiveMetrics.crossFunctionalGuidance")}
           className="xl:col-span-2"
           contentClassName="gap-4"

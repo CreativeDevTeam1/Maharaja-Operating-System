@@ -11,6 +11,7 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -371,6 +372,7 @@ export function AdminLocationsPage() {
           <DialogContent className="sm:max-w-xl">
             <DialogHeader>
               <DialogTitle>{dialogMode === "create" ? t("adminLocations.newLocation") : t("adminLocations.editLocation")}</DialogTitle>
+              <DialogDescription>{t("adminLocations.description")}</DialogDescription>
             </DialogHeader>
 
             {formError ? (

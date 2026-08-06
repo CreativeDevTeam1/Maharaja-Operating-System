@@ -153,19 +153,34 @@ async function stubRecipesApi(page: Page): Promise<RecipeStubState> {
     return fulfill(route, { message: `Unhandled recipe test route: ${method} ${pathname}` }, 500);
   });
 
-  await page.route("**/api/factory/skus**", (route) => fulfill(route, [{
-    id: "sku-flour",
-    code: "RM-FLOUR",
-    nameEn: "Flour",
-    nameAr: "دقيق",
-    classification: "Raw Material",
-    unitOfMeasure: "kg",
-    supplierId: null,
-    supplierName: null,
-    isActive: true,
-    createdAt: now,
-    updatedAt: now,
-  }]));
+  await page.route("**/api/factory/skus**", (route) => fulfill(route, [
+    {
+      id: "sku-flour",
+      code: "RM-FLOUR",
+      nameEn: "Flour",
+      nameAr: "دقيق",
+      classification: "Raw Material",
+      unitOfMeasure: "kg",
+      supplierId: null,
+      supplierName: null,
+      isActive: true,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: "sku-tomato-soup",
+      code: "FG-TOMATO-SOUP",
+      nameEn: "Tomato Soup",
+      nameAr: "شوربة طماطم",
+      classification: "Finished",
+      unitOfMeasure: "kg",
+      supplierId: null,
+      supplierName: null,
+      isActive: true,
+      createdAt: now,
+      updatedAt: now,
+    },
+  ]));
 
   return state;
 }
@@ -225,6 +240,8 @@ test.describe("Recipes Dialog workflows", () => {
 
     await dialog.getByRole("textbox", { name: "Name" }).fill("Tomato Soup");
     await dialog.getByRole("textbox", { name: "Category" }).fill("Soup");
+    await dialog.getByRole("combobox", { name: "Output SKU" }).click();
+    await page.getByRole("option", { name: "FG-TOMATO-SOUP - Tomato Soup" }).click();
     await dialog.getByRole("combobox", { name: "Ingredient SKU 1" }).click();
     await page.getByRole("option", { name: "RM-FLOUR - Flour" }).click();
     await dialog.getByRole("spinbutton", { name: "Quantity per unit" }).fill("2.5");
@@ -240,6 +257,7 @@ test.describe("Recipes Dialog workflows", () => {
       name: "Tomato Soup",
       category: "Soup",
       isPublic: false,
+      outputSkuId: "sku-tomato-soup",
       bomLines: [{
         ingredientItemId: "sku-flour",
         quantityPerUnit: 2.5,
