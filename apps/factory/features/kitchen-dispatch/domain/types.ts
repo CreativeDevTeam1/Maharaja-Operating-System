@@ -1,6 +1,7 @@
 export type RequestStatus =
   | "APPROVED"
   | "PARTIALLY_FULFILLED"
+  | "AWAITING_STOCK"
   | "CANCELLED"
   | "FULFILLED"
   | "REJECTED"
@@ -48,4 +49,8 @@ export const BLOCKED_DISPATCH_STATUSES: RequestStatus[] = [
   "FULFILLED",
   "REJECTED",
   "DISCREPANCY_TERMINAL",
+  // A part request still waiting for stock has nothing approved to send. It is blocked for
+  // a different reason from the terminal statuses above — it will become dispatchable once
+  // goods arrive and someone approves it — but it is equally undispatchable today.
+  "AWAITING_STOCK",
 ];

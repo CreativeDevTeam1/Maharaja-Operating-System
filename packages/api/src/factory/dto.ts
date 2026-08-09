@@ -242,7 +242,17 @@ export type KitchenRequestResponse = {
   closedByUserId?: string | null;
   closedAt?: string | null;
   lines: KitchenRequestLineResponse[];
+  /** Null on a request a human submitted; set on every auto-generated part request. */
+  parentRequestId?: string | null;
+  origin?: KitchenRequestOrigin;
+  /** 0 for the original request, then 1, 2, 3… down the part-request chain. */
+  backorderSequence?: number;
+  /** True while the part request is parked waiting for stock — not decidable, not dispatchable. */
+  awaitingStock?: boolean;
+  shortfallReason?: string | null;
 };
+
+export type KitchenRequestOrigin = "Manual" | "Backorder";
 
 export type KitchenRequestLineResponse = {
   id: string;
@@ -295,6 +305,36 @@ export type KitchenAvailabilityResponse = {
   onHandG: number;
   requestedG: number;
   sufficient: boolean;
+  /** The request line these numbers belong to. */
+  lineId?: string | null;
+  /** Grams FEFO would actually be willing to pick at FACTORY-MAIN, net of open approvals. */
+  availableAtMainG?: number;
+  /** Requested minus available, floored at zero — what would become a part request. */
+  shortfallG?: number;
+  /** When the warehouse was asked. Shown to the approver, because it goes stale immediately. */
+  checkedAt?: string | null;
+};
+
+export type KitchenRequestChainNode = {
+  id: string;
+  parentRequestId: string | null;
+  origin: KitchenRequestOrigin;
+  backorderSequence: number;
+  status: string;
+  submittedAt: string;
+  requestedQtyG: number;
+  approvedQtyG: number;
+  receivedQtyG: number;
+  shortfallReason: string | null;
+};
+
+/** How much of the original ask was committed, and how much ever arrived, across the chain. */
+export type KitchenRequestChainResponse = {
+  rootRequestId: string;
+  totalRequestedQtyG: number;
+  totalApprovedQtyG: number;
+  totalReceivedQtyG: number;
+  nodes: KitchenRequestChainNode[];
 };
 
 export type KitchenDiscrepancyReportRequest = {
@@ -351,6 +391,8 @@ export type ListKitchenRequestsParams = {
   requesterId?: string;
   from?: string;
   to?: string;
+  /** Narrows the queue to auto-generated part requests, or to human-submitted ones. */
+  origin?: KitchenRequestOrigin;
   limit?: number;
   offset?: number;
 };

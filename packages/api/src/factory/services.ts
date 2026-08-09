@@ -43,6 +43,7 @@ import type {
   InventoryAdjustmentRequest,
   InventoryAdjustmentResponse,
   KitchenAvailabilityResponse,
+  KitchenRequestChainResponse,
   KitchenDiscrepancyReportLineResponse,
   KitchenDiscrepancyReportRequest,
   KitchenRequestCreate,
@@ -242,6 +243,7 @@ export function kitchenRequestsApi(client: ApiClient) {
           requesterId: params.requesterId,
           from: params.from,
           to: params.to,
+          origin: params.origin,
           limit: params.limit,
           offset: params.offset,
         })}`,
@@ -249,6 +251,8 @@ export function kitchenRequestsApi(client: ApiClient) {
     pickList: (id: string) => client.get<FefoPickListResponse>(`/api/factory/kitchen/requests/${id}/pick-list`),
     availability: (id: string) =>
       client.get<KitchenAvailabilityResponse[]>(`/api/factory/kitchen/requests/${id}/availability`),
+    chain: (id: string) =>
+      client.get<KitchenRequestChainResponse>(`/api/factory/kitchen/requests/${id}/chain`),
     approveFull: (id: string, opts?: RequestOptions) =>
       client.post<KitchenRequestResponse>(`/api/factory/kitchen/requests/${id}/approve-full`, {}, opts),
     approvePartial: (id: string, body: PartialApprovalRequest, opts?: RequestOptions) =>

@@ -22,6 +22,10 @@ export const MAIN_KITCHEN_KEY = "__MAIN_KITCHEN__";
 const API_STATUS_TO_UI: Record<string, RequestStatus> = {
   APPROVED_FULL: "APPROVED",
   APPROVED_PARTIAL: "PARTIALLY_FULFILLED",
+  // Mapped explicitly so a part request waiting for stock reads as what it is. Left to the
+  // fallback it would say CANCELLED — "someone called this off" on a request that is very
+  // much alive and merely waiting on the warehouse.
+  AWAITING_STOCK: "AWAITING_STOCK",
   DISPATCHED: "FULFILLED",
   RECEIVED: "FULFILLED",
   CLOSED: "FULFILLED",
