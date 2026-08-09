@@ -54,7 +54,8 @@ type PageState =
 
 type KitchenStockLevel = "in_stock" | "low_stock" | "out_of_stock" | "expiring_soon";
 type KitchenStockStatusFilter = "all" | KitchenStockLevel;
-type ClassificationTab = "raw" | "finished";
+type ClassificationTab = "raw" | "prepared" | "finished";
+const CLASSIFICATION_PREPARED = "Prepared";
 const CLASSIFICATION_FINISHED = "Finished";
 
 const LOW_STOCK_THRESHOLD_G = 1000;
@@ -151,9 +152,12 @@ export function KitchenStockPage() {
   const filtered = state.rows.filter((row) => {
     const matchesLocation = locationFilter === "all" || row.locationId === locationFilter;
     const matchesStatus = statusFilter === "all" || getKitchenStockLevel(row) === statusFilter;
-    const matchesClassification = classificationTab === "finished"
-      ? row.classification === CLASSIFICATION_FINISHED
-      : row.classification !== CLASSIFICATION_FINISHED;
+    const matchesClassification =
+      classificationTab === "prepared"
+        ? row.classification === CLASSIFICATION_PREPARED
+        : classificationTab === "finished"
+          ? row.classification === CLASSIFICATION_FINISHED
+          : row.classification !== CLASSIFICATION_PREPARED && row.classification !== CLASSIFICATION_FINISHED;
     return matchesLocation && matchesStatus && matchesClassification;
   });
 
@@ -214,6 +218,7 @@ export function KitchenStockPage() {
               margin so only the tab list shifts — the card below stays where it is. */}
           <TabsList className="relative top-[10px]">
             <TabsTrigger value="raw">{t("inventory.rawMaterials")}</TabsTrigger>
+            <TabsTrigger value="prepared">{t("inventory.preparedIngredients")}</TabsTrigger>
             <TabsTrigger value="finished">{t("inventory.finishedProducts")}</TabsTrigger>
           </TabsList>
 

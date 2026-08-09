@@ -1454,6 +1454,7 @@
   "inventory.financeExportLog": "سجل الدفع المالي",
   "inventory.financePushFailures": "فشل الدفع المالي",
   "inventory.finishedProducts": "المنتجات النهائية",
+  "inventory.preparedIngredients": "المكونات المجهزة",
   "inventory.gmApprovedBranchLinesDispatchQty": "خطوط فروع معتمدة من المدير العام، كمية الصرف وحالة التأكيد",
   "inventory.gmApprovedLines": "خطوط معتمدة",
   "inventory.goodsReceiving": "استلام البضاعة",

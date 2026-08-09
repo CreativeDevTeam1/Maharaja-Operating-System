@@ -1101,7 +1101,6 @@ export type ProductionBatchSummaryParams = {
 
 export type ProductionBatchCreateRequest = {
   recipeVersionId: string;
-  outputSkuId: string;
   outputLocationId: string;
 };
 

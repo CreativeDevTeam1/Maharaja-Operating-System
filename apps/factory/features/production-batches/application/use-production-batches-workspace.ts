@@ -21,7 +21,6 @@ type ProductionState =
 
 export type ProductionDraft = {
   recipeVersionId: string;
-  outputSkuId: string;
   outputLocationId: string;
 };
 
@@ -33,7 +32,6 @@ export type ConsumeDraft = Record<string, string>;
 
 const emptyDraft: ProductionDraft = {
   recipeVersionId: "",
-  outputSkuId: "",
   outputLocationId: "",
 };
 
@@ -122,7 +120,6 @@ export function useProductionBatchesWorkspace() {
         (row) =>
           row.status === "IN_PROGRESS" &&
           row.recipeVersionId === draft.recipeVersionId &&
-          row.outputSkuId === draft.outputSkuId &&
           row.outputLocationId === draft.outputLocationId,
       ) ?? null,
     [draft, state.rows],
@@ -135,7 +132,6 @@ export function useProductionBatchesWorkspace() {
     try {
       const created = await repository.create({
         recipeVersionId: draft.recipeVersionId,
-        outputSkuId: draft.outputSkuId,
         outputLocationId: draft.outputLocationId,
       });
       setDraft(emptyDraft);
@@ -154,32 +150,37 @@ export function useProductionBatchesWorkspace() {
   const runBatchAction = React.useCallback(async (action: "consume" | "frozen-output" | "acknowledge" | "finalize") => {
     if (!state.selected) return;
     setActionError(null);
-    if (action === "consume") {
-      await repository.consume(state.selected.id, {
-        actualQtyGByIngredientSkuId: Object.fromEntries(
-          Object.entries(consumeDraft).map(([skuId, quantity]) => [skuId, Number(quantity)]),
-        ),
-      });
+    try {
+      if (action === "consume") {
+        await repository.consume(state.selected.id, {
+          actualQtyGByIngredientSkuId: Object.fromEntries(
+            Object.entries(consumeDraft).map(([skuId, quantity]) => [skuId, Number(quantity)]),
+          ),
+        });
+      }
+      if (action === "frozen-output") {
+        await repository.recordFrozenOutput(state.selected.id, {
+          frozenOutputWeightG: Number(frozenOutputWeightG),
+        });
+      }
+      if (action === "acknowledge") {
+        if (!acknowledgmentEvidence) throw new Error("Evidence is required.");
+        const attachment = await attachmentsApi.upload(acknowledgmentEvidence);
+        await repository.acknowledgeDeviations(state.selected.id, {
+          notes: acknowledgmentReason.trim(),
+          attachmentIds: [attachment.id],
+        });
+        setAcknowledgmentReason("");
+        setAcknowledgmentEvidence(null);
+      }
+      if (action === "finalize") await repository.finalize(state.selected.id);
+      const refreshed = await selectBatch(state.selected.id);
+      await load();
+      return refreshed;
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : "Production batch action failed.");
+      return null;
     }
-    if (action === "frozen-output") {
-      await repository.recordFrozenOutput(state.selected.id, {
-        frozenOutputWeightG: Number(frozenOutputWeightG),
-      });
-    }
-    if (action === "acknowledge") {
-      if (!acknowledgmentEvidence) throw new Error("Evidence is required.");
-      const attachment = await attachmentsApi.upload(acknowledgmentEvidence);
-      await repository.acknowledgeDeviations(state.selected.id, {
-        notes: acknowledgmentReason.trim(),
-        attachmentIds: [attachment.id],
-      });
-      setAcknowledgmentReason("");
-      setAcknowledgmentEvidence(null);
-    }
-    if (action === "finalize") await repository.finalize(state.selected.id);
-    const refreshed = await selectBatch(state.selected.id);
-    await load();
-    return refreshed;
   }, [acknowledgmentEvidence, acknowledgmentReason, consumeDraft, frozenOutputWeightG, load, selectBatch, state.selected]);
 
   const resetWorkflow = React.useCallback(() => {

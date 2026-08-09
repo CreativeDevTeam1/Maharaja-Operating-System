@@ -1450,6 +1450,7 @@
   "inventory.financeExportLog": "Finance Export Log",
   "inventory.financePushFailures": "Finance Push Failures",
   "inventory.finishedProducts": "Finished Products",
+  "inventory.preparedIngredients": "Prepared Ingredients",
   "inventory.gmApprovedBranchLinesDispatchQty": "GM-approved branch lines, dispatch qty & confirmation status",
   "inventory.gmApprovedLines": "GM-Approved Lines",
   "inventory.goodsReceiving": "Goods Receiving",

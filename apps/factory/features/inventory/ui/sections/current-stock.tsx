@@ -31,8 +31,9 @@ import { ProductionBatchCostDetails } from "./production-batch-cost-details";
 import { pickLanguage, type CurrentStockItem, type LanguageCode } from "../../domain/types";
 
 const ALL_LOCATIONS = "__all_locations__";
+const CLASSIFICATION_PREPARED = "Prepared";
 const CLASSIFICATION_FINISHED = "Finished";
-type ClassificationTab = "raw" | "finished";
+type ClassificationTab = "raw" | "prepared" | "finished";
 
 export function filterCurrentStockRows(
   rows: CurrentStockItem[],
@@ -41,11 +42,11 @@ export function filterCurrentStockRows(
   search: string,
   classification: ClassificationTab = "raw",
 ) {
-  const classificationRows = rows.filter((row) =>
-    classification === "finished"
-      ? row.classification === CLASSIFICATION_FINISHED
-      : row.classification !== CLASSIFICATION_FINISHED,
-  );
+  const classificationRows = rows.filter((row) => {
+    if (classification === "prepared") return row.classification === CLASSIFICATION_PREPARED;
+    if (classification === "finished") return row.classification === CLASSIFICATION_FINISHED;
+    return row.classification !== CLASSIFICATION_PREPARED && row.classification !== CLASSIFICATION_FINISHED;
+  });
   const query = search.trim().toLowerCase();
   const locationRows = locationId === ALL_LOCATIONS ? classificationRows : classificationRows.filter((row) => row.locationId === locationId);
   if (!query) return locationRows;
@@ -123,6 +124,7 @@ export function CurrentStockSection({
       <Tabs value={activeClassification} onValueChange={(value) => setActiveClassification(value as ClassificationTab)}>
         <TabsList className="mx-4 mt-3">
           <TabsTrigger value="raw">{t("inventory.rawMaterials")}</TabsTrigger>
+          <TabsTrigger value="prepared">{t("inventory.preparedIngredients")}</TabsTrigger>
           <TabsTrigger value="finished">{t("inventory.finishedProducts")}</TabsTrigger>
         </TabsList>
         <TabsContent value={activeClassification}>

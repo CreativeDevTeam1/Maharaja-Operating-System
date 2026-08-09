@@ -162,23 +162,6 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
     );
   }
 
-  const validDraft =
-    workspace.draft.recipeVersionId &&
-    workspace.draft.outputSkuId &&
-    workspace.draft.outputLocationId;
-
-  const draftDirty =
-    step === "create" &&
-    !workspace.saving &&
-    Boolean(workspace.draft.recipeVersionId || workspace.draft.outputSkuId || workspace.draft.outputLocationId);
-
-  const draftErrors = {
-    recipeVersionId: workspace.draft.recipeVersionId ? undefined : t("Choose a recipe version.", "اختر إصدار الوصفة."),
-    outputSkuId: workspace.draft.outputSkuId ? undefined : t("The selected recipe has no output SKU.", "الوصفة المحددة ليس لها صنف مخرج."),
-    outputLocationId: workspace.draft.outputLocationId ? undefined : t("Choose an output location.", "اختر موقع المخرج."),
-  };
-  const showError = (key: string, message?: string) => (touched[key] ? message : undefined);
-
   const selected = workspace.selected;
   const statusLabel = (status: string) => {
     if (status === "IN_PROGRESS") return t("production.inProgress");
@@ -187,7 +170,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
   };
   /** One weigh-in row per ingredient: what the recipe expects beside what the scale said. */
   const consumeRows = (selected?.ingredients ?? []).map((ingredient) => {
-    const entered = workspace.consumeDraft[ingredient.ingredientSkuId] ?? "";
+    const entered = String(ingredient.consumedQuantityG ?? workspace.consumeDraft[ingredient.ingredientSkuId] ?? "");
     const actual = Number(entered);
     const valid = entered.trim() !== "" && Number.isFinite(actual) && actual > 0;
     return {
@@ -202,6 +185,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
   });
   const validConsume = consumeRows.length > 0 && consumeRows.every((row) => row.valid);
   const consumeRowError = t("Enter a weight greater than zero.", "أدخل وزنًا أكبر من صفر.");
+  const ingredientsAlreadyIssued = Boolean(selected?.ingredients.some((ingredient) => ingredient.consumedQuantityG != null));
 
   const totalIssuedWeightG = consumeRows.reduce(
     (sum, row) => sum + (row.ingredient.consumedQuantityG ?? (row.valid ? Number(row.entered) : 0)),
@@ -242,7 +226,23 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
   );
   const skuById = new Map(workspace.skus.map((sku) => [sku.id, sku]));
   const selectedRecipe = recipeByVersionId.get(workspace.draft.recipeVersionId);
-  const needsLegacyOutputSku = Boolean(selectedRecipe && !selectedRecipe.outputSkuId);
+  const derivedOutputSku = selectedRecipe?.outputSkuId ? skuById.get(selectedRecipe.outputSkuId) : undefined;
+  const validDraft =
+    workspace.draft.recipeVersionId &&
+    selectedRecipe?.outputSkuId &&
+    workspace.draft.outputLocationId;
+
+  const draftDirty =
+    step === "create" &&
+    !workspace.saving &&
+    Boolean(workspace.draft.recipeVersionId || workspace.draft.outputLocationId);
+
+  const draftErrors = {
+    recipeVersionId: workspace.draft.recipeVersionId ? undefined : t("Choose a recipe version.", "اختر إصدار الوصفة."),
+    outputSkuId: workspace.draft.recipeVersionId && !selectedRecipe?.outputSkuId ? t("The selected recipe has no output SKU.", "الوصفة المحددة ليس لها صنف مخرج.") : undefined,
+    outputLocationId: workspace.draft.outputLocationId ? undefined : t("Choose an output location.", "اختر موقع المخرج."),
+  };
+  const showError = (key: string, message?: string) => (touched[key] ? message : undefined);
 
   async function handleCreate() {
     if (workspace.duplicateOfDraft) {
@@ -258,24 +258,22 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
   }
 
   async function handleConsume() {
-    try {
-      const refreshed = await workspace.runBatchAction("consume");
-      setStep(refreshed?.deviations.length ? "deviations" : "freeze");
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : "";
-      if (!msg.toLowerCase().includes("already been consumed")) throw e;
+    if (selected && ingredientsAlreadyIssued) {
       setStep(hasDeviations ? "deviations" : "freeze");
+      return;
     }
+    const refreshed = await workspace.runBatchAction("consume");
+    if (refreshed) setStep(refreshed.deviations.length ? "deviations" : "freeze");
   }
 
   async function handleAcknowledge() {
-    await workspace.runBatchAction("acknowledge");
-    setStep("freeze");
+    const refreshed = await workspace.runBatchAction("acknowledge");
+    if (refreshed) setStep("freeze");
   }
 
   async function handleFrozenOutput() {
-    await workspace.runBatchAction("frozen-output");
-    setStep("finalize");
+    const refreshed = await workspace.runBatchAction("frozen-output");
+    if (refreshed) setStep("finalize");
   }
 
   function resetPopoverWorkflow() {
@@ -351,11 +349,9 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                 <Select
                   value={workspace.draft.recipeVersionId}
                   onValueChange={(recipeVersionId) => {
-                    workspace.updateDraft({
-                      recipeVersionId,
-                      outputSkuId: recipeByVersionId.get(recipeVersionId)?.outputSkuId ?? "",
-                    });
+                    workspace.updateDraft({ recipeVersionId });
                     markTouched("recipeVersionId");
+                    markTouched("outputSkuId");
                   }}
                 >
                   <SelectTrigger
@@ -377,42 +373,17 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                 </Select>
                 <FieldError id="batch-recipe-version-error" message={showError("recipeVersionId", draftErrors.recipeVersionId)} />
               </FieldBlock>
-              <FieldBlock label={t("production.outputSku")} required>
-                {needsLegacyOutputSku ? (
-                  <Select
-                    value={workspace.draft.outputSkuId}
-                    onValueChange={(outputSkuId) => {
-                      workspace.updateDraft({ outputSkuId });
-                      markTouched("outputSkuId");
-                    }}
-                  >
-                    <SelectTrigger
-                      aria-label={t("production.outputSku")}
-                      aria-invalid={Boolean(showError("outputSkuId", draftErrors.outputSkuId))}
-                      aria-describedby={showError("outputSkuId", draftErrors.outputSkuId) ? "batch-output-sku-error" : undefined}
-                    >
-                      <SelectValue placeholder={t("Choose an output SKU.", "اختر صنف المخرج.")} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {workspace.skus
-                        .filter((sku) => sku.classification === "Finished")
-                        .map((sku) => (
-                          <SelectItem key={sku.id} value={sku.id}>
-                            {sku.code} — {sku.nameEn}
-                          </SelectItem>
-                        ))}
-                    </SelectContent>
-                  </Select>
-                ) : (
-                  <div
-                    aria-label={t("production.outputSku")}
-                    className="flex h-9 items-center rounded-md border border-border/60 px-3 text-sm text-foreground"
-                  >
-                    {skuById.get(workspace.draft.outputSkuId)
-                      ? `${skuById.get(workspace.draft.outputSkuId)?.code} — ${skuById.get(workspace.draft.outputSkuId)?.nameEn}`
+              <FieldBlock label={t("production.outputSku")}>
+                <div
+                  aria-label={t("production.outputSku")}
+                  className="flex h-9 items-center rounded-md border border-border/60 bg-muted/30 px-3 text-sm text-foreground"
+                >
+                  {derivedOutputSku
+                    ? `${derivedOutputSku.code} — ${derivedOutputSku.nameEn}`
+                    : workspace.draft.recipeVersionId
+                      ? t("The selected recipe has no output SKU.", "الوصفة المحددة ليس لها صنف مخرج.")
                       : t("Choose a recipe first.", "اختر وصفة أولاً.")}
-                  </div>
-                )}
+                </div>
                 <FieldError id="batch-output-sku-error" message={showError("outputSkuId", draftErrors.outputSkuId)} />
               </FieldBlock>
               <FieldBlock label={t("production.outputLocation")} required>
@@ -522,12 +493,13 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                               `Actual weight for ${sku?.nameEn ?? "ingredient"}`,
                               "الوزن الفعلي للمكوّن",
                             )}
-                            aria-invalid={Boolean(showRowError)}
-                            aria-describedby={showRowError ? `${errorId}-error` : undefined}
-                            value={entered}
-                            onChange={(event) =>
-                              workspace.updateConsumeDraft(ingredient.ingredientSkuId, event.target.value)
-                            }
+	                            aria-invalid={Boolean(showRowError)}
+	                            aria-describedby={showRowError ? `${errorId}-error` : undefined}
+	                            value={entered}
+	                            disabled={ingredientsAlreadyIssued}
+	                            onChange={(event) =>
+	                              workspace.updateConsumeDraft(ingredient.ingredientSkuId, event.target.value)
+	                            }
                             onBlur={() => markTouched(errorId)}
                           />
                           <FieldError id={`${errorId}-error`} message={showRowError} />
@@ -555,10 +527,10 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
               <Button variant="outline" onClick={() => setStep("create")}>
                 {t("production.back")}
               </Button>
-              <Button disabled={!validConsume} onClick={() => void handleConsume()}>
-                <Play className="size-3.5" />
-                {t("production.consumeNow")}
-              </Button>
+	              <Button disabled={!validConsume} onClick={() => void handleConsume()}>
+	                <Play className="size-3.5" />
+	                {ingredientsAlreadyIssued ? t("production.next") : t("production.consumeNow")}
+	              </Button>
             </div>
           </SectionCard>
         ) : null}
@@ -896,7 +868,8 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
           confirmLabel={t("production.finalize")}
           cancelLabel={t("goodsReceipts.cancel")}
           onConfirm={async () => {
-            await workspace.runBatchAction("finalize");
+            const refreshed = await workspace.runBatchAction("finalize");
+            if (!refreshed) return;
             if (initialBatchId) {
               setStep("create");
             } else {
