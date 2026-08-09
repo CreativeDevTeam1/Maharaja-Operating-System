@@ -185,16 +185,6 @@ export const factoryNavGroups: FactoryNavGroup[] = [
       { label: "Kitchen Discrepancy Report", labelKey: "nav.kitchenDiscrepancyReport", href: factoryRoutes.kitchenDiscrepancyReport, icon: GitMerge, check: { allOf: ["kitchen_requests.discrepancies.manage"] } },
       { label: "Kitchen Consumption", labelKey: "nav.kitchenConsumption", href: factoryRoutes.kitchenConsumption, icon: Utensils, check: { allOf: ["production_batches.exceptions.view"] } },
       { label: "Kitchen Alerts", labelKey: "nav.kitchenAlerts", href: factoryRoutes.kitchenAlerts, icon: BadgeAlert, badgeKind: "alerts", check: { allOf: ["kitchen_requests.read"] } },
-      { label: "Kitchen", labelKey: "nav.kitchen", href: factoryRoutes.kitchen, icon: ChefHat, check: { roles: ["general_manager", "kitchen_manager"] } },
-      { label: "Kitchen Stock", labelKey: "nav.kitchenStock", href: factoryRoutes.kitchenStock, icon: Utensils, check: { roles: ["general_manager", "kitchen_manager"] } },
-      { label: "Record Prep Loss", labelKey: "nav.kitchenPrep", href: factoryRoutes.kitchenPrep, icon: Scissors, check: { roles: ["general_manager", "kitchen_manager"] } },
-      // The Inventory Manager decides these alongside the GM, so they need a way to reach
-      // the queue — approving and then dispatching are two halves of the same job.
-      { label: "Kitchen Requests", labelKey: "nav.kitchenRequests", href: factoryRoutes.kitchenRequests, icon: ClipboardList, check: { roles: ["general_manager", "kitchen_manager", "inventory_manager"] } },
-      { label: "Kitchen Deliveries", labelKey: "nav.kitchenDeliveries", href: factoryRoutes.kitchenDeliveries, icon: PackageCheck, check: { roles: ["general_manager", "kitchen_manager"] } },
-      { label: "Kitchen Discrepancy Report", labelKey: "nav.kitchenDiscrepancyReport", href: factoryRoutes.kitchenDiscrepancyReport, icon: GitMerge, check: { roles: ["general_manager"] } },
-      { label: "Kitchen Consumption", labelKey: "nav.kitchenConsumption", href: factoryRoutes.kitchenConsumption, icon: Utensils, check: { roles: ["general_manager", "kitchen_manager"] } },
-      { label: "Kitchen Alerts", labelKey: "nav.kitchenAlerts", href: factoryRoutes.kitchenAlerts, icon: BadgeAlert, badgeKind: "alerts", check: { roles: ["general_manager", "kitchen_manager"] } },
       { label: "Production Batches", labelKey: "nav.productionBatches", href: factoryRoutes.productionBatches, icon: Factory, check: { allOf: ["production_batches.manage"] } },
       { label: "Yield & Discrepancies", labelKey: "nav.productionExceptions", href: factoryRoutes.productionExceptions, icon: ShieldAlert, check: { allOf: ["production_batches.exceptions.view"] } },
       { label: "Recipes", labelKey: "nav.recipes", href: factoryRoutes.recipes, icon: BookOpen, check: { allOf: ["recipes.read"] } },

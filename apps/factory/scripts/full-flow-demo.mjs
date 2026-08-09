@@ -197,11 +197,21 @@ try {
   await pendingRow.scrollIntoViewIfNeeded();
   await pause(1000);
   console.log("Request ID:", requestId);
+  // Approve now opens the availability-vs-requested decision dialog rather than firing
+  // the approve-full call directly from the row button.
+  await pendingRow.getByRole("button", { name: `Decide ${shortId(requestId, "KR")}` }).click();
+  const decisionDialog = page.getByRole("dialog");
+  await decisionDialog.waitFor({ state: "visible", timeout: 15_000 });
+  await pause(1000);
+  // Dialog defaults to "Approve available", not "Approve full" — pick the full mode
+  // explicitly so the confirm click hits approve-full rather than approve-partial.
+  await decisionDialog.getByRole("button", { name: "Approve full", exact: true }).click();
+  await pause(500);
   const approvalResponse = page.waitForResponse((response) =>
     response.request().method() === "POST"
     && new URL(response.url()).pathname === `/api/factory/kitchen/requests/${requestId}/approve-full`,
   );
-  await pendingRow.getByRole("button", { name: `Approve ${shortId(requestId, "KR")}` }).click();
+  await decisionDialog.getByRole("button", { name: "Approve in full" }).click();
   const approvedRequest = await approvalResponse;
   if (!approvedRequest.ok()) throw new Error(`Kitchen approval failed: ${approvedRequest.status()} ${await approvedRequest.text()}`);
   await pause(2000);
@@ -213,8 +223,10 @@ try {
   await pause();
 
   await page.getByRole("combobox", { name: "Classification filter" }).click();
-  await page.getByRole("option", { name: "Raw", exact: true }).click();
-  const chickenSkuRow = page.locator("table tbody tr", { hasText: "RAW-CHICKEN-001" }).first();
+  // The deviation standard has to sit on whatever SKU the recipe actually consumes —
+  // PREP-CHICKEN-001 (Prepared), not the raw chicken it's prepped from.
+  await page.getByRole("option", { name: "Prepared", exact: true }).click();
+  const chickenSkuRow = page.locator("table tbody tr", { hasText: "PREP-CHICKEN-001" }).first();
   await chickenSkuRow.getByRole("button", { name: "Edit SKU" }).click();
 
   const editSkuDialog = page.getByRole("dialog", { name: "Edit SKU" });
@@ -222,7 +234,7 @@ try {
   await editSkuDialog.getByRole("button", { name: "Save", exact: true }).click();
   await editSkuDialog.waitFor({ state: "hidden" });
   await pause(1500);
-  banner("Phase 4 done: RAW-CHICKEN-001 now flags actual usage more than 3% away from plan.");
+  banner("Phase 4 done: PREP-CHICKEN-001 now flags actual usage more than 3% away from plan.");
 
   banner("PHASE 4B — REPEATABLE RECIPE\nCreate a unique chicken-only recipe so this run never depends on mutable seed stock for other ingredients.");
   await page.goto(`${BASE}/dashboard/production/recipes`);
@@ -235,7 +247,9 @@ try {
   await recipeDialog.locator("#create-recipe-expected-cooking-loss").fill("0.15");
   await recipeDialog.locator("#create-recipe-expected-freezing-loss").fill("0.02");
   await recipeDialog.getByLabel("Ingredient SKU 1").click();
-  await page.getByRole("option", { name: /RAW-CHICKEN-001/ }).click();
+  // Recipe BOM lines must be "Prepared"-classification SKUs, not raw — the raw batch is
+  // converted to PREP-CHICKEN-001 in the Kitchen Prep step (Phase 7) before it can be used.
+  await page.getByRole("option", { name: /PREP-CHICKEN-001/ }).click();
   await recipeDialog.locator("#create-recipe-0-quantity").fill("1");
   await recipeDialog.getByLabel("Loss carrier 1").check();
   const recipeResponse = page.waitForResponse((response) =>
@@ -309,6 +323,13 @@ try {
   await page.getByRole("option", { name: /RAW-CHICKEN-001/ }).last().click();
   await pause(1500);
 
+  // Record is disabled until a Prepared output SKU is chosen — this converts the raw
+  // batch into PREP-CHICKEN-001, which is what the recipe (Phase 4B) actually consumes.
+  await page.getByLabel("Prepared output SKU", { exact: true }).click();
+  await pause(500);
+  await page.getByRole("option", { name: /PREP-CHICKEN-001/ }).click();
+  await pause(1000);
+
   const rows = page.locator("table tbody tr");
   const rowCount = await rows.count();
   let targetRow = rows.last();
@@ -321,9 +342,11 @@ try {
   }
   await targetRow.scrollIntoViewIfNeeded();
   await pause(1000);
-  await targetRow.locator("input").fill("16000");
+  // Two inputs per row now: "Raw input" (defaults to the full remaining batch) and
+  // "Prepared output" (the trimmed weight) — only the latter needs filling.
+  await targetRow.getByLabel("Prepared output", { exact: true }).fill("16000");
   await pause(1500);
-  await targetRow.getByRole("button", { name: "Record" }).click();
+  await targetRow.getByRole("button", { name: "Create batch" }).click();
   await pause(2200);
   banner("Phase 7 done: 20,000 g trimmed to 16,000 g; rate rose from 0.0200 to 0.0250 EGP/g.");
 
@@ -345,9 +368,15 @@ try {
   }
   await pause(1000);
 
-  await page.getByLabel(/Planned output/).fill("10000");
+  // Output location is a required field the "Create batch" button silently stays
+  // disabled without — it defaults to the current kitchen's locations if any exist.
+  await page.getByLabel("Output location", { exact: true }).click();
+  await pause(500);
+  await page.getByRole("option").first().click();
   await pause(1000);
 
+  // Planned output quantity is no longer entered at creation — actual output is now
+  // derived from the RECEIVING/PREPARATION/COOKING/FREEZING stage weigh-ins recorded below.
   const createBatchResponse = page.waitForResponse((response) =>
     response.request().method() === "POST"
     && new URL(response.url()).pathname === "/api/factory/production-batches",
@@ -382,7 +411,7 @@ try {
   banner("Weighing in real ingredient quantities for the Consume step.");
   const consume = {
     // 9,500 g is 5% below the 10,000 g plan, exceeding the GM's 3% standard.
-    "RAW-CHICKEN-001": "9500",
+    "PREP-CHICKEN-001": "9500",
   };
   const consumeRows = page.locator("table tbody tr");
   const consumeRowCount = await consumeRows.count();

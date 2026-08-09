@@ -356,9 +356,15 @@ export type KitchenTransferLineRequest = {
 };
 
 /** Prep converts raw stock into a prepared SKU batch while retaining the full raw input cost. */
+export type CreatePrepBatchRequest = {
+  rawSkuId: string;
+  locationId: string;
+  rawInputWeightG: number;
+  preparedOutputWeightG: number;
+};
+
 export type PrepBatchRequest = {
   rawInputWeightG: number;
-  preparedOutputSkuId: string;
   preparedOutputWeightG: number;
 };
 

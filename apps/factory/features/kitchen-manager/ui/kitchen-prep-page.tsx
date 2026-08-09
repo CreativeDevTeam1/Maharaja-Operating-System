@@ -7,7 +7,6 @@ import type {
   LocationResponse,
   PrepBatchResponse,
   Sku,
-  StockBatchResponse,
 } from "@maharaja/api/factory";
 import { ProtectedRoute } from "@maharaja/auth";
 import {
@@ -50,11 +49,14 @@ type PageState =
  * button's disabled state read this, so a blocked Record button always has a stated reason —
  * these are the same two rules the domain enforces, said before the request rather than after.
  */
-function prepRejection(batch: StockBatchResponse, entered: string) {
-  if (entered.trim() === "") return "empty" as const;
-  const weightOutG = Number(entered);
+function prepRejection(availableG: number, rawInput: string, preparedOutput: string) {
+  if (rawInput.trim() === "" || preparedOutput.trim() === "") return "empty" as const;
+  const rawInputWeightG = Number(rawInput);
+  const weightOutG = Number(preparedOutput);
+  if (!Number.isFinite(rawInputWeightG) || rawInputWeightG <= 0) return "bad-input" as const;
   if (!Number.isFinite(weightOutG) || weightOutG <= 0) return "not-positive" as const;
-  if (weightOutG > batch.remainingQtyG) return "too-large" as const;
+  if (rawInputWeightG > availableG) return "too-much-raw" as const;
+  if (weightOutG > rawInputWeightG) return "too-large" as const;
   return null;
 }
 
@@ -67,15 +69,16 @@ export function KitchenPrepPage() {
   const [stock, setStock] = useState<CurrentStockResponse[]>([]);
   const [skus, setSkus] = useState<Sku[]>([]);
   const [skuId, setSkuId] = useState("");
-  const [preparedSkuId, setPreparedSkuId] = useState("");
-  const [batches, setBatches] = useState<StockBatchResponse[]>([]);
-  const [rawInput, setRawInput] = useState<Record<string, string>>({});
-  const [weightOut, setWeightOut] = useState<Record<string, string>>({});
-  const [saving, setSaving] = useState<string | null>(null);
+  const [rawInput, setRawInput] = useState("");
+  const [weightOut, setWeightOut] = useState("");
+  const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [result, setResult] = useState<PrepBatchResponse | null>(null);
-  /** Bumped after recording so the batch list refetches with the new rate. */
-  const [reloadKey, setReloadKey] = useState(0);
+  const selectedSku = stock.find((row) => row.skuId === skuId);
+  const preparedCode = selectedSku?.skuCode.startsWith("RAW-") ? `PREP-${selectedSku.skuCode.slice(4)}` : "";
+  const preparedSku = preparedCode
+    ? skus.find((sku) => sku.classification === "Prepared" && sku.code === preparedCode)
+    : undefined;
 
   useEffect(() => {
     let active = true;
@@ -109,9 +112,10 @@ export function KitchenPrepPage() {
       .currentStock({ locationId })
       .then((rows) => {
         if (!active) return;
-        setStock(rows.filter((row) => row.locationId === locationId && row.quantityG > 0));
+        setStock(rows.filter((row) => row.locationId === locationId && row.quantityG > 0 && row.classification === "Raw"));
         setSkuId("");
-        setBatches([]);
+        setRawInput("");
+        setWeightOut("");
       })
       .catch(() => {
         if (active) setStock([]);
@@ -121,45 +125,29 @@ export function KitchenPrepPage() {
     };
   }, [locationId]);
 
-  useEffect(() => {
-    if (!skuId || !locationId) return;
-    let active = true;
-    void inventoryApi
-      .batches({ skuId, locationId })
-      .then((rows) => {
-        if (!active) return;
-        setBatches(rows);
-        setRawInput({});
-        setWeightOut({});
-      })
-      .catch(() => {
-        if (active) setBatches([]);
-      });
-    return () => {
-      active = false;
-    };
-  }, [locationId, skuId, reloadKey]);
-
-  async function recordPrep(batch: StockBatchResponse) {
-    const rawInputWeightG = Number(rawInput[batch.id] || batch.remainingQtyG);
-    const preparedOutputWeightG = Number(weightOut[batch.id]);
-    setSaving(batch.id);
+  async function recordPrep() {
+    if (!selectedSku) return;
+    const rawInputWeightG = Number(rawInput);
+    const preparedOutputWeightG = Number(weightOut);
+    setSaving(true);
     setActionError(null);
     setResult(null);
     try {
-      const response = await kitchenStockApi.recordPrepBatch(batch.id, {
+      const response = await kitchenStockApi.createPrepBatch({
+        rawSkuId: selectedSku.skuId,
+        locationId,
         rawInputWeightG,
-        preparedOutputSkuId: preparedSkuId,
         preparedOutputWeightG,
       });
       const refreshed = await inventoryApi.currentStock({ locationId }).catch(() => stock);
       setResult(response);
       setStock(refreshed.filter((row) => row.locationId === locationId && row.quantityG > 0));
-      setReloadKey((key) => key + 1);
+      setRawInput("");
+      setWeightOut("");
     } catch (cause) {
       setActionError(cause instanceof Error ? cause.message : "Failed to record prep loss.");
     } finally {
-      setSaving(null);
+      setSaving(false);
     }
   }
 
@@ -211,8 +199,8 @@ export function KitchenPrepPage() {
           icon={Scale}
           title={t("Create prepared stock", "إنشاء مخزون مجهز")}
           description={t(
-            "Pick one raw source batch, choose the prepared SKU it becomes, then enter raw input and prepared output weights.",
-            "اختر دفعة خام واحدة، ثم اختر الصنف المجهز الناتج، وأدخل وزن الخام الداخل والمجهز الخارج.",
+            "Pick one raw source batch, then enter raw input and prepared output weights. The prepared SKU is selected automatically.",
+            "اختر دفعة خام واحدة، ثم أدخل وزن الخام الداخل والمجهز الخارج. يتم اختيار الصنف المجهز تلقائيًا.",
           )}
         >
           <FormGrid columns={3}>
@@ -247,21 +235,13 @@ export function KitchenPrepPage() {
             </FieldBlock>
 
             <FieldBlock label={t("Prepared output SKU", "صنف المخرج المجهز")}>
-              <Select value={preparedSkuId} onValueChange={setPreparedSkuId}>
-                <SelectTrigger aria-label={t("Prepared output SKU", "صنف المخرج المجهز")}>
-                  <SelectValue placeholder={t("Choose prepared SKU", "اختر الصنف المجهز")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {(skus.some((sku) => sku.classification === "Prepared")
-                    ? skus.filter((sku) => sku.classification === "Prepared")
-                    : skus
-                  ).map((sku) => (
-                    <SelectItem key={sku.id} value={sku.id}>
-                      {sku.code} - {sku.nameEn}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="flex min-h-10 items-center rounded-md border bg-muted/40 px-3 text-sm">
+                {preparedSku
+                  ? `${preparedSku.code} - ${language === "ar" ? preparedSku.nameAr : preparedSku.nameEn}`
+                  : skuId
+                    ? t("No matching prepared SKU", "لا يوجد صنف مجهز مطابق")
+                    : t("Choose an ingredient", "اختر مكوّنًا")}
+              </div>
             </FieldBlock>
           </FormGrid>
 
@@ -269,9 +249,8 @@ export function KitchenPrepPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t("Received", "تاريخ الاستلام")}</TableHead>
                   <TableHead>{t("Available raw", "الخام المتاح")}</TableHead>
-                  <TableHead>{t("Rate now", "السعر الحالي")}</TableHead>
+                  <TableHead>{t("Average cost", "متوسط التكلفة")}</TableHead>
                   <TableHead>{t("Value held", "القيمة المحتفظ بها")}</TableHead>
                   <TableHead>{t("Raw in (g)", "الخام الداخل (جم)")}</TableHead>
                   <TableHead>{t("Prepared out (g)", "المجهز الخارج (جم)")}</TableHead>
@@ -280,64 +259,55 @@ export function KitchenPrepPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {batches.length === 0 ? (
+                {!selectedSku ? (
                   <TableEmptyRow
                     colSpan={7}
-                    message={
-                      skuId
-                        ? t("No stock batches for this ingredient.", "لا توجد دفعات مخزون لهذا المكوّن.")
-                        : t("Choose an ingredient to see its stock batches.", "اختر مكوّنًا لعرض دفعات مخزونه.")
-                    }
+                    message={t("Choose an ingredient to prepare.", "اختر مكوّنًا لتجهيزه.")}
                   />
                 ) : (
-                  batches.map((batch) => {
-                    const rawEntered = rawInput[batch.id] ?? String(batch.remainingQtyG);
-                    const rawInputWeightG = Number(rawEntered);
-                    const entered = weightOut[batch.id] ?? "";
-                    const rejection =
-                      !Number.isFinite(rawInputWeightG) || rawInputWeightG <= 0 || rawInputWeightG > batch.remainingQtyG
-                        ? "bad-input"
-                        : prepRejection({ ...batch, remainingQtyG: rawInputWeightG }, entered);
-                    const rateAfter = rejection === null ? (rawInputWeightG * batch.unitPricePerG) / Number(entered) : null;
+                  (() => {
+                    const rawInputWeightG = Number(rawInput);
+                    const rejection = prepRejection(selectedSku.quantityG, rawInput, weightOut);
+                    const retainedValue = rejection === null ? rawInputWeightG * selectedSku.currentWacPerG : null;
+                    const rateAfter = retainedValue === null ? null : retainedValue / Number(weightOut);
                     const rejectionMessage =
                       rejection === "bad-input"
-                        ? t(
-                            `Raw input must be greater than zero and no more than ${formatGrams(batch.remainingQtyG)}.`,
-                            `يجب أن يكون الخام الداخل أكبر من صفر ولا يتجاوز ${formatGrams(batch.remainingQtyG)}.`,
-                          )
-                        : rejection === "not-positive"
-                        ? t(
-                            "Weigh out more than zero. A batch that comes back with nothing left is a write-off, not a prep loss.",
-                            "يجب أن يكون الوزن الخارج أكبر من صفر. الدفعة التي لا يتبقى منها شيء تُعد إهدارًا لا فقد تجهيز.",
-                          )
-                        : rejection === "too-large"
+                        ? t("Raw input must be greater than zero.", "يجب أن يكون الخام الداخل أكبر من صفر.")
+                        : rejection === "too-much-raw"
                           ? t(
-                              `Prepared output cannot exceed the ${formatGrams(rawInputWeightG)} raw input.`,
-                              `لا يمكن أن يتجاوز المخرج المجهز ${formatGrams(rawInputWeightG)} من الخام الداخل.`,
+                              `Raw input cannot exceed ${formatGrams(selectedSku.quantityG)} available.`,
+                              `لا يمكن أن يتجاوز الخام الداخل ${formatGrams(selectedSku.quantityG)} المتاح.`,
                             )
-                          : null;
+                          : rejection === "not-positive"
+                            ? t(
+                                "Weigh out more than zero. A batch that comes back with nothing left is a write-off, not a prep loss.",
+                                "يجب أن يكون الوزن الخارج أكبر من صفر. الدفعة التي لا يتبقى منها شيء تُعد إهدارًا لا فقد تجهيز.",
+                              )
+                            : rejection === "too-large"
+                              ? t(
+                                  `Prepared output cannot exceed the ${formatGrams(rawInputWeightG)} raw input.`,
+                                  `لا يمكن أن يتجاوز المخرج المجهز ${formatGrams(rawInputWeightG)} من الخام الداخل.`,
+                                )
+                              : null;
                     return (
-                      <TableRow key={batch.id}>
+                      <TableRow key={selectedSku.skuId}>
+                        <TableCell className="font-mono text-xs">{formatGrams(selectedSku.quantityG)}</TableCell>
                         <TableCell className="font-mono text-xs">
-                          {new Date(batch.receivedAt).toLocaleDateString()}
+                          {formatNumber(selectedSku.currentWacPerG, 4)} EGP/g
                         </TableCell>
-                        <TableCell className="font-mono text-xs">{formatGrams(batch.remainingQtyG)}</TableCell>
                         <TableCell className="font-mono text-xs">
-                          {formatNumber(batch.unitPricePerG, 4)} EGP/g
+                          {retainedValue === null ? "-" : formatMoney(retainedValue)}
                         </TableCell>
-                        <TableCell className="font-mono text-xs">{formatMoney(batch.remainingValue)}</TableCell>
                         <TableCell>
                           <Input
                             type="number"
                             min="0"
-                            max={batch.remainingQtyG}
+                            max={selectedSku.quantityG}
                             step="0.0001"
                             className="max-w-32"
                             aria-label={t("Raw input", "الخام الداخل")}
-                            value={rawEntered}
-                            onChange={(event) =>
-                              setRawInput((current) => ({ ...current, [batch.id]: event.target.value }))
-                            }
+                            value={rawInput}
+                            onChange={(event) => setRawInput(event.target.value)}
                           />
                         </TableCell>
                         <TableCell>
@@ -348,15 +318,13 @@ export function KitchenPrepPage() {
                             className="max-w-32"
                             aria-label={t("Prepared output", "المجهز الخارج")}
                             aria-invalid={rejectionMessage !== null}
-                            aria-describedby={rejectionMessage ? `${batch.id}-weight-out-error` : undefined}
-                            value={entered}
-                            onChange={(event) =>
-                              setWeightOut((current) => ({ ...current, [batch.id]: event.target.value }))
-                            }
+                            aria-describedby={rejectionMessage ? "weight-out-error" : undefined}
+                            value={weightOut}
+                            onChange={(event) => setWeightOut(event.target.value)}
                           />
                           {rejectionMessage ? (
                             <p
-                              id={`${batch.id}-weight-out-error`}
+                              id="weight-out-error"
                               role="alert"
                               className="mt-1 max-w-56 text-xs font-medium whitespace-normal text-destructive"
                             >
@@ -370,15 +338,15 @@ export function KitchenPrepPage() {
                         <TableCell className="text-end">
                           <Button
                             size="sm"
-                            disabled={rateAfter === null || saving === batch.id || !preparedSkuId}
-                            onClick={() => void recordPrep(batch)}
+                            disabled={rateAfter === null || saving || !preparedSku}
+                            onClick={() => void recordPrep()}
                           >
-                            {saving === batch.id ? t("Recording…", "جارٍ التسجيل…") : t("Create batch", "إنشاء دفعة")}
+                            {saving ? t("Recording…", "جارٍ التسجيل…") : t("Create batch", "إنشاء دفعة")}
                           </Button>
                         </TableCell>
                       </TableRow>
                     );
-                  })
+                  })()
                 )}
               </TableBody>
             </Table>

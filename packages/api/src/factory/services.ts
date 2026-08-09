@@ -50,6 +50,7 @@ import type {
   KitchenRequestResponse,
   KitchenTransferRequest,
   KitchenTransferResponse,
+  CreatePrepBatchRequest,
   PrepLossRequest,
   PrepLossResponse,
   PrepBatchRequest,
@@ -286,6 +287,8 @@ export function kitchenTransfersApi(client: ApiClient) {
 
 export function kitchenStockApi(client: ApiClient) {
   return {
+    createPrepBatch: (body: CreatePrepBatchRequest, opts?: RequestOptions) =>
+      client.post<PrepBatchResponse>("/api/factory/kitchen/prep-batches", body, opts),
     recordPrepBatch: (batchId: string, body: PrepBatchRequest, opts?: RequestOptions) =>
       client.post<PrepBatchResponse>(`/api/factory/kitchen/stock/${batchId}/prep-batches`, body, opts),
     recordPrepLoss: (batchId: string, body: PrepLossRequest, opts?: RequestOptions) =>
