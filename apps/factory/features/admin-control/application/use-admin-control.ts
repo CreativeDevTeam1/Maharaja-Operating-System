@@ -2,11 +2,13 @@
 
 import * as React from "react";
 import type {
+  AttendanceRecordResponse,
   AuditLogResponse,
   DeadLetterDetail,
   DeadLetterSummary,
   EmployeeRequest,
   EmployeeResponse,
+  FingerprintDeviceResponse,
   PermissionResponse,
   RoleResponse,
   ShiftAssignmentResponse,
@@ -15,9 +17,11 @@ import type {
   UserResponse,
 } from "@maharaja/api/factory";
 import {
+  attendanceApi,
   deadLettersApi,
   employeesApi,
   factoryAdminApi,
+  fingerprintDevicesApi,
   shiftAssignmentsApi,
   shiftsApi,
   usersApi,
@@ -224,6 +228,7 @@ export function useHrAdmin() {
   const [employees, setEmployees] = React.useState<EmployeeResponse[]>([]);
   const [shifts, setShifts] = React.useState<ShiftResponse[]>([]);
   const [assignments, setAssignments] = React.useState<ShiftAssignmentResponse[]>([]);
+  const [fingerprintDevices, setFingerprintDevices] = React.useState<FingerprintDeviceResponse[]>([]);
   const [status, setStatus] = React.useState<"loading" | "ready" | "error">("loading");
   const [error, setError] = React.useState<string | null>(null);
 
@@ -231,14 +236,16 @@ export function useHrAdmin() {
     setStatus("loading");
     setError(null);
     try {
-      const [employeeRows, shiftRows, assignmentRows] = await Promise.all([
+      const [employeeRows, shiftRows, assignmentRows, deviceRows] = await Promise.all([
         employeesApi.list(),
         shiftsApi.list(),
         shiftAssignmentsApi.list(),
+        fingerprintDevicesApi.list(),
       ]);
       setEmployees(employeeRows);
       setShifts(shiftRows);
       setAssignments(assignmentRows);
+      setFingerprintDevices(deviceRows);
       setStatus("ready");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Failed to load HR data.");
@@ -260,6 +267,7 @@ export function useHrAdmin() {
     employees,
     shifts,
     assignments,
+    fingerprintDevices,
     status,
     error,
     reload: load,
@@ -321,6 +329,104 @@ export function useHrAdmin() {
           setEmployees((current) => current.map((employee) => employee.id === id ? previousEmployee : employee));
         }
         throw cause;
+      }
+    },
+  };
+}
+
+export function useAttendance(workDate: string) {
+  const [records, setRecords] = React.useState<AttendanceRecordResponse[]>([]);
+  const [status, setStatus] = React.useState<"loading" | "ready" | "error">("loading");
+  const [error, setError] = React.useState<string | null>(null);
+  const [processing, setProcessing] = React.useState(false);
+
+  const load = React.useCallback(async () => {
+    setStatus("loading");
+    setError(null);
+    try {
+      setRecords(await attendanceApi.list({ workDate }));
+      setStatus("ready");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Failed to load attendance.");
+      setStatus("error");
+    }
+  }, [workDate]);
+
+  React.useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void load();
+    });
+    return () => {
+      active = false;
+    };
+  }, [load]);
+
+  return {
+    records,
+    status,
+    error,
+    processing,
+    reload: load,
+    process: async () => {
+      setProcessing(true);
+      setError(null);
+      try {
+        setRecords(await attendanceApi.process({ workDate }));
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "Failed to process attendance.");
+        throw cause;
+      } finally {
+        setProcessing(false);
+      }
+    },
+  };
+}
+
+export function useAttendanceSummary(fromDate: string, toDate: string) {
+  const [records, setRecords] = React.useState<AttendanceRecordResponse[]>([]);
+  const [status, setStatus] = React.useState<"loading" | "ready" | "error">("loading");
+  const [error, setError] = React.useState<string | null>(null);
+  const [processing, setProcessing] = React.useState(false);
+
+  const load = React.useCallback(async () => {
+    setStatus("loading");
+    setError(null);
+    try {
+      setRecords(await attendanceApi.list({ fromDate, toDate }));
+      setStatus("ready");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Failed to load attendance.");
+      setStatus("error");
+    }
+  }, [fromDate, toDate]);
+
+  React.useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void load();
+    });
+    return () => {
+      active = false;
+    };
+  }, [load]);
+
+  return {
+    records,
+    status,
+    error,
+    processing,
+    reload: load,
+    processRange: async () => {
+      setProcessing(true);
+      setError(null);
+      try {
+        setRecords(await attendanceApi.processRange({ fromDate, toDate }));
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "Failed to process attendance.");
+        throw cause;
+      } finally {
+        setProcessing(false);
       }
     },
   };

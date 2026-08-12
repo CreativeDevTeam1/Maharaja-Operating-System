@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CalendarClock, UserMinus, UserPlus, Users } from "lucide-react";
+import { CalendarClock, FingerprintPattern, RefreshCw, UserMinus, UserPlus, Users } from "lucide-react";
 import { ProtectedRoute } from "@maharaja/auth";
 import type { EmployeeResponse, ShiftRequest } from "@maharaja/api/factory";
 import {
@@ -15,6 +15,7 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
   AlertDialogTrigger,
+  Badge,
   Button,
   Input,
   Dialog,
@@ -61,7 +62,23 @@ import {
   formatDateValue,
 } from "@/components";
 import { useFactoryTranslation, usePagination } from "@/lib";
-import { useHrAdmin } from "../application/use-admin-control";
+import { reportExportApi } from "@/lib/api";
+import { useAttendance, useAttendanceSummary, useHrAdmin } from "../application/use-admin-control";
+
+function monthRange(monthValue: string) {
+  const [year, month] = monthValue.split("-").map(Number);
+  const lastDay = new Date(year, month, 0).getDate();
+  return { fromDate: `${monthValue}-01`, toDate: `${monthValue}-${String(lastDay).padStart(2, "0")}` };
+}
+
+function downloadBlob(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  URL.revokeObjectURL(url);
+}
 
 const DEPARTMENTS = ["administration", "inventory", "production", "kitchen", "quality"] as const;
 
@@ -113,7 +130,35 @@ function isEmployeeActive(employee: EmployeeResponse) {
 export function HrAdminPage() {
   const { t, isRtl, dir } = useFactoryTranslation();
   const hr = useHrAdmin();
-  const [query, setQuery] = React.useState("");
+  const [attendanceDate, setAttendanceDate] = React.useState(() => formatDateValue(new Date()));
+  const attendance = useAttendance(attendanceDate);
+  const [summaryMonth, setSummaryMonth] = React.useState(() => formatDateValue(new Date()).slice(0, 7));
+  const summaryRange = React.useMemo(() => {
+    const range = monthRange(summaryMonth);
+    const today = formatDateValue(new Date());
+    const toDate = range.toDate > today ? today : range.toDate;
+    return { fromDate: range.fromDate > toDate ? toDate : range.fromDate, toDate };
+  }, [summaryMonth]);
+  const attendanceSummary = useAttendanceSummary(summaryRange.fromDate, summaryRange.toDate);
+  const [exportingSummary, setExportingSummary] = React.useState(false);
+  const employeesById = React.useMemo(() => new Map(hr.employees.map((row) => [row.id, row])), [hr.employees]);
+  const summaryRows = React.useMemo(() => {
+    const byEmployee = new Map<string, { present: number; late: number; absent: number; missingPunch: number; total: number }>();
+    for (const record of attendanceSummary.records) {
+      const counts = byEmployee.get(record.employeeId) ?? { present: 0, late: 0, absent: 0, missingPunch: 0, total: 0 };
+      counts.total += 1;
+      if (record.status === "PRESENT" || record.status === "CORRECTED") counts.present += 1;
+      else if (record.status === "LATE") counts.late += 1;
+      else if (record.status === "ABSENT") counts.absent += 1;
+      else if (record.status === "MISSING_PUNCH") counts.missingPunch += 1;
+      byEmployee.set(record.employeeId, counts);
+    }
+    return hr.employees
+      .map((row) => ({ employee: row, counts: byEmployee.get(row.id) }))
+      .filter((row): row is { employee: EmployeeResponse; counts: NonNullable<typeof row.counts> } => Boolean(row.counts));
+  }, [attendanceSummary.records, hr.employees]);
+  // Table search was retired; the directory filter keeps its neutral value.
+  const query = "";
   const [createOpen, setCreateOpen] = React.useState(false);
   const [creating, setCreating] = React.useState(false);
   const [createError, setCreateError] = React.useState<string | null>(null);
@@ -262,6 +307,51 @@ export function HrAdminPage() {
 
   function employeeName(row: EmployeeResponse) {
     return isRtl ? row.nameAr || row.nameEn : row.nameEn || row.nameAr;
+  }
+
+  // Shift.startsAt ("HH:mm:ss") is factory-local wall-clock time; parsing it without a
+  // timezone suffix makes the browser interpret it in its own local time, which for this
+  // app's users is the same factory-local time — matching the backend's late computation.
+  function lateMinutesFor(row: { workDate: string; clockInAt?: string | null; shiftId: string }) {
+    if (!row.clockInAt) return null;
+    const shift = shiftsById.get(row.shiftId);
+    if (!shift) return null;
+    const scheduledStart = new Date(`${row.workDate}T${shift.startsAt}`);
+    const clockIn = new Date(row.clockInAt);
+    const minutesLate = Math.round((clockIn.getTime() - scheduledStart.getTime()) / 60000);
+    return minutesLate > 0 ? minutesLate : null;
+  }
+
+  async function exportAttendanceSummary() {
+    if (exportingSummary) return;
+    setExportingSummary(true);
+    try {
+      const blob = await reportExportApi.xlsx({
+        titleEn: `Monthly Attendance Summary — ${summaryMonth}`,
+        titleAr: `ملخص الحضور الشهري — ${summaryMonth}`,
+        columns: [
+          { key: "employee", labelEn: "Employee", labelAr: "الموظف" },
+          { key: "code", labelEn: "Code", labelAr: "الكود" },
+          { key: "present", labelEn: "Present", labelAr: "حاضر" },
+          { key: "late", labelEn: "Late", labelAr: "متأخر" },
+          { key: "absent", labelEn: "Absent", labelAr: "غائب" },
+          { key: "missingPunch", labelEn: "Missing Punch", labelAr: "بصمة ناقصة" },
+          { key: "totalDays", labelEn: "Total Days", labelAr: "إجمالي الأيام" },
+        ],
+        rows: summaryRows.map(({ employee, counts }) => [
+          employeeName(employee),
+          employee.code,
+          String(counts.present),
+          String(counts.late),
+          String(counts.absent),
+          String(counts.missingPunch),
+          String(counts.total),
+        ]),
+      });
+      downloadBlob(blob, `attendance-summary-${summaryMonth}.xlsx`);
+    } finally {
+      setExportingSummary(false);
+    }
   }
 
   function departmentName(value?: string | null) {
@@ -473,7 +563,7 @@ export function HrAdminPage() {
           headerActions={
             <SearchInput
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={() => {}}
               placeholder={t("admin.searchEmployees")}
               ariaLabel={t("admin.searchEmployees")}
               className="w-full sm:w-96"
@@ -589,6 +679,215 @@ export function HrAdminPage() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+
+        <SectionCard
+          icon={FingerprintPattern}
+          title={t("Attendance", "الحضور والانصراف")}
+          description={t(
+            "Punches imported from fingerprint devices, grouped into daily attendance.",
+            "بصمات الحضور المستوردة من أجهزة البصمة، مجمعة في حضور يومي.",
+          )}
+          contentPadding="bare"
+          headerActionsLabel={t("Attendance", "الحضور والانصراف")}
+          headerActions={
+            <div className="flex items-center gap-2">
+              <Input
+                type="date"
+                dir="ltr"
+                className="w-auto"
+                aria-label={t("Work date", "تاريخ العمل")}
+                value={attendanceDate}
+                onChange={(event) => setAttendanceDate(event.target.value)}
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={attendance.processing}
+                onClick={() => { attendance.process().catch(() => {}); }}
+              >
+                {attendance.processing ? <Spinner className="size-3.5" /> : <RefreshCw className="size-3.5" />}
+                {t("Process attendance", "احتساب الحضور")}
+              </Button>
+            </div>
+          }
+        >
+          {attendance.error ? <FieldError message={attendance.error} /> : null}
+          <DataTableScroll divider>
+            <Table className="min-w-[48rem] table-fixed" scrollLabel={t("Attendance", "الحضور والانصراف")}>
+              <colgroup>
+                <col className="w-[34%]" />
+                <col className="w-[22%]" />
+                <col className="w-[22%]" />
+                <col className="w-[22%]" />
+              </colgroup>
+              <TableHeader>
+                <TableRow>
+                  <TableHead sticky="start" className="ps-4">{t("admin.employee")}</TableHead>
+                  <TableHead>{t("Clock in", "وقت الحضور")}</TableHead>
+                  <TableHead>{t("Clock out", "وقت الانصراف")}</TableHead>
+                  <TableHead>{t("Status", "الحالة")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {attendance.records.map((row) => {
+                  const employeeRow = employeesById.get(row.employeeId);
+                  const statusVariant = row.status === "PRESENT"
+                    ? "success"
+                    : row.status === "LATE" || row.status === "EARLY_CHECKOUT"
+                      ? "warning"
+                      : row.status === "ABSENT"
+                        ? "destructive"
+                        : "outline";
+                  return (
+                    <TableRow key={row.id}>
+                      <TableCell sticky="start" className="ps-4">
+                        <div className="truncate font-medium">{employeeRow ? employeeName(employeeRow) : row.employeeId}</div>
+                        <div dir="ltr" className="mt-0.5 text-start text-xs text-muted-foreground">{employeeRow?.code ?? "—"}</div>
+                      </TableCell>
+                      <TableCell dir="ltr" className="text-start">{row.clockInAt ? new Date(row.clockInAt).toLocaleTimeString() : "—"}</TableCell>
+                      <TableCell dir="ltr" className="text-start">{row.clockOutAt ? new Date(row.clockOutAt).toLocaleTimeString() : "—"}</TableCell>
+                      <TableCell>
+                        <Badge variant={statusVariant}>{row.status}</Badge>
+                        {row.status === "LATE" && lateMinutesFor(row) ? (
+                          <span className="ms-2 text-xs text-muted-foreground">
+                            {t(`+${lateMinutesFor(row)} min`, `+${lateMinutesFor(row)} دقيقة`)}
+                          </span>
+                        ) : null}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+                {attendance.records.length === 0 ? (
+                  <TableEmptyRow colSpan={4} message={t("No attendance computed for this date yet.", "لم يتم احتساب الحضور لهذا التاريخ بعد.")} />
+                ) : null}
+              </TableBody>
+            </Table>
+          </DataTableScroll>
+        </SectionCard>
+
+        <SectionCard
+          icon={CalendarClock}
+          title={t("Monthly Attendance Summary", "ملخص الحضور الشهري")}
+          description={t(
+            "Present, late, absent, and missing-punch counts per employee for the selected month.",
+            "عدد أيام الحضور والتأخير والغياب والبصمة الناقصة لكل موظف خلال الشهر المحدد.",
+          )}
+          contentPadding="bare"
+          headerActionsLabel={t("Monthly Attendance Summary", "ملخص الحضور الشهري")}
+          headerActions={
+            <div className="flex items-center gap-2">
+              <Input
+                type="month"
+                dir="ltr"
+                className="w-auto"
+                aria-label={t("Month", "الشهر")}
+                value={summaryMonth}
+                onChange={(event) => setSummaryMonth(event.target.value)}
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={attendanceSummary.processing}
+                onClick={() => { attendanceSummary.processRange().catch(() => {}); }}
+              >
+                {attendanceSummary.processing ? <Spinner className="size-3.5" /> : <RefreshCw className="size-3.5" />}
+                {t("Process month", "احتساب الشهر")}
+              </Button>
+              <Button
+                size="sm"
+                disabled={exportingSummary || summaryRows.length === 0}
+                onClick={() => { exportAttendanceSummary().catch(() => {}); }}
+              >
+                {exportingSummary ? <Spinner className="size-3.5" /> : null}
+                {t("Export Excel", "تصدير Excel")}
+              </Button>
+            </div>
+          }
+        >
+          {attendanceSummary.error ? <FieldError message={attendanceSummary.error} /> : null}
+          <DataTableScroll divider>
+            <Table className="min-w-[52rem] table-fixed" scrollLabel={t("Monthly Attendance Summary", "ملخص الحضور الشهري")}>
+              <colgroup>
+                <col className="w-[28%]" />
+                <col className="w-[14%]" />
+                <col className="w-[14%]" />
+                <col className="w-[14%]" />
+                <col className="w-[15%]" />
+                <col className="w-[15%]" />
+              </colgroup>
+              <TableHeader>
+                <TableRow>
+                  <TableHead sticky="start" className="ps-4">{t("admin.employee")}</TableHead>
+                  <TableHead>{t("Present", "حاضر")}</TableHead>
+                  <TableHead>{t("Late", "متأخر")}</TableHead>
+                  <TableHead>{t("Absent", "غائب")}</TableHead>
+                  <TableHead>{t("Missing Punch", "بصمة ناقصة")}</TableHead>
+                  <TableHead>{t("Total Days", "إجمالي الأيام")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {summaryRows.map(({ employee, counts }) => (
+                  <TableRow key={employee.id}>
+                    <TableCell sticky="start" className="ps-4">
+                      <div className="truncate font-medium">{employeeName(employee)}</div>
+                      <div dir="ltr" className="mt-0.5 text-start text-xs text-muted-foreground">{employee.code}</div>
+                    </TableCell>
+                    <TableCell>{counts.present}</TableCell>
+                    <TableCell>{counts.late}</TableCell>
+                    <TableCell>{counts.absent > 0 ? <Badge variant="destructive">{counts.absent}</Badge> : counts.absent}</TableCell>
+                    <TableCell>{counts.missingPunch}</TableCell>
+                    <TableCell>{counts.total}</TableCell>
+                  </TableRow>
+                ))}
+                {summaryRows.length === 0 ? (
+                  <TableEmptyRow colSpan={6} message={t("No attendance processed for this month yet.", "لم يتم احتساب الحضور لهذا الشهر بعد.")} />
+                ) : null}
+              </TableBody>
+            </Table>
+          </DataTableScroll>
+        </SectionCard>
+
+        <SectionCard
+          icon={FingerprintPattern}
+          title={t("Fingerprint Devices", "أجهزة البصمة")}
+          description={t(
+            "Devices auto-register the first time they successfully push data to the server.",
+            "يتم تسجيل الأجهزة تلقائيًا عند أول نجاح لإرسال البيانات إلى الخادم.",
+          )}
+          contentPadding="bare"
+        >
+          <DataTableScroll divider>
+            <Table className="min-w-[32rem] table-fixed" scrollLabel={t("Fingerprint Devices", "أجهزة البصمة")}>
+              <colgroup>
+                <col className="w-[30%]" />
+                <col className="w-[35%]" />
+                <col className="w-[17%]" />
+                <col className="w-[18%]" />
+              </colgroup>
+              <TableHeader>
+                <TableRow>
+                  <TableHead sticky="start" className="ps-4">{t("Code (Serial No.)", "الكود (الرقم التسلسلي)")}</TableHead>
+                  <TableHead>{t("Name", "الاسم")}</TableHead>
+                  <TableHead>{t("Status", "الحالة")}</TableHead>
+                  <TableHead>{t("Registered", "تاريخ التسجيل")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {hr.fingerprintDevices.map((device) => (
+                  <TableRow key={device.id}>
+                    <TableCell sticky="start" dir="ltr" className="ps-4 text-start font-medium">{device.code}</TableCell>
+                    <TableCell className="truncate">{device.name}</TableCell>
+                    <TableCell><Badge variant={device.isActive ? "success" : "outline"}>{device.isActive ? t("Active", "نشط") : t("Inactive", "غير نشط")}</Badge></TableCell>
+                    <TableCell dir="ltr" className="text-start text-xs text-muted-foreground">{new Date(device.registeredAt).toLocaleString()}</TableCell>
+                  </TableRow>
+                ))}
+                {hr.fingerprintDevices.length === 0 ? (
+                  <TableEmptyRow colSpan={4} message={t("No fingerprint devices registered yet.", "لا توجد أجهزة بصمة مسجلة بعد.")} />
+                ) : null}
+              </TableBody>
+            </Table>
+          </DataTableScroll>
+        </SectionCard>
       </PageContainer>
     </ProtectedRoute>
   );
