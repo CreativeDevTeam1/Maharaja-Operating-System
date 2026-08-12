@@ -231,9 +231,17 @@ export function SavedReceiptPage() {
                   <TableCell className="font-mono text-xs font-semibold tabular-nums">{formatMoney(line.lineTotal)}</TableCell>
                   <TableCell className="font-mono text-xs tabular-nums">{shortId(line.generatedBatchId, "BAT")}</TableCell>
                   <TableCell className="font-mono text-xs tabular-nums">{line.expiryDate ?? "—"}</TableCell>
-                  <TableCell className="font-mono text-xs tabular-nums">{formatNumber(line.updatedStockQuantity)} g</TableCell>
-                  <TableCell className="font-mono text-xs tabular-nums">{formatMoney(line.previousWac, 4)}</TableCell>
-                  <TableCell className="font-mono text-xs tabular-nums">{formatMoney(line.newWac, 4)}</TableCell>
+                  {/* An em dash where the API cannot report the value — better than a
+                      confident zero on a WAC column. */}
+                  <TableCell className="font-mono text-xs tabular-nums">
+                    {line.updatedStockQuantity == null ? "—" : `${formatNumber(line.updatedStockQuantity)} g`}
+                  </TableCell>
+                  <TableCell className="font-mono text-xs tabular-nums">
+                    {line.previousWac == null ? "—" : formatMoney(line.previousWac, 4)}
+                  </TableCell>
+                  <TableCell className="font-mono text-xs tabular-nums">
+                    {line.newWac == null ? "—" : formatMoney(line.newWac, 4)}
+                  </TableCell>
                   <TableCell className="pe-4">
                     <Badge
                       variant="outline"
@@ -274,7 +282,13 @@ export function SavedReceiptPage() {
         <Metric
           icon={FileText}
           label={t("goodsReceipts.financialPushStatus_2")}
-          value={receipt.financialPushStatus === "Pushed" ? t("goodsReceipts.pushed") : t("goodsReceipts.queuedRetry")}
+          value={
+            receipt.financialPushStatus === "Pushed"
+              ? t("goodsReceipts.pushed")
+              : receipt.financialPushStatus === "Queued"
+                ? t("goodsReceipts.queuedForFinance")
+                : t("goodsReceipts.queuedRetry")
+          }
           tone={receipt.financialPushStatus === "Pushed" ? "success" : "warning"}
         />
         <Metric icon={History} label={t("goodsReceipts.auditIdempotencyReference")} value={receipt.auditReference} />

@@ -84,8 +84,10 @@ export function ReceiptLineDialog({
         const next = { ...line, ...patch };
         if (patch.skuId) {
           const sku = controller.lookups.skus.find((item) => item.id === patch.skuId);
+          // `perishable` decides whether expiry is *required*, never whether it may be
+          // entered — it is a name-keyword guess, and discarding a typed expiry on a
+          // wrong guess loses the date FEFO issues by, with nothing on screen to say so.
           next.perishable = sku?.perishable ?? false;
-          if (!next.perishable) next.expiryDate = "";
         }
         return next;
       }),
@@ -157,6 +159,17 @@ export function ReceiptLineDialog({
                     ))}
                   </SelectContent>
                 </Select>
+              </FieldBlock>
+
+              <FieldBlock label={t("goodsReceipts.invoiceNumber")}>
+                <Input
+                  value={controller.draft.invoiceNumber}
+                  onChange={(event) => controller.setInvoiceNumber(event.target.value)}
+                  placeholder={t("goodsReceipts.invoiceNumberPlaceholder")}
+                  aria-label={t("goodsReceipts.invoiceNumber")}
+                  className="font-mono"
+                  dir="ltr"
+                />
               </FieldBlock>
 
               <FieldBlock label={t("goodsReceipts.invoiceDate")} required>
@@ -322,7 +335,6 @@ export function ReceiptLineDialog({
                         value={line.expiryDate}
                         onChange={(value) => patchLine(line.id, { expiryDate: value })}
                         placeholder={t("goodsReceipts.selectExpiry")}
-                        disabled={!line.perishable}
                         dir={dir}
                       />
                     </FieldBlock>

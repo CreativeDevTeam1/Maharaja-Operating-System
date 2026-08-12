@@ -2,7 +2,7 @@ export type InvoiceType = "cash-tax" | "cash-no-tax" | "postponed-tax" | "postpo
 
 export type PaymentTerms = "net-30" | "net-60" | "custom";
 
-export type FinancialPushStatus = "Pushed" | "Queued retry";
+export type FinancialPushStatus = "Pushed" | "Queued" | "Queued retry";
 
 export type SupplierOption = {
   id: string;
@@ -55,6 +55,8 @@ export type ReceiptAttachment = {
 export type ReceiptDraft = {
   supplierId: string;
   locationId: string;
+  /** Supplier's own invoice number. Blank lets the backend generate a GRN-… reference. */
+  invoiceNumber: string;
   invoiceDate: string;
   invoiceType: InvoiceType;
   paymentTerms: PaymentTerms;
@@ -71,9 +73,10 @@ export type SavedReceiptLine = {
   unitPricePerGram: number;
   lineTotal: number;
   generatedBatchId: string;
-  updatedStockQuantity: number;
-  previousWac: number;
-  newWac: number;
+  /** Null when the API cannot report it (reading a stored receipt back). */
+  updatedStockQuantity: number | null;
+  previousWac: number | null;
+  newWac: number | null;
   wacPriceSpike: boolean;
   expiryDate: string | null;
 };

@@ -1335,6 +1335,10 @@ export type GoodsReceiptLineResponse = {
   totalAmount: number;
   inventoryBatchId: string;
   expiryDate?: string | null;
+  /** Null when reading a stored receipt back — only the recording call knows the prior WAC. */
+  previousWac?: number | null;
+  newWac?: number | null;
+  stockAfterReceiptG?: number | null;
 };
 
 export type ListGoodsReceiptsParams = {

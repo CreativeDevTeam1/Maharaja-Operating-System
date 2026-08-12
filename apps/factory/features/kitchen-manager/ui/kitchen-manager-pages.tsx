@@ -504,7 +504,6 @@ export function KitchenRequestsPage() {
   // that always answered 403; approval is a GM/IM decision, and rejection stays GM-only.
   const canApprove = can({ roles: ["general_manager", "inventory_manager"] });
   const canReject = can({ roles: ["general_manager"] });
-  const actionCount = 1 + (canApprove ? 1 : 0) + (canReject ? 1 : 0);
 
   if (workspace.status === "loading") {
     return (
@@ -692,7 +691,7 @@ export function KitchenRequestsPage() {
                   <TableHead>{t("kitchenManager.requested")}</TableHead>
                   <TableHead>{t("kitchenManager.approved")}</TableHead>
                   <TableHead>{t("kitchenManager.status")}</TableHead>
-                  <TableActionHead actionCount={actionCount}>{t("kitchenManager.actions")}</TableActionHead>
+                  <TableActionHead actionCount={3}>{t("kitchenManager.actions")}</TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -744,7 +743,7 @@ export function KitchenRequestsPage() {
                         </p>
                       ) : null}
                     </TableCell>
-                    <TableActionCell actionCount={actionCount}>
+                    <TableActionCell actionCount={3}>
                       <KitchenRequestView
                         row={row}
                         open={linkedRequestId === null ? undefined : linkedRequestId === row.id}
@@ -850,7 +849,7 @@ export function KitchenDeliveriesPage() {
                   <TableHead>{t("kitchenManager.variance")}</TableHead>
                   <TableHead>{t("kitchenManager.status")}</TableHead>
                   <TableHead>{t("kitchenManager.note")}</TableHead>
-                  <TableActionHead actionCount={canReceive ? 2 : 1}>{t("kitchenManager.actions")}</TableActionHead>
+                  <TableActionHead actionCount={2}>{t("kitchenManager.actions")}</TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -865,7 +864,7 @@ export function KitchenDeliveriesPage() {
                       <TableCell className="font-mono text-xs">{formatGrams(row.varianceGrams)}</TableCell>
                       <TableCell><StatusBadge label={t(deliveryStatusKey[row.status])} tone={deliveryTone[row.status]} /></TableCell>
                       <TableCell className="text-xs text-muted-foreground">{row.driverNote}</TableCell>
-                      <TableActionCell actionCount={canReceive ? 2 : 1}>
+                      <TableActionCell actionCount={2}>
                         <KitchenDeliveryView row={row} />
                         {canReceive ? <TableActionButton
                           label={t("kitchenManager.confirm")}

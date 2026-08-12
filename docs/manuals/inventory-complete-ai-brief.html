@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Maharaja Factory OS — Complete Inventory Business, User and Testing Manual</title>
+  <style>
+    @page { size: A4; margin: 15mm 14mm 17mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #172033; font: 9.5pt/1.48 Arial, "Noto Sans Arabic", sans-serif; }
+    h1, h2, h3 { color: #142b4f; break-after: avoid; }
+    h1 { margin: 0 0 7mm; font-size: 28pt; line-height: 1.08; }
+    h2 { margin: 8mm 0 3mm; padding-bottom: 2mm; border-bottom: 2px solid #d3a21a; font-size: 17pt; }
+    h3 { margin: 5mm 0 2mm; font-size: 11.5pt; }
+    p { margin: 0 0 3mm; }
+    ul, ol { margin: 1mm 0 4mm 5mm; padding-left: 5mm; }
+    li { margin-bottom: 1.3mm; }
+    table { width: 100%; margin: 2mm 0 5mm; border-collapse: collapse; }
+    tr { break-inside: avoid; }
+    th { padding: 2.2mm; border: 1px solid #263e63; background: #142b4f; color: white; text-align: left; font-size: 8pt; }
+    td { padding: 2.1mm; border: 1px solid #d5dde7; vertical-align: top; font-size: 8.2pt; }
+    tbody tr:nth-child(even) { background: #f7f9fc; }
+    code { font: 8.2pt "DejaVu Sans Mono", monospace; color: #183b65; }
+    .cover { min-height: 260mm; position: relative; padding: 20mm 13mm; border-top: 11mm solid #142b4f; background: linear-gradient(145deg, #f7fafc 0%, #edf3f9 62%, #fff7df 100%); page-break-after: always; }
+    .brand { margin-bottom: 22mm; color: #896600; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+    .subtitle { max-width: 155mm; color: #40536f; font-size: 13pt; }
+    .pill { display: inline-block; margin: 2mm 1mm 0 0; padding: 1.5mm 3mm; border-radius: 99px; background: #142b4f; color: white; font-size: 8pt; }
+    .cover-meta { position: absolute; right: 13mm; bottom: 13mm; left: 13mm; padding-top: 4mm; border-top: 1px solid #bdc9d6; color: #53647a; }
+    .page { page-break-before: always; }
+    .callout { margin: 3mm 0 5mm; padding: 3.5mm 4mm; border-left: 4px solid #d3a21a; background: #fff9e8; break-inside: avoid; }
+    .blue { border-color: #2c6596; background: #eef6ff; }
+    .green { border-color: #1d7b4f; background: #eef9f3; }
+    .danger { border-color: #a72b22; background: #fff1ef; }
+    .flow { display: flex; align-items: stretch; gap: 2mm; margin: 3mm 0 5mm; break-inside: avoid; }
+    .flow div { flex: 1; padding: 3mm 2mm; border: 1px solid #aabbd0; border-radius: 2mm; background: #f3f7fb; text-align: center; font-size: 8pt; }
+    .flow b { display: block; margin-bottom: 1mm; color: #142b4f; }
+    .arrow { flex: 0 0 auto !important; border: 0 !important; background: transparent !important; padding: 4mm 0 !important; font-size: 13pt !important; }
+    .small { color: #56667a; font-size: 8pt; }
+    .check { font-family: "DejaVu Sans Mono", monospace; }
+    @media print { .cover, th, .callout, .flow div, .pill { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+  </style>
+</head>
+<body>
+  <section class="cover">
+    <div class="brand">Maharaja Operating System</div>
+    <h1>Complete Inventory<br>Business, User &amp;<br>Testing Manual</h1>
+    <p class="subtitle">A single handoff package for operators, trainers, QA teams, product owners, and an AI coding agent building or validating the Inventory Department.</p>
+    <div>
+      <span class="pill">Business rules</span>
+      <span class="pill">Step-by-step operation</span>
+      <span class="pill">Role boundaries</span>
+      <span class="pill">183 detailed UAT cases</span>
+      <span class="pill">AI implementation contract</span>
+    </div>
+    <div class="cover-meta">
+      <b>Version:</b> 2.0 &nbsp; • &nbsp; <b>Prepared:</b> 9 August 2026<br>
+      <b>System:</b> Maharaja Factory OS &nbsp; • &nbsp; <b>Primary persona:</b> Inventory Manager<br>
+      <b>Basis:</b> Current frontend implementation, shared API contracts, automated browser specifications, and repository manuals
+    </div>
+  </section>
+
+  <section>
+    <h2>Document purpose and reading order</h2>
+    <p>This PDF has been designed to answer three different questions without creating three conflicting sources:</p>
+    <table>
+      <thead><tr><th>Part</th><th>Audience</th><th>Question answered</th><th>How to use it</th></tr></thead>
+      <tbody>
+        <tr><td><b>I — AI build contract</b><br>This opening section</td><td>Claude, developers, product owners, QA leads</td><td>What must be built, why it exists, and how completion is judged</td><td>Use as scope, architecture-neutral requirements, workflow map, and traceability index.</td></tr>
+        <tr><td><b>II — Inventory user manual</b></td><td>Inventory Managers, trainers, supervisors, auditors</td><td>How is the department operated day to day?</td><td>Follow the numbered workflow steps and exception guidance. It covers inputs, outputs, decisions, and role handoffs.</td></tr>
+        <tr><td><b>III — Manual Test &amp; UAT handbook</b></td><td>QA, UAT users, developers, AI agents</td><td>How do we prove every behavior works?</td><td>Execute cases in order. Record Pass, Fail, Blocked, or Not Run and attach the evidence requested by each case.</td></tr>
+      </tbody>
+    </table>
+    <div class="callout blue"><b>Instruction to an AI coding agent.</b> Treat expected business outcomes and security boundaries as requirements. Test data, URLs, seed credentials, dates, screenshots, and recorded defects are environment-specific examples. Never reproduce a known defect merely because an old run observed it. Re-run the acceptance case against the build.</div>
+    <h3>Source-of-truth priority</h3>
+    <ol>
+      <li>The approved business decision and acceptance criterion for the current release.</li>
+      <li>The current backend/API contract and permission enforcement.</li>
+      <li>The current frontend behavior and shared design-system standards.</li>
+      <li>This handbook’s target behavior and test cases.</li>
+      <li>Seed values, historical test results, screenshots, and examples.</li>
+    </ol>
+    <p class="small">If two sources disagree, do not silently choose one. Record the conflict as a requirement question, preserve data integrity, and prefer the stricter permission and accounting boundary until the owner decides.</p>
+
+    <h2>Inventory Department scope</h2>
+    <table>
+      <thead><tr><th>Capability</th><th>Business purpose</th><th>Principal output</th></tr></thead>
+      <tbody>
+        <tr><td>Dashboard and current stock</td><td>Give the Inventory Manager an accurate operational picture by SKU, batch, location, expiry, and weighted average cost.</td><td>Read-only KPIs, searchable/filterable stock, batch detail, and trustworthy export.</td></tr>
+        <tr><td>Supplier and SKU master data</td><td>Define who can supply and what can be stocked before transactions occur.</td><td>Active/inactive suppliers and SKUs with bilingual names, classification, unit, thresholds, tolerances, and supplier links.</td></tr>
+        <tr><td>Goods receipts</td><td>Record physical stock entering the factory and create its auditable commercial record.</td><td>Receipt, invoice, one batch per line, stock-in movements, updated WAC, attachment, finance handoff.</td></tr>
+        <tr><td>Kitchen dispatch</td><td>Fulfil approved kitchen demand from main stock using expiry-safe allocation.</td><td>FEFO pick list, transfer voucher, stock exit, awaiting-confirmation status, delivery ledger/discrepancy.</td></tr>
+        <tr><td>Branch distribution</td><td>Fulfil approved branch demand and account for what the branch actually receives.</td><td>FEFO allocation, dispatch, receipt confirmation, discrepancy record, delivery-variance movement where applicable.</td></tr>
+        <tr><td>Inventory adjustments</td><td>Correct controlled losses or count differences without allowing an operator to self-approve.</td><td>Pending request; after GM approval only, FEFO stock exit, voucher, notification, and audit.</td></tr>
+        <tr><td>Employee consumption</td><td>Govern staff-meal or employee-use stock reduction.</td><td>Consumption request/history; after GM approval only, stock exit to the virtual consumption location.</td></tr>
+        <tr><td>Alerts and notifications</td><td>Bring low stock, expiry, cost spikes, delivery exceptions, and failed integration work to the right owner.</td><td>Prioritized queue, details, navigation to source, acknowledgement/snooze where supported.</td></tr>
+        <tr><td>Finance documents and audit</td><td>Make every operational posting explainable without turning Factory OS into an accounting system.</td><td>Invoices, vouchers, movements, ledgers, push log, exports, retry status, immutable audit evidence.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="page">
+    <h2>People, permissions, and segregation of duties</h2>
+    <table>
+      <thead><tr><th>Role</th><th>Creates / executes</th><th>Approves / confirms</th><th>Must not do</th></tr></thead>
+      <tbody>
+        <tr><td><b>Inventory Manager</b></td><td>Suppliers, SKUs, receipts, warehouse dispatches, adjustment requests, employee-consumption requests, exports.</td><td>May review own submitted items, but does not approve governed stock reductions.</td><td>Self-approve adjustments or consumption; override Finance outcome; dispatch unapproved requests; access another role’s restricted administration.</td></tr>
+        <tr><td><b>General Manager</b></td><td>Governance and exception decisions; may have broad read access.</td><td>Approves/rejects adjustments, employee consumption, and upstream requests; resolves governed discrepancies.</td><td>Bypass audit, create duplicate postings, or treat Factory OS as payment/reconciliation software.</td></tr>
+        <tr><td><b>Kitchen Manager</b></td><td>Kitchen requests, kitchen receipt confirmation, kitchen operations.</td><td>Confirms exactly what reached that manager’s scoped kitchen.</td><td>Record supplier receipt into main stock, dispatch warehouse stock, or view/act on a different kitchen’s private data.</td></tr>
+        <tr><td><b>Branch operator</b></td><td>Branch-side receipt/count evidence where the deployment exposes this persona.</td><td>Confirms received quantities/packages.</td><td>Change warehouse dispatch after shipment or close a governed discrepancy without authority.</td></tr>
+        <tr><td><b>Factory Admin</b></td><td>Configuration, users, roles, locations, dead-letter recovery.</td><td>Technical recovery only where granted.</td><td>Become a business approver automatically or mark Finance documents paid.</td></tr>
+      </tbody>
+    </table>
+    <div class="callout danger"><b>Security acceptance rule:</b> hiding a menu item is not authorization. Every restricted direct URL and API call must also be rejected server-side, must disclose no protected payload, and must create no data change.</div>
+
+    <h2>Core lifecycle and ownership</h2>
+    <h3>Receiving stock</h3>
+    <div class="flow"><div><b>Active master data</b>Supplier + SKU + factory location</div><div class="arrow">→</div><div><b>Draft receipt</b>Header + one or more valid lines</div><div class="arrow">→</div><div><b>Atomic save</b>Validate once and post once</div><div class="arrow">→</div><div><b>Operational truth</b>Batch + movement + WAC + invoice</div></div>
+    <h3>Outbound transfer</h3>
+    <div class="flow"><div><b>Demand</b>Kitchen or branch requests stock</div><div class="arrow">→</div><div><b>Approval</b>Full, partial, or rejected</div><div class="arrow">→</div><div><b>Dispatch</b>FEFO allocation deducts stock</div><div class="arrow">→</div><div><b>Confirmation</b>Recipient confirms or reports variance</div></div>
+    <h3>Governed reduction</h3>
+    <div class="flow"><div><b>Inventory submits</b>No stock movement</div><div class="arrow">→</div><div><b>Pending approval</b>Still no stock movement</div><div class="arrow">→</div><div><b>GM decision</b>Approve or reject once</div><div class="arrow">→</div><div><b>Posting</b>Only approval deducts and creates voucher</div></div>
+
+    <h2>State invariants</h2>
+    <ul>
+      <li>A request that is pending or rejected contributes exactly zero to stock movement.</li>
+      <li>A dispatched request cannot be dispatched a second time; a completed approval cannot be approved twice.</li>
+      <li>Every posted stock change has a source record, actor, timestamp, location, SKU, quantity, cost basis, and audit trail.</li>
+      <li>Quantities never become negative. A concurrency conflict is rejected or safely retried, never oversold.</li>
+      <li>Inactive master data remains visible historically but cannot be selected for a new transaction.</li>
+      <li>A void is a reversal, not deletion. It is allowed only when receipt-created stock has not been consumed or moved.</li>
+      <li>Retries are idempotent: one business command produces at most one posting and one document identity.</li>
+    </ul>
+  </section>
+
+  <section class="page">
+    <h2>Business calculation contract</h2>
+    <table>
+      <thead><tr><th>Rule</th><th>Required behavior</th><th>Worked assertion</th></tr></thead>
+      <tbody>
+        <tr><td><b>Canonical quantity</b></td><td>Operational inventory is stored and entered in grams unless a screen explicitly performs a unit conversion.</td><td>40 kg is entered/stored as 40,000 g. Labels and exports must not imply kilograms for an unconverted gram value.</td></tr>
+        <tr><td><b>Line value</b></td><td><code>quantityG × unitCostPerG</code>, with the agreed display rounding applied only after calculation.</td><td>40,000 × 0.12 = 4,800.00.</td></tr>
+        <tr><td><b>Weighted average cost</b></td><td><code>(oldQty × oldWac + receivedQty × receivedCost) / (oldQty + receivedQty)</code>. Never use a plain average of prices.</td><td>40,000 @ .03 plus 60,000 @ .05 produces 100,000 g @ .042.</td></tr>
+        <tr><td><b>FEFO</b></td><td>Allocate the earliest non-expired eligible batch first, then continue to the next batch until the requested quantity is filled.</td><td>Need 5,000 g; oldest batch has 3,000 g and next has 4,000 g → allocate 3,000 + 2,000.</td></tr>
+        <tr><td><b>Low stock</b></td><td>Evaluate the configured threshold after a relevant transaction and notify the intended owners once according to the notification policy.</td><td>Closing stock at or below the SKU threshold is shown as low stock consistently on dashboard, stock page, alert queue, and export.</td></tr>
+        <tr><td><b>Cost spike</b></td><td>When old WAC is greater than zero, compare the percentage increase with the SKU threshold and raise a traceable alert when exceeded.</td><td><code>((newWac-oldWac)/oldWac)×100</code>; exact threshold semantics must be consistent across backend, UI, and tests.</td></tr>
+        <tr><td><b>Reconciliation</b></td><td>Closing = opening + valid receipts − confirmed/posting dispatches − approved adjustments − approved consumption − production/prep use ± valid reversals.</td><td>Pending, rejected, failed, or duplicate attempts add exactly zero.</td></tr>
+      </tbody>
+    </table>
+    <div class="callout green"><b>Atomicity rule:</b> a successful receipt cannot exist without all of its required batches and stock movements; a failed command cannot leave half of those records behind. Apply the same all-or-nothing rule to approvals, dispatches, confirmations, reversals, and integration outbox work.</div>
+
+    <h2>Input and validation contract</h2>
+    <table>
+      <thead><tr><th>Area</th><th>Minimum blocking validations</th></tr></thead>
+      <tbody>
+        <tr><td>Supplier</td><td>Name required; duplicate/business uniqueness handled clearly; inactive supplier excluded from new receipts; historical links retained.</td></tr>
+        <tr><td>SKU</td><td>Code, English name, Arabic name, classification, and unit required; deviation tolerance 0–100%; invalid threshold/cost/quantity combinations rejected; inactive SKU excluded from new activity.</td></tr>
+        <tr><td>Goods receipt</td><td>Active supplier, factory receiving location, at least one active SKU line, finite quantity &gt; 0, valid non-negative cost, expiry for perishable item, permitted attachment type/size, and readable server errors.</td></tr>
+        <tr><td>Dispatch</td><td>Approved eligible request, valid destination and source scope, finite quantity &gt; 0, not above approved/remaining quantity, sufficient eligible batches, valid package/count evidence.</td></tr>
+        <tr><td>Adjustment</td><td>Existing main-inventory stock, allowed reason, finite quantity &gt; 0 and not above remaining stock. Theft is restricted and requires explanation when authorized.</td></tr>
+        <tr><td>Employee consumption</td><td>Valid employee/group context, active SKU lines, positive quantities within available stock, required note/evidence according to policy, approval segregation.</td></tr>
+        <tr><td>Files</td><td>Validate type, size, empty/corrupt content, malicious names, authorization, and download identity on both client and server.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="page">
+    <h2>AI implementation acceptance contract</h2>
+    <p>An implementation is complete only when all of the following are demonstrably true:</p>
+    <table>
+      <thead><tr><th>ID</th><th>Acceptance requirement</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td>INV-A01</td><td>All inventory routes are permission-gated in navigation, direct page access, and APIs.</td><td>AUTH cases plus negative direct-URL/API evidence.</td></tr>
+        <tr><td>INV-A02</td><td>Supplier and SKU lifecycles support create, view, filter, edit, deactivate/reactivate, validation, localization, and safe historical references.</td><td>MD-001…MD-012.</td></tr>
+        <tr><td>INV-A03</td><td>A goods receipt posts one coherent receipt/invoice, batches, movements, WAC update, attachment relationship, alert evaluation, audit entry, and Finance handoff.</td><td>GR-001…GR-020 and E2E-001.</td></tr>
+        <tr><td>INV-A04</td><td>Current stock and every export agree by SKU, location, remaining batch quantity, status, and WAC.</td><td>GR cases, UI-007, NFR-007.</td></tr>
+        <tr><td>INV-A05</td><td>Kitchen dispatch follows approval, FEFO, source/destination scope, partial fulfillment, receipt confirmation, and discrepancy governance.</td><td>KIT-001…KIT-023 and E2E-002.</td></tr>
+        <tr><td>INV-A06</td><td>Branch distribution follows approval, FEFO, confirmation, variance movement rules, discrepancy report, and authorized closure.</td><td>BR-001…BR-010 and E2E-003.</td></tr>
+        <tr><td>INV-A07</td><td>Adjustments and employee consumption do not move stock before approval; approve/reject is single-use, authorized, auditable, and correctly posted.</td><td>ADJ-001…ADJ-007, CON-001…CON-004, E2E-004.</td></tr>
+        <tr><td>INV-A08</td><td>Alerts, notification navigation, Finance documents, push status, export, and retry respect role and accounting boundaries.</td><td>ALT/NOT/FIN cases and E2E-006.</td></tr>
+        <tr><td>INV-A09</td><td>Every mutation is concurrency-safe, idempotent where retryable, transactional, logged, and recovers predictably from API/network failure.</td><td>NFR-008…NFR-015 and relevant duplicate-submit cases.</td></tr>
+        <tr><td>INV-A10</td><td>Critical workflows work in English and Arabic, LTR/RTL, keyboard-only use, supported browsers, and 360/768/desktop widths without clipping or inaccessible dialogs.</td><td>UI and NFR-001…NFR-006.</td></tr>
+      </tbody>
+    </table>
+    <h3>Required quality gates</h3>
+    <ul>
+      <li><span class="check">□</span> Unit tests cover calculations, validators, filters, state transitions, and permission predicates.</li>
+      <li><span class="check">□</span> API/integration tests cover transactions, authorization, idempotency, concurrency, audit, and outbox/retry behavior.</li>
+      <li><span class="check">□</span> Browser tests cover every P0 journey, both languages, responsive widths, keyboard focus, exports, uploads, and error recovery.</li>
+      <li><span class="check">□</span> UAT evidence records the release/build, data baseline, browser, actor, time, expected/actual result, screenshots, and related record IDs.</li>
+      <li><span class="check">□</span> No P0 case is failed or blocked; no unresolved stock, permission, duplication, or accounting-boundary defect is accepted silently.</li>
+    </ul>
+
+    <h2>Traceability to detailed cases</h2>
+    <table>
+      <thead><tr><th>UAT section</th><th>Coverage</th><th>Cases</th></tr></thead>
+      <tbody>
+        <tr><td>01–03</td><td>Release smoke, authentication/session, shared controls, tables, dialogs, filter/export behavior.</td><td>25</td></tr>
+        <tr><td>04</td><td>Suppliers and SKUs.</td><td>12</td></tr>
+        <tr><td>05</td><td>Goods receiving, batches, WAC, stock, voiding, validation, attachments.</td><td>20</td></tr>
+        <tr><td>06</td><td>Kitchen request-to-receipt chain and discrepancy behavior.</td><td>23</td></tr>
+        <tr><td>07</td><td>Branch distribution and discrepancies.</td><td>10</td></tr>
+        <tr><td>08</td><td>Adjustments and employee consumption.</td><td>11</td></tr>
+        <tr><td>09–10</td><td>Production dependencies and GM dashboards/approvals that consume or govern inventory.</td><td>26</td></tr>
+        <tr><td>11</td><td>Alerts, notifications, and Finance handoff.</td><td>11</td></tr>
+        <tr><td>12</td><td>Administrative dependencies: locations, roles, audit, and dead-letter recovery.</td><td>22</td></tr>
+        <tr><td>13</td><td>Accessibility, compatibility, performance, security, concurrency, and resilience.</td><td>15</td></tr>
+        <tr><td>14</td><td>Complete cross-persona business journeys.</td><td>8</td></tr>
+        <tr><td><b>Total</b></td><td><b>Complete Factory OS UAT baseline, including every inventory dependency and handoff.</b></td><td><b>183</b></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="page">
+    <h2>How to give this PDF to Claude</h2>
+    <div class="callout blue"><b>Recommended prompt</b><br><br>
+      “Read the attached Maharaja Complete Inventory Business, User and Testing Manual in full. Treat Part I as the implementation contract, Part II as the operator experience, and Part III as executable acceptance tests. First produce a traceability matrix mapping INV-A01 through INV-A10 and every applicable UAT case to the proposed database model, API endpoint, permission, UI screen, and automated test. Identify contradictions or missing decisions; do not invent business rules silently. Then build in vertical slices, preserving FEFO, WAC, approval segregation, atomicity, idempotency, auditability, localization, accessibility, and the Finance boundary. A feature is complete only when its mapped tests pass and evidence is recorded.”
+    </div>
+    <h3>Recommended build order</h3>
+    <ol>
+      <li>Identity, roles, permissions, locations, audit, and idempotency infrastructure.</li>
+      <li>Supplier/SKU master data and immutable transaction references.</li>
+      <li>Goods receipt → batch → movement → WAC → current-stock vertical slice.</li>
+      <li>Request/approval state machine and kitchen/branch FEFO dispatch.</li>
+      <li>Recipient confirmation, discrepancy handling, adjustments, and employee consumption.</li>
+      <li>Alerts/notifications, Finance outbox/status/retry, documents, and exports.</li>
+      <li>Arabic/RTL, accessibility, responsive layouts, performance, security, concurrency, and recovery hardening.</li>
+    </ol>
+    <h3>Questions Claude must not guess</h3>
+    <ul>
+      <li>Currency, tax jurisdiction, decimal scale, rounding mode, and whether cost input is per gram or per displayed purchasing unit.</li>
+      <li>Exact expiry eligibility rule (including same-day expiry), timezone cutoffs, shelf-life defaults, and override authority.</li>
+      <li>Whether low-stock and WAC-spike thresholds are inclusive, cooldown/deduplication policy, and notification recipients.</li>
+      <li>Attachment types, size limits, retention, malware scanning, and whether evidence is mandatory by reason/value.</li>
+      <li>Approval and discrepancy SLAs, escalation chain, branch persona design, and who may close each discrepancy class.</li>
+      <li>Inventory valuation reversal policy after downstream use and Finance integration contract/error taxonomy.</li>
+    </ul>
+    <div class="callout green"><b>Definition of done:</b> the right person can complete the right workflow once; the wrong person cannot complete it by any path; stock, cost, batch, document, notification, and audit views reconcile; failures leave no partial or duplicate work; and the result remains usable in English, Arabic, desktop, tablet, mobile, keyboard, export, and recovery scenarios.</div>
+    <h2>Part II begins next</h2>
+    <p><b>Main Inventory User Manual</b> — the operator-focused guide. After it, Part III contains the complete detailed Manual Test &amp; UAT Handbook.</p>
+  </section>
+</body>
+</html>

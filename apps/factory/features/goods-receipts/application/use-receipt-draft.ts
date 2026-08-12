@@ -57,6 +57,7 @@ export type ReceiptDraftController = {
   saveResult: SavedReceiptDetail | null;
   setSupplierId(id: string): void;
   setLocationId(id: string): void;
+  setInvoiceNumber(value: string): void;
   setInvoiceDate(value: string): void;
   setInvoiceType(value: ReceiptDraft["invoiceType"]): void;
   setPaymentTerms(value: ReceiptDraft["paymentTerms"]): void;
@@ -83,6 +84,7 @@ export function useReceiptDraft(): ReceiptDraftController {
   const [draft, setDraft] = React.useState<ReceiptDraft>({
     supplierId: "",
     locationId: "",
+    invoiceNumber: "",
     invoiceDate: todayIsoDate(),
     invoiceType: "cash-tax",
     paymentTerms: "net-30",
@@ -149,6 +151,14 @@ export function useReceiptDraft(): ReceiptDraftController {
     [clearSaveResult],
   );
 
+  const setInvoiceNumber = React.useCallback(
+    (value: string) => {
+      clearSaveResult();
+      setDraft((current) => ({ ...current, invoiceNumber: value }));
+    },
+    [clearSaveResult],
+  );
+
   const setInvoiceDate = React.useCallback(
     (value: string) => {
       clearSaveResult();
@@ -199,8 +209,9 @@ export function useReceiptDraft(): ReceiptDraftController {
           const next = { ...line, ...patch };
           if (patch.skuId) {
             const sku = lookups.skus.find((item) => item.id === patch.skuId);
+            // See receipt-line-dialog: perishability only drives whether expiry is
+            // required. A typed expiry is never discarded.
             next.perishable = sku?.perishable ?? false;
-            if (!next.perishable) next.expiryDate = "";
           }
           return next;
         }),
@@ -285,6 +296,7 @@ export function useReceiptDraft(): ReceiptDraftController {
     saveResult,
     setSupplierId,
     setLocationId,
+    setInvoiceNumber,
     setInvoiceDate,
     setInvoiceType,
     setPaymentTerms,

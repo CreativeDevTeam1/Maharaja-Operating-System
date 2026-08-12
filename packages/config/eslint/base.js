@@ -17,6 +17,11 @@ export const baseConfig = [
       "**/dist/**",
       "**/storybook-static/**",
       "**/*.tsbuildinfo",
+      // Saved Playwright traces: bundled third-party JS we never wrote. Linting it
+      // buried the real errors under thousands of vendor ones.
+      "**/manual-uat-results/**",
+      "**/test-results/**",
+      "**/playwright-report/**",
     ],
   },
   js.configs.recommended,

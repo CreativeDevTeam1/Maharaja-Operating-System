@@ -1,10 +1,13 @@
 export function formatMoney(value: number, fractionDigits?: number): string {
   const safe = Number.isFinite(value) ? value : 0;
-  const maxFractionDigits = fractionDigits ?? (safe >= 100 ? 0 : 2);
+  // Always show both minor units. Dropping them above 100 rendered a 1,200.49 line
+  // total as "EGP 1,200" — the piastres are still in the invoice the supplier sends,
+  // and this is the screen where that cost enters the system.
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "EGP",
-    maximumFractionDigits: maxFractionDigits,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: fractionDigits ?? 2,
   }).format(safe);
 }
 
