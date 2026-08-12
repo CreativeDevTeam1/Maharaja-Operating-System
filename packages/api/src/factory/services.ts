@@ -105,6 +105,7 @@ import type {
   SetDefaultReceivingLocationRequest,
   UserCreateRequest,
   UserPermissionsUpdateRequest,
+  UserDirectoryEntry,
   UserResponse,
   UserRoleUpdateRequest,
   UserStatusUpdateRequest,
