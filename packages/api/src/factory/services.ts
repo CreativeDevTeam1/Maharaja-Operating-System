@@ -75,6 +75,7 @@ import type {
   PermissionResponse,
   PostStockMovementsRequest,
   PostStockMovementsResponse,
+  ProcessAttendanceRangeRequest,
   ProcessAttendanceRequest,
   ProductionBatchConsumeRequest,
   ProductionBatchCostResponse,
@@ -549,9 +550,11 @@ export function attendanceApi(client: ApiClient) {
       client.post<PunchLogResponse>("/api/factory/admin/attendance/punch-logs", body, opts),
     process: (body: ProcessAttendanceRequest, opts?: RequestOptions) =>
       client.post<AttendanceRecordResponse[]>("/api/factory/admin/attendance/process", body, opts),
+    processRange: (body: ProcessAttendanceRangeRequest, opts?: RequestOptions) =>
+      client.post<AttendanceRecordResponse[]>("/api/factory/admin/attendance/process-range", body, opts),
     list: (params: ListAttendanceParams = {}) =>
       client.get<AttendanceRecordResponse[]>(
-        `/api/factory/admin/attendance${qs({ workDate: params.workDate, employeeId: params.employeeId })}`,
+        `/api/factory/admin/attendance${qs({ workDate: params.workDate, fromDate: params.fromDate, toDate: params.toDate, employeeId: params.employeeId })}`,
       ),
     correct: (id: string, body: AttendanceCorrectionRequest, opts?: RequestOptions) =>
       client.post<AttendanceRecordResponse>(`/api/factory/admin/attendance/${id}/correct`, body, opts),

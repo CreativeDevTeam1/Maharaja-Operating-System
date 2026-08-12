@@ -937,8 +937,15 @@ export type ProcessAttendanceRequest = {
   workDate: string;
 };
 
+export type ProcessAttendanceRangeRequest = {
+  fromDate: string;
+  toDate: string;
+};
+
 export type ListAttendanceParams = {
   workDate?: string;
+  fromDate?: string;
+  toDate?: string;
   employeeId?: string;
 };
 
