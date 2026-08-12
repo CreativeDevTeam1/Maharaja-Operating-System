@@ -585,6 +585,7 @@
   "backendError.priorityRequired": "الأولوية مطلوبة.",
   "backendError.punchLogsAppendOnly": "سجلات البصمة للإضافة فقط ولا يمكن تعديلها أو حذفها.",
   "backendError.reasonCodeNotPermitted": "رمز السبب غير مسموح به.",
+  "backendError.duplicateInvoiceNumber": "رقم الفاتورة هذا مُستلَم بالفعل. أدخل رقمًا مختلفًا.",
   "backendError.receiptNumberGenerationFailed": "تعذّر توليد رقم إذن استلام فريد.",
   "backendError.receiveUndispatchedLine": "لا يمكن استلام سطر لم يتم صرفه.",
   "backendError.receiverIsDispatcher": "لا يمكن تأكيد الاستلام بواسطة نفس المستخدم الذي صرف الطلب.",

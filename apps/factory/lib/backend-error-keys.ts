@@ -123,6 +123,7 @@ export const backendErrorKeys: Record<string, string> = {
   UNITPRICEPERG_IS_REQUIRED_FOR_RECEIPT_MOVEMENTS: "backendError.unitPriceRequired",
   SOURCELOCATIONID_IS_REQUIRED_FOR_OUTBOUND_MOVEMENTS: "backendError.sourceLocationRequired",
   DESTINATIONLOCATIONID_IS_REQUIRED_FOR_RECEIPT_MOVEMENTS: "backendError.destinationLocationRequired",
+  THIS_INVOICE_NUMBER_HAS_ALREADY_BEEN_RECEIVED: "backendError.duplicateInvoiceNumber",
   COULD_NOT_GENERATE_A_UNIQUE_GOODS_RECEIPT_NUMBER: "backendError.receiptNumberGenerationFailed",
   FAILED_TO_GENERATE_ADJUSTMENT_VOUCHER_NUMBER_SEQUENCE_RETURNED_NO_VALUE: "backendError.adjustmentVoucherNumberFailed",
   FAILED_TO_GENERATE_BRANCH_DISPATCH_VOUCHER_NUMBER_SEQUENCE_RETURNED_NO_VALUE: "backendError.branchVoucherNumberFailed",

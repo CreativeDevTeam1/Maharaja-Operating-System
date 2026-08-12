@@ -581,6 +581,7 @@
   "backendError.priorityRequired": "Priority is required.",
   "backendError.punchLogsAppendOnly": "Punch logs are append-only and cannot be updated or deleted.",
   "backendError.reasonCodeNotPermitted": "Reason code is not permitted.",
+  "backendError.duplicateInvoiceNumber": "This invoice number has already been received. Enter a different number.",
   "backendError.receiptNumberGenerationFailed": "Could not generate a unique goods receipt number.",
   "backendError.receiveUndispatchedLine": "Cannot receive a line that was not dispatched.",
   "backendError.receiverIsDispatcher": "Receipt cannot be confirmed by the same user who dispatched the request.",

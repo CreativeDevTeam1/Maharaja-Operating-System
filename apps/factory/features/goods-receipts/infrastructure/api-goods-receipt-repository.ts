@@ -64,7 +64,10 @@ function invoiceTypeLabel(value: SaveReceiptInput["draft"]["invoiceType"], fallb
   return fallback;
 }
 
-function paymentTermsLabel(value: SaveReceiptInput["draft"]["paymentTerms"]) {
+function paymentTermsLabel(draft: SaveReceiptInput["draft"]) {
+  // Cash invoices are settled immediately, so terms never apply.
+  if (!draft.invoiceType.startsWith("postponed")) return "Cash";
+  const value = draft.paymentTerms;
   if (value === "net-30") return "Net 30";
   if (value === "net-60") return "Net 60";
   return "Custom due date";
@@ -198,7 +201,7 @@ export class ApiGoodsReceiptRepository implements GoodsReceiptRepository {
       supplier: response.supplierName,
       invoiceNumber: response.invoiceNumber,
       invoiceType: invoiceTypeLabel(input.draft.invoiceType, input.invoiceTypeLabel),
-      paymentTerms: paymentTermsLabel(input.draft.paymentTerms),
+      paymentTerms: paymentTermsLabel(input.draft),
       dueDate: input.draft.invoiceType.startsWith("postponed") ? input.draft.dueDate || null : null,
       uploadedInvoiceAttachment: input.draft.attachment
         ? `${input.draft.attachment.name} - ${Math.ceil(input.draft.attachment.size / 1024)} KB`

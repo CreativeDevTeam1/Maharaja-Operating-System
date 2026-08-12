@@ -74,8 +74,8 @@ export function ReceiptLineDialog({
     [lines, controller.lookups.skus],
   );
   const invalid = details.some((detail) => detail.errors.length > 0);
-  const isPostponed =
-    controller.draft.invoiceType.startsWith("postponed") || controller.draft.paymentTerms === "custom";
+  // Cash is paid on the spot: no terms, no due date.
+  const isPostponed = controller.draft.invoiceType.startsWith("postponed");
 
   function patchLine(id: string, patch: Partial<ReceiptLineInput>) {
     setLines((current) =>
@@ -198,21 +198,23 @@ export function ReceiptLineDialog({
                 </Select>
               </FieldBlock>
 
-              <FieldBlock label={t("goodsReceipts.paymentTerms")}>
-                <Select
-                  value={controller.draft.paymentTerms}
-                  onValueChange={(value) => controller.setPaymentTerms(value as typeof controller.draft.paymentTerms)}
-                >
-                  <SelectTrigger aria-label={t("goodsReceipts.paymentTerms")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="net-30">{t("goodsReceipts.net30")}</SelectItem>
-                    <SelectItem value="net-60">{t("goodsReceipts.net60")}</SelectItem>
-                    <SelectItem value="custom">{t("goodsReceipts.customDueDate")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </FieldBlock>
+              {isPostponed ? (
+                <FieldBlock label={t("goodsReceipts.paymentTerms")}>
+                  <Select
+                    value={controller.draft.paymentTerms}
+                    onValueChange={(value) => controller.setPaymentTerms(value as typeof controller.draft.paymentTerms)}
+                  >
+                    <SelectTrigger aria-label={t("goodsReceipts.paymentTerms")}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="net-30">{t("goodsReceipts.net30")}</SelectItem>
+                      <SelectItem value="net-60">{t("goodsReceipts.net60")}</SelectItem>
+                      <SelectItem value="custom">{t("goodsReceipts.customDueDate")}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </FieldBlock>
+              ) : null}
 
               {isPostponed ? (
                 <FieldBlock label={t("goodsReceipts.dueDate")} required>
