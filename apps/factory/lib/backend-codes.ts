@@ -15,6 +15,38 @@ export const reasonCodeKeys: Record<string, string> = {
   OTHER: "reasonCode.other",
 };
 
+/**
+ * Every workflow status the backend emits, in one place.
+ *
+ * The lifecycle constants live on the API side (`KitchenRequest.Statuses` /
+ * `BranchRequest.Statuses`); batch and voucher states share the same catalogue.
+ * Screens that keep a private, partial copy silently collapse the states they
+ * forgot — a `CLOSED` request rendering as a draft is what this map prevents.
+ */
+export const workflowStatusKeys: Record<string, string> = {
+  DRAFT: "workflowStatus.draft",
+  SUBMITTED: "workflowStatus.submitted",
+  APPROVED_FULL: "workflowStatus.approvedFull",
+  APPROVED_PARTIAL: "workflowStatus.approvedPartial",
+  APPROVED: "workflowStatus.approved",
+  REJECTED: "workflowStatus.rejected",
+  DISPATCHED: "workflowStatus.dispatched",
+  RECEIVED: "workflowStatus.received",
+  CLOSED: "workflowStatus.closed",
+  DISCREPANCY_REVIEW: "workflowStatus.discrepancyReview",
+  PENDING: "workflowStatus.pending",
+  VOIDED: "workflowStatus.voided",
+  ACTIVE: "workflowStatus.active",
+  EXPIRED: "workflowStatus.expired",
+  DEPLETED: "workflowStatus.depleted",
+};
+
+/** Catalogue key for a backend workflow status, or null when unrecognized. */
+export function workflowStatusKey(value: string | null | undefined): string | null {
+  if (!value) return null;
+  return workflowStatusKeys[value.trim().toUpperCase().replaceAll(" ", "_")] ?? null;
+}
+
 const requestTypeKeys: Record<string, string> = {
   kitchenrequest: "requestType.kitchenRequest",
   branchrequest: "requestType.branchRequest",

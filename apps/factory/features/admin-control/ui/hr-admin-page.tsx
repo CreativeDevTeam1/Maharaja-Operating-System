@@ -562,7 +562,6 @@ export function HrAdminPage() {
           title={t("admin.employees")}
           description={t("admin.employeesDescription")}
           contentPadding="bare"
-
         >
           <DataTableScroll divider>
             <Table className="min-w-[64rem] table-fixed" scrollLabel={t("admin.employees")}>

@@ -589,6 +589,17 @@ export type RejectRequest = {
 
 // ─── Users ──────────────────────────────────────────────────────────────────
 
+/**
+ * Id-to-name pair from `GET /api/factory/users/directory`.
+ *
+ * The full `UserResponse` needs `users.read`, which operational roles do not
+ * hold; this is the door they can use to turn a record's user id into a name.
+ */
+export type UserDirectoryEntry = {
+  id: string;
+  fullName: string;
+};
+
 export type UserResponse = {
   id: string;
   username: string;
@@ -1255,9 +1266,6 @@ export type ReviewProductionDeviationRequest = {
 };
 
 export type CloseDeviationInvestigationRequest = { outcome: string };
-
-/** Minimal user record for pickers: readable by any signed-in role. */
-export type UserDirectoryEntry = { id: string; fullName: string };
 
 export type ProductionBatchCostResponse = {
   batchId: string;
