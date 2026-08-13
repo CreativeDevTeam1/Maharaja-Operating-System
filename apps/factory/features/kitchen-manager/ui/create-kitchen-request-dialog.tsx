@@ -26,6 +26,10 @@ import { useNewKitchenRequest } from "../application/use-new-kitchen-request";
 type CreateKitchenRequestDialogProps = {
   trigger?: React.ReactElement;
   onCreated?: (requestId: string) => void | Promise<void>;
+  /** Open on mount — used by the retired /kitchen/new-request route's redirect. */
+  defaultOpen?: boolean;
+  /** Called when the dialog closes, so a deep-link flag can be cleared from the URL. */
+  onClosed?: () => void;
 };
 
 /**
@@ -38,9 +42,11 @@ type CreateKitchenRequestDialogProps = {
 export function CreateKitchenRequestDialog({
   trigger,
   onCreated,
+  defaultOpen = false,
+  onClosed,
 }: CreateKitchenRequestDialogProps) {
   const { t, dir } = useFactoryTranslation();
-  const [open, setOpen] = React.useState(false);
+  const [open, setOpen] = React.useState(defaultOpen);
   const request = useNewKitchenRequest({ enabled: open });
   const busy = request.status === "loading" || request.status === "saving";
   const complete = request.status === "saved";
@@ -49,6 +55,7 @@ export function CreateKitchenRequestDialog({
     if (!nextOpen && request.status === "saving") return;
     setOpen(nextOpen);
     if (!nextOpen && request.status === "saved") request.discardDraft();
+    if (!nextOpen) onClosed?.();
   }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {

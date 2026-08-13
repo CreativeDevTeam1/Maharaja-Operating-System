@@ -80,10 +80,12 @@ export function useKitchenManagerWorkspace(): KitchenManagerWorkspaceController 
   }, [syncReceivedDefaults]);
 
   React.useEffect(() => {
-    // ponytail: poll every 2s until a real push channel exists; swap to SignalR when backend supports it.
+    // ponytail: poll until a real push channel exists; swap to SignalR when the backend supports it.
+    // A workspace load is now 7 API calls (requests, locations, SKUs, batches, exceptions), so this
+    // only has to catch *other* users' changes — every local mutation calls load() directly.
     const interval = window.setInterval(() => {
       void load();
-    }, 2000);
+    }, 15000);
     return () => window.clearInterval(interval);
   }, [load]);
 

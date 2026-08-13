@@ -1,0 +1,1049 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Maharaja Factory OS — Kitchen Engineering Manual</title>
+  <style>
+    :root {
+      --ink: #17202a;
+      --muted: #5f6b76;
+      --line: #d9dee3;
+      --soft: #f5f7f8;
+      --brand: #8f1d2c;
+      --brand-dark: #65131f;
+      --teal: #166b68;
+      --gold: #a56b12;
+      --green: #24734b;
+      --red: #a32635;
+      --blue: #285e91;
+    }
+    * { box-sizing: border-box; }
+    @page { size: A4; margin: 15mm 14mm 17mm; }
+    html {
+      font-family: "Noto Sans", "DejaVu Sans", Arial, sans-serif;
+      color: var(--ink);
+      font-size: 9.7pt;
+      line-height: 1.43;
+    }
+    body { margin: 0; background: #fff; }
+    a { color: var(--brand); text-decoration: none; }
+    p { margin: 0 0 7px; }
+    ul, ol { margin: 5px 0 9px 19px; padding: 0; }
+    li { margin: 2.5px 0; }
+    code {
+      font-family: "DejaVu Sans Mono", monospace;
+      font-size: 8.2pt;
+      background: #f1f3f4;
+      border: 1px solid #e2e5e8;
+      border-radius: 3px;
+      padding: 1px 4px;
+      overflow-wrap: anywhere;
+    }
+    pre {
+      font-family: "DejaVu Sans Mono", monospace;
+      font-size: 7.8pt;
+      line-height: 1.38;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      background: #17202a;
+      color: #f4f6f7;
+      border-radius: 5px;
+      padding: 9px 10px;
+      margin: 7px 0 11px;
+      break-inside: avoid;
+    }
+    h1, h2, h3, h4 { margin: 0; line-height: 1.2; page-break-after: avoid; }
+    h1 { font-size: 29pt; }
+    h2 {
+      font-size: 19pt;
+      padding-bottom: 7px;
+      border-bottom: 2px solid var(--brand);
+      margin-bottom: 13px;
+    }
+    h3 { font-size: 13pt; margin: 17px 0 7px; color: var(--brand-dark); }
+    h4 { font-size: 10.5pt; margin: 11px 0 5px; color: var(--teal); }
+    .cover {
+      height: 259mm;
+      margin: -15mm -14mm -17mm;
+      padding: 24mm 22mm;
+      color: white;
+      background: linear-gradient(118deg, rgba(23,32,42,.98), rgba(67,18,28,.95)), #17202a;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      page-break-after: always;
+    }
+    .cover::before {
+      content: "";
+      position: absolute;
+      width: 150mm; height: 150mm;
+      border: 18mm solid rgba(255,255,255,.045);
+      right: -67mm; top: -48mm;
+      transform: rotate(18deg);
+    }
+    .cover::after {
+      content: "";
+      position: absolute;
+      width: 115mm; height: 30mm;
+      background: rgba(165,107,18,.36);
+      left: -30mm; bottom: 35mm;
+      transform: rotate(-8deg);
+    }
+    .cover-brand {
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      font-weight: 700;
+      font-size: 11pt;
+      color: #f0d6a8;
+      position: relative;
+      z-index: 1;
+    }
+    .cover-main { position: relative; z-index: 1; max-width: 150mm; }
+    .cover h1 { color: white; margin-bottom: 12px; }
+    .cover-subtitle {
+      font-size: 15pt;
+      line-height: 1.4;
+      color: #edf0f2;
+      border-left: 4px solid #c99236;
+      padding-left: 12px;
+    }
+    .cover-meta {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 24px;
+      color: #d7dde1;
+      max-width: 150mm;
+    }
+    .cover-meta b { color: white; display: block; }
+    .page { page-break-before: always; }
+    .no-break, table, .case, .callout, .flow, .panel { break-inside: avoid; page-break-inside: avoid; }
+    .eyebrow {
+      color: var(--brand);
+      font-size: 8.2pt;
+      text-transform: uppercase;
+      letter-spacing: 1.15px;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+    .lead { font-size: 10.8pt; color: #36414a; margin-bottom: 13px; }
+    .two-col, .three-col { display: grid; gap: 9px; margin: 9px 0 13px; }
+    .two-col { grid-template-columns: 1fr 1fr; }
+    .three-col { grid-template-columns: repeat(3, 1fr); }
+    .panel {
+      border: 1px solid var(--line);
+      background: #fff;
+      padding: 9px 10px;
+      border-radius: 5px;
+    }
+    .panel h4 { margin-top: 0; }
+    .toc { columns: 2; column-gap: 22px; margin-top: 12px; }
+    .toc a {
+      display: block;
+      border-bottom: 1px dotted #c8cdd1;
+      padding: 4px 0;
+      break-inside: avoid;
+      color: var(--ink);
+    }
+    table { width: 100%; border-collapse: collapse; margin: 7px 0 12px; font-size: 8.3pt; }
+    th, td { border: 1px solid var(--line); padding: 5px 6px; text-align: left; vertical-align: top; }
+    th { background: #edf0f2; font-weight: 700; color: #26313a; }
+    tr:nth-child(even) td { background: #fafbfb; }
+    .compact th, .compact td { padding: 4px 5px; font-size: 7.8pt; }
+    .callout {
+      border-left: 4px solid var(--blue);
+      background: #f2f7fb;
+      padding: 9px 11px;
+      margin: 9px 0 12px;
+    }
+    .callout.warning { border-color: var(--gold); background: #fff8ec; }
+    .callout.danger { border-color: var(--red); background: #fff2f3; }
+    .callout.success { border-color: var(--green); background: #eff9f3; }
+    .callout strong { display: block; margin-bottom: 3px; }
+    .flow {
+      display: flex;
+      align-items: stretch;
+      gap: 4px;
+      margin: 10px 0 13px;
+      font-size: 7.7pt;
+    }
+    .flow span {
+      flex: 1;
+      border: 1px solid #cbd2d7;
+      border-radius: 4px;
+      padding: 7px 4px;
+      text-align: center;
+      background: var(--soft);
+      position: relative;
+    }
+    .flow span:not(:last-child)::after {
+      content: "›";
+      position: absolute;
+      right: -7px; top: 5px;
+      color: var(--brand);
+      font-size: 15pt;
+      z-index: 2;
+    }
+    .case {
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      margin: 10px 0;
+      overflow: hidden;
+    }
+    .case-title {
+      background: #26313a;
+      color: #fff;
+      font-weight: 700;
+      padding: 6px 9px;
+    }
+    .case-body { padding: 8px 9px; }
+    .io {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .io > div { border: 1px solid #e1e5e8; border-radius: 4px; padding: 7px; }
+    .io b { display: block; color: var(--teal); margin-bottom: 3px; }
+    .tag {
+      display: inline-block;
+      border: 1px solid currentColor;
+      border-radius: 10px;
+      padding: 1px 6px;
+      margin: 1px 2px;
+      font-size: 7.5pt;
+      font-weight: 700;
+    }
+    .live { color: var(--green); }
+    .mock { color: var(--gold); }
+    .gap { color: var(--red); }
+    .small { font-size: 8pt; color: var(--muted); }
+    .checklist td:first-child { width: 7mm; text-align: center; font-size: 12pt; }
+    .footer-note { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 6px; font-size: 7.7pt; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <section class="cover">
+    <div class="cover-brand">Maharaja Factory Operating System</div>
+    <div class="cover-main">
+      <h1>Kitchen Engineering Manual</h1>
+      <div class="cover-subtitle">
+        A code-grounded guide to every kitchen behavior, workflow, role boundary,
+        API contract, test case, expected input, and expected output.
+      </div>
+    </div>
+    <div class="cover-meta">
+      <div><b>Audience</b>New software engineers</div>
+      <div><b>Scope</b>Kitchen, dispatch, recipes, production, exceptions</div>
+      <div><b>Reviewed against</b>Frontend source and browser tests</div>
+      <div><b>Revision date</b>30 July 2026</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Start here</div>
+    <h2 id="brief">Executive brief</h2>
+    <p class="lead">
+      The Kitchen domain converts demand into governed stock movement and then into measured production.
+      It is not a single page: it is a chain shared by Kitchen Manager, General Manager, and Inventory Manager.
+    </p>
+    <div class="flow">
+      <span>Request ingredients</span><span>Approve demand</span><span>FEFO dispatch</span>
+      <span>Confirm receipt</span><span>Prepare stock</span><span>Produce &amp; measure</span><span>Resolve exceptions</span>
+    </div>
+    <div class="two-col">
+      <div class="panel">
+        <h4>The core invariant</h4>
+        <p>Quantities are canonical grams. Main Inventory stock moves only through governed backend commands. Kitchen stock is credited only after receipt confirmation. Production cost uses real batch value and real recorded weight.</p>
+      </div>
+      <div class="panel">
+        <h4>Your mental model</h4>
+        <p>Pages render state; hooks orchestrate; repositories translate API DTOs; the backend is the final authority for status transitions, FEFO selection, stock, cost, concurrency, and kitchen isolation.</p>
+      </div>
+    </div>
+    <div class="callout warning">
+      <strong>Important current-state warning</strong>
+      Kitchen Consumption and Kitchen Alerts are demo-backed. The request list filters are visual but not wired.
+      Several API statuses are simplified—or incorrectly collapsed—by the Kitchen workspace mapper. Treat the
+      “Current implementation gaps” chapter as required reading before changing behavior.
+    </div>
+    <h3>What is included</h3>
+    <div class="toc">
+      <a href="#map">1. Feature and route map</a>
+      <a href="#architecture">2. Architecture and source map</a>
+      <a href="#roles">3. Roles, permissions, and kitchen scope</a>
+      <a href="#statuses">4. Status model and lifecycle</a>
+      <a href="#dashboard">5. Kitchen dashboard</a>
+      <a href="#requests">6. Requests and approvals</a>
+      <a href="#dispatch">7. Inventory dispatch and FEFO</a>
+      <a href="#deliveries">8. Receipt and discrepancies</a>
+      <a href="#stock">9. Kitchen stock and Excel export</a>
+      <a href="#prep">10. Prep loss and re-rating</a>
+      <a href="#monitoring">11. Consumption and alerts</a>
+      <a href="#recipes">12. Recipes and versioning</a>
+      <a href="#production">13. Production batch workflow</a>
+      <a href="#exceptions">14. Yield and discrepancy exceptions</a>
+      <a href="#api">15. API contracts</a>
+      <a href="#cases">16. End-to-end test cases</a>
+      <a href="#gaps">17. Current gaps and engineering traps</a>
+      <a href="#change">18. How to safely change the kitchen</a>
+      <a href="#glossary">19. Glossary and quick reference</a>
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">Orientation</div>
+    <h2 id="map">1. Feature and route map</h2>
+    <table>
+      <thead><tr><th>Feature</th><th>Route</th><th>Who sees it</th><th>Data status</th><th>Main purpose</th></tr></thead>
+      <tbody>
+        <tr><td>Kitchen dashboard</td><td><code>/dashboard/kitchen</code></td><td>GM, Kitchen Manager</td><td><span class="tag live">mixed live</span></td><td>Four KPIs, active requests, inbound dispatch readiness.</td></tr>
+        <tr><td>Kitchen Stock</td><td><code>/dashboard/kitchen/stock</code></td><td>GM, Kitchen Manager</td><td><span class="tag live">live</span></td><td>Kitchen-scoped on-hand stock, status filters, Excel export.</td></tr>
+        <tr><td>Record Prep Loss</td><td><code>/dashboard/kitchen/prep</code></td><td>GM, Kitchen Manager</td><td><span class="tag live">live</span></td><td>Reduce batch weight while retaining its value and re-rate cost per gram.</td></tr>
+        <tr><td>Kitchen Requests</td><td><code>/dashboard/kitchen/requests</code></td><td>GM, Kitchen Manager</td><td><span class="tag live">live</span></td><td>Create, inspect, approve-full, or reject requests.</td></tr>
+        <tr><td>Kitchen Deliveries</td><td><code>/dashboard/kitchen/deliveries</code></td><td>GM, Kitchen Manager</td><td><span class="tag live">live</span></td><td>Enter actual received grams; submit discrepancy evidence.</td></tr>
+        <tr><td>Kitchen Consumption</td><td><code>/dashboard/kitchen/consumption</code></td><td>GM, Kitchen Manager</td><td><span class="tag mock">demo</span></td><td>Read-only planned versus actual table.</td></tr>
+        <tr><td>Kitchen Alerts</td><td><code>/dashboard/kitchen/alerts</code></td><td>GM, Kitchen Manager</td><td><span class="tag mock">demo</span></td><td>Read-only operational exception list.</td></tr>
+        <tr><td>Recipes</td><td><code>/dashboard/production/recipes</code></td><td>GM, Kitchen Manager</td><td><span class="tag live">live</span></td><td>BOM, loss carrier, immutable versions, archive, primary recipe.</td></tr>
+        <tr><td>Production Batches</td><td><code>/dashboard/production/batches</code></td><td>GM, Kitchen Manager</td><td><span class="tag live">live</span></td><td>Create, record stages, consume, explain deviation, finalize.</td></tr>
+        <tr><td>Yield &amp; Discrepancies</td><td><code>/dashboard/production/exceptions</code></td><td>GM, Kitchen Manager</td><td><span class="tag live">live</span></td><td>Kitchen explanation/evidence and GM review decisions.</td></tr>
+        <tr><td>Kitchen Dispatch Queue</td><td><code>/dashboard/inventory/kitchen-dispatch-queue</code></td><td>GM, Inventory Manager</td><td><span class="tag live">live</span></td><td>Approved queue, FEFO pick preview, dispatch, awaiting receipt.</td></tr>
+        <tr><td>GM approvals</td><td><code>/dashboard</code> approval workspace</td><td>GM</td><td><span class="tag live">live</span></td><td>Full/partial/reject decisions and discrepancy closure.</td></tr>
+        <tr><td>Notifications</td><td><code>/dashboard/notifications</code></td><td>Kitchen Manager via nav</td><td><span class="tag live">shared</span></td><td>Cross-cutting operational notification center.</td></tr>
+      </tbody>
+    </table>
+    <div class="callout">
+      <strong>There is no new-request page.</strong>
+      The old <code>/dashboard/kitchen/new-request</code> route was removed. “New request” now opens a shared dialog from the Kitchen header or Request Queue.
+    </div>
+    <h3>Ownership boundaries</h3>
+    <table>
+      <thead><tr><th>Persona</th><th>Owns</th><th>Must not assume</th></tr></thead>
+      <tbody>
+        <tr><td>Kitchen Manager</td><td>Demand, receipt truth, kitchen batch measurements, explanations.</td><td>They cannot directly issue Main Inventory stock or view another kitchen’s private records.</td></tr>
+        <tr><td>Inventory Manager</td><td>Approved request execution, FEFO preview, dispatch.</td><td>They do not confirm what arrived in the kitchen.</td></tr>
+        <tr><td>General Manager</td><td>Cross-kitchen governance, partial decisions, standards, exception review/closure.</td><td>Frontend visibility does not replace backend authorization.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">Under the hood</div>
+    <h2 id="architecture">2. Architecture and source map</h2>
+    <div class="flow">
+      <span>Route wrapper</span><span>Feature page</span><span>React hook</span><span>Service</span>
+      <span>API repository</span><span><code>@maharaja/api</code></span><span>Backend</span>
+    </div>
+    <h3>Layer responsibilities</h3>
+    <table>
+      <thead><tr><th>Layer</th><th>Responsibility</th><th>Kitchen example</th></tr></thead>
+      <tbody>
+        <tr><td>Route</td><td>Thin Next.js wrapper; no business rules.</td><td><code>app/dashboard/kitchen/requests/page.tsx</code></td></tr>
+        <tr><td>UI</td><td>Forms, tables, dialog state, immediate validation and feedback.</td><td><code>kitchen-manager/ui/kitchen-manager-pages.tsx</code></td></tr>
+        <tr><td>Application hook</td><td>Loads dependencies, owns transient state, sequences commands and reloads.</td><td><code>use-new-kitchen-request.ts</code></td></tr>
+        <tr><td>Service</td><td>Small domain-facing boundary over repository operations.</td><td><code>kitchen-manager-service.ts</code></td></tr>
+        <tr><td>Repository</td><td>Maps backend DTOs to UI models and hides transport details.</td><td><code>api-kitchen-manager-repository.ts</code></td></tr>
+        <tr><td>Typed client</td><td>Defines request/response shapes and endpoint paths.</td><td><code>packages/api/src/factory/dto.ts</code>, <code>services.ts</code></td></tr>
+        <tr><td>Backend</td><td>Final authority: state machine, FEFO, stock ledger, cost, concurrency, scope.</td><td>Separate .NET solution; not in this workspace.</td></tr>
+      </tbody>
+    </table>
+    <h3>Source directories to learn first</h3>
+    <table class="compact">
+      <thead><tr><th>Directory/file</th><th>What you will find</th></tr></thead>
+      <tbody>
+        <tr><td><code>features/kitchen-manager</code></td><td>Dashboard, requests, deliveries, stock, prep, monitoring and request creation.</td></tr>
+        <tr><td><code>features/kitchen-dispatch</code></td><td>Inventory-side queue, filters, pick-list preview, dispatch result.</td></tr>
+        <tr><td><code>features/recipes</code></td><td>Recipe validation, BOM editor, version workflows.</td></tr>
+        <tr><td><code>features/production-batches</code></td><td>Five-step production workflow and data orchestration.</td></tr>
+        <tr><td><code>features/production-exceptions</code></td><td>Kitchen explanation and GM review state machine.</td></tr>
+        <tr><td><code>features/general-manager</code></td><td>Kitchen partial approvals and discrepancy closure.</td></tr>
+        <tr><td><code>packages/api/src/factory</code></td><td>Current frontend API contract. Prefer this over older prose documents.</td></tr>
+        <tr><td><code>apps/factory/e2e</code></td><td>Browser contracts and interaction examples.</td></tr>
+      </tbody>
+    </table>
+    <div class="callout success">
+      <strong>Safe design rule</strong>
+      Keep stock arithmetic and state transitions on the server. Frontend calculations should preview or explain; they must not become the ledger’s source of truth.
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">Security and data isolation</div>
+    <h2 id="roles">3. Roles, permissions, and kitchen scope</h2>
+    <table>
+      <thead><tr><th>Capability</th><th>Kitchen Manager</th><th>GM</th><th>Inventory Manager</th></tr></thead>
+      <tbody>
+        <tr><td>View kitchen workspace/stock</td><td>Own assigned kitchen</td><td>All permitted kitchens</td><td>No kitchen route</td></tr>
+        <tr><td>Create request</td><td>Yes</td><td>Yes</td><td>No kitchen route</td></tr>
+        <tr><td>Approve full/reject in Kitchen queue</td><td>Button exists; backend decides legality</td><td>Yes</td><td>No</td></tr>
+        <tr><td>Approve partial</td><td>Not on Kitchen queue</td><td>Yes, GM approval workspace</td><td>No</td></tr>
+        <tr><td>Dispatch from Main Inventory</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+        <tr><td>Confirm kitchen receipt</td><td>Yes</td><td>Yes</td><td>No</td></tr>
+        <tr><td>Create/manage recipe versions</td><td>Yes, kitchen-scoped</td><td>Yes</td><td>No</td></tr>
+        <tr><td>Set recipe primary / yield standards</td><td>No UI control</td><td>Yes</td><td>No</td></tr>
+        <tr><td>Run production batch</td><td>Yes, own kitchen</td><td>Yes</td><td>No</td></tr>
+        <tr><td>Explain production exception</td><td>Yes when requested</td><td>Can inspect</td><td>No</td></tr>
+        <tr><td>Resolve/request info/escalate exception</td><td>No</td><td>Yes</td><td>No</td></tr>
+      </tbody>
+    </table>
+    <h3>How kitchen scoping works</h3>
+    <p>The authenticated user includes <code>kitchenLocationId</code>. For a Kitchen Manager, stock, prep, production location pickers, recipes, and backend queries must be confined to that location. The frontend filters location choices; the backend must independently scope returned records and reject cross-kitchen detail access.</p>
+    <div class="case">
+      <div class="case-title">Isolation test</div>
+      <div class="case-body io">
+        <div><b>Input</b>Sign in as Main Kitchen Manager, then request a Spices Kitchen recipe or batch ID directly.</div>
+        <div><b>Expected output</b>No Spices data. Depending on endpoint semantics, expect <code>403</code>, <code>404</code>, or a list silently limited to Main Kitchen.</div>
+      </div>
+    </div>
+    <div class="callout danger">
+      <strong>Never rely only on hidden navigation.</strong>
+      Route guards improve UX; they are not security. A user can call an endpoint directly. Every new backend query and command needs kitchen-scope enforcement.
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">State machines</div>
+    <h2 id="statuses">4. Status model and lifecycle</h2>
+    <h3>Backend kitchen request lifecycle</h3>
+    <div class="flow">
+      <span>SUBMITTED</span><span>APPROVED_FULL or APPROVED_PARTIAL</span><span>DISPATCHED</span>
+      <span>RECEIVED or DISCREPANCY_REVIEW</span><span>CLOSED</span>
+    </div>
+    <p><code>REJECTED</code> is terminal before dispatch. Invalid transitions should return <code>409 Conflict</code>. The request remains the lifecycle aggregate; the dispatch voucher and stock movements are linked records.</p>
+    <h3>Current Kitchen UI mapping</h3>
+    <table>
+      <thead><tr><th>Backend status</th><th>Kitchen request UI label</th><th>Engineering note</th></tr></thead>
+      <tbody>
+        <tr><td><code>SUBMITTED</code></td><td>Pending GM Approval</td><td>Full approve and reject buttons enabled.</td></tr>
+        <tr><td><code>APPROVED</code> / <code>APPROVED_FULL</code></td><td>Approved</td><td>Ready for Inventory execution.</td></tr>
+        <tr><td><code>APPROVED_PARTIAL</code></td><td>Partially Fulfilled</td><td>Misleading: this is partial approval, not necessarily dispatch.</td></tr>
+        <tr><td><code>DISPATCHED</code></td><td>Partially Fulfilled</td><td>Delivery appears separately for confirmation.</td></tr>
+        <tr><td><code>RECEIVED</code></td><td>Fulfilled</td><td>Exact/accepted receipt complete.</td></tr>
+        <tr><td><code>REJECTED</code></td><td>Rejected</td><td>Stock unchanged.</td></tr>
+        <tr><td><code>DISCREPANCY_REVIEW</code>, <code>CLOSED</code></td><td>Falls back to Draft</td><td><span class="tag gap">mapping gap</span> Must be fixed when enhancing statuses.</td></tr>
+      </tbody>
+    </table>
+    <h3>Production exception lifecycle</h3>
+    <div class="flow">
+      <span>AWAITING_EXPLANATION</span><span>AWAITING_GM_REVIEW</span>
+      <span>NEEDS_INFORMATION</span><span>RESOLVED or ESCALATED</span>
+    </div>
+    <p>Kitchen Manager supplies a reason and evidence. GM supplies a review note and chooses Resolve, Request information, or Escalate. Both notes and attachments remain auditable.</p>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">Daily control surface</div>
+    <h2 id="dashboard">5. Kitchen dashboard</h2>
+    <p class="lead">The dashboard is a read-oriented overview. It polls the workspace every two seconds; the comment in code explicitly describes this as temporary until a real push channel exists.</p>
+    <h3>Features</h3>
+    <ul>
+      <li>Four KPI cards: pending requests, approved for dispatch, delivery confirmations, and SLA risk.</li>
+      <li>Active Kitchen Requests table with detail dialog.</li>
+      <li>Delivery Readiness table with detail dialog and link to Deliveries.</li>
+      <li>Header actions for Request Queue and New request dialog.</li>
+    </ul>
+    <table>
+      <thead><tr><th>Item</th><th>Source</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td>Pending KPI</td><td>Live count of <code>SUBMITTED</code></td><td>Awaiting a decision.</td></tr>
+        <tr><td>Approved KPI</td><td>Live count of approved statuses</td><td>Awaiting inventory issue.</td></tr>
+        <tr><td>Deliveries KPI</td><td>Live <code>DISPATCHED</code> count</td><td>Awaiting receipt confirmation.</td></tr>
+        <tr><td>SLA risk KPI</td><td>Demo seed</td><td>Not calculated from current requests.</td></tr>
+        <tr><td>Urgent banner</td><td>Hard-coded copy</td><td>“3 kitchen items…” is not a computed count.</td></tr>
+      </tbody>
+    </table>
+    <div class="case">
+      <div class="case-title">Dashboard smoke test</div>
+      <div class="case-body io">
+        <div><b>Input</b>Open <code>/dashboard/kitchen</code> as Kitchen Manager with two submitted requests and one dispatched request.</div>
+        <div><b>Expected output</b>Pending = 2; delivery confirmations = 1; live request rows render; clicking a request opens details without route navigation.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">Demand and governance</div>
+    <h2 id="requests">6. Kitchen requests and approvals</h2>
+    <h3>6.1 Create a request</h3>
+    <p>Open “New request.” The dialog loads active SKUs, active Kitchen locations, and live Main Inventory availability for the selected SKU. It persists the draft in browser local storage under <code>factory.kitchen.new-request.draft</code>.</p>
+    <table>
+      <thead><tr><th>Field</th><th>Required</th><th>Accepted input</th><th>Current behavior</th></tr></thead>
+      <tbody>
+        <tr><td>Destination kitchen</td><td>No</td><td>Active Kitchen location ID or Default</td><td>Default sends <code>null</code>; backend resolves destination policy.</td></tr>
+        <tr><td>Needed by</td><td>Yes</td><td>Local date/time</td><td>Converted with <code>new Date(value).toISOString()</code>.</td></tr>
+        <tr><td>SKU</td><td>Yes</td><td>Active SKU ID</td><td>Only one line is supported by this dialog.</td></tr>
+        <tr><td>Quantity</td><td>Yes</td><td>Integer grams, minimum 1</td><td>Default is 24,000 g.</td></tr>
+      </tbody>
+    </table>
+    <pre>{
+  "destinationLocationId": "kitchen-location-guid",
+  "lines": [{
+    "itemId": "sku-guid",
+    "requestedQtyG": 24000,
+    "needByDate": "2026-08-01T09:00:00.000Z"
+  }]
+}</pre>
+    <div class="case">
+      <div class="case-title">Happy path — submit request</div>
+      <div class="case-body io">
+        <div><b>Input</b>SKU = Flour; quantity = 24,000; needed by = future date/time; destination = Main Kitchen.</div>
+        <div><b>Expected output</b>Backend returns a request ID and <code>SUBMITTED</code>; dialog shows “Request submitted” plus ID; local draft is deleted; queue reload shows the request.</div>
+      </div>
+    </div>
+    <div class="case">
+      <div class="case-title">Availability warning</div>
+      <div class="case-body io">
+        <div><b>Input</b>Request 15,000 g when Main Inventory on hand is 12,000 g.</div>
+        <div><b>Expected output</b>Inline warning says requested quantity exceeds Main Inventory stock. Submission is still enabled; backend governance decides later.</div>
+      </div>
+    </div>
+    <div class="case">
+      <div class="case-title">Interrupted draft</div>
+      <div class="case-body io">
+        <div><b>Input</b>Enter values, close/navigate away, reopen the request dialog.</div>
+        <div><b>Expected output</b>Values restore with “Draft restored.” User may submit or “Discard recovered draft.”</div>
+      </div>
+    </div>
+
+    <h3>6.2 Request Queue</h3>
+    <p>Rows show request ID, owner, area, item count, requested/approved grams, priority, status, and three actions: View, Approve, Reject. View opens a detail dialog. Approve and Reject are enabled only when the mapped UI status is “Pending GM Approval.”</p>
+    <div class="callout warning">
+      <strong>Current filter limitation</strong>
+      Search, Area, and Status controls are rendered but have no state or filtering logic. They currently do not change the rows.
+    </div>
+    <div class="case">
+      <div class="case-title">Approve full</div>
+      <div class="case-body io">
+        <div><b>Input</b>Click Approve on a <code>SUBMITTED</code> request.</div>
+        <div><b>Expected output</b><code>POST .../approve-full</code>; backend returns <code>APPROVED_FULL</code>; row reloads as Approved; Inventory queue can see it.</div>
+      </div>
+    </div>
+    <div class="case">
+      <div class="case-title">Reject</div>
+      <div class="case-body io">
+        <div><b>Input</b>Click Reject; reason = “Duplicate service-window request.”</div>
+        <div><b>Expected output</b>Confirm stays disabled until reason is nonblank; backend status becomes <code>REJECTED</code>; reason is auditable; stock is unchanged.</div>
+      </div>
+    </div>
+    <h3>6.3 GM partial approval</h3>
+    <p>Partial approval is not exposed in the Kitchen Request Queue. In GM’s approval workspace, each line receives an approved gram quantity and a mandatory reason.</p>
+    <pre>{
+  "approvedQtyByLineId": {
+    "line-flour": 10000,
+    "line-butter": 4000
+  },
+  "reason": "Butter limited; approve available service quantity."
+}</pre>
+    <p><b>Expected:</b> request becomes <code>APPROVED_PARTIAL</code>; Inventory dispatch uses approved quantities, not original requested quantities.</p>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">Main Inventory execution</div>
+    <h2 id="dispatch">7. Inventory dispatch and FEFO</h2>
+    <h3>7.1 Dispatch Queue</h3>
+    <p>The Ready to Dispatch tab loads only <code>APPROVED_FULL</code> and <code>APPROVED_PARTIAL</code>. The Awaiting Kitchen Confirmation tab loads <code>DISPATCHED</code> requests without <code>receivedAt</code>.</p>
+    <ul>
+      <li>Kitchen filter is immediate.</li>
+      <li>Advanced filters: status, priority, SKU text, partial-only, waiting over 48 hours.</li>
+      <li>Waiting hours are calculated from approval time, falling back to submission time.</li>
+      <li>Over 48 hours maps to High priority; otherwise Normal.</li>
+      <li>Rows include details for request, ledger, and voucher.</li>
+    </ul>
+    <div class="callout warning">
+      <strong>Queue approximation</strong>
+      The row shows only the first line’s SKU ID; earliest expiry is not loaded in the queue and displays guidance to open the request. “Open exception if overdue” is visually present but has no action handler.
+    </div>
+    <h3>7.2 FEFO preview</h3>
+    <p>Record Dispatch accepts a request ID, fetches the backend pick list, and shows every request line plus batch allocations. FEFO means the earliest non-expired batch is consumed first. The page does not let the operator edit the batch or dispatched quantity; the backend constructs the pick list and dispatches the approved quantities.</p>
+    <div class="case">
+      <div class="case-title">FEFO split across batches</div>
+      <div class="case-body io">
+        <div><b>Input</b>Approved = 5,000 g. Batch A: 3,000 g, expiry 20 Aug. Batch B: 4,000 g, expiry 5 Sep.</div>
+        <div><b>Expected output</b>Pick list: A = 3,000 g, B = 2,000 g. Total picked = 5,000 g. Expired/inactive batches are excluded.</div>
+      </div>
+    </div>
+    <div class="case">
+      <div class="case-title">Concurrent stock change</div>
+      <div class="case-body io">
+        <div><b>Input</b>Load pick list; another transaction consumes a selected batch; click Confirm Dispatch.</div>
+        <div><b>Expected output</b><code>409</code>; client automatically refetches pick list and shows “Pick list refreshed. Review the updated batches and retry dispatch.” No partial local mutation.</div>
+      </div>
+    </div>
+    <h3>7.3 Confirm dispatch</h3>
+    <p><code>POST /api/factory/kitchen/requests/{id}/dispatch</code> should atomically deduct FEFO batches, create stock movements and dispatch voucher, stamp dispatch metadata, and set <code>DISPATCHED</code>. The result page restores the last pick/result snapshot from <code>sessionStorage</code> key <code>maharaja_last_kitchen_dispatch</code>.</p>
+    <div class="case">
+      <div class="case-title">Successful dispatch</div>
+      <div class="case-body io">
+        <div><b>Input</b>Approved request with a loaded sufficient pick list; click Confirm Dispatch.</div>
+        <div><b>Expected output</b>Result page shows status <code>DISPATCHED</code>, voucher ID, timestamps, request lines, FEFO batch breakdown; request moves to Awaiting Kitchen Confirmation.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">Kitchen-side truth</div>
+    <h2 id="deliveries">8. Receipt confirmation and discrepancies</h2>
+    <p>Deliveries are built from requests in <code>DISPATCHED</code>. Each line defaults its Received field to the approved quantity. The confirmation payload is keyed by request-line ID.</p>
+    <pre>{
+  "receivedQtyByLineId": {
+    "request-line-1": 24000,
+    "request-line-2": 3500
+  }
+}</pre>
+    <div class="case">
+      <div class="case-title">Exact receipt</div>
+      <div class="case-body io">
+        <div><b>Input</b>Dispatched 24,000 g; received 24,000 g.</div>
+        <div><b>Expected output</b>Kitchen stock increases by accepted quantity; receipt timestamp is set; request leaves the dispatched list and reaches the backend’s completed state.</div>
+      </div>
+    </div>
+    <div class="case">
+      <div class="case-title">Receipt variance</div>
+      <div class="case-body io">
+        <div><b>Input</b>Dispatched 24,000 g; received 23,500 g.</div>
+        <div><b>Expected output</b>Only accepted grams enter kitchen stock. Backend either closes within its configured tolerance or sets <code>DISCREPANCY_REVIEW</code>. Never assume a tolerance value in frontend code.</div>
+      </div>
+    </div>
+    <h3>Discrepancy report</h3>
+    <p>A request already in discrepancy review appears in the Discrepancy Reports section. Notes and at least one image are required; cost impact is optional and non-negative. Files upload first, then their attachment IDs are submitted with the report.</p>
+    <pre>{
+  "notes": "One container arrived damaged; 500 g missing.",
+  "costImpact": 175.50,
+  "attachmentIds": ["attachment-guid"]
+}</pre>
+    <div class="case">
+      <div class="case-title">Submit discrepancy evidence</div>
+      <div class="case-body io">
+        <div><b>Input</b>Notes, EGP 175.50, two JPG photos.</div>
+        <div><b>Expected output</b>Attachments upload; report endpoint returns <code>{ requestId, status, reported: true }</code>; success banner says report was sent for GM review.</div>
+      </div>
+    </div>
+    <h3>GM closure</h3>
+    <p>GM sees Kitchen discrepancies in the dashboard’s Discrepancy Review table. “Close discrepancy” calls <code>POST .../close-discrepancy</code>. Expected output is a closed request, retained audit history, and no further open discrepancy row.</p>
+    <div class="callout warning">
+      <strong>Display caveat</strong>
+      Before confirmation, the delivery summary initializes received grams to zero and variance to negative dispatched grams even though per-line inputs default to the dispatched/approved values. Treat line inputs as the actual pending command.
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">On-hand visibility</div>
+    <h2 id="stock">9. Kitchen Stock and Excel export</h2>
+    <p>Kitchen Managers are pinned to their assigned kitchen. GM can select among active Kitchen locations. The page queries current stock per location, flattens the results, then applies location and status filters.</p>
+    <table>
+      <thead><tr><th>Status</th><th>Rule, in priority order</th><th>Example</th></tr></thead>
+      <tbody>
+        <tr><td>Out of Stock</td><td><code>quantityG &lt;= 0</code></td><td>0 g</td></tr>
+        <tr><td>Expiring Soon</td><td>Expiry is today through 7 calendar days ahead</td><td>2,500 g expiring in 3 days</td></tr>
+        <tr><td>Low Stock</td><td>Positive and below 1,000 g</td><td>500 g, no near expiry</td></tr>
+        <tr><td>In Stock</td><td>Everything else</td><td>5,000 g</td></tr>
+      </tbody>
+    </table>
+    <p>Priority matters: 500 g expiring tomorrow is “Expiring Soon,” not “Low Stock.” The low-stock banner count uses all loaded rows, not the current filter.</p>
+    <div class="case">
+      <div class="case-title">Combined filtering</div>
+      <div class="case-body io">
+        <div><b>Input</b>Kitchen = Spices; Status = Low Stock.</div>
+        <div><b>Expected output</b>Only Spices rows with 0 &lt; quantity &lt; 1,000 g and not expiring within 7 days.</div>
+      </div>
+    </div>
+    <div class="case">
+      <div class="case-title">Excel export</div>
+      <div class="case-body io">
+        <div><b>Input</b>Apply filters, then click Export Excel.</div>
+        <div><b>Expected output</b>Download <code>kitchen-stock.xlsx</code> containing only filtered rows and columns SKU, Item, Kitchen, Quantity (g), Status.</div>
+      </div>
+    </div>
+    <div class="callout warning">
+      <strong>Backend interaction</strong>
+      Some current-stock implementations omit zero-quantity rows. In that environment the UI’s Out of Stock classification exists but cannot be reached with live data.
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">True post-trim cost</div>
+    <h2 id="prep">10. Prep loss and batch re-rating</h2>
+    <p>Prep loss models trimming, cleaning, peeling, or deboning. Weight decreases; money does not. Only the selected stock batch is re-rated.</p>
+    <pre>retainedValue = weightInG × ratePerGBefore
+ratePerGAfter = retainedValue ÷ weightOutG
+lostQtyG = weightInG − weightOutG</pre>
+    <h3>Workflow</h3>
+    <ol>
+      <li>Select Kitchen. Kitchen Manager has only their assigned kitchen.</li>
+      <li>Select an ingredient with positive stock.</li>
+      <li>Review individual batches, received date, remaining weight, current rate and held value.</li>
+      <li>Enter Weight out for one batch. UI previews Rate after.</li>
+      <li>Click Record. Current stock and batch list reload.</li>
+    </ol>
+    <div class="case">
+      <div class="case-title">Valid trim</div>
+      <div class="case-body io">
+        <div><b>Input</b>Weight in = 10,000 g; rate = 0.20 EGP/g; weight out = 8,000 g.</div>
+        <div><b>Expected output</b>Lost = 2,000 g; retained value = 2,000 EGP; new rate = 0.25 EGP/g; batch quantity becomes 8,000 g.</div>
+      </div>
+    </div>
+    <div class="case">
+      <div class="case-title">Blocked values</div>
+      <div class="case-body io">
+        <div><b>Input</b>Blank, zero, negative, equal to input, or greater than input.</div>
+        <div><b>Expected output</b>Record disabled. Zero means a write-off, not prep loss; weight out must be positive and strictly less than remaining batch quantity.</div>
+      </div>
+    </div>
+    <div class="callout danger">
+      <strong>Do not reduce value with weight.</strong>
+      If both weight and value are reduced proportionally, the rate stays unchanged and downstream recipe cost becomes falsely cheap. Prep loss deliberately concentrates the same value into fewer grams.
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">Read-only signals</div>
+    <h2 id="monitoring">11. Consumption and Kitchen Alerts</h2>
+    <h3>Consumption</h3>
+    <p>The table displays area, SKU, FEFO batch, planned grams, actual grams, variance, and status (On plan, Over plan, Under plan). It explicitly does not mutate stock.</p>
+    <h3>Alerts</h3>
+    <p>The table displays alert ID, area, priority, title, owner, age, linked record, and a Review action that navigates to Kitchen Requests.</p>
+    <div class="callout warning">
+      <strong>Current implementation: demo data</strong>
+      Both arrays come from <code>mock-kitchen-manager-repository.ts</code>, even though the workspace repository loads live requests and deliveries. Values such as Heavy Cream over plan and the Saffron blocked alert are fixed examples. Do not write business logic that treats them as live.
+    </div>
+    <div class="case">
+      <div class="case-title">Current behavior test</div>
+      <div class="case-body io">
+        <div><b>Input</b>Open Consumption or Alerts while backend request data changes.</div>
+        <div><b>Expected output</b>Demo rows remain unchanged. This verifies current behavior, not desired future behavior.</div>
+      </div>
+    </div>
+    <h3>Recommended enhancement boundary</h3>
+    <p>Introduce dedicated typed endpoints and repositories for consumption and alerts. Preserve kitchen scope, pagination, date filters, stable record IDs, and linked-detail routing. Remove fixed alert banners only after live severity/count data exists.</p>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">Production definition</div>
+    <h2 id="recipes">12. Recipes and immutable versioning</h2>
+    <p>A recipe defines a BOM and expected whole-dish loss. A production batch points to a recipe <em>version</em>, preserving historical truth when the recipe later changes.</p>
+    <h3>Create Recipe inputs</h3>
+    <table>
+      <thead><tr><th>Input</th><th>Rule</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td>Name</td><td>Required, nonblank</td><td>Trimmed before submission.</td></tr>
+        <tr><td>Category</td><td>Required, nonblank</td><td>Used for primary-recipe grouping.</td></tr>
+        <tr><td>Public</td><td>Boolean</td><td>Allows authorized production teams to discover it.</td></tr>
+        <tr><td>BOM lines</td><td>At least one; active ingredient SKU; quantity &gt; 0</td><td>Quantity per unit accepts decimal increments.</td></tr>
+        <tr><td>Loss carrier</td><td>Exactly one in normal UI</td><td>Radio selection clears the previous carrier.</td></tr>
+        <tr><td>Expected cooking/freezing loss</td><td>Fraction 0.0–1.0</td><td>Editable only by GM; Kitchen Manager sees disabled default/current values.</td></tr>
+      </tbody>
+    </table>
+    <pre>{
+  "name": "Tomato Soup",
+  "category": "Soup",
+  "isPublic": true,
+  "bomLines": [
+    { "ingredientItemId": "tomato-sku", "quantityPerUnit": 800, "isPrimary": true },
+    { "ingredientItemId": "stock-sku", "quantityPerUnit": 200, "isPrimary": false }
+  ],
+  "expectedCookingLossFactor": 0.10,
+  "expectedFreezingLossFactor": 0.02
+}</pre>
+    <div class="case">
+      <div class="case-title">Validation</div>
+      <div class="case-body io">
+        <div><b>Input</b>Blank name/category, quantity 0, or no loss carrier.</div>
+        <div><b>Expected output</b>Inline errors; no API call. Error examples: “Recipe name is required,” “Quantity per unit must be greater than zero,” and “Choose the ingredient that carries…loss.”</div>
+      </div>
+    </div>
+    <h3>Manage versions</h3>
+    <ul>
+      <li>View details does not navigate.</li>
+      <li>Manage opens current recipe and seeds an editable successor draft.</li>
+      <li>Saving creates a new immutable version; previous versions remain in history.</li>
+      <li>Archive blocks the current version from new production but preserves history.</li>
+      <li>Only GM sees Set Primary and can define expected loss standards.</li>
+      <li>Unsaved dialog changes require discard confirmation.</li>
+    </ul>
+    <div class="case">
+      <div class="case-title">Create successor version</div>
+      <div class="case-body io">
+        <div><b>Input</b>Change Tomato from 800 to 850 g/unit and save.</div>
+        <div><b>Expected output</b>New version number; old version remains readable; future batches use the new current version; existing batches retain their original version ID.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">Measured production</div>
+    <h2 id="production">13. Production batch workflow</h2>
+    <div class="flow">
+      <span>Create Batch</span><span>Record Stages</span><span>Consume Ingredients</span><span>Deviations</span><span>Finalize</span>
+    </div>
+    <h3>Step 1 — Create</h3>
+    <table>
+      <thead><tr><th>Input</th><th>Validation</th><th>Expected backend effect</th></tr></thead>
+      <tbody>
+        <tr><td>Recipe version</td><td>Required; current version from visible recipe</td><td>Copies planned ingredient quantities into batch.</td></tr>
+        <tr><td>Output SKU</td><td>Required active SKU</td><td>Final stock is created for this SKU.</td></tr>
+        <tr><td>Output location</td><td>Required Kitchen location</td><td>Kitchen Manager defaults to assigned kitchen.</td></tr>
+        <tr><td>Planned output</td><td>Grams &gt; 0</td><td>Planning and comparison value; not final booked weight.</td></tr>
+      </tbody>
+    </table>
+    <p>The frontend detects an identical in-progress batch (recipe version, output SKU, location, planned grams) and asks “Create anyway.” The backend also blocks starting if a required ingredient has zero stock in the kitchen.</p>
+    <h3>Step 2 — Record stages</h3>
+    <p>Available names, in order: <code>RECEIVING</code>, <code>PREPARATION</code>, <code>COOKING</code>, <code>FREEZING</code>. Each command contains stage name, positive quantity, and optional notes. The page can record multiple stages and shows who/when.</p>
+    <h3>Step 3 — Consume ingredients</h3>
+    <p>Every ingredient row is seeded from planned quantity, but the user submits the actual weighed grams. Each value must be finite and greater than zero. Stock is drawn from the batch’s own kitchen. The UI previews variance percentage.</p>
+    <pre>{
+  "actualQtyGByIngredientSkuId": {
+    "chicken-sku": 10200,
+    "spice-sku": 480
+  }
+}</pre>
+    <p><b>Expected:</b> FEFO stock exits, actual consumption and cost recorded, deviations created when backend tolerance is exceeded.</p>
+    <h3>Step 4 — Deviations</h3>
+    <p>If deviations exist, show expected, actual, allowed tolerance, variance, total input cost, and effective cost. Kitchen Manager supplies a reason (max 1,000 characters) and one PNG/JPEG/PDF evidence file.</p>
+    <h3>Step 5 — Finalize</h3>
+    <p>The final stock quantity comes from the last configured stage—currently <code>FREEZING</code>—not from planned output and not from a finalize payload. The UI requires a positive Freezing stage weight. Finalize sends an empty body.</p>
+    <div class="case">
+      <div class="case-title">Complete production example</div>
+      <div class="case-body io">
+        <div><b>Input</b>Plan 10,000 g; stages: Receiving 11,000, Preparation 10,500, Cooking 9,800, Freezing 9,600; actual ingredient weights entered; no unresolved backend block.</div>
+        <div><b>Expected output</b>Status <code>FINALIZED</code>; 9,600 g output booked to selected kitchen; effective cost per gram reflects actual input cost divided by actual output; stage yield report is retained.</div>
+      </div>
+    </div>
+    <div class="callout warning">
+      <strong>Frontend versus backend validation</strong>
+      The UI’s Next button can move from Stages without checking that every required stage exists, and the deviation page exposes Next to Finalize even before an explanation. The backend must reject invalid completion. Do not weaken those server checks.
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">Governed variance</div>
+    <h2 id="exceptions">14. Yield and discrepancy exceptions</h2>
+    <h3>Queue and filters</h3>
+    <p>Filters: Open, Awaiting explanation, Awaiting GM review, Needs information, Resolved, Escalated. The queue shows batch, recorded time, ingredient/yield signal counts, and status.</p>
+    <h3>Kitchen Manager action</h3>
+    <div class="case">
+      <div class="case-title">Explain an exception</div>
+      <div class="case-body io">
+        <div><b>Input</b>Status = <code>AWAITING_EXPLANATION</code> or <code>NEEDS_INFORMATION</code>; explanation nonblank; one PNG/JPEG/PDF.</div>
+        <div><b>Expected output</b>Evidence uploads, acknowledgment command succeeds, status becomes <code>AWAITING_GM_REVIEW</code>, explanation and attachment IDs remain visible.</div>
+      </div>
+    </div>
+    <h3>GM action</h3>
+    <table>
+      <thead><tr><th>Decision</th><th>Required input</th><th>Expected status</th></tr></thead>
+      <tbody>
+        <tr><td>Resolve</td><td>Nonblank review note</td><td><code>RESOLVED</code></td></tr>
+        <tr><td>Request information</td><td>Nonblank review note</td><td><code>NEEDS_INFORMATION</code></td></tr>
+        <tr><td>Escalate</td><td>Nonblank review note</td><td><code>ESCALATED</code></td></tr>
+      </tbody>
+    </table>
+    <h3>Yield detail</h3>
+    <p>Each stage yield contains input/output weight, actual loss factor, expected loss factor, variance factor, and whether it is outside standard. Expected cooking/freezing factors come from the GM-controlled recipe version. These standards flag behavior; they do not directly set price.</p>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">Integration reference</div>
+    <h2 id="api">15. Current frontend API contracts</h2>
+    <p class="lead">These paths and payloads come from <code>packages/api/src/factory/services.ts</code> and <code>dto.ts</code>. Backend source is outside this repository, so confirm server rules before changing the contract.</p>
+    <table class="compact">
+      <thead><tr><th>Method and path</th><th>Input / output</th><th>Used by</th></tr></thead>
+      <tbody>
+        <tr><td><code>GET /kitchen/requests</code></td><td>Query status/requester/from/to/limit/offset → request array</td><td>Dashboard, Requests, Deliveries</td></tr>
+        <tr><td><code>POST /kitchen/requests</code></td><td>Destination + lines → request</td><td>New request</td></tr>
+        <tr><td><code>POST /kitchen/requests/{id}/approve-full</code></td><td>Empty → request</td><td>Kitchen/GM approval</td></tr>
+        <tr><td><code>POST /kitchen/requests/{id}/approve-partial</code></td><td>Line quantity map + reason → request</td><td>GM approval</td></tr>
+        <tr><td><code>POST /kitchen/requests/{id}/reject</code></td><td>Reason → request</td><td>Kitchen/GM approval</td></tr>
+        <tr><td><code>GET /kitchen/requests/{id}/availability</code></td><td>→ onHand/requested/sufficient per SKU</td><td>Typed but not used by Kitchen queue</td></tr>
+        <tr><td><code>GET /kitchen/requests/{id}/pick-list</code></td><td>→ FEFO lines and batches</td><td>Record Dispatch</td></tr>
+        <tr><td><code>POST /kitchen/requests/{id}/dispatch</code></td><td>Empty → dispatched request</td><td>Record Dispatch</td></tr>
+        <tr><td><code>POST /kitchen/requests/{id}/confirm-receipt</code></td><td>Received grams by line ID → request</td><td>Deliveries</td></tr>
+        <tr><td><code>POST /kitchen/requests/{id}/discrepancy-report</code></td><td>Notes, optional cost, attachment IDs → report result</td><td>Deliveries</td></tr>
+        <tr><td><code>POST /kitchen/requests/{id}/close-discrepancy</code></td><td>Empty → request</td><td>GM workspace</td></tr>
+        <tr><td><code>POST /kitchen/stock/{batchId}/prep-loss</code></td><td>Weight out → before/after rates and retained value</td><td>Prep Loss</td></tr>
+        <tr><td><code>POST /kitchen/transfers</code></td><td>From/to + SKU/batch/quantity lines → voucher</td><td><span class="tag gap">no current UI</span></td></tr>
+        <tr><td><code>GET/POST /recipes</code></td><td>List or create recipe</td><td>Recipes</td></tr>
+        <tr><td><code>POST /recipes/{id}/versions</code></td><td>BOM + expected losses → version</td><td>Manage Recipe</td></tr>
+        <tr><td><code>POST /recipes/{id}/archive?versionId=...</code></td><td>Empty → archived version</td><td>Manage Recipe</td></tr>
+        <tr><td><code>PUT /recipes/{id}/primary</code></td><td>Empty → recipe</td><td>GM only UI</td></tr>
+        <tr><td><code>GET/POST /production-batches</code></td><td>List or create batch</td><td>Production Batches</td></tr>
+        <tr><td><code>POST /production-batches/{id}/stages</code></td><td>Stage, grams, optional time/notes → batch</td><td>Record Stages</td></tr>
+        <tr><td><code>POST /production-batches/{id}/consume</code></td><td>Actual grams by ingredient SKU → batch</td><td>Consume Ingredients</td></tr>
+        <tr><td><code>POST /production-batches/{id}/acknowledge-deviations</code></td><td>Notes + attachment IDs → batch</td><td>Kitchen explanation</td></tr>
+        <tr><td><code>POST /production-batches/{id}/review-deviations</code></td><td>Decision + notes → batch</td><td>GM review</td></tr>
+        <tr><td><code>GET .../{id}/cost|deviations|yield</code></td><td>→ cost, ingredient variance, stage yield</td><td>Batch/exception detail</td></tr>
+        <tr><td><code>POST /production-batches/{id}/finalize</code></td><td>Empty → finalized batch</td><td>Finalize</td></tr>
+      </tbody>
+    </table>
+    <div class="callout">
+      <strong>Idempotency and errors</strong>
+      Mutating API requests should use the shared client’s idempotency behavior. Expect validation <code>400</code>, authorization <code>401/403</code>, missing/scoped-away records <code>404</code>, and invalid transition/concurrency/stock conflicts <code>409</code>. Preserve the server’s actionable message.
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">Try every part</div>
+    <h2 id="cases">16. End-to-end test checklist</h2>
+    <p>Use disposable seeded data. Record request IDs, batch IDs, voucher IDs, before/after stock, user, timestamp, response status, and screenshots. Do not reuse a finalized or closed aggregate for a mutation test.</p>
+    <table class="checklist compact">
+      <thead><tr><th>✓</th><th>Case</th><th>Input</th><th>Expected output</th></tr></thead>
+      <tbody>
+        <tr><td>□</td><td>K-01 Login/scope</td><td>Kitchen Manager credentials</td><td>Redirect to Kitchen; no Main Inventory dispatch navigation; assigned kitchen only.</td></tr>
+        <tr><td>□</td><td>K-02 Dashboard</td><td>Known submitted/approved/dispatched data</td><td>Three live KPI counts agree with APIs; request/detail dialogs work.</td></tr>
+        <tr><td>□</td><td>K-03 Request validation</td><td>Missing date, quantity 0</td><td>Submit disabled/native validation; no POST.</td></tr>
+        <tr><td>□</td><td>K-04 Request submit</td><td>Active SKU, 24,000 g, future date</td><td>ID returned; <code>SUBMITTED</code>; draft cleared.</td></tr>
+        <tr><td>□</td><td>K-05 Draft recovery</td><td>Close incomplete request and reopen</td><td>Draft restored; discard resets default 24,000 g.</td></tr>
+        <tr><td>□</td><td>K-06 Full approve</td><td>Submitted request</td><td><code>APPROVED_FULL</code>; Inventory queue row appears.</td></tr>
+        <tr><td>□</td><td>K-07 Partial approve</td><td>GM line map below requested + reason</td><td><code>APPROVED_PARTIAL</code>; approved grams preserved per line.</td></tr>
+        <tr><td>□</td><td>K-08 Reject</td><td>Submitted request + reason</td><td><code>REJECTED</code>; no stock movement.</td></tr>
+        <tr><td>□</td><td>K-09 Invalid decision</td><td>Approve rejected/dispatched request</td><td><code>409</code>; unchanged request and ledger.</td></tr>
+        <tr><td>□</td><td>K-10 FEFO preview</td><td>Two sufficient batches with different expiry</td><td>Earlier expiry selected first; quantities total approved.</td></tr>
+        <tr><td>□</td><td>K-11 Expired stock</td><td>Only expired positive-quantity batch</td><td>Deficient/no valid pick; dispatch blocked.</td></tr>
+        <tr><td>□</td><td>K-12 Dispatch</td><td>Approved request + valid pick list</td><td><code>DISPATCHED</code>, voucher, stock exit, result snapshot.</td></tr>
+        <tr><td>□</td><td>K-13 Dispatch race</td><td>Consume stock after preview</td><td><code>409</code>; client refreshes pick list; no corruption.</td></tr>
+        <tr><td>□</td><td>K-14 Exact receipt</td><td>Received = dispatched per line</td><td>Accepted stock enters kitchen; request completes.</td></tr>
+        <tr><td>□</td><td>K-15 Variance receipt</td><td>Received below dispatched</td><td>Accepted amount only; tolerance or discrepancy state applied server-side.</td></tr>
+        <tr><td>□</td><td>K-16 Discrepancy evidence</td><td>Notes + cost + photo</td><td>Attachment and report retained; GM review row.</td></tr>
+        <tr><td>□</td><td>K-17 Close discrepancy</td><td>GM close action</td><td><code>CLOSED</code>; audit retained; open row removed.</td></tr>
+        <tr><td>□</td><td>K-18 Stock filters</td><td>Kitchen + each status</td><td>Rows satisfy exact priority rules.</td></tr>
+        <tr><td>□</td><td>K-19 Stock export</td><td>Filtered rows</td><td><code>kitchen-stock.xlsx</code> contains only visible set.</td></tr>
+        <tr><td>□</td><td>K-20 Prep loss</td><td>10,000 g at .20 → 8,000 g</td><td>2,000 g loss; value 2,000; rate .25.</td></tr>
+        <tr><td>□</td><td>K-21 Prep invalid</td><td>0, negative, equal, above input</td><td>Button disabled and explanatory error.</td></tr>
+        <tr><td>□</td><td>K-22 Recipe validation</td><td>Blank identity/no carrier/zero quantity</td><td>Inline errors; no request.</td></tr>
+        <tr><td>□</td><td>K-23 Recipe create</td><td>Valid BOM and carrier</td><td>Recipe + first version; success feedback.</td></tr>
+        <tr><td>□</td><td>K-24 Recipe version</td><td>Changed BOM</td><td>Successor version; old history unchanged.</td></tr>
+        <tr><td>□</td><td>K-25 Recipe archive</td><td>Current active version</td><td>Archived; blocked from new batch selection/server start.</td></tr>
+        <tr><td>□</td><td>K-26 Batch zero stock</td><td>Recipe ingredient absent in kitchen</td><td><code>409</code> guidance to request ingredient first.</td></tr>
+        <tr><td>□</td><td>K-27 Batch duplicate</td><td>Identical in-progress inputs</td><td>Warning and explicit “Create anyway” decision.</td></tr>
+        <tr><td>□</td><td>K-28 Batch stages</td><td>Four positive stage weights</td><td>Ordered stage history with actor/time/notes.</td></tr>
+        <tr><td>□</td><td>K-29 Consume exact</td><td>Actual = expected</td><td>Stock exits; no ingredient deviation beyond tolerance.</td></tr>
+        <tr><td>□</td><td>K-30 Consume deviation</td><td>Actual exceeds tolerance</td><td>Deviation rows and exception state.</td></tr>
+        <tr><td>□</td><td>K-31 Explain exception</td><td>Reason + evidence</td><td><code>AWAITING_GM_REVIEW</code>.</td></tr>
+        <tr><td>□</td><td>K-32 GM request info</td><td>Review note + REQUEST_INFORMATION</td><td><code>NEEDS_INFORMATION</code>; KM can respond again.</td></tr>
+        <tr><td>□</td><td>K-33 Finalize</td><td>Freezing weight present and rules satisfied</td><td><code>FINALIZED</code>; actual output booked.</td></tr>
+        <tr><td>□</td><td>K-34 Cross-kitchen attack</td><td>Other kitchen’s IDs</td><td>No data disclosure or mutation.</td></tr>
+        <tr><td>□</td><td>K-35 Keyboard/RTL</td><td>Keyboard-only, Arabic, phone/tablet/desktop</td><td>No trap/overflow; focus returns after dialogs; labels remain named.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">Know before modifying</div>
+    <h2 id="gaps">17. Current implementation gaps and engineering traps</h2>
+    <table>
+      <thead><tr><th>Area</th><th>Current fact</th><th>Risk / next action</th></tr></thead>
+      <tbody>
+        <tr><td>Consumption/Alerts</td><td>Demo arrays remain in live workspace.</td><td>Add real endpoints/repositories before promising live behavior.</td></tr>
+        <tr><td>Request filters</td><td>Controls render but do not filter.</td><td>Wire controlled state and test search/status/area together.</td></tr>
+        <tr><td>Request status mapper</td><td>Discrepancy/CLOSED fall back to Draft.</td><td>Use exhaustive typed mapping; add unit tests for every backend status.</td></tr>
+        <tr><td>Area/station/priority</td><td>API requests map to Main Kitchen, station “—”, Medium priority.</td><td>Carry real location metadata or remove false precision.</td></tr>
+        <tr><td>Single-line create</td><td>API supports multiple lines; dialog supports one.</td><td>Decide whether to add a line editor or formally constrain API use.</td></tr>
+        <tr><td>Live availability</td><td>Dialog checks Main Inventory by SKU only.</td><td>It warns but does not reserve or guarantee stock.</td></tr>
+        <tr><td>Self-approval</td><td>Kitchen Queue exposes full approve and reject.</td><td>Confirm current backend/business separation-of-duties policy.</td></tr>
+        <tr><td>Delivery summary</td><td>Uses approved as dispatched; received starts at zero.</td><td>Prefer actual voucher line quantities and pending input state.</td></tr>
+        <tr><td>Dispatch queue status</td><td><code>DISPATCHED</code> maps to UI “FULFILLED” inside repository.</td><td>Semantic mismatch, though displayed in awaiting-confirmation tab.</td></tr>
+        <tr><td>Overdue exception button</td><td>Enabled at &gt;48h but no click handler.</td><td>Implement a real exception command or remove action.</td></tr>
+        <tr><td>Direct transfers</td><td>Typed API exists; no Kitchen UI uses it.</td><td>Do not claim feature completeness until a governed UI/journey exists.</td></tr>
+        <tr><td>Production stepper</td><td>Client navigation can advance before all domain prerequisites.</td><td>Backend must remain authoritative; mirror rules for earlier feedback.</td></tr>
+        <tr><td>Polling</td><td>Kitchen workspace refetches 3 request lists every 2 seconds.</td><td>Potential load/race/flicker; replace with query caching/push when available.</td></tr>
+        <tr><td>Old documents</td><td>Some mention removed route and obsolete consume/finalize payloads.</td><td>Prefer current typed client and update docs with code changes.</td></tr>
+      </tbody>
+    </table>
+    <h3>Browser verification performed for this manual</h3>
+    <p>Kitchen-focused mocked E2E run on 30 July 2026: 12 passed in the parallel pass, 4 live-credential Kitchen Stock tests skipped, and 3 initially timed out. Serial rerun passed the production five-step workflow and GM exception resolution. One Kitchen Stock keyboard/filter case remained failing because the test expected zero rows after selecting the last status option while current mock data produced one row. This is a test-data/expectation contract requiring team review.</p>
+    <div class="callout">
+      <strong>Environment limit</strong>
+      No backend was listening on ports 5087/3000 at review start. The interactive browser tests used their route mocks. Live ledger mutations, database constraints, and server authorization were therefore inferred from typed contracts and repository documentation, not re-executed against the .NET service in this session.
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">Engineering playbook</div>
+    <h2 id="change">18. How to safely change Kitchen behavior</h2>
+    <h3>Before coding</h3>
+    <ol>
+      <li>Name the aggregate: request, stock batch, recipe version, production batch, or exception.</li>
+      <li>Write the allowed starting statuses and exact resulting status.</li>
+      <li>Identify actor and kitchen scope.</li>
+      <li>Write stock/value invariants and concurrency behavior.</li>
+      <li>Decide whether the change is backend truth, frontend preview, or both.</li>
+    </ol>
+    <h3>Implementation order</h3>
+    <ol>
+      <li>Update backend command/query and tests first when domain truth changes.</li>
+      <li>Update DTO and typed service in <code>packages/api</code>.</li>
+      <li>Update repository mapping; make status handling exhaustive.</li>
+      <li>Update application hook and keep command sequencing explicit.</li>
+      <li>Update UI feedback, validation, loading/error/empty states, RTL and keyboard behavior.</li>
+      <li>Add unit tests for pure mapping/calculation and E2E for the user journey.</li>
+      <li>Test exact, boundary, invalid, duplicate, concurrent, expired, unauthorized, and cross-kitchen cases.</li>
+    </ol>
+    <h3>Review checklist</h3>
+    <table class="checklist">
+      <tbody>
+        <tr><td>□</td><td>All quantities use grams; dates are explicit ISO values; money rounding stays server-defined.</td></tr>
+        <tr><td>□</td><td>No expired/inactive batch can enter FEFO.</td></tr>
+        <tr><td>□</td><td>No stock goes negative and conflict messages show requested/available/shortfall.</td></tr>
+        <tr><td>□</td><td>Kitchen Manager cannot see or mutate another kitchen’s data.</td></tr>
+        <tr><td>□</td><td>Repeated clicks/retries cannot duplicate stock movement.</td></tr>
+        <tr><td>□</td><td>Frontend state is refreshed after mutation and stale conflicts are recoverable.</td></tr>
+        <tr><td>□</td><td>Every disabled action has a visible reason; errors preserve form data.</td></tr>
+        <tr><td>□</td><td>English/Arabic, LTR/RTL, keyboard, mobile/tablet/desktop all work.</td></tr>
+        <tr><td>□</td><td>Audit trail contains actor, time, reason, evidence, prior/new state, and linked record IDs.</td></tr>
+        <tr><td>□</td><td>Documentation and test fixtures changed with the contract.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">Quick reference</div>
+    <h2 id="glossary">19. Glossary and practical setup</h2>
+    <table>
+      <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td>FEFO</td><td>First Expired, First Out: consume the valid batch with earliest expiry first.</td></tr>
+        <tr><td>BOM</td><td>Bill of Materials: ingredient SKU and quantity-per-unit lines for a recipe version.</td></tr>
+        <tr><td>Loss carrier</td><td>The ingredient whose finished-output weight absorbs whole-batch cook/freezing shrink.</td></tr>
+        <tr><td>Prep loss</td><td>Physical weight removed before production while batch value is retained.</td></tr>
+        <tr><td>Deviation</td><td>Actual ingredient or stage-yield result outside a GM-controlled tolerance/standard.</td></tr>
+        <tr><td>Dispatch voucher</td><td>Record proving an approved Main Inventory issue to Kitchen.</td></tr>
+        <tr><td>Idempotency</td><td>Retrying the same command does not create duplicate business effects.</td></tr>
+        <tr><td>409 Conflict</td><td>Request shape may be valid, but current state/stock/concurrency makes the operation illegal.</td></tr>
+      </tbody>
+    </table>
+    <h3>Local frontend</h3>
+    <pre>npm install
+npm run dev:factory
+# http://localhost:3000</pre>
+    <h3>Known development accounts from project validation notes</h3>
+    <table class="compact">
+      <thead><tr><th>Persona</th><th>Username examples</th><th>Password in seeded validation environment</th></tr></thead>
+      <tbody>
+        <tr><td>General Manager</td><td><code>gm</code></td><td><code>P@ssw0rd!2026</code></td></tr>
+        <tr><td>Inventory Manager</td><td><code>inventory</code></td><td><code>P@ssw0rd!2026</code></td></tr>
+        <tr><td>Main Kitchen Manager</td><td><code>kitchen</code> or <code>kitchen@maharaja.local</code></td><td><code>P@ssw0rd!2026</code></td></tr>
+        <tr><td>Spices Kitchen Manager</td><td><code>kitchen-spices</code></td><td><code>P@ssw0rd!2026</code></td></tr>
+      </tbody>
+    </table>
+    <p class="small">Credentials are seed/environment dependent. Never copy them into production, source code, screenshots, or support tickets.</p>
+    <h3>Fast debugging sequence</h3>
+    <ol>
+      <li>Capture URL, role, kitchen location ID, record ID, current status, request payload, response code/body.</li>
+      <li>Check whether the page uses live data, demo data, or a simplified repository mapping.</li>
+      <li>Inspect Network: was the command sent once, did a <code>409</code> refresh state, did attachment upload finish?</li>
+      <li>Compare API DTO with repository mapper and UI model; status/quantity loss often happens there.</li>
+      <li>Reproduce with the other role and with another kitchen to catch permission/scope leaks.</li>
+    </ol>
+    <div class="callout success">
+      <strong>One-sentence brief</strong>
+      Kitchen is a governed chain from demand to accepted stock to measured production: requests authorize movement, FEFO preserves inventory quality, receipt establishes kitchen truth, recipes plan, scales measure, and exceptions preserve accountability.
+    </div>
+    <div class="footer-note">
+      Evidence basis: current frontend routes, role guards, feature UI, application hooks, repositories,
+      typed API DTOs/services, existing project validation notes, and kitchen-focused Playwright tests.
+      Generated from repository state reviewed on 30 July 2026.
+    </div>
+  </section>
+</body>
+</html>
