@@ -19,17 +19,12 @@ import {
   TableStateRow,
 } from "@maharaja/ui";
 import { DataTableScroll, PageContainer, PageHeader, SectionCard } from "@/components";
-import { formatGrams, shortId, toneBadge, useFactoryTranslation, useLocationNames, userName } from "../../../lib";
+import { formatDateTime, formatGrams, shortId, toneBadge, useFactoryTranslation, useLocationNames, userName } from "../../../lib";
 import { skusApi } from "@/lib/api";
 import type { Sku } from "@maharaja/api/factory";
 import { useBranchDiscrepancyReport } from "../application/use-branch-discrepancy-report";
 
 const ALL_STATUSES = "__all__";
-
-function formatDateTime(value: string | null) {
-  if (!value) return "—";
-  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
-}
 
 function statusTone(status: string): "success" | "warning" | "info" {
   if (status === "DISCREPANCY_REVIEW") return "warning";

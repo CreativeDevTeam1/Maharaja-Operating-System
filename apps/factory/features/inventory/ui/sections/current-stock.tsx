@@ -277,7 +277,7 @@ function CurrentStockRow({
                         <React.Fragment key={batch.id}>
                           <TableRow>
                             <TableCell className="font-mono text-xs text-muted-foreground">
-                              {new Date(batch.receivedAt).toLocaleDateString(isRtl ? "ar-EG" : "en-US")}
+                              {new Date(batch.receivedAt).toLocaleDateString(isRtl ? "ar-EG" : "en-US", { timeZone: "Africa/Cairo" })}
                             </TableCell>
                             <TableCell className="text-end font-mono text-xs tabular-nums">
                               <span dir="ltr">{formatGrams(batch.remainingQtyG)}</span>

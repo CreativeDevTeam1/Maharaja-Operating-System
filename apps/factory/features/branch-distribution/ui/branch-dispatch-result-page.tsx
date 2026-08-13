@@ -30,22 +30,9 @@ import {
   SummaryGrid,
   SummaryItem,
 } from "@/components";
-import { shortId, useFactoryTranslation, useLocationNames } from "../../../lib";
+import { formatDate, formatDateTime, shortId, useFactoryTranslation, useLocationNames } from "../../../lib";
 import { useBranchDispatchResult } from "../application/use-branch-dispatch-result";
 import { formatGrams } from "../domain/formatting";
-
-function formatDateTime(value: string | null) {
-  if (!value) return "—";
-  return new Intl.DateTimeFormat("en-GB", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
-}
-
-function formatDate(value: string | null) {
-  if (!value) return "—";
-  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(new Date(value));
-}
 
 export function BranchDispatchResultPage({ requestId }: { requestId?: string }) {
   const { t } = useFactoryTranslation();

@@ -33,6 +33,53 @@ export function formatDateTime(iso: string | null | undefined): string {
   return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: CAIRO_TZ }).format(date);
 }
 
+/** "10:32" — always Cairo time, regardless of the viewer's own browser timezone. */
+export function formatTime(iso: string | null | undefined): string {
+  const date = parsed(iso);
+  if (!date) return "—";
+  return new Intl.DateTimeFormat("en-GB", { timeStyle: "short", timeZone: CAIRO_TZ }).format(date);
+}
+
+/**
+ * Converts a Cairo wall-clock date+time (e.g. a shift's start time on a given work date) to
+ * the real UTC instant it represents, DST-aware. Needed before comparing against a UTC-ISO
+ * value from the API (e.g. clockInAt) — without this, the comparison silently assumes the
+ * viewer's browser is set to Cairo time, which breaks the moment someone views the page from
+ * elsewhere, and drifts by up to an hour across Egypt's DST boundary either way.
+ */
+export function cairoWallClockToUtc(dateStr: string, timeStr: string): Date {
+  const naiveUtc = new Date(`${dateStr}T${timeStr}:00Z`);
+  const offsetMinutes = cairoOffsetMinutesAt(naiveUtc);
+  return new Date(naiveUtc.getTime() - offsetMinutes * 60_000);
+}
+
+function cairoOffsetMinutesAt(date: Date): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: CAIRO_TZ,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  })
+    .formatToParts(date)
+    .reduce<Record<string, string>>((acc, part) => {
+      if (part.type !== "literal") acc[part.type] = part.value;
+      return acc;
+    }, {});
+  const asUtc = Date.UTC(
+    Number(parts.year),
+    Number(parts.month) - 1,
+    Number(parts.day),
+    Number(parts.hour),
+    Number(parts.minute),
+    Number(parts.second),
+  );
+  return Math.round((asUtc - date.getTime()) / 60_000);
+}
+
 /**
  * First 8 chars of a UUID as an uppercase reference code, e.g. "#5333940D",
  * or "KR-5333940D" when the record type has a prefix.

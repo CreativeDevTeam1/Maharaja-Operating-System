@@ -4,6 +4,7 @@ import * as React from "react";
 import type { AdjustmentResult } from "../domain/types";
 import { inventoryAdjustmentService } from "../infrastructure";
 import { inventoryAdjustmentsApi } from "@/lib/api";
+import { formatDateTime } from "@/lib";
 
 function toStatus(status: string): AdjustmentResult["status"] {
   if (status === "Approved") return "Approved";
@@ -33,7 +34,7 @@ export function useAdjustmentResult(): AdjustmentResult | null {
           status: toStatus(current.status),
           decidedBy: current.approvedByUserId || current.rejectedByUserId ? "General Manager" : previous.decidedBy,
           decisionTime: current.approvedAt || current.rejectedAt
-            ? new Date(current.approvedAt ?? current.rejectedAt ?? "").toLocaleString("en-GB")
+            ? formatDateTime(current.approvedAt ?? current.rejectedAt)
             : previous.decisionTime,
           rejectionReason: current.rejectionReason ?? previous.rejectionReason,
           transferVoucherId: current.transferVoucherId ?? previous.transferVoucherId,

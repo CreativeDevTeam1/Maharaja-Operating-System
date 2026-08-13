@@ -17,7 +17,7 @@ import {
   Textarea,
 } from "@maharaja/ui";
 import { FieldBlock, StatusBanner } from "@/components";
-import { formatGrams, shortId, useFactoryTranslation } from "@/lib";
+import { formatGrams, formatTime, shortId, useFactoryTranslation } from "@/lib";
 import { coverageOf, coverageRatio, maxApprovable, type ApprovalMode } from "../domain/approval";
 import type { CoverageLevel, KitchenLineAvailability } from "../domain/types";
 import { useKitchenDecision } from "../application/use-kitchen-decision";
@@ -227,7 +227,7 @@ export function KitchenDecisionDialog({
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
               <span>
                 {t("kitchenDecision.checkedAt", {
-                  time: new Date(snapshot.checkedAt).toLocaleTimeString("en-GB"),
+                  time: formatTime(snapshot.checkedAt),
                 })}
               </span>
               <Button

@@ -34,22 +34,9 @@ import {
   SummaryGrid,
   SummaryItem,
 } from "@/components";
-import { shortId, useFactoryTranslation } from "../../../lib";
+import { formatDate, formatDateTime, shortId, useFactoryTranslation } from "../../../lib";
 import { formatGrams } from "../domain/formatting";
 import { useKitchenDispatch } from "../application/use-kitchen-dispatch";
-
-function formatDateTime(value: string | null) {
-  if (!value) return "—";
-  return new Intl.DateTimeFormat("en-GB", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
-}
-
-function formatDate(value: string | null) {
-  if (!value) return "—";
-  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(new Date(value));
-}
 
 export function RecordDispatchPage({ initialRequestId = "" }: { initialRequestId?: string }) {
   const { t } = useFactoryTranslation();

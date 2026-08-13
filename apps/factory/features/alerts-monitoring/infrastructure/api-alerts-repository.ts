@@ -1,6 +1,6 @@
 import type { CurrentStockResponse, DeadLetterSummary } from "@maharaja/api/factory";
 import { deadLettersApi, inventoryApi } from "../../../lib/api";
-import { formatGrams, shortId } from "../../../lib/formatting";
+import { formatDateTime, formatGrams, shortId } from "../../../lib/formatting";
 import type { AlertsRepository } from "../application/alerts-service";
 import type { AlertRow } from "../domain/types";
 
@@ -18,19 +18,6 @@ const STORAGE_KEY = "maharaja_selected_alert";
 const LOW_STOCK_THRESHOLD_G = 5000;
 const LOW_STOCK_MAX_ROWS = 12;
 
-function timestampLabel(iso: string | undefined): string {
-  if (!iso) return "";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleString("en-GB", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
 function lowStockAlerts(rows: CurrentStockResponse[]): AlertRow[] {
   return rows
     .filter((row) => row.quantityG <= LOW_STOCK_THRESHOLD_G)
@@ -47,7 +34,7 @@ function lowStockAlerts(rows: CurrentStockResponse[]): AlertRow[] {
         sku: skuLabel,
         location: row.locationCode,
         message: `Stock at ${formatGrams(row.quantityG)} — at or below the ${formatGrams(LOW_STOCK_THRESHOLD_G)} reorder threshold.`,
-        createdAt: timestampLabel(new Date().toISOString()),
+        createdAt: formatDateTime(new Date().toISOString()),
         linkedRecord: row.skuCode,
         linkedHref: "/dashboard/skus",
         linkedModule: "SKUs",
@@ -71,7 +58,7 @@ function financeFailureAlerts(rows: DeadLetterSummary[]): AlertRow[] {
     sku: `${row.recordType} ${row.recordId.slice(0, 8)}`,
     location: row.destination,
     message: `Outbound ${row.recordType} failed ${row.attemptCount} time(s) to ${row.destination}.`,
-    createdAt: timestampLabel(row.deadLetteredAt),
+    createdAt: formatDateTime(row.deadLetteredAt),
     linkedRecord: shortId(row.recordId),
     linkedHref: "/dashboard/admin/dead-letters",
     linkedModule: "Dead-Letter Queue",

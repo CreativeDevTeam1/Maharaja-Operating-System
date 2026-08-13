@@ -562,7 +562,7 @@ export function RecipesPage() {
                                         <TableRow key={version.id} className={version.isArchived ? "opacity-70" : undefined}>
                                           <TableCell className="ps-4 font-mono text-xs">v{version.versionNumber}</TableCell>
                                           <TableCell className="font-mono text-xs">
-                                            {new Date(version.effectiveFrom).toLocaleDateString(dateLocale)}
+                                            {new Date(version.effectiveFrom).toLocaleDateString(dateLocale, { timeZone: "Africa/Cairo" })}
                                           </TableCell>
                                           <TableCell>
                                             <Badge variant="outline" className={toneBadge[version.isArchived ? "default" : "success"]}>
