@@ -385,6 +385,7 @@ export function ProductionExceptionsPage() {
 
             {deviations.length > 0 ? (
               <DataTableScroll>
+                {/* inline-table: dialog detail section, not a card table */}
                 <Table layout="content">
                   <TableHeader>
                     <TableRow>
@@ -412,6 +413,7 @@ export function ProductionExceptionsPage() {
 
             {yields.length > 0 ? (
               <DataTableScroll>
+                {/* inline-table: dialog detail section, not a card table */}
                 <Table layout="content">
                   <TableHeader>
                     <TableRow>

@@ -1773,7 +1773,7 @@
   "kitchenDecision.mode.fullBlocked": "غير متاح — المخزون غير كافٍ في بند واحد على الأقل",
   "kitchenDecision.reason": "سبب القرار",
   "kitchenDecision.reasonPlaceholder": "لماذا يتم اعتماد جزء من هذا الطلب فقط؟",
-  "kitchenDecision.refresh": "تحديث",
+  "kitchenDecision.recheckStock": "إعادة فحص المخزون",
   "kitchenDecision.requested": "المطلوب",
   "kitchenDecision.shortfall": "العجز",
   "kitchenDecision.shortfallBecomesPartRequest": "سيتحول {grams} إلى طلب تكميلي",

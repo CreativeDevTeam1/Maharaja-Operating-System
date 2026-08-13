@@ -338,7 +338,9 @@ export function ApprovalsTable({
           </TableBody>
         </Table>
       </DataTableScroll>
-      {pagination ? <TablePagination {...pagination} /> : null}
+      {pagination ? (
+        <TablePagination {...pagination} onPageSizeChange={pagination.onPageSizeChange} />
+      ) : null}
     </SectionCard>
   );
 }

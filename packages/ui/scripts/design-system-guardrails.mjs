@@ -90,8 +90,20 @@ for (const file of [...walk(componentRoot), ...walk(factoryRoot)]) {
     })
   }
 
-  if (file.startsWith(factoryRoot) && /<Table\b[^>]*\blayout=["']content["']/.test(source)) {
-    report(file, "Factory card tables must keep the shared fixed-height Table layout")
+  /**
+   * `content` drops the reserved viewport height, so a card table using it lets
+   * pagination and the card boundary move as rows load. It stays available for
+   * the inline, non-card tables the layout is documented for — dialog detail
+   * sections — but each one must declare itself with an `inline-table:` comment
+   * so a card table can never pick it up by accident.
+   */
+  if (file.startsWith(factoryRoot)) {
+    for (const match of source.matchAll(/<Table\b[^>]*\blayout=["']content["']/g)) {
+      const prefix = source.slice(Math.max(0, (match.index ?? 0) - 200), match.index)
+      if (!prefix.includes("inline-table:")) {
+        report(file, "Factory card tables must keep the shared fixed-height Table layout")
+      }
+    }
   }
 
   if (file.startsWith(factoryRoot)) {

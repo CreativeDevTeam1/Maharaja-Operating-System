@@ -4,7 +4,7 @@ import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ClipboardCheck, Scale } from "lucide-react";
 import { ProtectedRoute } from "@maharaja/auth";
-import { Badge, Button, Input, Textarea } from "@maharaja/ui";
+import { Badge, Input, Textarea } from "@maharaja/ui";
 import {
   ConfirmDialog,
   FieldBlock,
@@ -95,7 +95,6 @@ export function GmApprovalQueuePage() {
           title={t("generalManager.gmApprovalQueue")}
           description={t("generalManager.governedRequestsThatControlStockCost")}
           badges={<Badge variant="outline">{t("generalManager.approvalQueue_2")}: {approvals.length}</Badge>}
-          actions={<Button size="sm" variant="outline" onClick={() => void workspace.reload()}>{t("Refresh", "تحديث")}</Button>}
         />
 
         {workspace.decideError ? <StatusBanner tone="danger" title={t("generalManager.actionFailed")} description={workspace.decideError} /> : null}
