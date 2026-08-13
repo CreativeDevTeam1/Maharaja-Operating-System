@@ -20,6 +20,10 @@ function toReceivingLocationOption(location: LocationResponse) {
   };
 }
 
+// ponytail: perishability guessed from English name keywords, so it misses
+// Arabic-only names and anything outside this list. It only makes expiry
+// *required*, never unavailable. Upgrade path: a Perishable / ShelfLifeDays
+// field on the SKU, set once by whoever creates the product card.
 function isLikelyPerishable(sku: Sku): boolean {
   const text = `${sku.nameEn} ${sku.nameAr} ${sku.classification}`.toLowerCase();
   return ["chicken", "meat", "fish", "cream", "dairy", "milk", "cheese", "fresh"].some((keyword) => text.includes(keyword));
@@ -60,7 +64,10 @@ function invoiceTypeLabel(value: SaveReceiptInput["draft"]["invoiceType"], fallb
   return fallback;
 }
 
-function paymentTermsLabel(value: SaveReceiptInput["draft"]["paymentTerms"]) {
+function paymentTermsLabel(draft: SaveReceiptInput["draft"]) {
+  // Cash invoices are settled immediately, so terms never apply.
+  if (!draft.invoiceType.startsWith("postponed")) return "Cash";
+  const value = draft.paymentTerms;
   if (value === "net-30") return "Net 30";
   if (value === "net-60") return "Net 60";
   return "Custom due date";
@@ -99,7 +106,10 @@ function toSavedDetail(response: GoodsReceiptDetailResponse | GoodsReceiptRespon
     invoiceDate: response.invoiceDate,
     receivedDate: response.receivedDateUtc,
     backdatedDays: response.backdatedDays,
-    financialPushStatus: "Pushed",
+    // Recording a receipt enqueues a pending finance message; the push happens later in a
+    // worker and nothing in this response reports its outcome. Claiming "Pushed" here
+    // painted a dead-lettered export green.
+    financialPushStatus: "Queued",
     auditReference: response.purchaseInvoiceId,
     totalQuantity: response.lines.reduce((sum, line) => sum + line.quantityReceived, 0),
     totalValue: response.totalAmount,
@@ -110,10 +120,15 @@ function toSavedDetail(response: GoodsReceiptDetailResponse | GoodsReceiptRespon
       unitPricePerGram: line.unitCost,
       lineTotal: line.totalAmount,
       generatedBatchId: validBatchId(line.inventoryBatchId),
-      updatedStockQuantity: line.quantityReceived,
-      previousWac: 0,
-      newWac: line.unitCost,
-      wacPriceSpike: false,
+      // Reported by the API, never re-derived here: unit cost is not the new WAC once
+      // the SKU already holds stock at a different price.
+      updatedStockQuantity: line.stockAfterReceiptG ?? null,
+      previousWac: line.previousWac ?? null,
+      newWac: line.newWac ?? null,
+      wacPriceSpike:
+        line.previousWac != null && line.newWac != null && line.previousWac > 0
+          ? (line.newWac - line.previousWac) / line.previousWac > 0.1
+          : false,
       expiryDate: line.expiryDate ?? null,
     })),
   };
@@ -167,6 +182,8 @@ export class ApiGoodsReceiptRepository implements GoodsReceiptRepository {
     const response = await goodsReceiptsApi.record({
       supplierId: input.draft.supplierId,
       locationId: input.draft.locationId,
+      // Blank means "no supplier reference typed" — the backend then generates a GRN-… number.
+      invoiceNumber: input.draft.invoiceNumber.trim() || undefined,
       invoiceDate: `${input.draft.invoiceDate}T00:00:00.000Z`,
       vatRate: input.draft.invoiceType.endsWith("-tax") ? 14 : 0,
       notes: null,
@@ -184,7 +201,7 @@ export class ApiGoodsReceiptRepository implements GoodsReceiptRepository {
       supplier: response.supplierName,
       invoiceNumber: response.invoiceNumber,
       invoiceType: invoiceTypeLabel(input.draft.invoiceType, input.invoiceTypeLabel),
-      paymentTerms: paymentTermsLabel(input.draft.paymentTerms),
+      paymentTerms: paymentTermsLabel(input.draft),
       dueDate: input.draft.invoiceType.startsWith("postponed") ? input.draft.dueDate || null : null,
       uploadedInvoiceAttachment: input.draft.attachment
         ? `${input.draft.attachment.name} - ${Math.ceil(input.draft.attachment.size / 1024)} KB`
@@ -194,34 +211,13 @@ export class ApiGoodsReceiptRepository implements GoodsReceiptRepository {
       invoiceDate: response.invoiceDate,
       receivedDate: response.receivedDateUtc,
       backdatedDays: response.backdatedDays,
-      financialPushStatus: "Pushed",
+      financialPushStatus: "Queued",
       auditReference: response.purchaseInvoiceId,
       totalQuantity: response.lines.reduce((sum, line) => sum + line.quantityReceived, 0),
       totalValue: response.totalAmount,
-      lines: response.lines.map((line) => {
-        const original = input.details.find((item) => item.line.skuId === line.skuId);
-        const previousWac = original?.sku?.currentWac ?? 0;
-        const stockBefore = original?.sku?.currentStock ?? 0;
-        const newWac =
-          stockBefore + line.quantityReceived > 0
-            ? (stockBefore * previousWac + line.totalAmount) / (stockBefore + line.quantityReceived)
-            : line.unitCost;
-        const lineWacChange = previousWac > 0 ? ((newWac - previousWac) / previousWac) * 100 : 0;
-
-        return {
-          skuCode: line.skuCode,
-          skuName: line.skuName,
-          quantityGrams: line.quantityReceived,
-          unitPricePerGram: line.unitCost,
-          lineTotal: line.totalAmount,
-          generatedBatchId: validBatchId(line.inventoryBatchId),
-          updatedStockQuantity: stockBefore + line.quantityReceived,
-          previousWac,
-          newWac,
-          wacPriceSpike: lineWacChange > 10,
-          expiryDate: line.expiryDate ?? null,
-        };
-      }),
+      // The server is the only WAC authority. Re-deriving it here from cached lookup
+      // stock silently disagreed with the batch whenever those lookups were stale.
+      lines: toSavedDetail(response).lines,
     };
 
     try {

@@ -24,7 +24,9 @@ function walk(directory) {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const target = path.join(directory, entry.name)
     if (entry.isDirectory()) {
-      if ([".next", "node_modules", "test-results", "playwright-report"].includes(entry.name)) return []
+      // manual-uat-results holds saved Playwright traces: third-party CSS we never wrote,
+      // which the motion rules flagged as if it were product code.
+      if ([".next", "node_modules", "test-results", "playwright-report", "manual-uat-results"].includes(entry.name)) return []
       return walk(target)
     }
     return /\.(?:css|ts|tsx)$/.test(entry.name) ? [target] : []

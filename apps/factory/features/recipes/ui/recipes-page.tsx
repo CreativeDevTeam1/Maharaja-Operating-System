@@ -398,7 +398,7 @@ export function RecipesPage() {
                   <TableHead>{t("recipes.versionCount")}</TableHead>
                   <TableHead>{t("recipes.visibility")}</TableHead>
                   <TableHead>{t("recipes.primary")}</TableHead>
-                  <TableActionHead actionCount={canManage ? 2 : 1}>{t("recipes.actions")}</TableActionHead>
+                  <TableActionHead actionCount={2}>{t("recipes.actions")}</TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -415,7 +415,7 @@ export function RecipesPage() {
                     <TableCell>
                       {row.primaryRecipeFlag ? <CheckCircle2 className="size-4 text-success" aria-label={t("recipes.yes")} /> : "-"}
                     </TableCell>
-                    <TableActionCell actionCount={canManage ? 2 : 1}>
+                    <TableActionCell actionCount={2}>
                       <ViewDetailsDialog
                         trigger={<TableActionButton label={t("recipes.view")}><Eye className="size-3" aria-hidden="true" /></TableActionButton>}
                         title={t("recipes.view")}

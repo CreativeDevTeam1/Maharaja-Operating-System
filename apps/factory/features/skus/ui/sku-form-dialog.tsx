@@ -22,7 +22,7 @@ import {
 import { classificationLabel } from "../domain/classifications";
 import { EMPTY_SKU_FORM } from "../domain/types";
 import type { Sku, SkuCreate, SkuUpdate, SupplierOption } from "../domain/types";
-import { validateSkuForm } from "../domain/validation";
+import { validateSkuForm, type SkuFormErrors } from "../domain/validation";
 import { FieldError } from "./field-error";
 import type { FactoryTranslator } from "@/lib";
 
@@ -82,25 +82,25 @@ function SkuFormBody({
   const [form, setForm] = React.useState<SkuCreate>(() => initialFormFor(mode, target));
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  // Per-field, not a single banner: a save blocked on three empty fields has to
+  // name all three, or the user fixes one, resubmits, and meets the next one.
+  const [fieldErrors, setFieldErrors] = React.useState<SkuFormErrors>({});
 
   function setField<K extends keyof SkuCreate>(key: K, value: SkuCreate[K]) {
     setForm((current) => ({ ...current, [key]: value }));
+    setFieldErrors((current) => {
+      if (!(key in current)) return current;
+      const { [key]: _cleared, ...rest } = current;
+      return rest;
+    });
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const errors = validateSkuForm(form);
+    setFieldErrors(errors);
     if (Object.keys(errors).length) {
-      const first = Object.keys(errors)[0] as keyof typeof errors;
-      const lookup: Record<string, [string, string]> = {
-        nameEn: ["English name and Arabic name are required.", "الاسم الإنجليزي والعربي مطلوبان."],
-        nameAr: ["English name and Arabic name are required.", "الاسم الإنجليزي والعربي مطلوبان."],
-        classification: ["Classification is required.", "التصنيف مطلوب."],
-        unitOfMeasure: ["Unit of measure is required.", "وحدة القياس مطلوبة."],
-        deviationTolerancePercent: ["Deviation tolerance must be between 0% and 100%.", "يجب أن يكون حد الانحراف بين 0% و100%."],
-      };
-      const [en, ar] = lookup[first as string] ?? ["Form is invalid.", "النموذج غير صحيح."];
-      setError(t(en, ar));
+      setError(null);
       return;
     }
     setSubmitting(true);
@@ -145,7 +145,9 @@ function SkuFormBody({
 
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <Label htmlFor="sku-code">{t("skus.code")}</Label>
+            <Label htmlFor="sku-code">
+              {t("skus.code")} <span className="text-destructive">*</span>
+            </Label>
             <Input
               id="sku-code"
               value={form.code}
@@ -155,7 +157,9 @@ function SkuFormBody({
               placeholder="RAW-CHICKEN-001"
               className="font-mono"
               dir="ltr"
+              aria-invalid={Boolean(fieldErrors.code)}
             />
+            {fieldErrors.code ? <FieldError message={fieldErrors.code} /> : null}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="sku-uom">
@@ -166,7 +170,9 @@ function SkuFormBody({
               value={form.unitOfMeasure}
               onChange={(event) => setField("unitOfMeasure", event.target.value)}
               placeholder={t("skus.kgPcsBox")}
+              aria-invalid={Boolean(fieldErrors.unitOfMeasure)}
             />
+            {fieldErrors.unitOfMeasure ? <FieldError message={fieldErrors.unitOfMeasure} /> : null}
           </div>
         </div>
 
@@ -175,13 +181,29 @@ function SkuFormBody({
             <Label htmlFor="sku-name-en">
               {t("skus.englishName")} <span className="text-destructive">*</span>
             </Label>
-            <Input id="sku-name-en" value={form.nameEn} onChange={(event) => setField("nameEn", event.target.value)} placeholder="Flour" dir="ltr" />
+            <Input
+              id="sku-name-en"
+              value={form.nameEn}
+              onChange={(event) => setField("nameEn", event.target.value)}
+              placeholder="Flour"
+              dir="ltr"
+              aria-invalid={Boolean(fieldErrors.nameEn)}
+            />
+            {fieldErrors.nameEn ? <FieldError message={fieldErrors.nameEn} /> : null}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="sku-name-ar">
               {t("skus.arabicName")} <span className="text-destructive">*</span>
             </Label>
-            <Input id="sku-name-ar" value={form.nameAr} onChange={(event) => setField("nameAr", event.target.value)} placeholder="دقيق" dir="rtl" />
+            <Input
+              id="sku-name-ar"
+              value={form.nameAr}
+              onChange={(event) => setField("nameAr", event.target.value)}
+              placeholder="دقيق"
+              dir="rtl"
+              aria-invalid={Boolean(fieldErrors.nameAr)}
+            />
+            {fieldErrors.nameAr ? <FieldError message={fieldErrors.nameAr} /> : null}
           </div>
         </div>
 
@@ -190,7 +212,7 @@ function SkuFormBody({
             {t("skus.classification")} <span className="text-destructive">*</span>
           </Label>
           <Select value={form.classification} onValueChange={(value) => setField("classification", value)}>
-            <SelectTrigger id="sku-class">
+            <SelectTrigger id="sku-class" aria-invalid={Boolean(fieldErrors.classification)}>
               <SelectValue placeholder={t("skus.selectClassification")} />
             </SelectTrigger>
             <SelectContent>
@@ -201,6 +223,7 @@ function SkuFormBody({
               ))}
             </SelectContent>
           </Select>
+          {fieldErrors.classification ? <FieldError message={fieldErrors.classification} /> : null}
         </div>
 
         <div className="space-y-1.5">
@@ -234,7 +257,9 @@ function SkuFormBody({
               step="0.1"
               value={form.deviationTolerancePercent ?? 10}
               onChange={(event) => setField("deviationTolerancePercent", Number(event.target.value))}
+              aria-invalid={Boolean(fieldErrors.deviationTolerancePercent)}
             />
+            {fieldErrors.deviationTolerancePercent ? <FieldError message={fieldErrors.deviationTolerancePercent} /> : null}
           </div>
         ) : null}
 

@@ -215,6 +215,8 @@ export function NewGoodsReceiptPage() {
                       </TableCell>
                       <TableCell className="font-mono text-xs tabular-nums">
                         {line.expiryDate || (line.perishable ? "—" : t("goodsReceipts.no"))}
+                        {/* ponytail: perishability is a name-keyword guess (isLikelyPerishable);
+                            upgrade path is a Perishable/ShelfLifeDays field on the SKU. */}
                       </TableCell>
                       <TableCell className="font-mono text-xs font-semibold tabular-nums">{formatMoney(lineTotal)}</TableCell>
                       <TableCell>

@@ -1,8 +1,10 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "module": "commonjs",
-    "moduleResolution": "node",
+    // Storybook bundles with Vite, and @maharaja/ui reaches its own files through
+    // "#providers/*" subpath imports — which Node10 resolution cannot see at all.
+    "module": "esnext",
+    "moduleResolution": "bundler",
     "baseUrl": ".",
     "paths": {
       "@maharaja/ui": ["../../packages/ui/src/index.ts"],

@@ -93,12 +93,13 @@ export class MockGoodsReceiptRepository implements GoodsReceiptRepository {
       supplier: input.supplier?.name ?? "Unknown supplier",
       invoiceNumber: `GRN-${Date.now()}`,
       invoiceType: input.invoiceTypeLabel,
-      paymentTerms:
-        input.draft.paymentTerms === "net-30"
-          ? "Net 30"
-          : input.draft.paymentTerms === "net-60"
-          ? "Net 60"
-          : "Custom due date",
+      paymentTerms: !input.draft.invoiceType.startsWith("postponed")
+        ? "Cash"
+        : input.draft.paymentTerms === "net-30"
+        ? "Net 30"
+        : input.draft.paymentTerms === "net-60"
+        ? "Net 60"
+        : "Custom due date",
       dueDate: input.draft.invoiceType.startsWith("postponed") ? input.draft.dueDate || null : null,
       uploadedInvoiceAttachment: input.draft.attachment
         ? `${input.draft.attachment.name} - ${Math.ceil(input.draft.attachment.size / 1024)} KB`

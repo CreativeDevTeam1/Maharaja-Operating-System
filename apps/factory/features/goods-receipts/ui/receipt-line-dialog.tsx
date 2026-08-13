@@ -74,8 +74,8 @@ export function ReceiptLineDialog({
     [lines, controller.lookups.skus],
   );
   const invalid = details.some((detail) => detail.errors.length > 0);
-  const isPostponed =
-    controller.draft.invoiceType.startsWith("postponed") || controller.draft.paymentTerms === "custom";
+  // Cash is paid on the spot: no terms, no due date.
+  const isPostponed = controller.draft.invoiceType.startsWith("postponed");
 
   function patchLine(id: string, patch: Partial<ReceiptLineInput>) {
     setLines((current) =>
@@ -84,8 +84,10 @@ export function ReceiptLineDialog({
         const next = { ...line, ...patch };
         if (patch.skuId) {
           const sku = controller.lookups.skus.find((item) => item.id === patch.skuId);
+          // `perishable` decides whether expiry is *required*, never whether it may be
+          // entered — it is a name-keyword guess, and discarding a typed expiry on a
+          // wrong guess loses the date FEFO issues by, with nothing on screen to say so.
           next.perishable = sku?.perishable ?? false;
-          if (!next.perishable) next.expiryDate = "";
         }
         return next;
       }),
@@ -159,6 +161,17 @@ export function ReceiptLineDialog({
                 </Select>
               </FieldBlock>
 
+              <FieldBlock label={t("goodsReceipts.invoiceNumber")}>
+                <Input
+                  value={controller.draft.invoiceNumber}
+                  onChange={(event) => controller.setInvoiceNumber(event.target.value)}
+                  placeholder={t("goodsReceipts.invoiceNumberPlaceholder")}
+                  aria-label={t("goodsReceipts.invoiceNumber")}
+                  className="font-mono"
+                  dir="ltr"
+                />
+              </FieldBlock>
+
               <FieldBlock label={t("goodsReceipts.invoiceDate")} required>
                 <DatePicker
                   value={controller.draft.invoiceDate}
@@ -185,21 +198,23 @@ export function ReceiptLineDialog({
                 </Select>
               </FieldBlock>
 
-              <FieldBlock label={t("goodsReceipts.paymentTerms")}>
-                <Select
-                  value={controller.draft.paymentTerms}
-                  onValueChange={(value) => controller.setPaymentTerms(value as typeof controller.draft.paymentTerms)}
-                >
-                  <SelectTrigger aria-label={t("goodsReceipts.paymentTerms")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="net-30">{t("goodsReceipts.net30")}</SelectItem>
-                    <SelectItem value="net-60">{t("goodsReceipts.net60")}</SelectItem>
-                    <SelectItem value="custom">{t("goodsReceipts.customDueDate")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </FieldBlock>
+              {isPostponed ? (
+                <FieldBlock label={t("goodsReceipts.paymentTerms")}>
+                  <Select
+                    value={controller.draft.paymentTerms}
+                    onValueChange={(value) => controller.setPaymentTerms(value as typeof controller.draft.paymentTerms)}
+                  >
+                    <SelectTrigger aria-label={t("goodsReceipts.paymentTerms")}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="net-30">{t("goodsReceipts.net30")}</SelectItem>
+                      <SelectItem value="net-60">{t("goodsReceipts.net60")}</SelectItem>
+                      <SelectItem value="custom">{t("goodsReceipts.customDueDate")}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </FieldBlock>
+              ) : null}
 
               {isPostponed ? (
                 <FieldBlock label={t("goodsReceipts.dueDate")} required>
@@ -322,7 +337,6 @@ export function ReceiptLineDialog({
                         value={line.expiryDate}
                         onChange={(value) => patchLine(line.id, { expiryDate: value })}
                         placeholder={t("goodsReceipts.selectExpiry")}
-                        disabled={!line.perishable}
                         dir={dir}
                       />
                     </FieldBlock>
