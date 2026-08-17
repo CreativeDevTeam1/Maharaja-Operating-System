@@ -13,7 +13,7 @@
  * distinct from "Pending approval": nobody can act on it until goods arrive, and showing it
  * as pending would put an undecidable row in the approver's queue.
  */
-export type KitchenRequestStatus = "Draft" | "Pending approval" | "Awaiting stock" | "Approved" | "Partially Fulfilled" | "Fulfilled" | "Discrepancy Review" | "Rejected";
+export type KitchenRequestStatus = "Draft" | "Pending approval" | "Awaiting stock" | "Approved" | "Partially Approved" | "Dispatched" | "Fulfilled" | "Discrepancy Review" | "Rejected";
 export type KitchenDeliveryStatus = "In transit" | "Ready for confirmation" | "Partial" | "Confirmed" | "Exception";
 export type KitchenAlertPriority = "Critical" | "High" | "Medium";
 export type KitchenRequestItem = {
@@ -26,7 +26,6 @@ export type KitchenRequestItem = {
 export type KitchenRequest = {
   id: string;
   areaLocationId: string | null;
-  station: string;
   skuSummary: string;
   requestedGrams: number;
   approvedGrams: number;

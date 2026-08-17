@@ -169,7 +169,6 @@ export const factoryNavGroups: FactoryNavGroup[] = [
         icon: ClipboardList,
         check: { allOf: ["employee_consumption.read"] },
       },
-      { label: "Notifications", labelKey: "nav.notifications", href: factoryRoutes.notifications, icon: Bell, badgeKind: "notifications", check: { allOf: ["notifications.view"] } },
     ],
   },
   {
@@ -188,7 +187,6 @@ export const factoryNavGroups: FactoryNavGroup[] = [
       { label: "Production Batches", labelKey: "nav.productionBatches", href: factoryRoutes.productionBatches, icon: Factory, check: { allOf: ["production_batches.manage"] } },
       { label: "Yield & Discrepancies", labelKey: "nav.productionExceptions", href: factoryRoutes.productionExceptions, icon: ShieldAlert, check: { allOf: ["production_batches.exceptions.view"] } },
       { label: "Recipes", labelKey: "nav.recipes", href: factoryRoutes.recipes, icon: BookOpen, check: { allOf: ["recipes.read"] } },
-      { label: "Notifications", labelKey: "nav.notifications", href: factoryRoutes.notifications, icon: Bell, badgeKind: "notifications", check: { allOf: ["notifications.view"] } },
     ],
   },
 ];

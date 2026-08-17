@@ -11,7 +11,7 @@ export const kitchenManagerWorkspace: KitchenManagerWorkspace = {
   overdueRequestCount: 1,
   requestQueue: [
     {
-      id: "KR-2038", areaLocationId: null, station: "Bakery line", skuSummary: "Flour Type 55, Butter, Heavy Cream",
+      id: "KR-2038", areaLocationId: null, skuSummary: "Flour Type 55, Butter, Heavy Cream",
       requestedGrams: 86000, approvedGrams: 74000, status: "Approved", neededBy: "Today 13:00",
       owner: "Main Kitchen Manager", assignedStaff: "Omar Hassan", createdAt: "Today 08:05", updatedAt: "Today 10:12",
       operationalNote: "Bakery service-window replenishment.",
@@ -22,7 +22,7 @@ export const kitchenManagerWorkspace: KitchenManagerWorkspace = {
       ],
     },
     {
-      id: "KR-2037", areaLocationId: null, station: "Spice prep", skuSummary: "Saffron, Cardamom, Cinnamon",
+      id: "KR-2037", areaLocationId: null, skuSummary: "Saffron, Cardamom, Cinnamon",
       requestedGrams: 4200, approvedGrams: 0, status: "Pending approval", neededBy: "Today 12:00",
       owner: "Spices Kitchen Manager", createdAt: "Today 09:18", updatedAt: "Today 09:18",
       operationalNote: "High-value spices require GM approval.",
@@ -33,8 +33,8 @@ export const kitchenManagerWorkspace: KitchenManagerWorkspace = {
       ],
     },
     {
-      id: "KR-2036", areaLocationId: null, station: "Cold desserts", skuSummary: "Cream Cheese, Yogurt, Pistachios",
-      requestedGrams: 39000, approvedGrams: 18000, status: "Partially Fulfilled", neededBy: "Today 15:00",
+      id: "KR-2036", areaLocationId: null, skuSummary: "Cream Cheese, Yogurt, Pistachios",
+      requestedGrams: 39000, approvedGrams: 18000, status: "Partially Approved", neededBy: "Today 15:00",
       owner: "Main Kitchen Manager", assignedStaff: "Mariam Adel", createdAt: "Today 07:42", updatedAt: "Today 09:55",
       operationalNote: "Cream Cheese carton short by 1.5 kg.",
       requestedItems: [
@@ -44,7 +44,7 @@ export const kitchenManagerWorkspace: KitchenManagerWorkspace = {
       ],
     },
     {
-      id: "KR-2035", areaLocationId: null, station: "Masala batch", skuSummary: "Cumin, Turmeric, Black Pepper",
+      id: "KR-2035", areaLocationId: null, skuSummary: "Cumin, Turmeric, Black Pepper",
       requestedGrams: 12000, approvedGrams: 12000, status: "Fulfilled", neededBy: "Today 09:00",
       owner: "Spices Kitchen Manager", assignedStaff: "Youssef Ali", createdAt: "Yesterday 16:20", updatedAt: "Today 08:44",
       requestedItems: [
@@ -118,7 +118,7 @@ export class MockKitchenManagerRepository implements KitchenManagerRepository {
       nodes: [
         {
           id: requestId, parentRequestId: null, origin: "Manual", backorderSequence: 0,
-          status: "Partially Fulfilled", rawStatus: "APPROVED_PARTIAL",
+          status: "Partially Approved", rawStatus: "APPROVED_PARTIAL",
           submittedAt: "2026-05-31T08:05:00Z",
           requestedGrams: 24_000, approvedGrams: 16_500, receivedGrams: 16_500,
         },

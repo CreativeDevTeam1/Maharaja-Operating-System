@@ -62,7 +62,10 @@ export function useNewKitchenRequest({ enabled = true }: { enabled?: boolean } =
       .then(([skuRows, locationRows]) => {
         setSkus(skuRows);
         setKitchenLocations(locationRows);
-        setItemId((current) => current || skuRows[0]?.id || "");
+        setItemId((current) => skuRows.some((sku) => sku.id === current) ? current : skuRows[0]?.id || "");
+        setDestinationLocationId((current) => locationRows.some((location) => location.id === current)
+          ? current
+          : locationRows.find((location) => location.isDefault)?.id || locationRows[0]?.id || "");
         setStatus("ready");
       })
       .catch((cause) => {
@@ -138,13 +141,13 @@ export function useNewKitchenRequest({ enabled = true }: { enabled?: boolean } =
     }
     setDraftRestored(false);
     setItemId(skus[0]?.id ?? "");
-    setDestinationLocationId("");
+    setDestinationLocationId(kitchenLocations.find((location) => location.isDefault)?.id || kitchenLocations[0]?.id || "");
     setRequestedQtyG("24000");
     setNeedByDate("");
     setCreatedId(null);
     setError(null);
     setStatus("ready");
-  }, [skus]);
+  }, [kitchenLocations, skus]);
 
   const retryLoad = React.useCallback(() => {
     initialized.current = false;
@@ -166,7 +169,7 @@ export function useNewKitchenRequest({ enabled = true }: { enabled?: boolean } =
     draftRestored,
     mainStock,
     stockStatus,
-    canSubmit: Boolean(itemId && needByDate && Number(requestedQtyG) > 0),
+    canSubmit: Boolean(destinationLocationId && itemId && needByDate && Number(requestedQtyG) > 0),
     setItemId,
     setDestinationLocationId,
     setRequestedQtyG,

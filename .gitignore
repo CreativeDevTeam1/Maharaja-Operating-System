@@ -17,3 +17,4 @@ chromatic.log
 chromatic-build-*.xml
 build-storybook.log
 *.log
+.vercel

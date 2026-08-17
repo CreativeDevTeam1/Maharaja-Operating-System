@@ -237,15 +237,18 @@ export class ApiFactoryInventoryRepository implements FactoryInventoryRepository
       failureNote: bilingual(row.finalError),
     }));
 
+    const clientReceiptRows = receiptRows.filter((row) => !row.invoiceNumber.startsWith("SEED-"));
     const goodsReceiving = {
-      receiptLines: receiptRows.slice(0, 5).map((row) => ({
+      receiptLines: clientReceiptRows.slice(0, 5).map((row) => ({
         ref: row.invoiceNumber || shortRef("GR", row.purchaseInvoiceId),
         supplier: bilingual(row.supplierName),
         lines: row.lines.length,
-        status: row.status.toLowerCase().includes("void") ? "complete" as const : row.lines.length > 1 ? "partial" as const : "open" as const,
+        status: ["received", "void", "voided"].includes(row.status.toLowerCase())
+          ? "complete" as const
+          : row.status.toLowerCase().includes("partial") ? "partial" as const : "open" as const,
         age: ageLabel(row.receivedDateUtc),
       })),
-      invoiceUploads: receiptRows.slice(0, 5).map((row) => ({
+      invoiceUploads: clientReceiptRows.slice(0, 5).map((row) => ({
         ref: row.invoiceNumber || shortRef("GR", row.purchaseInvoiceId),
         supplier: bilingual(row.supplierName),
         uploaded: Boolean(row.attachmentId),
@@ -256,7 +259,7 @@ export class ApiFactoryInventoryRepository implements FactoryInventoryRepository
         currentWac: row.delta,
         delta: row.delta,
       })),
-      financePush: receiptRows.slice(0, 4).map((row) => ({
+      financePush: clientReceiptRows.slice(0, 4).map((row) => ({
         ref: row.invoiceNumber || shortRef("INV", row.purchaseInvoiceId),
         party: bilingual(row.supplierName),
         amount: formatMoney(row.totalAmount),
@@ -294,7 +297,7 @@ export class ApiFactoryInventoryRepository implements FactoryInventoryRepository
     };
 
     const branchDistribution = {
-      gmApproved: branchRows.filter((row) => row.approvedAt).slice(0, 5).map((row) => ({
+      gmApproved: branchRows.filter((row) => ["APPROVED_FULL", "APPROVED_PARTIAL"].includes(row.status)).slice(0, 5).map((row) => ({
         ref: row.externalRequestNumber ?? shortRef("BR", row.id),
         branch: locationLabel(locationsById, row.branchLocationId, "inventory.branch"),
         lines: row.lines.length,

@@ -101,9 +101,9 @@ function buildKpis(data: InventoryWorkspaceOverview): InventoryDashboardKpi[] {
     {
       id: "pending",
       icon: ClipboardList,
-      labelKey: "inventoryDashboard.kpi.pending",
+      labelKey: "inventoryDashboard.kpi.pendingApprovalsDispatches",
       value: formatNumber(data.pendingCount),
-      sub: "inventoryDashboard.kpi.pendingSub",
+      sub: "inventoryDashboard.kpi.pendingApprovalsDispatchesSub",
       tone: data.pendingCount ? "warning" : "success",
     },
     {
@@ -135,7 +135,7 @@ function buildKpis(data: InventoryWorkspaceOverview): InventoryDashboardKpi[] {
 
 function buildQueue(data: InventoryWorkspaceOverview, language: LanguageCode): InventoryQueueRow[] {
   return [
-    ...data.goodsReceiving.receiptLines.slice(0, 3).map((row): InventoryQueueRow => ({
+    ...data.goodsReceiving.receiptLines.filter((row) => row.status !== "complete").slice(0, 3).map((row): InventoryQueueRow => ({
       id: row.ref,
       sourceKey: "inventoryDashboard.source.receiving",
       title: pickLanguage(row.supplier, language),
