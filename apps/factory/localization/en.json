@@ -1769,7 +1769,7 @@
   "kitchenDecision.mode.fullBlocked": "not available — stock is short on at least one line",
   "kitchenDecision.reason": "Decision reason",
   "kitchenDecision.reasonPlaceholder": "Why is only part of this request being approved?",
-  "kitchenDecision.refresh": "Refresh",
+  "kitchenDecision.recheckStock": "Re-check stock",
   "kitchenDecision.requested": "Requested",
   "kitchenDecision.shortfall": "Shortfall",
   "kitchenDecision.shortfallBecomesPartRequest": "{grams} will become a part request",

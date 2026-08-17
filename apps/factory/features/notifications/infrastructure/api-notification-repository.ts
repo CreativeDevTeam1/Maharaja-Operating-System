@@ -7,6 +7,7 @@ import {
   formatRelativeTime,
   formatTimestamp,
   notificationMessage,
+  notificationTitle,
 } from "./notification-localization";
 
 function priorityToKind(priority?: string): Notification["kind"] {
@@ -63,8 +64,8 @@ function toNotification(n: FactoryNotification): Notification {
     kind: priorityToKind(n.priority),
     source: typeToSource(n.type),
     priority: toPriority(n.priority),
-    title: { en: n.titleEn || n.titleAr || "Notification", ar: n.titleAr || n.titleEn || "إشعار" },
-    message: { en: n.messageEn ?? "", ar: notificationMessage(n, "ar") ?? "" },
+    title: { en: notificationTitle(n, "en"), ar: notificationTitle(n, "ar") },
+    message: { en: notificationMessage(n, "en") ?? "", ar: notificationMessage(n, "ar") ?? "" },
     time: {
       en: formatRelativeTime(n.createdAt, "en"),
       ar: formatRelativeTime(n.createdAt, "ar"),

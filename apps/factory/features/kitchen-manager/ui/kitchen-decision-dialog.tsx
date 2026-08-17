@@ -237,7 +237,7 @@ export function KitchenDecisionDialog({
                 disabled={decision.loading || decision.submitting}
               >
                 <RefreshCw className="size-3.5" />
-                {t("kitchenDecision.refresh")}
+                {t("kitchenDecision.recheckStock")}
               </Button>
             </div>
 

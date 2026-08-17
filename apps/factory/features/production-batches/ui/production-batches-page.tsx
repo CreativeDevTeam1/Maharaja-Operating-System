@@ -465,7 +465,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
             />
 
             <DataTableScroll className="mt-4">
-              <Table layout="content">
+              <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>{t("Ingredient", "المكوّن")}</TableHead>
@@ -574,7 +574,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
 
             <div className="mt-4">
               <DataTableScroll>
-                <Table layout="content">
+                <Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead className="ps-4">{t("production.ingredientSku")}</TableHead>
@@ -791,7 +791,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
             {/* The finished-meal breakdown only exists once attribution has run at finalize. */}
             {selected.status === "FINALIZED" ? (
               <DataTableScroll className="mt-4">
-                <Table layout="content">
+                <Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead>{t("Ingredient", "المكوّن")}</TableHead>

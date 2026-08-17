@@ -23,9 +23,6 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
   NotificationBell,
   Separator,
@@ -323,7 +320,7 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
 
           <div className="flex-1" />
 
-          <div className="hidden items-center gap-1 sm:flex">
+          <div className="flex items-center gap-1">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -354,6 +351,9 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
                 </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
+          </div>
+
+          <div className="hidden items-center gap-1 sm:flex">
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button variant="ghost" size="icon-sm" onClick={toggleTheme} aria-label={t("Toggle theme", "تبديل المظهر")}>
@@ -413,18 +413,6 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
             </Tooltip>
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel>{t("Actions", "الإجراءات")}</DropdownMenuLabel>
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger>
-                  <Languages className="size-4" />
-                  {t("Language", "اللغة")}
-                </DropdownMenuSubTrigger>
-                <DropdownMenuSubContent className="w-48">
-                  <DropdownMenuRadioGroup value={language} onValueChange={handleLanguageChange}>
-                    <DropdownMenuRadioItem value="en">{LANGUAGE_OPTIONS.en.label}</DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="ar">{LANGUAGE_OPTIONS.ar.label}</DropdownMenuRadioItem>
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
               <DropdownMenuItem onClick={toggleTheme}>
                 {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
                 {t("Toggle theme", "تبديل المظهر")}

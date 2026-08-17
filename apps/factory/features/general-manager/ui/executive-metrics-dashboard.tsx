@@ -44,6 +44,7 @@ import {
   useChartMotion,
 } from "@maharaja/ui";
 import { useFactoryTranslation } from "@/lib";
+import { factoryRoutes } from "../../../config/routes";
 import type { GmAnalytics, GmAnalyticsPoint } from "../domain/types";
 import { OperationalPerformanceTrendCard } from "./operational-performance-trend-card";
 
@@ -228,7 +229,7 @@ export function ExecutiveMetricsDashboard({ analytics, generatedAt }: ExecutiveM
             label: t("executiveMetrics.vsPriorWeek"),
             accessibleLabel: t("executiveMetrics.changeAccessible", { value: formatSigned(approvalDelta, locale, " percent") }),
           }}
-          action={<Link href="/dashboard">{t("View approval queue", "عرض قائمة الموافقات")}</Link>}
+          action={<Link href={factoryRoutes.gmApprovals}>{t("View approval queue", "عرض قائمة الموافقات")}</Link>}
         />
         <KpiCard
           icon={CircleDollarSign}

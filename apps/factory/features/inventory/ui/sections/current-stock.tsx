@@ -259,6 +259,7 @@ function CurrentStockRow({
                 <p className="text-xs text-muted-foreground">{t("inventory.costBreakdownEmpty")}</p>
               ) : null}
               {batchesState.status === "ready" && batchesState.batches.length > 0 ? (
+                // inline-table: dialog detail section, not a card table
                 <Table layout="content">
                   <TableHeader>
                     <TableRow className="border-0 hover:bg-transparent">

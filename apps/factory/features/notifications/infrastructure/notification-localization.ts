@@ -1,8 +1,16 @@
 import type { FactoryNotification } from "@maharaja/api/factory";
+import { shortId } from "../../../lib/formatting";
 
 export type NotificationLanguage = "en" | "ar";
 
 type NotificationMetadata = Record<string, unknown>;
+
+const UUID_PATTERN = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+
+/** Keep internal UUIDs out of user-facing notification copy. */
+export function formatNotificationReferences(value: string): string {
+  return value.replace(UUID_PATTERN, (uuid) => shortId(uuid));
+}
 
 function parseMetadata(metadataJson?: string | null): NotificationMetadata {
   if (!metadataJson) return {};
@@ -91,13 +99,17 @@ export function formatTimestamp(createdAt: string | undefined, language: Notific
 }
 
 export function notificationTitle(notification: FactoryNotification, language: NotificationLanguage): string {
-  if (language === "ar") return notification.titleAr || notification.titleEn || "إشعار";
-  return notification.titleEn || notification.titleAr || "Notification";
+  const title = language === "ar"
+    ? notification.titleAr || notification.titleEn || "إشعار"
+    : notification.titleEn || notification.titleAr || "Notification";
+  return formatNotificationReferences(title);
 }
 
 export function notificationMessage(notification: FactoryNotification, language: NotificationLanguage): string | undefined {
-  if (language !== "ar") return notification.messageEn || notification.messageAr || undefined;
-  return notification.messageAr || arabicMessageFallback(notification) || notification.messageEn || undefined;
+  const message = language !== "ar"
+    ? notification.messageEn || notification.messageAr || undefined
+    : notification.messageAr || arabicMessageFallback(notification) || notification.messageEn || undefined;
+  return message ? formatNotificationReferences(message) : undefined;
 }
 
 function arabicMessageFallback(notification: FactoryNotification): string | undefined {
