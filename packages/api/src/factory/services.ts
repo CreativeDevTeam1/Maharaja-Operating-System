@@ -46,8 +46,8 @@ import type {
   KitchenRequestResponse,
   KitchenTransferRequest,
   KitchenTransferResponse,
-  PrepLossRequest,
-  PrepLossResponse,
+  RecordPrepBatchRequest,
+  PrepBatchResponse,
   ListAttendanceParams,
   ListBranchRequestsParams,
   ListDeadLettersParams,
@@ -271,8 +271,8 @@ export function kitchenTransfersApi(client: ApiClient) {
 
 export function kitchenStockApi(client: ApiClient) {
   return {
-    recordPrepLoss: (batchId: string, body: PrepLossRequest, opts?: RequestOptions) =>
-      client.post<PrepLossResponse>(`/api/factory/kitchen/stock/${batchId}/prep-loss`, body, opts),
+    recordPrepBatch: (batchId: string, body: RecordPrepBatchRequest, opts?: RequestOptions) =>
+      client.post<PrepBatchResponse>(`/api/factory/kitchen/stock/${batchId}/prep-batches`, body, opts),
   };
 }
 
@@ -452,8 +452,6 @@ export function usersApi(client: ApiClient) {
       client.put<RoleResponse>(`/api/factory/users/roles/${id}/permissions`, body, opts),
     updateStatus: (id: string, body: UserStatusUpdateRequest, opts?: RequestOptions) =>
       client.put<UserResponse>(`/api/factory/users/${id}/status`, body, opts),
-    delete: (id: string, opts?: RequestOptions) =>
-      client.delete<void>(`/api/factory/users/${id}`, opts),
   };
 }
 

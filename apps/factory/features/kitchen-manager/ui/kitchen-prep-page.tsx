@@ -5,7 +5,7 @@ import { Scale, Scissors } from "lucide-react";
 import type {
   CurrentStockResponse,
   LocationResponse,
-  PrepLossResponse,
+  PrepBatchResponse,
   StockBatchResponse,
 } from "@maharaja/api/factory";
 import { ProtectedRoute, useSession } from "@maharaja/auth";
@@ -76,7 +76,7 @@ export function KitchenPrepPage() {
   const [weightOut, setWeightOut] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [result, setResult] = useState<PrepLossResponse | null>(null);
+  const [result, setResult] = useState<PrepBatchResponse | null>(null);
   /** Bumped after recording so the batch list refetches with the new rate. */
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -144,7 +144,10 @@ export function KitchenPrepPage() {
     setActionError(null);
     setResult(null);
     try {
-      const response = await kitchenStockApi.recordPrepLoss(batch.id, { weightOutG: entered });
+      const response = await kitchenStockApi.recordPrepBatch(batch.id, {
+        rawInputWeightG: batch.remainingQtyG,
+        preparedOutputWeightG: entered,
+      });
       const refreshed = await inventoryApi.currentStock({ locationId }).catch(() => stock);
       setResult(response);
       setStock(refreshed.filter((row) => row.quantityG > 0));

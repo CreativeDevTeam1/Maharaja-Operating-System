@@ -292,13 +292,16 @@ export type KitchenTransferLineRequest = {
 };
 
 /** Trimming takes weight but no money: the batch holds its value and its rate per gram rises. */
-export type PrepLossRequest = {
-  weightOutG: number;
+export type RecordPrepBatchRequest = {
+  rawInputWeightG: number;
+  preparedOutputWeightG: number;
 };
 
-export type PrepLossResponse = {
-  batchId: string;
+export type PrepBatchResponse = {
+  rawBatchId: string;
+  preparedBatchId: string;
   skuId: string;
+  preparedSkuId: string;
   weightInG: number;
   weightOutG: number;
   lostQtyG: number;
