@@ -381,9 +381,6 @@ export type PrepBatchResponse = {
   retainedValue: number;
 };
 
-export type PrepLossRequest = { weightOutG: number };
-export type PrepLossResponse = PrepBatchResponse & { batchId: string };
-
 export type KitchenTransferResponse = {
   id: string;
   voucherNumber: string;
