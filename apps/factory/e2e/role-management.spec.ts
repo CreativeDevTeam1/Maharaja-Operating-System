@@ -477,26 +477,24 @@ test.describe("Role Management", () => {
     const activate = activeActions.getByRole("button", { name: "Activate Factory Administrator", exact: true });
     const deactivate = activeActions.getByRole("button", { name: "Deactivate Factory Administrator", exact: true });
     const removeActive = activeActions.getByRole("button", { name: "Delete Factory Administrator", exact: true });
-    const statusSwitch = page.getByTestId("user-status-user-1");
 
     await expect(activeActions.getByRole("button")).toHaveCount(4);
+    await expect(page.getByRole("columnheader", { name: "Status" })).toHaveCount(0);
     await expect(activate).toBeDisabled();
     await expect(deactivate).toBeEnabled();
     await expect(removeActive).toBeDisabled();
-    await expect(statusSwitch).toBeChecked();
     const listRequestsBeforeToggle = state.usersListRequests;
 
     await deactivate.click();
     let deactivateDialog = page.getByRole("alertdialog", { name: "Deactivate Factory Administrator?" });
     await expect(deactivateDialog).toBeVisible();
-    await expect(statusSwitch).toBeChecked();
     expect(state.statusUpdates).toEqual([]);
     const deactivateCancel = deactivateDialog.getByRole("button", { name: "Cancel" });
     await expect(deactivateCancel).toBeFocused();
     await deactivateCancel.click();
     await expect(deactivateDialog).toHaveCount(0);
     await expect(deactivate).toBeFocused();
-    await expect(statusSwitch).toBeChecked();
+    await expect(deactivate).toBeEnabled();
     expect(state.statusUpdates).toEqual([]);
 
     await deactivate.click();
@@ -515,14 +513,14 @@ test.describe("Role Management", () => {
     await page.keyboard.press("Enter");
     const pendingDeactivate = deactivateDialog.getByRole("button", { name: "Deactivating user…" });
     await expect(pendingDeactivate).toHaveAttribute("aria-busy", "true");
-    await expect(statusSwitch).not.toBeChecked({ timeout: 200 });
     await expect.poll(() => state.statusUpdates).toEqual([{ id: "user-1", isActive: false }]);
     await expect(deactivateDialog).toHaveCount(0);
     await expect(page.getByText("Factory Administrator was deactivated.", { exact: true })).toBeVisible();
+    // The row falls back to the optimistic update: deletion unlocks only for a deactivated user.
     await expect(activate).toBeEnabled();
+    await expect(removeActive).toBeEnabled();
 
     await activate.click();
-    await expect(statusSwitch).toBeChecked({ timeout: 200 });
     await expect.poll(() => state.statusUpdates).toEqual([
       { id: "user-1", isActive: false },
       { id: "user-1", isActive: true },

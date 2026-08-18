@@ -269,6 +269,9 @@ type TableActionHeadProps = Omit<TableHeadProps, "sticky"> & {
 /**
  * Shared action-column header. Its width is derived from `actionCount`, so
  * consumers cannot introduce page-specific action-column sizing.
+ *
+ * The same derivation is exported as `tableActionColumnWidth` for `table-fixed`
+ * tables that need to size their data columns against the reserved slot width.
  */
 function TableActionHead({
   actionCount,
@@ -395,6 +398,7 @@ export {
   TableActionButton,
   TableActionCell,
   TableActionHead,
+  tableActionColumnWidth,
 }
 export type {
   TableActionAlign,
