@@ -111,7 +111,12 @@ function DataTablePagination({
               >
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              {/*
+                The shared content floor (min-w-36) is sized for label-length
+                options. These are two-digit row counts, so the menu is left to
+                hug its content rather than open four times wider than needed.
+              */}
+              <SelectContent className="min-w-0">
                 {sizes.map((size) => (
                   <SelectItem key={size} value={String(size)}>
                     {size}
