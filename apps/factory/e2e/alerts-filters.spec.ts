@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { checkA11y, injectAxe } from "axe-playwright";
+import type { AlertRow } from "../features/alerts-monitoring/domain/types";
+import { alertMetricLabel, alertText } from "../features/alerts-monitoring/ui/styles";
 
 const workspaceRoot = path.resolve(__dirname, "../../..");
 const alertsPagePath = "apps/factory/features/alerts-monitoring/ui/alerts-monitoring-page.tsx";
@@ -9,6 +11,27 @@ const password = process.env.FACTORY_E2E_PASSWORD ?? "";
 const baseURL = process.env.FACTORY_E2E_BASE_URL ?? "http://localhost:3000";
 
 test.describe("Alerts filter source contracts", () => {
+  test("localizes low-stock labels and explanations in Arabic", () => {
+    const row = {
+      category: "LOW_STOCK",
+      sku: "Prepared beef · PREP-BEEF-001",
+      skuAr: "لحم بقري مجهز · PREP-BEEF-001",
+      location: "KITCHEN-MAIN",
+      currentValue: "1,200 g",
+      threshold: "5,000 g",
+      message: "English message",
+      triggerReason: "English reason",
+      businessImpact: "English impact",
+      affectedEntity: "English entity",
+    } as AlertRow;
+
+    expect(alertMetricLabel("Current stock", true)).toBe("المخزون الحالي");
+    expect(alertMetricLabel("Reorder threshold", true)).toBe("حد إعادة الطلب");
+    expect(alertText(row, "triggerReason", true)).toContain("لحم بقري مجهز");
+    expect(alertText(row, "businessImpact", true)).toContain("عمليات الإنتاج أو التجهيز");
+    expect(alertText(row, "message", true)).toContain("1,200 جم");
+  });
+
   test("exposes only Location and Priority, inside the shared card header", () => {
     const source = fs.readFileSync(path.join(workspaceRoot, alertsPagePath), "utf8");
 
@@ -377,6 +400,14 @@ test.describe("Alerts filters behave correctly in the card header", () => {
       const dialog = page.locator('[data-slot="dialog-content"]');
       await expect(dialog).toBeVisible();
       await expect(dialog).toHaveCSS("direction", language === "ar" ? "rtl" : "ltr");
+
+      if (language === "ar") {
+        await expect(dialog.getByText("المخزون الحالي", { exact: true }).first()).toBeVisible();
+        await expect(dialog.getByText("حد إعادة الطلب", { exact: true }).first()).toBeVisible();
+        await expect(dialog.getByText(/انخفض المخزون المتاح للصنف/)).toBeVisible();
+        await expect(dialog.getByText(/قد تتوقف عمليات الإنتاج أو التجهيز/)).toBeVisible();
+        await expect(dialog.getByText("Reorder threshold", { exact: true })).toHaveCount(0);
+      }
 
       const geometry = await dialog.evaluate((element) => {
         const rect = element.getBoundingClientRect();

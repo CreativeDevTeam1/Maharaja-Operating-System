@@ -58,7 +58,7 @@ import {
   TableActionButton,
   TableEmptyRow,
 } from "@/components";
-import { formatDuration, formatGrams, formatMoney, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
+import { backendValueLabel, formatDuration, formatGrams, formatMoney, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
 import { useGeneralManagerWorkspace } from "../application/use-general-manager-workspace";
 import type {
   GmApproval,
@@ -738,9 +738,9 @@ function OperationalSignalsSection({ rows }: { rows: GmOperationalSignal[] }) {
               <TableRow key={row.id} className={toneRowBg[row.tone]}>
                 <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
                 <TableCell>{t(signalAreaKey[row.area] ?? row.area)}</TableCell>
-                <TableCell>{row.title}</TableCell>
-                <TableCell>{row.owner}</TableCell>
-                <TableCell><ToneBadge label={row.status} tone={row.tone} /></TableCell>
+                <TableCell>{backendValueLabel(row.title, t)}</TableCell>
+                <TableCell>{backendValueLabel(row.owner, t)}</TableCell>
+                <TableCell><ToneBadge label={backendValueLabel(row.status, t)} tone={row.tone} /></TableCell>
                 <TableActionCell actionCount={1}>
                   <TableActionButton label={`${t("generalManager.openSignal")} ${row.id}`} tooltip={t("generalManager.openSignal")} asChild>
                     <Link href={row.linkedRoute}><ExternalLink className="size-3" /></Link>
@@ -804,9 +804,9 @@ export function GmOperationsPage() {
                   <TableRow key={row.id} className={toneRowBg[row.tone]}>
                     <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
                     <TableCell>{t(signalAreaKey[row.area] ?? row.area)}</TableCell>
-                    <TableCell>{row.title}</TableCell>
-                    <TableCell>{row.owner}</TableCell>
-                    <TableCell><ToneBadge label={row.status} tone={row.tone} /></TableCell>
+                    <TableCell>{backendValueLabel(row.title, t)}</TableCell>
+                    <TableCell>{backendValueLabel(row.owner, t)}</TableCell>
+                    <TableCell><ToneBadge label={backendValueLabel(row.status, t)} tone={row.tone} /></TableCell>
                 <TableActionCell actionCount={1}>
                       <TableActionButton label={t(`Open ${row.id}`, `فتح ${row.id}`)} tooltip={t("generalManager.openSignal")} asChild>
                         <Link href={row.linkedRoute}><ExternalLink className="size-3" /></Link>

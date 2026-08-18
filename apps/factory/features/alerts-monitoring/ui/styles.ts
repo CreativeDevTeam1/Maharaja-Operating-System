@@ -1,6 +1,6 @@
 import { AlertCircle, AlertOctagon, AlertTriangle, Calendar, Clock, FileWarning, TrendingUp } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import type { AlertCategory, AlertPriority, AlertStatus } from "../domain/types";
+import type { AlertCategory, AlertPriority, AlertRow, AlertStatus } from "../domain/types";
 
 export type CategoryTone = "warning" | "danger" | "info";
 
@@ -74,6 +74,45 @@ export function categoryLabel(value: AlertCategory, isRtl: boolean): string {
 
 export function detailCategoryLabel(value: AlertCategory, isRtl: boolean): string {
   return isRtl ? categoryMeta[value].detailAr : categoryMeta[value].detailEn;
+}
+
+const alertMetricLabelsAr: Record<string, string> = {
+  "Current stock": "المخزون الحالي",
+  "Reorder threshold": "حد إعادة الطلب",
+  Failures: "عدد مرات الفشل",
+  Destination: "الوجهة",
+  "Days to expiry": "الأيام المتبقية حتى انتهاء الصلاحية",
+  "Near-expiry window": "فترة قرب انتهاء الصلاحية",
+  "Expired by": "مدة انتهاء الصلاحية",
+  "Allowed past expiry": "المدة المسموح بها بعد انتهاء الصلاحية",
+  "New WAC": "متوسط التكلفة المرجح الجديد",
+  "30-day average WAC": "متوسط التكلفة المرجح خلال 30 يوماً",
+  "Remaining balance": "الكمية المتبقية",
+  "Age limit": "الحد الزمني",
+  Variance: "الفرق",
+  Tolerance: "حد السماح",
+  "Retry limit": "الحد الأقصى للمحاولات",
+  "FEFO window": "فترة الصرف حسب الأقرب انتهاءً",
+};
+
+export function alertMetricLabel(value: string, isRtl: boolean): string {
+  return isRtl ? alertMetricLabelsAr[value] ?? value : value;
+}
+
+export function alertText(
+  row: AlertRow,
+  field: "message" | "triggerReason" | "businessImpact" | "affectedEntity",
+  isRtl: boolean,
+): string {
+  if (!isRtl || row.category !== "LOW_STOCK") return row[field];
+
+  const sku = row.skuAr || row.sku;
+  const current = row.currentValue.replace(/\s*g\b/g, " جم");
+  const threshold = row.threshold.replace(/\s*g\b/g, " جم");
+  if (field === "message") return `المخزون الحالي ${current}، وهو عند حد إعادة الطلب ${threshold} أو أقل.`;
+  if (field === "triggerReason") return `انخفض المخزون المتاح للصنف ${sku} في موقع ${row.location} إلى حد إعادة الطلب ${threshold}.`;
+  if (field === "businessImpact") return "قد تتوقف عمليات الإنتاج أو التجهيز التي تستخدم هذا الصنف حتى إعادة تزويده.";
+  return `الصنف: ${sku} في موقع ${row.location}`;
 }
 
 /** Localized name of the module a linked record belongs to. */

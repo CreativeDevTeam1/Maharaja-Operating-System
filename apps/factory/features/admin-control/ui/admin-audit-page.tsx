@@ -4,7 +4,7 @@ import { ClipboardList } from "lucide-react";
 import { ProtectedRoute } from "@maharaja/auth";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@maharaja/ui";
 import { DataTableScroll, PageContainer, PageError, PageHeader, PageLoading, SectionCard, TableEmptyRow } from "@/components";
-import { useFactoryTranslation } from "@/lib";
+import { backendValueLabel, useFactoryTranslation } from "@/lib";
 import { useAdminAudit } from "../application/use-admin-control";
 
 function formatDate(value: string) {
@@ -61,7 +61,7 @@ export function AdminAuditPage() {
                 {(admin.audit?.items ?? []).map((row) => (
                   <TableRow key={row.id}>
                     <TableCell className="ps-4 font-medium">{row.action}</TableCell>
-                    <TableCell>{row.area}</TableCell>
+                    <TableCell>{backendValueLabel(row.area, t)}</TableCell>
                     <TableCell className="font-mono text-xs">{row.affectedEntity} / {row.affectedId}</TableCell>
                     <TableCell>
                       <p className="font-medium">{row.actorName ?? "-"}</p>

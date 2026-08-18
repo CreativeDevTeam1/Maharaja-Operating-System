@@ -57,7 +57,7 @@ import {
   TableActionHead,
   TableEmptyRow,
 } from "@/components";
-import { formatGrams, toneBadge, toneRowBg, useFactoryTranslation, workflowStatusKey, type Tone } from "@/lib";
+import { backendValueLabel, formatGrams, toneBadge, toneRowBg, useFactoryTranslation, workflowStatusKey, type Tone } from "@/lib";
 import { useKitchenManagerWorkspace } from "../application/use-kitchen-manager-workspace";
 import { CreateKitchenRequestDialog } from "./create-kitchen-request-dialog";
 import type {
@@ -220,7 +220,7 @@ function KitchenRequestView({ row }: { row: KitchenRequest }) {
         <DetailsDialogItem label={t("kitchenManager.priority")} value={<StatusBadge label={t(priorityKey[row.priority])} tone={priorityTone[row.priority]} />} />
         <DetailsDialogItem label={t("kitchenManager.area")} value={t(areaKey[row.area])} />
         <DetailsDialogItem label={t("kitchenManager.station")} value={row.station} />
-        <DetailsDialogItem label={t("kitchenManager.owner")} value={row.owner} />
+        <DetailsDialogItem label={t("kitchenManager.owner")} value={backendValueLabel(row.owner, t)} />
         <DetailsDialogItem label={t("Assigned staff", "الموظف المكلّف")} value={row.assignedStaff ?? t("Not assigned", "غير مكلّف")} />
         <DetailsDialogItem label={t("kitchenManager.requested")} value={formatGrams(row.requestedGrams)} />
         <DetailsDialogItem label={t("kitchenManager.approved")} value={row.approvedGrams ? formatGrams(row.approvedGrams) : "—"} />
@@ -318,33 +318,33 @@ export function KitchenManagerDashboardPage() {
     {
       id: "pending",
       icon: ClipboardList,
-      label: "Main kitchen pending requests",
+      label: t("Main kitchen pending requests", "طلبات المطبخ الرئيسي المعلقة"),
       value: String(mainKitchenRequests.filter((row) => row.status === "SUBMITTED").length),
-      sub: "Scoped to Main Kitchen",
+      sub: t("Scoped to Main Kitchen", "خاصة بالمطبخ الرئيسي"),
       tone: "warning" as Tone,
     },
     {
       id: "approved",
       icon: PackageCheck,
-      label: "Main kitchen approved for dispatch",
+      label: t("Main kitchen approved for dispatch", "طلبات المطبخ الرئيسي المعتمدة للصرف"),
       value: String(mainKitchenRequests.filter((row) => row.status === "APPROVED_FULL" || row.status === "APPROVED_PARTIAL").length),
-      sub: "Awaiting inventory issue",
+      sub: t("Awaiting inventory issue", "بانتظار الصرف من المخزون"),
       tone: "info" as Tone,
     },
     {
       id: "deliveries",
       icon: Truck,
-      label: "Main kitchen delivery confirmations",
+      label: t("Main kitchen delivery confirmations", "تأكيدات تسليم المطبخ الرئيسي"),
       value: String(mainKitchenDeliveries.filter((row) => row.status === "Confirmed").length),
-      sub: `${mainKitchenDeliveries.length} total delivery records`,
+      sub: t(`${mainKitchenDeliveries.length} total delivery records`, `${mainKitchenDeliveries.length} سجل تسليم إجمالاً`),
       tone: mainKitchenDeliveries.length ? "warning" as Tone : "success" as Tone,
     },
     {
       id: "sla",
       icon: Timer,
-      label: "Main kitchen SLA risk",
+      label: t("Main kitchen SLA risk", "مخاطر تأخر المطبخ الرئيسي"),
       value: String(mainKitchenAlerts.filter((row) => row.priority === "Critical" || row.priority === "High").length),
-      sub: "Time-sensitive issues",
+      sub: t("Time-sensitive issues", "مشكلات تحتاج إلى إجراء سريع"),
       tone: "danger" as Tone,
     },
   ];
@@ -566,7 +566,7 @@ export function KitchenRequestsPage() {
               <FilterField label={t("kitchenManager.search")}>
                 <Input
                   aria-label={t("kitchenManager.searchRequests")}
-                  placeholder="KR-2038 / station / SKU"
+                  placeholder={t("KR-2038 / SKU", "KR-2038 / رمز الصنف")}
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                 />
@@ -618,7 +618,7 @@ export function KitchenRequestsPage() {
                 {visibleRequests.map((row) => (
                   <TableRow key={row.id}>
                     <TableCell className="ps-4 font-mono text-xs font-semibold">{row.id}</TableCell>
-                    <TableCell>{row.owner}</TableCell>
+                    <TableCell>{backendValueLabel(row.owner, t)}</TableCell>
                     <TableCell>{t(areaKey[row.area])}</TableCell>
                     <TableCell className="text-xs text-muted-foreground">{row.skuSummary}</TableCell>
                     <TableCell className="font-mono text-xs">{formatGrams(row.requestedGrams)}</TableCell>

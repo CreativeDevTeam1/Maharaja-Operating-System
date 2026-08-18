@@ -39,7 +39,7 @@ function Table({
       data-slot="table-container"
       data-layout={layout}
       className={cn(
-        "relative w-full min-w-0 max-w-full overflow-auto overscroll-contain [scrollbar-gutter:stable] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50",
+        "relative w-full min-w-0 max-w-full overflow-auto [scrollbar-gutter:stable] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50",
         layout === "fixed" && "h-[var(--table-card-viewport-height)]",
         containerClassName,
       )}

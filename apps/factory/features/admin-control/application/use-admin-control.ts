@@ -83,27 +83,6 @@ export function useRoleManagement() {
         throw cause;
       }
     },
-    deleteUser: async (id: string) => {
-      const previousIndex = rows.findIndex((row) => row.id === id);
-      const previousUser = rows[previousIndex];
-      setRows((current) => current.filter((row) => row.id !== id));
-      try {
-        await usersApi.delete(id);
-      } catch (cause) {
-        if (previousUser) {
-          setRows((current) => {
-            if (current.some((row) => row.id === id)) return current;
-            const insertionIndex = Math.min(Math.max(previousIndex, 0), current.length);
-            return [
-              ...current.slice(0, insertionIndex),
-              previousUser,
-              ...current.slice(insertionIndex),
-            ];
-          });
-        }
-        throw cause;
-      }
-    },
     updatePermissions: async (id: string, permissions: string[]) => {
       await usersApi.updatePermissions(id, { permissions });
       await load();

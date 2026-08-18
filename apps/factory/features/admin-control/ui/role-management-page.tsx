@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { KeyRound, RotateCcw, Save, ShieldCheck, SlidersHorizontal, Trash2, UserCheck, UserPlus, Users, UserX } from "lucide-react";
+import { KeyRound, RotateCcw, Save, ShieldCheck, SlidersHorizontal, UserCheck, UserPlus, Users, UserX } from "lucide-react";
 import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
   Avatar,
@@ -73,7 +73,6 @@ const DIRECTORY_ACTION_COLUMN = tableActionColumnWidth(DIRECTORY_ACTION_COUNT);
 const DIRECTORY_DATA_COLUMN = `calc((100% - ${DIRECTORY_ACTION_COLUMN}) / 3)`;
 
 type LifecycleConfirmation = {
-  action: "deactivate" | "delete";
   user: UserResponse;
 };
 
@@ -264,27 +263,9 @@ export function RoleManagementPage() {
     }
   }
 
-  async function deleteUser(row: UserResponse) {
-    if (row.isActive || pendingLifecycleActions[row.id]) return;
-    setPendingLifecycleActions((current) => ({ ...current, [row.id]: "delete" }));
-    try {
-      setActionError(null);
-      await access.deleteUser(row.id);
-    } catch (cause) {
-      const error = cause instanceof Error ? cause : new Error(t("admin.actionFailed"));
-      setActionError(error.message);
-      throw error;
-    } finally {
-      setPendingLifecycleActions((current) => {
-        const { [row.id]: _completedAction, ...remaining } = current;
-        return remaining;
-      });
-    }
-  }
-
-  function openLifecycleConfirmation(action: LifecycleConfirmation["action"], user: UserResponse) {
+  function openLifecycleConfirmation(user: UserResponse) {
     lifecycleTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setLifecycleConfirmation({ action, user });
+    setLifecycleConfirmation({ user });
   }
 
   function closeLifecycleConfirmation() {
@@ -568,18 +549,9 @@ export function RoleManagementPage() {
                         label={t("admin.deactivateUser", { name: row.fullName })}
                         disabled={!canManageUsers || !row.isActive || Boolean(pendingLifecycleActions[row.id])}
                         loading={pendingLifecycleActions[row.id] === "deactivate"}
-                        onClick={() => openLifecycleConfirmation("deactivate", row)}
+                        onClick={() => openLifecycleConfirmation(row)}
                       >
                         <UserX aria-hidden="true" />
-                      </TableActionButton>
-                      <TableActionButton
-                        label={t("admin.deleteUser", { name: row.fullName })}
-                        variant="destructive"
-                        disabled={!canManageUsers || row.isActive || Boolean(pendingLifecycleActions[row.id])}
-                        loading={pendingLifecycleActions[row.id] === "delete"}
-                        onClick={() => openLifecycleConfirmation("delete", row)}
-                      >
-                        <Trash2 aria-hidden="true" />
                       </TableActionButton>
                     </TableActionCell>
                   </TableRow>
@@ -604,32 +576,17 @@ export function RoleManagementPage() {
             onOpenChange={(open) => {
               if (!open) closeLifecycleConfirmation();
             }}
-            title={lifecycleConfirmation.action === "deactivate"
-              ? t("admin.deactivateUserDialogTitle", { name: lifecycleConfirmation.user.fullName })
-              : t("admin.deleteUserDialogTitle", { name: lifecycleConfirmation.user.fullName })}
-            description={lifecycleConfirmation.action === "deactivate"
-              ? t("admin.deactivateUserDialogDescription", { name: lifecycleConfirmation.user.fullName })
-              : t("admin.deleteUserDialogDescription", { name: lifecycleConfirmation.user.fullName })}
-            consequence={lifecycleConfirmation.action === "deactivate"
-              ? t("admin.deactivateUserDialogConsequence")
-              : t("admin.deleteUserDialogConsequence")}
+            title={t("admin.deactivateUserDialogTitle", { name: lifecycleConfirmation.user.fullName })}
+            description={t("admin.deactivateUserDialogDescription", { name: lifecycleConfirmation.user.fullName })}
+            consequence={t("admin.deactivateUserDialogConsequence")}
             cancelLabel={t("admin.cancel")}
-            confirmLabel={lifecycleConfirmation.action === "deactivate"
-              ? t("admin.confirmDeactivateUser")
-              : t("admin.confirmDeleteUser")}
-            pendingLabel={lifecycleConfirmation.action === "deactivate"
-              ? t("admin.deactivatingUser")
-              : t("admin.deletingUser")}
+            confirmLabel={t("admin.confirmDeactivateUser")}
+            pendingLabel={t("admin.deactivatingUser")}
             fallbackErrorMessage={t("admin.userActionFailed")}
             dir={isRtl ? "rtl" : "ltr"}
             onConfirm={async () => {
-              if (lifecycleConfirmation.action === "deactivate") {
-                await updateUserStatus(lifecycleConfirmation.user, false);
-                notify.success(t("admin.userDeactivatedSuccess", { name: lifecycleConfirmation.user.fullName }));
-                return;
-              }
-              await deleteUser(lifecycleConfirmation.user);
-              notify.success(t("admin.userDeletedSuccess", { name: lifecycleConfirmation.user.fullName }));
+              await updateUserStatus(lifecycleConfirmation.user, false);
+              notify.success(t("admin.userDeactivatedSuccess", { name: lifecycleConfirmation.user.fullName }));
             }}
           />
         ) : null}

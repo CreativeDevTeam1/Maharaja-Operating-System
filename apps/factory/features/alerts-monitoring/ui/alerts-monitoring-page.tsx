@@ -48,6 +48,7 @@ import { useAlertsQueue } from "../application/use-alerts-queue";
 import { filterAlerts, summarizeAlerts, uniqueLocations } from "../domain/filters";
 import type { AlertPriority, AlertsQueueFilters } from "../domain/types";
 import {
+  alertText,
   categoryIconClass,
   categoryLabel,
   categoryMeta,
@@ -217,8 +218,8 @@ export function AlertsMonitoringPage() {
                         <div className="flex items-start gap-2">
                           <PackageSearch className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                           <div className="min-w-0">
-                            <p className="text-xs font-medium text-foreground">{row.sku}</p>
-                            <p className="mt-0.5 text-[11px] text-muted-foreground">{row.affectedEntity}</p>
+                            <p className="text-xs font-medium text-foreground">{isRtl ? row.skuAr || row.sku : row.sku}</p>
+                            <p className="mt-0.5 text-[11px] text-muted-foreground">{alertText(row, "affectedEntity", isRtl)}</p>
                           </div>
                         </div>
                       </TableCell>
@@ -229,7 +230,7 @@ export function AlertsMonitoringPage() {
                         </span>
                       </TableCell>
                       <TableCell className="max-w-md">
-                        <p className="text-xs text-foreground">{row.message}</p>
+                        <p className="text-xs text-foreground">{alertText(row, "message", isRtl)}</p>
                       </TableCell>
                       <TableCell className="font-mono text-[11px] text-muted-foreground">{row.createdAt}</TableCell>
                       <TableCell>

@@ -139,7 +139,7 @@ function buildQueue(data: InventoryWorkspaceOverview, language: LanguageCode): I
       id: row.ref,
       sourceKey: "inventoryDashboard.source.receiving",
       title: pickLanguage(row.supplier, language),
-      detail: `${row.lines} ${row.lines === 1 ? "line" : "lines"}`,
+      detail: language === "ar" ? `${row.lines} بند` : `${row.lines} ${row.lines === 1 ? "line" : "lines"}`,
       age: row.age,
       tone: row.status === "complete" ? "success" : "warning",
       statusKey: row.status === "complete" ? "inventory.complete" : row.status === "partial" ? "inventory.partial" : "inventory.open",
@@ -149,7 +149,7 @@ function buildQueue(data: InventoryWorkspaceOverview, language: LanguageCode): I
       id: row.ref,
       sourceKey: "inventoryDashboard.source.kitchenDispatch",
       title: pickLanguage(row.station, language),
-      detail: `${row.lines} ${row.lines === 1 ? "line" : "lines"}`,
+      detail: language === "ar" ? `${row.lines} بند` : `${row.lines} ${row.lines === 1 ? "line" : "lines"}`,
       age: pickLanguage(row.approved, language),
       tone: "info",
       statusKey: "inventory.pendingPhysicalDispatch",
@@ -159,7 +159,7 @@ function buildQueue(data: InventoryWorkspaceOverview, language: LanguageCode): I
       id: row.ref,
       sourceKey: "inventoryDashboard.source.branchDistribution",
       title: pickLanguage(row.branch, language),
-      detail: `${row.lines} ${row.lines === 1 ? "line" : "lines"}`,
+      detail: language === "ar" ? `${row.lines} بند` : `${row.lines} ${row.lines === 1 ? "line" : "lines"}`,
       age: pickLanguage(row.approved, language),
       tone: "primary",
       statusKey: "inventory.gmApprovedLines",
@@ -332,7 +332,7 @@ export function InventoryManagerDashboardPage() {
               <div className="rounded-md border border-border/60 p-3">
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    {t("Expiry alerts", "Expiry alerts")}
+                    {t("Expiry alerts", "تنبيهات انتهاء الصلاحية")}
                   </p>
                   <InventoryStatusBadge
                     label={String(data.alerts.expiry.length)}
@@ -354,7 +354,7 @@ export function InventoryManagerDashboardPage() {
               <div className="rounded-md border border-border/60 p-3">
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    {t("WAC spikes", "WAC spikes")}
+                    {t("WAC spikes", "ارتفاعات متوسط التكلفة المرجح")}
                   </p>
                   <InventoryStatusBadge
                     label={String(data.alerts.wacSpikes.length)}

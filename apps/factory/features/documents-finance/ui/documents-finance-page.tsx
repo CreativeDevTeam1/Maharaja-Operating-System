@@ -54,7 +54,7 @@ import {
   TableActionCell,
   TableActionHead,
 } from "@/components";
-import { formatNumber, toneRowBg, useFactoryTranslation } from "../../../lib";
+import { backendValueLabel, formatNumber, toneRowBg, useFactoryTranslation } from "../../../lib";
 import { useDocumentsFinance } from "../application/use-documents-finance";
 import { formatGrams, formatMoney } from "../domain/formatting";
 import { pushStatusBadgeClass, statusBadgeClass } from "../domain/styles";
@@ -267,12 +267,12 @@ export function DocumentsFinancePage() {
                             <TableCell className="font-mono text-xs font-semibold tabular-nums">{formatMoney(row.totalAmount)}</TableCell>
                             <TableCell>
                               <Badge variant="outline" className={cn("h-5 text-[10px]", statusBadgeClass(row.status))}>
-                                {row.status}
+                                {backendValueLabel(row.status, t)}
                               </Badge>
                             </TableCell>
                             <TableCell>
                               <Badge variant="outline" className={cn("h-5 text-[10px]", pushStatusBadgeClass(row.financePushStatus))}>
-                                {row.financePushStatus}
+                                {backendValueLabel(row.financePushStatus, t)}
                               </Badge>
                             </TableCell>
                             <TableCell className="font-mono text-[11px] text-muted-foreground">{row.documentDate}</TableCell>
@@ -416,12 +416,12 @@ export function DocumentsFinancePage() {
                             <TableCell className="font-mono text-xs font-semibold tabular-nums">{formatMoney(row.totalAmount)}</TableCell>
                             <TableCell>
                               <Badge variant="outline" className={cn("h-5 text-[10px]", statusBadgeClass(row.status))}>
-                                {row.status}
+                                {backendValueLabel(row.status, t)}
                               </Badge>
                             </TableCell>
                             <TableCell>
                               <Badge variant="outline" className={cn("h-5 text-[10px]", pushStatusBadgeClass(row.financePushStatus))}>
-                                {row.financePushStatus}
+                                {backendValueLabel(row.financePushStatus, t)}
                               </Badge>
                             </TableCell>
                             <TableCell className="font-mono text-[11px] text-muted-foreground">{row.documentDate}</TableCell>
@@ -525,7 +525,7 @@ export function DocumentsFinancePage() {
                           <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{row.movementId}</TableCell>
                           <TableCell>
                             <Badge variant="outline" className="h-5 text-[10px]">
-                              {row.movementType}
+                              {backendValueLabel(row.movementType, t)}
                             </Badge>
                           </TableCell>
                           <TableCell>
@@ -543,7 +543,7 @@ export function DocumentsFinancePage() {
                           <TableCell className="font-mono text-xs font-semibold tabular-nums">{formatMoney(row.totalCost)}</TableCell>
                           <TableCell>
                             <Badge variant="outline" className={cn("h-5 text-[10px]", statusBadgeClass(row.status))}>
-                              {row.status}
+                              {backendValueLabel(row.status, t)}
                             </Badge>
                           </TableCell>
                           <TableCell className="font-mono text-[11px] font-semibold">{row.linkedDocument}</TableCell>
@@ -640,7 +640,7 @@ export function DocumentsFinancePage() {
                           <TableCell className="font-mono text-xs tabular-nums">{row.requestId}</TableCell>
                           <TableCell>
                             <Badge variant="outline" className="h-5 text-[10px]">
-                              {row.classification}
+                              {backendValueLabel(row.classification, t)}
                             </Badge>
                           </TableCell>
                           <TableCell className="text-xs">{row.destination}</TableCell>
@@ -659,7 +659,7 @@ export function DocumentsFinancePage() {
                           </TableCell>
                           <TableCell>
                             <Badge variant="outline" className={cn("h-5 text-[10px]", statusBadgeClass(row.status))}>
-                              {row.status}
+                              {backendValueLabel(row.status, t)}
                             </Badge>
                           </TableCell>
                           <TableCell className="font-mono text-[11px] text-muted-foreground">{row.lastUpdate}</TableCell>

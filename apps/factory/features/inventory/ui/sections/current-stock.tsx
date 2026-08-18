@@ -8,11 +8,6 @@ import {
   CardHeaderFilters,
   DetailsDialogGrid,
   DetailsDialogItem,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Table,
   TableBody,
   TableCell,
@@ -23,18 +18,14 @@ import {
 } from "@maharaja/ui";
 import { pickLanguage, type CurrentStockItem, type LanguageCode } from "../../domain/types";
 
-const ALL_LOCATIONS = "__all_locations__";
-
 export function filterCurrentStockRows(
   rows: CurrentStockItem[],
   language: LanguageCode,
-  locationId: string,
   search: string,
 ) {
   const query = search.trim().toLowerCase();
-  const locationRows = locationId === ALL_LOCATIONS ? rows : rows.filter((row) => row.locationId === locationId);
-  if (!query) return locationRows;
-  return locationRows.filter((row) => {
+  if (!query) return rows;
+  return rows.filter((row) => {
     const name = pickLanguage(row.skuName, language).toLowerCase();
     return row.skuCode.toLowerCase().includes(query)
       || name.includes(query)
@@ -45,44 +36,23 @@ export function filterCurrentStockRows(
 export function CurrentStockSection({
   rows,
   language,
-  selectedLocationId,
-  onLocationChange,
   search: controlledSearch,
   onSearchChange,
 }: {
   rows: CurrentStockItem[];
   language: LanguageCode;
-  selectedLocationId?: string;
-  onLocationChange?: (locationId: string) => void;
   search?: string;
   onSearchChange?: (value: string) => void;
 }) {
   const isRtl = language === "ar";
   const t = (key: string, params?: Record<string, string | number>) => translateKey(isRtl ? "ar" : "en", key, params);
   const [internalSearch, setInternalSearch] = React.useState("");
-  const [internalLocationId, setInternalLocationId] = React.useState(ALL_LOCATIONS);
-  const activeLocationId = selectedLocationId ?? internalLocationId;
   const search = controlledSearch ?? internalSearch;
-  const locationOptions = React.useMemo(
-    () =>
-      [...new Map(rows.map((row) => [row.locationId, { id: row.locationId, code: row.locationCode }])).values()].sort((a, b) =>
-        a.code.localeCompare(b.code),
-      ),
-    [rows],
-  );
   const visibleRows = React.useMemo(
-    () => filterCurrentStockRows(rows, language, activeLocationId, search),
-    [activeLocationId, language, rows, search],
+    () => filterCurrentStockRows(rows, language, search),
+    [language, rows, search],
   );
   const pagination = usePagination(visibleRows);
-
-  function handleLocationChange(value: string) {
-    if (onLocationChange) {
-      onLocationChange(value);
-      return;
-    }
-    setInternalLocationId(value);
-  }
 
   function handleSearchChange(value: string) {
     if (onSearchChange) {
@@ -99,19 +69,6 @@ export function CurrentStockSection({
       description={t("inventory.currentStockDescription")}
       headerActions={
         <CardHeaderFilters aria-label={t("inventory.currentStockDescription")}>
-          <Select value={activeLocationId} onValueChange={handleLocationChange}>
-            <SelectTrigger className="h-9 bg-background" aria-label={t("inventory.currentStockLocationFilter")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL_LOCATIONS}>{t("inventory.allLocations")}</SelectItem>
-              {locationOptions.map((location) => (
-                <SelectItem key={location.id} value={location.id}>
-                  {location.code}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
           <SearchInput
             value={search}
             onChange={(event) => handleSearchChange(event.target.value)}
@@ -138,7 +95,7 @@ export function CurrentStockSection({
           </TableHeader>
           <TableBody>
             {visibleRows.length === 0 ? (
-              <TableEmptyRow colSpan={7} message={search || activeLocationId !== ALL_LOCATIONS ? t("inventory.noCurrentStockMatches") : t("inventory.noCurrentStock")} />
+              <TableEmptyRow colSpan={7} message={search ? t("inventory.noCurrentStockMatches") : t("inventory.noCurrentStock")} />
             ) : null}
             {pagination.pageItems.map((row) => (
               <TableRow key={`${row.skuId}-${row.locationId}`}>

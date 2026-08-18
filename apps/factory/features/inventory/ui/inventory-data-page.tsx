@@ -22,8 +22,6 @@ import { type CurrentStockItem, type LanguageCode } from "../domain/types";
 import { CurrentStockSection, filterCurrentStockRows } from "./sections/current-stock";
 
 const inventoryDataAccess: PermissionCheck = { roles: ["general_manager", "inventory_manager", "kitchen_manager"] };
-const ALL_LOCATIONS = "__all_locations__";
-
 function totalQuantity(rows: CurrentStockItem[]) {
   return rows.reduce((total, row) => total + row.quantityG, 0);
 }
@@ -41,9 +39,6 @@ export function InventoryDataPage() {
   const state = useInventoryWorkspace();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [selectedLocationId, setSelectedLocationId] = React.useState(
-    () => searchParams.get("location") ?? ALL_LOCATIONS,
-  );
   const [stockSearch, setStockSearch] = React.useState(() => searchParams.get("q") ?? "");
   const [isExporting, setIsExporting] = React.useState(false);
   const lang: LanguageCode = language === "ar" ? "ar" : "en";
@@ -51,7 +46,7 @@ export function InventoryDataPage() {
   const updateQuery = React.useCallback((patch: Record<string, string | null>) => {
     const next = new URLSearchParams(searchParams.toString());
     for (const [key, value] of Object.entries(patch)) {
-      if (!value || value === ALL_LOCATIONS) next.delete(key);
+      if (!value) next.delete(key);
       else next.set(key, value);
     }
     const href = next.size ? `${pathname}?${next.toString()}` : pathname;
@@ -75,13 +70,10 @@ export function InventoryDataPage() {
   }
 
   const { currentStock, alerts } = state.data;
-  const exportRows = filterCurrentStockRows(currentStock, lang, selectedLocationId, stockSearch);
-  const filteredStock = selectedLocationId === ALL_LOCATIONS
-    ? currentStock
-    : currentStock.filter((row) => row.locationId === selectedLocationId);
-  const stockValue = filteredStock.reduce((total, row) => total + row.stockValue, 0);
-  const skuCount = new Set(filteredStock.map((row) => row.skuId)).size;
-  const locationCount = new Set(filteredStock.map((row) => row.locationId)).size;
+  const exportRows = filterCurrentStockRows(currentStock, lang, stockSearch);
+  const stockValue = currentStock.reduce((total, row) => total + row.stockValue, 0);
+  const skuCount = new Set(currentStock.map((row) => row.skuId)).size;
+  const locationCount = new Set(currentStock.map((row) => row.locationId)).size;
   const hasRisk = alerts.lowStock.length > 0 || alerts.expiry.length > 0 || alerts.wacSpikes.length > 0;
 
   async function exportExcel() {
@@ -148,7 +140,7 @@ export function InventoryDataPage() {
           <MiniKpi
             icon={Boxes}
             label={t("inventoryData.totalQuantity")}
-            value={formatQuantityG(totalQuantity(filteredStock))}
+            value={formatQuantityG(totalQuantity(currentStock))}
             sub={t("inventoryData.totalQuantitySub")}
             tone="default"
           />
@@ -171,11 +163,6 @@ export function InventoryDataPage() {
         <CurrentStockSection
           rows={currentStock}
           language={lang}
-          selectedLocationId={selectedLocationId}
-          onLocationChange={(locationId) => {
-            setSelectedLocationId(locationId);
-            updateQuery({ location: locationId, stockSku: null, stockLocation: null });
-          }}
           search={stockSearch}
           onSearchChange={(value) => {
             setStockSearch(value);

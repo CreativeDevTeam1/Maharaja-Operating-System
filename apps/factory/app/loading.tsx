@@ -1,5 +1,9 @@
+"use client";
+
 import { PageLoading } from "@maharaja/ui";
+import { useFactoryTranslation } from "@/lib";
 
 export default function Loading() {
-  return <PageLoading label="Loading Factory OS" />;
+  const { t } = useFactoryTranslation();
+  return <PageLoading label={t("Loading Factory OS", "جارٍ تحميل نظام المصنع")} />;
 }

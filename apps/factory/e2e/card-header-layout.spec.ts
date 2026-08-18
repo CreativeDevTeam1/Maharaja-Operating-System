@@ -92,6 +92,7 @@ test("the shared library owns card-header layout and sticky-row background contr
   expect(tableSource).toContain('data-sticky-surface={sticky ? "opaque" : undefined}');
   expect(tableSource).toContain("!opacity-100");
   expect(tableSource).not.toContain("bg-inherit");
+  expect(tableSource).not.toContain("overscroll-contain");
   expect(globalStyles).toContain(
     "--table-row-hover-background: color-mix(in oklab, var(--muted) 50%, var(--card));",
   );

@@ -46,7 +46,7 @@ import {
   TableActionButton,
   TableEmptyRow,
 } from "@/components";
-import { toneBadge, useFactoryTranslation } from "@/lib";
+import { backendValueLabel, toneBadge, useFactoryTranslation } from "@/lib";
 import { locationsApi } from "@/lib/api";
 
 const LOCATION_TYPES = ["Factory", "Kitchen", "Branch", "Virtual"] as const;
@@ -290,7 +290,7 @@ export function AdminLocationsPage() {
                   <SelectContent>
                     <SelectItem value="all">{t("adminLocations.allTypes")}</SelectItem>
                     {LOCATION_TYPES.map((type) => (
-                      <SelectItem key={type} value={type}>{type}</SelectItem>
+                      <SelectItem key={type} value={type}>{backendValueLabel(type, t)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -333,7 +333,7 @@ export function AdminLocationsPage() {
                       <div className="text-xs text-muted-foreground" dir="rtl">{row.nameAr}</div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline" className={toneBadge[typeTone(row.type)]}>{row.type}</Badge>
+                      <Badge variant="outline" className={toneBadge[typeTone(row.type)]}>{backendValueLabel(row.type, t)}</Badge>
                     </TableCell>
                     <TableCell className="max-w-72 truncate text-xs text-muted-foreground">{row.address ?? "—"}</TableCell>
                     <TableCell>
@@ -399,7 +399,7 @@ export function AdminLocationsPage() {
                     </SelectTrigger>
                     <SelectContent>
                       {LOCATION_TYPES.map((type) => (
-                        <SelectItem key={type} value={type}>{type}</SelectItem>
+                        <SelectItem key={type} value={type}>{backendValueLabel(type, t)}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
