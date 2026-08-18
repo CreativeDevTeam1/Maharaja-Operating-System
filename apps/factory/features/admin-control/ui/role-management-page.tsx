@@ -26,7 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
   Spinner,
-  Switch,
+  tableActionColumnWidth,
   Table,
   TableBody,
   TableCell,
@@ -64,6 +64,13 @@ const EMPTY_USER_DRAFT = {
   roleId: "",
   permissions: [] as string[],
 };
+
+// The directory reserves one inline-end column for its four lifecycle actions and
+// splits the rest evenly, so User, Role, and Permission Overrides stay the same
+// width at every viewport instead of one column absorbing the leftover space.
+const DIRECTORY_ACTION_COUNT = 4;
+const DIRECTORY_ACTION_COLUMN = tableActionColumnWidth(DIRECTORY_ACTION_COUNT);
+const DIRECTORY_DATA_COLUMN = `calc((100% - ${DIRECTORY_ACTION_COLUMN}) / 3)`;
 
 type LifecycleConfirmation = {
   action: "deactivate" | "delete";
@@ -337,13 +344,6 @@ export function RoleManagementPage() {
           iconTone="primary"
           title={t("admin.roleManagementTitle")}
           description={t("admin.roleManagementDescription")}
-          badges={
-            <>
-              <Badge variant="outline">{t("admin.roleCount", { count: access.roles.length })}</Badge>
-              <Badge variant="outline">{t("admin.userCount", { count: access.rows.length })}</Badge>
-              <Badge variant="outline">{t("admin.permissionCount", { count: access.permissions.length })}</Badge>
-            </>
-          }
           actions={canManageUsers ? (
             <Dialog
               open={createOpen}
@@ -358,13 +358,15 @@ export function RoleManagementPage() {
               <DialogContent
                 size="lg"
                 dir={isRtl ? "rtl" : "ltr"}
-                className="max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto"
+                // Only the form scrolls; scrolling the whole content would carry
+                // the pinned close button out of view.
+                className="grid max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)] gap-4 overflow-hidden"
               >
-                <DialogHeader className="flex-col items-start text-start">
+                <DialogHeader className="shrink-0 flex-col items-start text-start">
                   <DialogTitle>{t("admin.createNewUser")}</DialogTitle>
                   <DialogDescription>{t("admin.createUserDescription")}</DialogDescription>
                 </DialogHeader>
-                <form className="space-y-4" onSubmit={createUser}>
+                <form className="min-h-0 space-y-4 overflow-y-auto overscroll-contain" onSubmit={createUser}>
                   <FormGrid columns={2}>
                     <FieldBlock label={t("admin.fullName")} required>
                       <Input required autoFocus autoComplete="name" value={draft.fullName} onChange={(event) => setDraft((current) => ({ ...current, fullName: event.target.value }))} />
@@ -463,22 +465,27 @@ export function RoleManagementPage() {
           }
         >
           <DataTableScroll divider>
-            <Table className="min-w-[66rem]" scrollLabel={t("admin.userDirectory")}>
+            <Table className="min-w-[53rem] table-fixed" scrollLabel={t("admin.userDirectory")}>
+              <colgroup>
+                <col style={{ width: DIRECTORY_DATA_COLUMN }} />
+                <col style={{ width: DIRECTORY_DATA_COLUMN }} />
+                <col style={{ width: DIRECTORY_DATA_COLUMN }} />
+                <col style={{ width: DIRECTORY_ACTION_COLUMN }} />
+              </colgroup>
               <TableHeader>
                 <TableRow>
-                  <TableHead sticky="start" scope="col" className="w-72 min-w-72 ps-4">{t("admin.user")}</TableHead>
-                  <TableHead scope="col" className="min-w-56">{t("admin.role")}</TableHead>
-                  <TableHead scope="col" className="min-w-36">{t("admin.status")}</TableHead>
-                  <TableHead scope="col" className="min-w-56">{t("admin.permissionOverrides")}</TableHead>
+                  <TableHead sticky="start" scope="col" className="ps-4">{t("admin.user")}</TableHead>
+                  <TableHead scope="col">{t("admin.role")}</TableHead>
+                  <TableHead scope="col">{t("admin.permissionOverrides")}</TableHead>
                   <TableActionHead actionCount={4}>{t("admin.actions")}</TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {pagination.pageItems.map((row) => (
                   <TableRow key={row.id}>
-                    <TableCell sticky="start" className="w-72 min-w-72 ps-4">
+                    <TableCell sticky="start" className="ps-4">
                       <div className="flex items-center gap-3">
-                        <Avatar size="sm"><AvatarFallback>{initials(row.fullName)}</AvatarFallback></Avatar>
+                        <Avatar size="sm" className="shrink-0"><AvatarFallback>{initials(row.fullName)}</AvatarFallback></Avatar>
                         <div className="min-w-0">
                           <div className="truncate font-medium">{row.fullName}</div>
                           <div className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
@@ -491,19 +498,9 @@ export function RoleManagementPage() {
                     </TableCell>
                     <TableCell>
                       <Select value={row.roleId} disabled={!canManageRoles} onValueChange={(roleId) => void run(() => access.updateRole(row.id, roleId))}>
-                        <SelectTrigger width="content" aria-label={t("admin.roleForUser", { name: row.fullName })}><SelectValue /></SelectTrigger>
+                        <SelectTrigger aria-label={t("admin.roleForUser", { name: row.fullName })}><SelectValue /></SelectTrigger>
                         <SelectContent>{access.roles.map((role) => <SelectItem key={role.id} value={role.id}>{role.name}</SelectItem>)}</SelectContent>
                       </Select>
-                    </TableCell>
-                    <TableCell>
-                      <Switch
-                        checked={row.isActive}
-                        disabled={!canManageUsers || Boolean(pendingLifecycleActions[row.id])}
-                        aria-busy={Boolean(pendingLifecycleActions[row.id]) || undefined}
-                        aria-label={t("admin.statusForUser", { name: row.fullName })}
-                        data-testid={`user-status-${row.id}`}
-                        onCheckedChange={(isActive) => void updateUserStatus(row, isActive).catch(() => undefined)}
-                      />
                     </TableCell>
                     <TableCell>
                       <Badge variant="secondary">{row.permissions.length}</Badge>
@@ -587,7 +584,7 @@ export function RoleManagementPage() {
                     </TableActionCell>
                   </TableRow>
                 ))}
-                {filteredUsers.length === 0 ? <TableEmptyRow colSpan={5} message={query ? t("admin.noUsersMatch") : t("admin.noUsers")} /> : null}
+                {filteredUsers.length === 0 ? <TableEmptyRow colSpan={4} message={query ? t("admin.noUsersMatch") : t("admin.noUsers")} /> : null}
               </TableBody>
             </Table>
           </DataTableScroll>
