@@ -193,7 +193,9 @@ export class ApiFactoryInventoryRepository implements FactoryInventoryRepository
       skusApi.list({ includeInactive: true }),
     ]);
 
-    const currentStock = stockRows.map(mapCurrentStock);
+    const currentStock = stockRows
+      .filter((row) => row.locationCode === "FACTORY-MAIN" && row.classification === "Raw")
+      .map(mapCurrentStock);
     const lowStock = stockToLowStock(currentStock);
     const locationsById = new Map(locations.map((row) => [row.id, row]));
     const skusById = new Map(skus.map((row) => [row.id, row]));

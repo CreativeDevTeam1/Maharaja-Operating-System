@@ -61,7 +61,7 @@ import {
   TableActionHead,
   TableEmptyRow,
 } from "@/components";
-import { formatDateTime, formatGrams, shortId, toneBadge, toneRowBg, useFactoryTranslation,
+import { backendValueLabel, formatDateTime, formatGrams, shortId, toneBadge, toneRowBg, useFactoryTranslation,
   useLocationNames, type Tone } from "@/lib";
 import { useKitchenManagerWorkspace } from "../application/use-kitchen-manager-workspace";
 import { CreateKitchenRequestDialog } from "./create-kitchen-request-dialog";
@@ -200,7 +200,7 @@ function KitchenRequestView({ row, open, onOpenChange }: { row: KitchenRequest; 
         <DetailsDialogItem label={t("kitchenManager.status")} value={<StatusBadge label={t(requestStatusKey[row.status])} tone={requestTone[row.status]} />} />
         <DetailsDialogItem label={t("kitchenManager.area")} value={locations.resolveName(row.areaLocationId)} />
         <DetailsDialogItem label={t("kitchenManager.station")} value={row.station} />
-        <DetailsDialogItem label={t("kitchenManager.owner")} value={row.owner} />
+        <DetailsDialogItem label={t("kitchenManager.owner")} value={backendValueLabel(row.owner, t)} />
         <DetailsDialogItem label={t("Assigned staff", "الموظف المكلّف")} value={row.assignedStaff ?? t("Not assigned", "غير مكلّف")} />
         <DetailsDialogItem label={t("kitchenManager.requested")} value={formatGrams(row.requestedGrams)} />
         <DetailsDialogItem label={t("kitchenManager.approved")} value={row.approvedGrams ? formatGrams(row.approvedGrams) : "—"} />

@@ -37,6 +37,8 @@ import { formatDateTime, useFactoryTranslation, toneSurface } from "../../../lib
 import { useAlertDetail } from "../application/use-alert-detail";
 import { canMarkResolved } from "../domain/resolution";
 import {
+  alertMetricLabel,
+  alertText,
   categoryIconClass,
   categoryMeta,
   detailCategoryLabel,
@@ -143,16 +145,16 @@ export function AlertDetailPage() {
         description={t("alertsMonitoring.whyThisAlertFiredAndWhat")}
         contentClassName="space-y-3"
       >
-        <OutcomeRow icon={AlertCircle} label={t("alertsMonitoring.triggerReason")} value={alert.triggerReason} />
+        <OutcomeRow icon={AlertCircle} label={t("alertsMonitoring.triggerReason")} value={alertText(alert, "triggerReason", isRtl)} />
         <MetricGrid columns={3}>
-          <Metric icon={PackageSearch} label={t("alertsMonitoring.relatedEntity")} value={alert.affectedEntity} />
+          <Metric icon={PackageSearch} label={t("alertsMonitoring.relatedEntity")} value={alertText(alert, "affectedEntity", isRtl)} />
           <Metric icon={MapPin} label={t("alertsMonitoring.location")} value={alert.location} />
           <Metric icon={ReceiptText} label={t("alertsMonitoring.linkedRecord")} value={alert.linkedRecord} />
-          <Metric icon={SlidersHorizontal} label={alert.currentValueLabel} value={alert.currentValue} tone="warning" />
-          <Metric icon={Target} label={alert.thresholdLabel} value={alert.threshold} />
+          <Metric icon={SlidersHorizontal} label={alertMetricLabel(alert.currentValueLabel, isRtl)} value={alert.currentValue} tone="warning" />
+          <Metric icon={Target} label={alertMetricLabel(alert.thresholdLabel, isRtl)} value={alert.threshold} />
           <Metric icon={Clock} label={t("alertsMonitoring.createdTime")} value={formatDateTime(alert.createdAt)} />
         </MetricGrid>
-        <OutcomeRow icon={ShieldAlert} label={t("alertsMonitoring.businessImpact")} value={alert.businessImpact} />
+        <OutcomeRow icon={ShieldAlert} label={t("alertsMonitoring.businessImpact")} value={alertText(alert, "businessImpact", isRtl)} />
       </SectionCard>
 
       {alert.category === "LOW_STOCK" ? (

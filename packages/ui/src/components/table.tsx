@@ -49,7 +49,7 @@ function Table({
       data-slot="table-container"
       data-layout={layout}
       className={cn(
-        "relative w-full min-w-0 max-w-full overflow-auto overscroll-contain [scrollbar-gutter:stable] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50",
+        "relative w-full min-w-0 max-w-full overflow-auto [scrollbar-gutter:stable] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50",
         layout === "fixed" && "h-[var(--table-card-viewport-height)]",
         containerClassName,
       )}
@@ -342,6 +342,9 @@ type TableActionHeadProps = Omit<TableHeadProps, "sticky"> & {
 /**
  * Shared action-column header. Its width is derived from `actionCount`, so
  * consumers cannot introduce page-specific action-column sizing.
+ *
+ * The same derivation is exported as `tableActionColumnWidth` for `table-fixed`
+ * tables that need to size their data columns against the reserved slot width.
  */
 function TableActionHead({
   actionCount,
@@ -544,6 +547,7 @@ export {
   TableActionButton,
   TableActionCell,
   TableActionHead,
+  tableActionColumnWidth,
 }
 export type {
   TableActionAlign,

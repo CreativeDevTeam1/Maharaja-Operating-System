@@ -9,12 +9,19 @@ export type GeneralManagerWorkspaceState =
   | { status: "ready"; data: GeneralManagerWorkspace; error: null }
   | { status: "error"; data: null; error: string };
 
+/**
+ * Outcome of a queue decision. Callers need the success/failure split to
+ * confirm the decision to the reviewer, and the message so a dialog can keep
+ * the reviewer's input on screen instead of closing on a failed submit.
+ */
+export type GmDecisionResult = { ok: true } | { ok: false; error: string };
+
 export type GeneralManagerWorkspaceController = GeneralManagerWorkspaceState & {
   deciding: string | null;
   decideError: string | null;
-  approve(path: string, requestId: string): Promise<void>;
-  approvePartial(path: string, requestId: string, approvedQtyByLineId: Record<string, number>, reason: string): Promise<void>;
-  reject(path: string, requestId: string, reason: string): Promise<void>;
+  approve(path: string, requestId: string): Promise<GmDecisionResult>;
+  approvePartial(path: string, requestId: string, approvedQtyByLineId: Record<string, number>, reason: string): Promise<GmDecisionResult>;
+  reject(path: string, requestId: string, reason: string): Promise<GmDecisionResult>;
   closeDiscrepancy(path: string, requestId: string, resolutionNote: string): Promise<void>;
   reload(): Promise<void>;
 };
@@ -71,44 +78,39 @@ export function useGeneralManagerWorkspace(): GeneralManagerWorkspaceController 
     return () => window.clearInterval(interval);
   }, [load]);
 
-  const approve = React.useCallback(async (path: string, requestId: string) => {
+  const runDecision = React.useCallback(async (
+    requestId: string,
+    fallbackError: string,
+    submit: () => Promise<unknown>,
+  ): Promise<GmDecisionResult> => {
     setDeciding(requestId);
     setDecideError(null);
     try {
-      await generalManagerService.approve(path);
+      await submit();
       await load();
+      return { ok: true };
     } catch (cause) {
-      setDecideError(cause instanceof Error ? cause.message : "Failed to approve request.");
+      const error = cause instanceof Error ? cause.message : fallbackError;
+      setDecideError(error);
+      return { ok: false, error };
     } finally {
       setDeciding(null);
     }
   }, [load]);
 
-  const approvePartial = React.useCallback(async (path: string, requestId: string, approvedQtyByLineId: Record<string, number>, reason: string) => {
-    setDeciding(requestId);
-    setDecideError(null);
-    try {
-      await generalManagerService.approvePartial(path, approvedQtyByLineId, reason);
-      await load();
-    } catch (cause) {
-      setDecideError(cause instanceof Error ? cause.message : "Failed to partially approve request.");
-    } finally {
-      setDeciding(null);
-    }
-  }, [load]);
+  const approve = React.useCallback((path: string, requestId: string) => (
+    runDecision(requestId, "Failed to approve request.", () => generalManagerService.approve(path))
+  ), [runDecision]);
 
-  const reject = React.useCallback(async (path: string, requestId: string, reason: string) => {
-    setDeciding(requestId);
-    setDecideError(null);
-    try {
-      await generalManagerService.reject(path, reason);
-      await load();
-    } catch (cause) {
-      setDecideError(cause instanceof Error ? cause.message : "Failed to reject request.");
-    } finally {
-      setDeciding(null);
-    }
-  }, [load]);
+  const approvePartial = React.useCallback((path: string, requestId: string, approvedQtyByLineId: Record<string, number>, reason: string) => (
+    runDecision(requestId, "Failed to partially approve request.", () => (
+      generalManagerService.approvePartial(path, approvedQtyByLineId, reason)
+    ))
+  ), [runDecision]);
+
+  const reject = React.useCallback((path: string, requestId: string, reason: string) => (
+    runDecision(requestId, "Failed to reject request.", () => generalManagerService.reject(path, reason))
+  ), [runDecision]);
 
   const closeDiscrepancy = React.useCallback(async (path: string, requestId: string, resolutionNote: string) => {
     setDeciding(requestId);

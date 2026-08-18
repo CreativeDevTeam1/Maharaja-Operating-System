@@ -15,6 +15,8 @@ import { formatDateTime, useFactoryTranslation } from "@/lib";
 import { canMarkResolved } from "../domain/resolution";
 import type { AlertRow, AlertStatus } from "../domain/types";
 import {
+  alertMetricLabel,
+  alertText,
   categoryLabel,
   detailCategoryLabel,
   moduleLabel,
@@ -96,18 +98,18 @@ export function AlertDetailsDialog({ row, trigger, onStatusChange }: AlertDetail
         <DetailsDialogItem label={t("alertsMonitoring.alertType")} value={categoryLabel(row.category, isRtl)} />
         <DetailsDialogItem label={t("alertsMonitoring.status")} value={statusLabel(row.status, t)} />
         <DetailsDialogItem label={t("alertsMonitoring.location")} value={row.location} />
-        <DetailsDialogItem label={t("alertsMonitoring.relatedSku")} value={row.sku} />
-        <DetailsDialogItem label={t("alertsMonitoring.relatedEntity")} value={row.affectedEntity} />
-        <DetailsDialogItem label={row.currentValueLabel} value={row.currentValue} valueClassName="font-mono tabular-nums" />
-        <DetailsDialogItem label={row.thresholdLabel} value={row.threshold} valueClassName="font-mono tabular-nums" />
+        <DetailsDialogItem label={t("alertsMonitoring.relatedSku")} value={isRtl ? row.skuAr || row.sku : row.sku} />
+        <DetailsDialogItem label={t("alertsMonitoring.relatedEntity")} value={alertText(row, "affectedEntity", isRtl)} />
+        <DetailsDialogItem label={alertMetricLabel(row.currentValueLabel, isRtl)} value={row.currentValue} valueClassName="font-mono tabular-nums" />
+        <DetailsDialogItem label={alertMetricLabel(row.thresholdLabel, isRtl)} value={row.threshold} valueClassName="font-mono tabular-nums" />
         <DetailsDialogItem label={t("alertsMonitoring.createdTime")} value={formatDateTime(row.createdAt)} />
-        <DetailsDialogItem wide label={t("alertsMonitoring.message")} value={row.message} />
+        <DetailsDialogItem wide label={t("alertsMonitoring.message")} value={alertText(row, "message", isRtl)} />
       </DetailsDialogGrid>
 
       <DetailsDialogSection icon={AlertCircle} title={t("alertsMonitoring.alertDetail")}>
         <DetailsDialogGrid>
-          <DetailsDialogItem wide label={t("alertsMonitoring.triggerReason")} value={row.triggerReason} />
-          <DetailsDialogItem wide label={t("alertsMonitoring.businessImpact")} value={row.businessImpact} />
+          <DetailsDialogItem wide label={t("alertsMonitoring.triggerReason")} value={alertText(row, "triggerReason", isRtl)} />
+          <DetailsDialogItem wide label={t("alertsMonitoring.businessImpact")} value={alertText(row, "businessImpact", isRtl)} />
         </DetailsDialogGrid>
       </DetailsDialogSection>
 

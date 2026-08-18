@@ -97,7 +97,8 @@ test.describe("Factory fixed table-card integration", () => {
     await expect(page.getByText("SKU-0023", { exact: true })).toBeVisible();
     expectStable(await cardGeometry(page), ready);
 
-    await page.getByLabel("Rows per page").selectOption("25");
+    await page.getByRole("combobox", { name: "Rows per page" }).click();
+    await page.getByRole("option", { name: "25", exact: true }).click();
     await expect(page.getByText("Showing 1–23 of 23", { exact: true })).toBeVisible();
     expectStable(await cardGeometry(page), ready);
 

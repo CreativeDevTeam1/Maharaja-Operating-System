@@ -44,7 +44,7 @@ import {
   TablePagination,
   UnsavedChangesGuard,
 } from "@/components";
-import { localizedCodeLabel, localizedName, localizeValidationMessage, toneBadge, useFactoryTranslation, usePagination } from "@/lib";
+import { backendValueLabel, localizedCodeLabel, localizedName, localizeValidationMessage, toneBadge, useFactoryTranslation, usePagination } from "@/lib";
 import {
   hasRecipeDraftErrors,
   type RecipeDraftLine,
@@ -414,7 +414,7 @@ export function RecipesPage() {
                 {pagination.pageItems.map((row) => (
                   <TableRow key={row.id}>
                     <TableCell className="ps-4 font-medium">{localizedName({ nameEn: row.name, nameAr: row.nameAr }, language)}</TableCell>
-                    <TableCell>{row.category}</TableCell>
+                    <TableCell>{backendValueLabel(row.category, t)}</TableCell>
                     <TableCell className="font-mono text-xs">{row.versionCount}</TableCell>
                     <TableCell>
                       <Badge variant="outline" className={toneBadge[row.isPublic ? "success" : "default"]}>
@@ -434,7 +434,7 @@ export function RecipesPage() {
                       >
                         <DetailsDialogGrid>
                           <DetailsDialogItem label={t("recipes.name")} value={localizedName({ nameEn: row.name, nameAr: row.nameAr }, language)} />
-                          <DetailsDialogItem label={t("recipes.category")} value={row.category} />
+                          <DetailsDialogItem label={t("recipes.category")} value={backendValueLabel(row.category, t)} />
                           <DetailsDialogItem label={t("recipes.versionCount")} value={String(row.versionCount)} />
                           <DetailsDialogItem label={t("recipes.visibility")} value={row.isPublic ? t("recipes.publicYes") : t("recipes.publicNo")} />
                           <DetailsDialogItem label={t("recipes.primary")} value={row.primaryRecipeFlag ? t("recipes.yes") : t("recipes.no")} />

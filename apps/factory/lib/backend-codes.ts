@@ -1,3 +1,5 @@
+import type { FactoryTranslator } from "./use-factory-translation";
+
 /**
  * Backend request summaries are composed English sentences, e.g.
  * `"Inventory adjustment: ADJ-2026-00002 / COUNT_VARIANCE"`.
@@ -45,6 +47,75 @@ export const workflowStatusKeys: Record<string, string> = {
 export function workflowStatusKey(value: string | null | undefined): string | null {
   if (!value) return null;
   return workflowStatusKeys[value.trim().toUpperCase().replaceAll(" ", "_")] ?? null;
+}
+
+/** Arabic labels for short values returned by the API or seeded demo data. */
+const backendValueLabels: Record<string, string> = {
+  DRAFT: "مسودة",
+  POSTED: "مُرحّل",
+  PAID: "مدفوع",
+  "PARTIALLY PAID": "مدفوع جزئياً",
+  OVERDUE: "متأخر",
+  OPEN: "مفتوح",
+  CLOSED: "مغلق",
+  RECONCILED: "متطابق",
+  "OPEN BALANCE": "رصيد مفتوح",
+  VARIANCE: "اختلاف",
+  PUSHED: "تم الترحيل",
+  PENDING: "قيد الانتظار",
+  FAILED: "فشل",
+  SUCCESS: "نجح",
+  "NOT APPLICABLE": "لا ينطبق",
+  APPROVED: "معتمد",
+  REJECTED: "مرفوض",
+  ESCALATED: "مُصعّد",
+  DISPATCHED: "تم الصرف وبانتظار الاستلام",
+  RECEIVED: "تم الاستلام",
+  ACTIVE: "نشط",
+  EXPIRED: "منتهي الصلاحية",
+  DEPLETED: "مستهلك بالكامل",
+  FACTORY: "مصنع",
+  KITCHEN: "مطبخ",
+  BRANCH: "فرع",
+  VIRTUAL: "افتراضي",
+  INVENTORY: "المخزون",
+  "MAIN KITCHEN": "المطبخ الرئيسي",
+  SPICES: "التوابل",
+  WAREHOUSE: "المخزن",
+  "FINANCE EXPORT": "الترحيل المالي",
+  DELIVERY: "التسليم",
+  PRODUCTION: "الإنتاج",
+  APPROVALS: "الموافقات",
+  "INVENTORY MANAGER": "مدير المخزون",
+  "KITCHEN MANAGER": "مدير المطبخ",
+  "MAIN KITCHEN MANAGER": "مدير المطبخ الرئيسي",
+  "SPICES KITCHEN MANAGER": "مدير مطبخ التوابل",
+  "GENERAL MANAGER": "المدير العام",
+  "FACTORY ADMIN": "مسؤول النظام",
+  "ACTION REQUIRED": "يحتاج إلى إجراء",
+  "WAITING RECEIVER NOTE": "بانتظار ملاحظة المستلم",
+  "TECHNICAL RETRY REQUIRED": "يحتاج إلى إعادة محاولة تقنية",
+  ESCALATE: "يحتاج إلى تصعيد",
+  "DIRECT DISTRIBUTION": "توزيع مباشر",
+  GOODS_RECEIPT: "استلام بضاعة",
+  KITCHEN_DISPATCH: "صرف للمطبخ",
+  BRANCH_DISPATCH: "صرف للفرع",
+  EMPLOYEE_CONSUMPTION: "استهلاك الموظفين",
+  ADJUSTMENT: "تسوية مخزون",
+  PURCHASEINVOICE: "فاتورة شراء",
+  TRANSFERVOUCHER: "سند تحويل",
+  STOCKMOVEMENT: "حركة مخزون",
+  "LOW STOCK BELOW REORDER THRESHOLD": "المخزون أقل من حد إعادة الطلب",
+  "PARTIAL DELIVERY VARIANCE AWAITING CONFIRMATION": "اختلاف في تسليم جزئي بانتظار التأكيد",
+  "INVOICE EXPORT FAILED AFTER RETRIES": "فشل ترحيل الفاتورة بعد إعادة المحاولة",
+  "BRANCH PARTIAL BALANCE OPEN OVER 48 HOURS": "رصيد طلب فرع جزئي مفتوح منذ أكثر من 48 ساعة",
+};
+
+/** Preserve codes and unknown user-entered values; translate only known labels. */
+export function backendValueLabel(value: string | null | undefined, t: FactoryTranslator): string {
+  if (!value) return "—";
+  const arabic = backendValueLabels[value.trim().toUpperCase()];
+  return arabic ? t(value, arabic) : value;
 }
 
 const requestTypeKeys: Record<string, string> = {

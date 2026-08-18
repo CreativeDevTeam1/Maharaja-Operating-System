@@ -46,7 +46,7 @@ import {
   TableActionCell,
   TableActionHead,
 } from "@/components";
-import { formatDateTime, shortId, toneRowBg, useFactoryTranslation, useLocationNames } from "../../../lib";
+import { backendValueLabel, formatDateTime, shortId, toneRowBg, useFactoryTranslation, useLocationNames } from "../../../lib";
 import { useDispatchQueue } from "../application/use-dispatch-queue";
 import { filterDispatchQueue } from "../domain/filters";
 import { formatGrams } from "../domain/formatting";
@@ -92,7 +92,7 @@ function DispatchRecordView({ row, kind }: { row: DispatchQueueRow; kind: "reque
           <DetailsDialogItem label={t("kitchenDispatch.requestStatus")} value={statusLabel(row.status, t)} />
           <DetailsDialogItem label={t("kitchenDispatch.approvedQuantityInGrams")} value={formatGrams(row.approvedQuantityGrams)} />
           <DetailsDialogItem label={t("kitchenDispatch.alreadyDispatchedQuantity")} value={formatGrams(row.dispatchedQuantityGrams)} />
-          <DetailsDialogItem label={t("kitchenDispatch.classification")} value={row.classification} />
+          <DetailsDialogItem label={t("kitchenDispatch.classification")} value={backendValueLabel(row.classification, t)} />
           <DetailsDialogItem label={t("kitchenDispatch.lastUpdateTime")} value={row.lastUpdateTime} />
           <DetailsDialogItem wide label={t("kitchenDispatch.earliestExpiryFefoBatchHint")} value={`${row.fefoBatchHint} · ${row.earliestExpiry}`} />
         </DetailsDialogGrid>
@@ -261,18 +261,24 @@ export function DispatchQueuePage() {
                             {formatGrams(remaining)}
                           </span>
                           <Progress
-                            aria-label={`${fulfillmentPercent(row.approvedQuantityGrams, row.dispatchedQuantityGrams)}% complete toward full delivery`}
+                            aria-label={t(
+                              `${fulfillmentPercent(row.approvedQuantityGrams, row.dispatchedQuantityGrams)}% complete toward full delivery`,
+                              `اكتمل ${fulfillmentPercent(row.approvedQuantityGrams, row.dispatchedQuantityGrams)}٪ من إجمالي التسليم`,
+                            )}
                             value={fulfillmentPercent(row.approvedQuantityGrams, row.dispatchedQuantityGrams)}
                             className="h-1.5"
                           />
                           <p className="text-[11px] text-muted-foreground">
-                            {fulfillmentPercent(row.approvedQuantityGrams, row.dispatchedQuantityGrams)}% complete
+                            {t(
+                              `${fulfillmentPercent(row.approvedQuantityGrams, row.dispatchedQuantityGrams)}% complete`,
+                              `اكتمل ${fulfillmentPercent(row.approvedQuantityGrams, row.dispatchedQuantityGrams)}٪`,
+                            )}
                           </p>
                         </div>
                       </TableCell>
                       <TableCell>
                         <Badge variant="outline" className="h-5 text-[10px]">
-                          {row.classification}
+                          {backendValueLabel(row.classification, t)}
                         </Badge>
                       </TableCell>
                       <TableCell>
