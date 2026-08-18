@@ -1838,6 +1838,7 @@
   "recipes.listTitle": "Recipe List",
   "recipes.loadFailed": "Recipes could not be loaded",
   "recipes.name": "Name",
+  "recipes.nameAr": "Arabic name",
   "recipes.no": "No",
   "recipes.primary": "Primary",
   "recipes.public": "Public",

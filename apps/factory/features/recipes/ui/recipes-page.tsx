@@ -39,7 +39,7 @@ import {
   TablePagination,
   UnsavedChangesGuard,
 } from "@/components";
-import { localizeValidationMessage, toneBadge, useFactoryTranslation, usePagination } from "@/lib";
+import { backendValueLabel, localizedName, localizeValidationMessage, toneBadge, useFactoryTranslation, usePagination } from "@/lib";
 import {
   hasRecipeDraftErrors,
   type RecipeDraftLine,
@@ -274,6 +274,15 @@ export function RecipesPage() {
                         />
                         <FieldError id="create-recipe-name-error" message={showCreateError("name", draftErrors.name)} />
                       </FieldBlock>
+                      <FieldBlock label={t("recipes.nameAr")}>
+                        <Input
+                          id="create-recipe-name-ar"
+                          dir="rtl"
+                          autoComplete="off"
+                          value={workspace.draft.nameAr}
+                          onChange={(event) => workspace.updateDraft({ nameAr: event.target.value })}
+                        />
+                      </FieldBlock>
                       <FieldBlock label={t("recipes.category")} required>
                         <Input
                           id="create-recipe-category"
@@ -371,8 +380,8 @@ export function RecipesPage() {
               <TableBody>
                 {pagination.pageItems.map((row) => (
                   <TableRow key={row.id}>
-                    <TableCell className="ps-4 font-medium">{row.name}</TableCell>
-                    <TableCell>{row.category}</TableCell>
+                    <TableCell className="ps-4 font-medium">{localizedName({ nameEn: row.name, nameAr: row.nameAr }, language)}</TableCell>
+                    <TableCell>{backendValueLabel(row.category, t)}</TableCell>
                     <TableCell className="font-mono text-xs">{row.versionCount}</TableCell>
                     <TableCell>
                       <Badge variant="outline" className={toneBadge[row.isPublic ? "success" : "default"]}>
@@ -386,13 +395,13 @@ export function RecipesPage() {
                       <ViewDetailsDialog
                         trigger={<TableActionButton label={t("recipes.view")}><Eye className="size-3" aria-hidden="true" /></TableActionButton>}
                         title={t("recipes.view")}
-                        description={row.name}
+                        description={localizedName({ nameEn: row.name, nameAr: row.nameAr }, language)}
                         closeLabel={t("Close details", "إغلاق التفاصيل")}
                         dir={dir}
                       >
                         <DetailsDialogGrid>
-                          <DetailsDialogItem label={t("recipes.name")} value={row.name} />
-                          <DetailsDialogItem label={t("recipes.category")} value={row.category} />
+                          <DetailsDialogItem label={t("recipes.name")} value={localizedName({ nameEn: row.name, nameAr: row.nameAr }, language)} />
+                          <DetailsDialogItem label={t("recipes.category")} value={backendValueLabel(row.category, t)} />
                           <DetailsDialogItem label={t("recipes.versionCount")} value={String(row.versionCount)} />
                           <DetailsDialogItem label={t("recipes.visibility")} value={row.isPublic ? t("recipes.publicYes") : t("recipes.publicNo")} />
                           <DetailsDialogItem label={t("recipes.primary")} value={row.primaryRecipeFlag ? t("recipes.yes") : t("recipes.no")} />
@@ -412,7 +421,7 @@ export function RecipesPage() {
                         </DialogTrigger>
                         <WorkflowDialogContent
                           title={t("Manage recipe versions", "إدارة إصدارات الوصفة")}
-                          description={row.name}
+                          description={localizedName({ nameEn: row.name, nameAr: row.nameAr }, language)}
                           closeLabel={t("Close recipe management", "إغلاق إدارة الوصفة")}
                           closeDisabled={workspace.saving}
                           onClose={() => requestManageOpen(false, row.id)}
@@ -435,7 +444,7 @@ export function RecipesPage() {
                           ) : (
                             <div className="space-y-5">
                               <DetailsDialogGrid>
-                                <DetailsDialogItem label={t("recipes.name")} value={selected.name} />
+                                <DetailsDialogItem label={t("recipes.name")} value={localizedName({ nameEn: selected.name, nameAr: selected.nameAr }, language)} />
                                 <DetailsDialogItem label={t("recipes.category")} value={selected.category} />
                                 <DetailsDialogItem label={t("recipes.visibility")} value={selected.isPublic ? t("recipes.publicYes") : t("recipes.publicNo")} />
                                 <DetailsDialogItem label={t("recipes.primary")} value={selected.primaryRecipeFlag ? t("recipes.yes") : t("recipes.no")} />
