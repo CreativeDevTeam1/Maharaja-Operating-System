@@ -69,7 +69,7 @@ test("lets the GM inspect and resolve a documented production exception", async 
       return json(route, [{
         id: "deviation-1",
         ingredientSkuId: "sku-chicken",
-        ingredientSkuCode: "RAW-CHICKEN-001",
+        ingredientSkuCode: "RAW-009",
         ingredientNameEn: "Chicken Breast",
         ingredientNameAr: "صدور دجاج",
         expectedQtyG: 3000,
