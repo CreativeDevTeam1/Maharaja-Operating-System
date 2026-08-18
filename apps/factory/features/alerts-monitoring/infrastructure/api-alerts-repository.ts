@@ -45,6 +45,7 @@ function lowStockAlerts(rows: CurrentStockResponse[]): AlertRow[] {
         priority: critical ? "Critical" : "High",
         status: "active",
         sku: skuLabel,
+        skuAr: `${row.skuNameAr || row.skuNameEn} · ${row.skuCode}`,
         location: row.locationCode,
         message: `Stock at ${formatGrams(row.quantityG)} — at or below the ${formatGrams(LOW_STOCK_THRESHOLD_G)} reorder threshold.`,
         createdAt: timestampLabel(new Date().toISOString()),

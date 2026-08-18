@@ -25,21 +25,21 @@ import {
   TableActionHead,
   TablePagination,
 } from "@/components";
-import { useFactoryTranslation, usePagination } from "../../../lib";
+import { backendValueLabel, useFactoryTranslation, usePagination } from "../../../lib";
 import { formatMoney, formatNumber } from "../domain/formatting";
 import { useSavedReceipts } from "../application/use-saved-receipts";
 
-function formatDate(value?: string) {
+function formatDate(value: string | undefined, locale: string) {
   if (!value) return "-";
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeZone: "Africa/Cairo",
   }).format(new Date(value));
 }
 
-function formatDateTime(value?: string) {
+function formatDateTime(value: string | undefined, locale: string) {
   if (!value) return "-";
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: "Africa/Cairo",
@@ -47,7 +47,9 @@ function formatDateTime(value?: string) {
 }
 
 export function SavedReceiptsPage() {
-  const { t, dir } = useFactoryTranslation();
+  const { t, dir, language } = useFactoryTranslation();
+  const locale = language === "ar" ? "ar-EG" : "en-GB";
+  const gramsUnit = language === "ar" ? "جم" : "g";
   const state = useSavedReceipts();
   const pagination = usePagination(state.status === "ready" ? state.receipts : []);
 
@@ -111,17 +113,17 @@ export function SavedReceiptsPage() {
                     <TableCell className="ps-4 font-mono text-xs">{receipt.invoiceNumber}</TableCell>
                     <TableCell className="font-medium">{receipt.supplier}</TableCell>
                     <TableCell>
-                      <p className="font-mono text-xs">{formatDate(receipt.invoiceDate)}</p>
+                      <p className="font-mono text-xs">{formatDate(receipt.invoiceDate, locale)}</p>
                       {receipt.backdatedDays > 0 ? (
                         <p className="text-xs text-warning-foreground">
                           {t("goodsReceipts.backdatedByDays", { count: receipt.backdatedDays })}
                         </p>
                       ) : null}
                     </TableCell>
-                    <TableCell className="font-mono text-xs">{formatDateTime(receipt.receivedDate)}</TableCell>
-                    <TableCell>{receipt.status}</TableCell>
+                    <TableCell className="font-mono text-xs">{formatDateTime(receipt.receivedDate, locale)}</TableCell>
+                    <TableCell>{backendValueLabel(receipt.status, t)}</TableCell>
                     <TableCell className="font-mono text-xs tabular-nums">{receipt.lineCount}</TableCell>
-                    <TableCell className="font-mono text-xs tabular-nums">{formatNumber(receipt.totalQuantity)} g</TableCell>
+                    <TableCell className="font-mono text-xs tabular-nums">{formatNumber(receipt.totalQuantity)} {gramsUnit}</TableCell>
                     <TableCell className="font-mono text-xs font-semibold tabular-nums">{formatMoney(receipt.totalValue)}</TableCell>
                     <TableActionCell actionCount={1}>
                       <ViewDetailsDialog
@@ -134,17 +136,17 @@ export function SavedReceiptsPage() {
                         <DetailsDialogGrid>
                           <DetailsDialogItem label={t("goodsReceipts.purchaseinvoiceId")} value={<bdi>{receipt.purchaseInvoiceId}</bdi>} valueClassName="font-mono text-xs" />
                           <DetailsDialogItem label={t("goodsReceipts.supplier")} value={receipt.supplier} />
-                          <DetailsDialogItem label={t("goodsReceipts.invoiceDate")} value={formatDate(receipt.invoiceDate)} />
-                          <DetailsDialogItem label={t("goodsReceipts.recordedAt")} value={formatDateTime(receipt.receivedDate)} />
+                          <DetailsDialogItem label={t("goodsReceipts.invoiceDate")} value={formatDate(receipt.invoiceDate, locale)} />
+                          <DetailsDialogItem label={t("goodsReceipts.recordedAt")} value={formatDateTime(receipt.receivedDate, locale)} />
                           <DetailsDialogItem
                             label={t("goodsReceipts.dateDifference")}
                             value={receipt.backdatedDays > 0
                               ? t("goodsReceipts.backdatedByDays", { count: receipt.backdatedDays })
                               : t("goodsReceipts.recordedSameDay")}
                           />
-                          <DetailsDialogItem label={t("goodsReceipts.receiptStatus")} value={receipt.status} />
+                          <DetailsDialogItem label={t("goodsReceipts.receiptStatus")} value={backendValueLabel(receipt.status, t)} />
                           <DetailsDialogItem label={t("goodsReceipts.receiptLines")} value={receipt.lineCount} valueClassName="font-mono tabular-nums" />
-                          <DetailsDialogItem label={t("goodsReceipts.totalReceivedQuantity")} value={`${formatNumber(receipt.totalQuantity)} g`} valueClassName="font-mono tabular-nums" />
+                          <DetailsDialogItem label={t("goodsReceipts.totalReceivedQuantity")} value={`${formatNumber(receipt.totalQuantity)} ${gramsUnit}`} valueClassName="font-mono tabular-nums" />
                           <DetailsDialogItem wide label={t("goodsReceipts.totalReceiptValue")} value={formatMoney(receipt.totalValue)} valueClassName="font-mono font-semibold tabular-nums" />
                         </DetailsDialogGrid>
                       </ViewDetailsDialog>
