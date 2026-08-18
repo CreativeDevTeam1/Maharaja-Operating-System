@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./car
 import { Checkbox } from "./checkbox"
 import { DataTablePagination } from "./data-table-pagination"
 import { Input } from "./input"
-import { NativeSelect, NativeSelectOption } from "./native-select"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select"
 import { CheckIcon, EyeIcon, PencilIcon, Trash2Icon } from "lucide-react"
 import { TooltipProvider } from "./tooltip"
 import {
@@ -103,20 +103,23 @@ function FixedTableCardDemo() {
               setPage(1)
             }}
           />
-          <NativeSelect
-            aria-label="Table state"
-            width="content"
+          <Select
             value={state}
-            onChange={(event) => {
-              setState(event.currentTarget.value as DemoState)
+            onValueChange={(value) => {
+              setState(value as DemoState)
               setPage(1)
             }}
           >
-            <NativeSelectOption value="ready">Ready</NativeSelectOption>
-            <NativeSelectOption value="loading">Loading</NativeSelectOption>
-            <NativeSelectOption value="empty">Empty</NativeSelectOption>
-            <NativeSelectOption value="error">Error</NativeSelectOption>
-          </NativeSelect>
+            <SelectTrigger aria-label="Table state" width="content">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ready">Ready</SelectItem>
+              <SelectItem value="loading">Loading</SelectItem>
+              <SelectItem value="empty">Empty</SelectItem>
+              <SelectItem value="error">Error</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </CardHeader>
       <CardContent className="p-0">

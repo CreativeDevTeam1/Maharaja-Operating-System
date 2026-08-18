@@ -4,13 +4,19 @@ import * as React from "react"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 
 import { Button } from "#components/button"
-import { NativeSelect, NativeSelectOption } from "#components/native-select"
 import {
   Pagination,
   PaginationContent,
   PaginationEllipsis,
   PaginationItem,
 } from "#components/pagination"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "#components/select"
 import { cn } from "#lib/utils"
 import { useAccessibilityMessages } from "#providers/app-preferences-provider"
 
@@ -49,6 +55,7 @@ function DataTablePagination({
 }: DataTablePaginationProps) {
   const messages = useAccessibilityMessages()
   const selectId = React.useId()
+  const selectLabelId = React.useId()
   const safeTotalItems = Math.max(0, totalItems)
   const safeTotalPages = Math.max(1, totalPages)
   const safePage = Math.min(Math.max(1, page), safeTotalPages)
@@ -76,24 +83,42 @@ function DataTablePagination({
         </span>
         {onPageSizeChange ? (
           <div className="flex items-center gap-2">
-            <label htmlFor={selectId} className="whitespace-nowrap">
+            {/*
+              A plain span, not a <label>: the Radix trigger is a
+              <button role="combobox">, which `for`/`htmlFor` does not name.
+              `aria-labelledby` is what carries the visible text to the
+              accessible name, and it also keeps the selected size out of it.
+            */}
+            <span id={selectLabelId} className="whitespace-nowrap">
               {messages.rowsPerPage}
-            </label>
-            <NativeSelect
-              id={selectId}
-              size="sm"
-              width="content"
+            </span>
+            <Select
               value={String(safePageSize)}
               disabled={disabled}
-              aria-controls={controls}
-              onChange={(event) => onPageSizeChange(Number(event.currentTarget.value))}
+              onValueChange={(value) => onPageSizeChange(Number(value))}
             >
-              {sizes.map((size) => (
-                <NativeSelectOption key={size} value={size}>
-                  {size}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+              {/*
+                `aria-controls` is deliberately not forwarded here. Radix owns
+                that attribute on the trigger to point at its own listbox, so
+                pointing it at the table viewport would break the combobox
+                relationship. The page buttons below still carry it.
+              */}
+              <SelectTrigger
+                id={selectId}
+                size="sm"
+                width="content"
+                aria-labelledby={selectLabelId}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {sizes.map((size) => (
+                  <SelectItem key={size} value={String(size)}>
+                    {size}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         ) : null}
       </div>
