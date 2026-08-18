@@ -152,11 +152,14 @@ export class ApiFactoryInventoryRepository implements FactoryInventoryRepository
   async getWorkspaceOverview(): Promise<InventoryWorkspaceOverview> {
     const [stockRows, receiptRows, kitchenRows, branchRows, consumptionRows, adjustmentRows, deadLetters, dashboard, locations, skus] = await Promise.all([
       inventoryApi.currentStock(),
-      goodsReceiptsApi.list({ limit: 100, offset: 0 }),
-      kitchenRequestsApi.list({ limit: 100, offset: 0 }),
-      branchRequestsApi.list({ limit: 100, offset: 0 }),
-      employeeConsumptionsApi.list({ limit: 100, offset: 0 }),
-      inventoryAdjustmentsApi.list({ limit: 100, offset: 0 }),
+      // ponytail: not every role that loads this overview has permission for every
+      // slice (e.g. kitchen managers can't see goods receipts/branch requests/adjustments) -
+      // degrade those to empty instead of failing the whole workspace on one 403.
+      goodsReceiptsApi.list({ limit: 100, offset: 0 }).catch(() => []),
+      kitchenRequestsApi.list({ limit: 100, offset: 0 }).catch(() => []),
+      branchRequestsApi.list({ limit: 100, offset: 0 }).catch(() => []),
+      employeeConsumptionsApi.list({ limit: 100, offset: 0 }).catch(() => []),
+      inventoryAdjustmentsApi.list({ limit: 100, offset: 0 }).catch(() => []),
       deadLettersApi.list({ destination: "Financial", limit: 100 }).catch(() => []),
       factoryAdminApi.dashboard().catch(() => null),
       locationsApi.list({ isActive: true }),
