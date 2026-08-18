@@ -46,7 +46,7 @@ import type {
   KitchenRequestResponse,
   KitchenTransferRequest,
   KitchenTransferResponse,
-  RecordPrepBatchRequest,
+  CreatePrepBatchRequest,
   PrepBatchResponse,
   ListAttendanceParams,
   ListBranchRequestsParams,
@@ -271,8 +271,8 @@ export function kitchenTransfersApi(client: ApiClient) {
 
 export function kitchenStockApi(client: ApiClient) {
   return {
-    recordPrepBatch: (batchId: string, body: RecordPrepBatchRequest, opts?: RequestOptions) =>
-      client.post<PrepBatchResponse>(`/api/factory/kitchen/stock/${batchId}/prep-batches`, body, opts),
+    createPrepBatch: (body: CreatePrepBatchRequest, opts?: RequestOptions) =>
+      client.post<PrepBatchResponse>("/api/factory/kitchen/prep-batches", body, opts),
   };
 }
 

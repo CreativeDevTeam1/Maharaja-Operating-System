@@ -96,6 +96,7 @@ export type CurrentStockResponse = {
   skuCode: string;
   skuNameEn: string;
   skuNameAr: string;
+  classification: string;
   locationId: string;
   locationCode: string;
   quantityG: number;
@@ -291,8 +292,10 @@ export type KitchenTransferLineRequest = {
   quantityG: number;
 };
 
-/** Trimming takes weight but no money: the batch holds its value and its rate per gram rises. */
-export type RecordPrepBatchRequest = {
+/** Prep converts raw stock into a prepared SKU batch while retaining the full raw input cost. */
+export type CreatePrepBatchRequest = {
+  rawSkuId: string;
+  locationId: string;
   rawInputWeightG: number;
   preparedOutputWeightG: number;
 };
