@@ -1032,6 +1032,7 @@ export type SetDefaultReceivingLocationRequest = {
 export type RecipeSummaryResponse = {
   id: string;
   name: string;
+  nameAr: string | null;
   category: string;
   primaryRecipeFlag: boolean;
   isPublic: boolean;
@@ -1050,6 +1051,7 @@ export type ListRecipesParams = {
 export type RecipeResponse = {
   id: string;
   name: string;
+  nameAr: string | null;
   category: string;
   primaryRecipeFlag: boolean;
   isPublic: boolean;
@@ -1079,6 +1081,7 @@ export type RecipeBomLineResponse = {
 
 export type RecipeCreateRequest = {
   name: string;
+  nameAr?: string | null;
   category: string;
   isPublic: boolean;
   /** The finished-goods SKU this recipe produces. Every batch started from it books here. */

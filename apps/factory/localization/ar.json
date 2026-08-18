@@ -2489,6 +2489,7 @@
   "recipes.listTitle": "قائمة الوصفات",
   "recipes.loadFailed": "تعذر تحميل الوصفات",
   "recipes.name": "الاسم",
+  "recipes.nameAr": "الاسم بالعربية",
   "recipes.newVersion": "إنشاء إصدار جديد",
   "recipes.newVersionHint": "ينشئ إصدارًا لاحقًا (BR-KM-03) معبأ مسبقًا من الإصدار الحالي. لا يتم تعديل الإصدار الحالي في مكانه أبدًا.",
   "recipes.newVersionTitle": "إنشاء إصدار جديد",

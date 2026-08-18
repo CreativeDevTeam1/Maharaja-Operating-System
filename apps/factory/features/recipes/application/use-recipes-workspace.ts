@@ -35,6 +35,7 @@ const emptyExpectations = (): RecipeLossExpectations => ({ expectedCookingLossFa
 
 export type RecipeDraft = RecipeLossExpectations & {
   name: string;
+  nameAr: string;
   category: string;
   isPublic: boolean;
   outputSkuId: string;
@@ -43,6 +44,7 @@ export type RecipeDraft = RecipeLossExpectations & {
 
 const createEmptyDraft = (): RecipeDraft => ({
   name: "",
+  nameAr: "",
   category: "",
   isPublic: false,
   outputSkuId: "",
@@ -127,6 +129,7 @@ function toBomLineRequest(line: RecipeDraftLine) {
 function toCreateRequest(draft: RecipeDraft): RecipeCreateRequest {
   return {
     name: draft.name.trim(),
+    nameAr: draft.nameAr.trim() || null,
     category: draft.category.trim(),
     isPublic: draft.isPublic,
     outputSkuId: draft.outputSkuId,

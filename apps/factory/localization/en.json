@@ -2485,6 +2485,7 @@
   "recipes.listTitle": "Recipe List",
   "recipes.loadFailed": "Recipes could not be loaded",
   "recipes.name": "Name",
+  "recipes.nameAr": "Arabic name",
   "recipes.newVersion": "Create new version",
   "recipes.newVersionHint": "Creates a successor version (BR-KM-03) prefilled from the current version. The existing version is never edited in place.",
   "recipes.newVersionTitle": "Create new version",
