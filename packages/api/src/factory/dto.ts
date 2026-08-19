@@ -1126,6 +1126,18 @@ export type ProductionBatchSummaryParams = {
 export type ProductionBatchCreateRequest = {
   recipeVersionId: string;
   outputLocationId: string;
+  multiplier?: number;
+};
+
+export type ProductionRunCreateRequest = {
+  outputLocationId: string;
+  lines: Array<{ recipeVersionId: string; multiplier: number }>;
+};
+
+export type ProductionRunResponse = {
+  id: string;
+  runCode: string;
+  batches: ProductionBatchResponse[];
 };
 
 /**
@@ -1165,6 +1177,9 @@ export type ProductionBatchResponse = {
   ingredients: ProductionBatchIngredientResponse[];
   recipeName?: string | null;
   outputSkuName?: string | null;
+  productionRunId?: string | null;
+  productionRunCode?: string | null;
+  multiplier: number;
 };
 
 export type ProductionBatchStageResponse = {
@@ -1348,6 +1363,7 @@ export type GoodsReceiptDetailResponse = GoodsReceiptResponse & {
   vatRate: number;
   notes: string | null;
   attachmentId: string | null;
+  signedReceiptAttachmentId: string | null;
 };
 
 export type GoodsReceiptLineResponse = {

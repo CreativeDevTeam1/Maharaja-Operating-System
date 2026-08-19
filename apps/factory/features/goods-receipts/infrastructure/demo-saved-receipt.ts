@@ -9,6 +9,7 @@ export const demoSavedReceipt: SavedReceiptDetail = {
   dueDate: null,
   uploadedInvoiceAttachment: "supplier-invoice.pdf - 184 KB",
   attachmentId: null,
+  signedReceiptAttachmentId: null,
   purchaseInvoiceId: "PI-2026-DEMO",
   invoiceDate: "2026-06-18T00:00:00.000Z",
   receivedDate: "2026-06-20T09:30:00.000Z",

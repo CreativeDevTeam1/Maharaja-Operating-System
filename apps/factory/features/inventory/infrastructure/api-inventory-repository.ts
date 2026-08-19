@@ -40,6 +40,19 @@ function namePair(record: { nameEn?: string | null; nameAr?: string | null } | u
   return { en: localizedName(record, "en"), ar: localizedName(record, "ar") };
 }
 
+/**
+ * What a kitchen-request row is actually for, not which kitchen it went to —
+ * every row used to show the same static "Kitchen" label regardless of what
+ * was requested.
+ */
+function firstLineLabel(skus: Map<string, Sku>, row: { lines: { itemId: string }[] }): Bilingual {
+  const first = row.lines[0];
+  if (!first) return bilingual("No lines");
+  const label = skuLabel(skus, first.itemId);
+  if (row.lines.length === 1) return label;
+  return { en: `${label.en} +${row.lines.length - 1}`, ar: `${label.ar} +${row.lines.length - 1}` };
+}
+
 function codePair(
   record: { code?: string | null; nameEn?: string | null; nameAr?: string | null } | undefined | null,
 ): Bilingual {
@@ -272,27 +285,27 @@ export class ApiFactoryInventoryRepository implements FactoryInventoryRepository
     const kitchenDispatch = {
       approved: kitchenRows.filter((row) => row.approvedAt && !row.dispatchedAt).slice(0, 5).map((row) => ({
         ref: shortRef("KR", row.id),
-        station: catalog("inventory.kitchen"),
+        station: firstLineLabel(skusById, row),
         lines: row.lines.length,
         age: ageLabel(row.approvedAt),
         aged: ageLabel(row.approvedAt).includes("d"),
       })),
       partial: kitchenRows.filter((row) => row.status.toLowerCase().includes("partial") || row.status.toLowerCase().includes("discrep")).slice(0, 5).map((row) => ({
         ref: shortRef("KR", row.id),
-        station: catalog("inventory.kitchen"),
+        station: firstLineLabel(skusById, row),
         issued: Math.round(row.lines.reduce((sum, line) => sum + (line.approvedQtyG ?? 0), 0)),
         total: Math.round(row.lines.reduce((sum, line) => sum + line.requestedQtyG, 0)),
         missing: statusPair(row.status),
       })),
       pending: kitchenRows.filter((row) => row.approvedAt && !row.dispatchedAt).slice(0, 4).map((row) => ({
         ref: shortRef("KR", row.id),
-        station: catalog("inventory.kitchen"),
+        station: firstLineLabel(skusById, row),
         lines: row.lines.length,
         approved: agePair(row.approvedAt),
       })),
       deliveryLedger: kitchenRows.filter((row) => row.dispatchedAt).slice(0, 3).map((row) => ({
         ref: shortRef("DL", row.id),
-        station: catalog("inventory.kitchen"),
+        station: firstLineLabel(skusById, row),
         balance: catalog(row.receivedAt ? "inventory.settled" : "inventory.open"),
         tone: row.receivedAt ? "success" as const : "warning" as const,
       })),

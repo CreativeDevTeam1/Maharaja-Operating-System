@@ -78,5 +78,11 @@ export function useSavedReceiptDetail(id?: string | null) {
     }
   }, [id, reload]);
 
-  return { receipt, loading, error, reload, voidReceipt };
+  const attachSignedReceipt = React.useCallback(async (file: File) => {
+    if (!id) throw new Error("Receipt id is missing.");
+    await goodsReceiptService.attachSignedReceipt(id, file);
+    await reload();
+  }, [id, reload]);
+
+  return { receipt, loading, error, reload, voidReceipt, attachSignedReceipt };
 }

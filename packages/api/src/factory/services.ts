@@ -84,6 +84,8 @@ import type {
   CloseDeviationInvestigationRequest,
   UserDirectoryEntry,
   ProductionBatchResponse,
+  ProductionRunCreateRequest,
+  ProductionRunResponse,
   ProductionBatchStageRequest,
   RecordFrozenOutputRequest,
   ProductionStageYieldResponse,
@@ -594,6 +596,8 @@ export function productionBatchesApi(client: ApiClient) {
       ),
     create: (body: ProductionBatchCreateRequest, opts?: RequestOptions) =>
       client.post<ProductionBatchResponse>("/api/factory/production-batches", body, opts),
+    createRun: (body: ProductionRunCreateRequest, opts?: RequestOptions) =>
+      client.post<ProductionRunResponse>("/api/factory/production-batches/runs", body, opts),
     get: (id: string) => client.get<ProductionBatchResponse>(`/api/factory/production-batches/${id}`),
     addStage: (id: string, body: ProductionBatchStageRequest, opts?: RequestOptions) =>
       client.post<ProductionBatchResponse>(`/api/factory/production-batches/${id}/stages`, body, opts),
@@ -670,6 +674,8 @@ export function goodsReceiptsApi(client: ApiClient) {
       client.post<GoodsReceiptResponse>("/api/factory/goods-receipts", body, opts),
     void: (id: string, opts?: RequestOptions) =>
       client.post<GoodsReceiptDetailResponse>(`/api/factory/goods-receipts/${id}/void`, {}, opts),
+    attachSignedReceipt: (id: string, attachmentId: string, opts?: RequestOptions) =>
+      client.post<void>(`/api/factory/goods-receipts/${id}/signed-receipt`, { attachmentId }, opts),
   };
 }
 

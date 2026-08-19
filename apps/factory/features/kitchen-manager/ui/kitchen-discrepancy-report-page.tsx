@@ -72,8 +72,8 @@ export function KitchenDiscrepancyReportPage() {
         iconTone="warning"
         title={t("Kitchen Discrepancy Report", "تقرير اختلافات المطبخ")}
         description={t(
-          "Every kitchen delivery where the received quantity ever breached the 5% tolerance — open and resolved.",
-          "كل تسليم للمطبخ تجاوزت فيه الكمية المستلمة نسبة 5% المسموحة — المفتوحة والمحلولة.",
+          "Every kitchen delivery where the received quantity ever breached the SKU's own discrepancy tolerance — open and resolved.",
+          "كل تسليم للمطبخ تجاوزت فيه الكمية المستلمة نسبة التفاوت المسموح بها لهذا الصنف — المفتوحة والمحلولة.",
         )}
       />
 

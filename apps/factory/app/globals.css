@@ -1,2 +1,76 @@
 /* Factory-specific global styles belong here. Shared RTL typography, theme
    tokens, focus, motion, and component behavior live in @maharaja/ui. */
+
+@media print {
+  @page {
+    size: landscape;
+    margin: 12mm;
+  }
+
+  body.printing-data-table {
+    background: white !important;
+  }
+
+  body.printing-data-table * {
+    visibility: hidden !important;
+  }
+
+  body.printing-data-table [data-print-table-target],
+  body.printing-data-table [data-print-table-target] * {
+    visibility: visible !important;
+  }
+
+  body.printing-data-table .print\:hidden {
+    display: block !important;
+  }
+
+  body.printing-data-table [data-print-table-target] {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    border: 0 !important;
+    background: white !important;
+    color: black !important;
+  }
+
+  body.printing-data-table [data-print-table-target]::before {
+    display: block;
+    margin-bottom: 12px;
+    border-bottom: 1px solid #999;
+    padding-bottom: 8px;
+    color: black;
+    content: attr(data-print-title);
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  body.printing-data-table [data-print-table-toolbar],
+  body.printing-data-table [data-print-table-target] [data-slot="table-action-head"],
+  body.printing-data-table [data-print-table-target] [data-slot="table-action-cell"] {
+    display: none !important;
+  }
+
+  body.printing-data-table [data-print-table-target] [data-slot="table-container"] {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  body.printing-data-table [data-print-table-target] [data-slot="table-header"] {
+    position: static !important;
+  }
+
+  body.printing-data-table [data-print-table-target] table {
+    width: 100% !important;
+    color: black !important;
+  }
+
+  body.printing-data-table [data-print-table-target] th,
+  body.printing-data-table [data-print-table-target] td {
+    border-color: #bbb !important;
+    background: white !important;
+    color: black !important;
+    white-space: normal !important;
+  }
+}

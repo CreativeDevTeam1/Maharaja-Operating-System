@@ -199,14 +199,13 @@ function KitchenRequestView({ row, open, onOpenChange }: { row: KitchenRequest; 
       <DetailsDialogGrid>
         <DetailsDialogItem label={t("kitchenManager.status")} value={<StatusBadge label={t(requestStatusKey[row.status])} tone={requestTone[row.status]} />} />
         <DetailsDialogItem label={t("kitchenManager.area")} value={locations.resolveName(row.areaLocationId)} />
-        <DetailsDialogItem label={t("kitchenManager.station")} value={row.station} />
         <DetailsDialogItem label={t("kitchenManager.owner")} value={backendValueLabel(row.owner, t)} />
         <DetailsDialogItem label={t("Assigned staff", "الموظف المكلّف")} value={row.assignedStaff ?? t("Not assigned", "غير مكلّف")} />
         <DetailsDialogItem label={t("kitchenManager.requested")} value={formatGrams(row.requestedGrams)} />
         <DetailsDialogItem label={t("kitchenManager.approved")} value={row.approvedGrams ? formatGrams(row.approvedGrams) : "—"} />
         <DetailsDialogItem label={t("Created at", "تاريخ الإنشاء")} value={formatDateTime(row.createdAt)} />
         <DetailsDialogItem label={t("Last updated", "آخر تحديث")} value={formatDateTime(row.updatedAt)} />
-        <DetailsDialogItem wide label={t("kitchenManager.neededBy")} value={row.neededBy} />
+        <DetailsDialogItem wide label={t("kitchenManager.neededBy")} value={formatDateTime(row.neededBy)} />
       </DetailsDialogGrid>
 
       <DetailsDialogSection title={t("Requested items", "الأصناف المطلوبة")} icon={Boxes}>
@@ -392,7 +391,7 @@ export function KitchenManagerDashboardPage() {
                 <TableRow>
                   <TableHead className="ps-4">{t("kitchenManager.request")}</TableHead>
                   <TableHead>{t("kitchenManager.area")}</TableHead>
-                  <TableHead>{t("kitchenManager.stationSkus")}</TableHead>
+                  <TableHead>{t("kitchenManager.skus")}</TableHead>
                   <TableHead>{t("kitchenManager.requested")}</TableHead>
                   <TableHead>{t("kitchenManager.approved")}</TableHead>
                   <TableHead>{t("kitchenManager.neededBy")}</TableHead>
@@ -406,13 +405,10 @@ export function KitchenManagerDashboardPage() {
                   <TableRow key={row.id} className={toneRowBg[requestTone[row.status]]}>
                     <TableCell className="ps-4 font-mono text-xs font-semibold">{shortId(row.id, "KR")}</TableCell>
                     <TableCell>{locations.resolveName(row.areaLocationId)}</TableCell>
-                    <TableCell>
-                      <div className="text-sm font-medium">{row.station}</div>
-                      <div className="text-xs text-muted-foreground">{row.skuSummary}</div>
-                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">{row.skuSummary}</TableCell>
                     <TableCell className="font-mono text-xs">{formatGrams(row.requestedGrams)}</TableCell>
                     <TableCell className="font-mono text-xs">{row.approvedGrams ? formatGrams(row.approvedGrams) : "-"}</TableCell>
-                    <TableCell className="text-xs">{row.neededBy}</TableCell>
+                    <TableCell className="text-xs">{formatDateTime(row.neededBy)}</TableCell>
                     <TableCell><StatusBadge label={t(requestStatusKey[row.status])} tone={requestTone[row.status]} /></TableCell>
                     <TableActionCell actionCount={1}>
                       <KitchenRequestView row={row} />
@@ -987,7 +983,7 @@ export function KitchenDeliveriesPage() {
                   <div>
                     <p className="font-mono text-xs font-semibold">{row.requestId}</p>
                     <p className="text-xs text-muted-foreground">
-                      {t("Dispatched", "المرسل")}: <span dir="ltr">{formatGrams(row.dispatchedGrams)}</span> / {row.updatedAt}
+                      {t("Dispatched", "المرسل")}: <span dir="ltr">{formatGrams(row.dispatchedGrams)}</span> / {formatDateTime(row.updatedAt)}
                     </p>
                   </div>
                   {!canReport || reportFor === row.requestId ? null : (

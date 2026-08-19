@@ -23,6 +23,7 @@ export interface GoodsReceiptRepository {
   listSaved(): Promise<SavedReceiptSummary[]>;
   getSaved(id: string): Promise<SavedReceiptDetail | null>;
   voidSaved(id: string): Promise<SavedReceiptDetail>;
+  attachSignedReceipt(id: string, file: File): Promise<void>;
   loadLastSaved(): SavedReceiptDetail | null;
 }
 
@@ -47,6 +48,10 @@ export class GoodsReceiptService {
 
   voidSaved(id: string) {
     return this.repository.voidSaved(id);
+  }
+
+  attachSignedReceipt(id: string, file: File) {
+    return this.repository.attachSignedReceipt(id, file);
   }
 
   loadLastSaved() {

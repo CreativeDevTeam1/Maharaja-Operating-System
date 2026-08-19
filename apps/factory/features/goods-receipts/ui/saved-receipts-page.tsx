@@ -1,11 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, Eye, PackageCheck, Plus, ReceiptText } from "lucide-react";
 import {
   Button,
-  DetailsDialogGrid,
-  DetailsDialogItem,
   Table,
   TableBody,
   TableCell,
@@ -13,7 +12,6 @@ import {
   TableHeader,
   TableRow,
   TableStateRow,
-  ViewDetailsDialog,
 } from "@maharaja/ui";
 import {
   DataTableScroll,
@@ -25,7 +23,7 @@ import {
   TableActionHead,
   TablePagination,
 } from "@/components";
-import { backendValueLabel, shortId, useFactoryTranslation, usePagination } from "../../../lib";
+import { backendValueLabel, useFactoryTranslation, usePagination } from "../../../lib";
 import { formatMoney, formatNumber } from "../domain/formatting";
 import { useSavedReceipts } from "../application/use-saved-receipts";
 
@@ -47,7 +45,8 @@ function formatDateTime(value: string | undefined, locale: string) {
 }
 
 export function SavedReceiptsPage() {
-  const { t, dir, language } = useFactoryTranslation();
+  const router = useRouter();
+  const { t, language } = useFactoryTranslation();
   const locale = language === "ar" ? "ar-EG" : "en-GB";
   const gramsUnit = language === "ar" ? "جم" : "g";
   const state = useSavedReceipts();
@@ -126,30 +125,12 @@ export function SavedReceiptsPage() {
                     <TableCell className="font-mono text-xs tabular-nums">{formatNumber(receipt.totalQuantity)} {gramsUnit}</TableCell>
                     <TableCell className="font-mono text-xs font-semibold tabular-nums">{formatMoney(receipt.totalValue)}</TableCell>
                     <TableActionCell actionCount={1}>
-                      <ViewDetailsDialog
-                        trigger={<TableActionButton label={t("goodsReceipts.view")}><Eye className="size-3" /></TableActionButton>}
-                        title={t("goodsReceipts.receiptDetail")}
-                        description={receipt.invoiceNumber}
-                        closeLabel={t("common.closeDetails", "إغلاق التفاصيل")}
-                        dir={dir}
+                      <TableActionButton
+                        label={t("goodsReceipts.view")}
+                        onClick={() => router.push(`/dashboard/inventory/goods-receipts/saved?id=${receipt.purchaseInvoiceId}`)}
                       >
-                        <DetailsDialogGrid>
-                          <DetailsDialogItem label={t("goodsReceipts.purchaseinvoiceId")} value={<bdi>{shortId(receipt.purchaseInvoiceId, "GR")}</bdi>} valueClassName="font-mono text-xs" />
-                          <DetailsDialogItem label={t("goodsReceipts.supplier")} value={receipt.supplier} />
-                          <DetailsDialogItem label={t("goodsReceipts.invoiceDate")} value={formatDate(receipt.invoiceDate, locale)} />
-                          <DetailsDialogItem label={t("goodsReceipts.recordedAt")} value={formatDateTime(receipt.receivedDate, locale)} />
-                          <DetailsDialogItem
-                            label={t("goodsReceipts.dateDifference")}
-                            value={receipt.backdatedDays > 0
-                              ? t("goodsReceipts.backdatedByDays", { count: receipt.backdatedDays })
-                              : t("goodsReceipts.recordedSameDay")}
-                          />
-                          <DetailsDialogItem label={t("goodsReceipts.receiptStatus")} value={backendValueLabel(receipt.status, t)} />
-                          <DetailsDialogItem label={t("goodsReceipts.receiptLines")} value={receipt.lineCount} valueClassName="font-mono tabular-nums" />
-                          <DetailsDialogItem label={t("goodsReceipts.totalReceivedQuantity")} value={`${formatNumber(receipt.totalQuantity)} ${gramsUnit}`} valueClassName="font-mono tabular-nums" />
-                          <DetailsDialogItem wide label={t("goodsReceipts.totalReceiptValue")} value={formatMoney(receipt.totalValue)} valueClassName="font-mono font-semibold tabular-nums" />
-                        </DetailsDialogGrid>
-                      </ViewDetailsDialog>
+                        <Eye className="size-3" />
+                      </TableActionButton>
                     </TableActionCell>
                   </TableRow>
                 )) : null}

@@ -2115,8 +2115,6 @@
   "kitchenManager.sku": "الصنف",
   "kitchenManager.skuMustBeActiveAndRequestable": "يجب أن يكون الصنف نشطا وقابلا للطلب من المطبخ",
   "kitchenManager.skus": "الأصناف",
-  "kitchenManager.station": "المحطة",
-  "kitchenManager.stationSkus": "المحطة / الأصناف",
   "kitchenManager.status": "الحالة",
   "kitchenManager.submissionRules": "قواعد الإرسال",
   "kitchenManager.submitRequest": "إرسال الطلب",

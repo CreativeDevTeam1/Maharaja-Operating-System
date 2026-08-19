@@ -90,6 +90,7 @@ export type SavedReceiptDetail = {
   dueDate: string | null;
   uploadedInvoiceAttachment: string;
   attachmentId: string | null;
+  signedReceiptAttachmentId: string | null;
   purchaseInvoiceId: string;
   invoiceDate: string;
   receivedDate: string;

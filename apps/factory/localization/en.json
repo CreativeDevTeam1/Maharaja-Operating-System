@@ -2111,8 +2111,6 @@
   "kitchenManager.sku": "SKU",
   "kitchenManager.skuMustBeActiveAndRequestable": "SKU must be active and requestable by kitchen",
   "kitchenManager.skus": "SKUs",
-  "kitchenManager.station": "Station",
-  "kitchenManager.stationSkus": "Station / SKUs",
   "kitchenManager.status": "Status",
   "kitchenManager.submissionRules": "Submission Rules",
   "kitchenManager.submitRequest": "Submit request",

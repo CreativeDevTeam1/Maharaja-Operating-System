@@ -13,15 +13,18 @@ import {
   History,
   PackageCheck,
   Plus,
+  Printer,
   ReceiptText,
   TrendingUp,
   Trash2,
+  Upload,
 } from "lucide-react";
 import {
   Badge,
   Button,
   DetailsDialogGrid,
   DetailsDialogItem,
+  Input,
   Separator,
   Table,
   TableBody,
@@ -69,24 +72,40 @@ export function SavedReceiptPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const receiptId = searchParams.get("id");
-  const { receipt, error, voidReceipt } = useSavedReceiptDetail(receiptId);
+  const { receipt, error, voidReceipt, attachSignedReceipt } = useSavedReceiptDetail(receiptId);
   const [voidOpen, setVoidOpen] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [signedReceiptFile, setSignedReceiptFile] = useState<File | null>(null);
+  const [signedReceiptBusy, setSignedReceiptBusy] = useState(false);
+  const [signedReceiptError, setSignedReceiptError] = useState<string | null>(null);
   const hasWacSpike = receipt?.lines.some((line) => line.wacPriceSpike) ?? false;
 
-  async function handleDownload() {
-    if (!receipt?.attachmentId) return;
+  async function handleDownload(attachmentId: string, fallbackName: string) {
     setDownloading(true);
     try {
-      const blob = await attachmentsApi.download(receipt.attachmentId);
+      const { blob, fileName } = await attachmentsApi.downloadWithName(attachmentId);
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = receipt.uploadedInvoiceAttachment;
+      a.download = fileName ?? fallbackName;
       a.click();
       URL.revokeObjectURL(url);
     } finally {
       setDownloading(false);
+    }
+  }
+
+  async function handleSignedReceiptUpload() {
+    if (!signedReceiptFile) return;
+    setSignedReceiptBusy(true);
+    setSignedReceiptError(null);
+    try {
+      await attachSignedReceipt(signedReceiptFile);
+      setSignedReceiptFile(null);
+    } catch (cause) {
+      setSignedReceiptError(cause instanceof Error ? cause.message : t("Upload failed", "فشل رفع المستند"));
+    } finally {
+      setSignedReceiptBusy(false);
     }
   }
   const normalizedReceiptStatus = receipt?.receiptStatus.toLowerCase() ?? "";
@@ -116,7 +135,9 @@ export function SavedReceiptPage() {
   }
 
   return (
-    <PageContainer>
+    <>
+      <div className="print:hidden">
+        <PageContainer>
       <PageHeader
         icon={isVoided ? Trash2 : CheckCircle2}
         iconTone={isVoided ? "danger" : "success"}
@@ -129,6 +150,10 @@ export function SavedReceiptPage() {
                 <ArrowLeft className="size-3.5" />
                 {t("goodsReceipts.backToGoodsReceiving")}
               </Link>
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => window.print()}>
+              <Printer className="size-3.5" />
+              {t("Print supplier receipt", "طباعة إيصال المورد")}
             </Button>
             <Button size="sm" onClick={() => router.push("/dashboard/inventory/new-goods-receipt")}>
               <Plus className="size-3.5" />
@@ -308,7 +333,11 @@ export function SavedReceiptPage() {
             closeLabel={t("common.closeDetails", "إغلاق التفاصيل")}
             dir={dir}
             footer={(
-              <Button className="w-full gap-1.5" disabled={!receipt.attachmentId || downloading} onClick={() => void handleDownload()}>
+              <Button
+                className="w-full gap-1.5"
+                disabled={!receipt.attachmentId || downloading}
+                onClick={() => receipt.attachmentId && void handleDownload(receipt.attachmentId, "supplier-invoice")}
+              >
                 <Download className="size-3.5" />
                 {downloading ? t("goodsReceipts.downloading") : t("Download purchase invoice", "تنزيل فاتورة الشراء")}
               </Button>
@@ -347,6 +376,49 @@ export function SavedReceiptPage() {
         </div>
       </SectionCard>
 
+      <SectionCard
+        icon={Upload}
+        title={t("Signed supplier receipt", "إيصال المورد الموقّع")}
+        description={t(
+          "Print the factory receipt, obtain the supplier's signature, then upload the signed copy here.",
+          "اطبع إيصال المصنع واحصل على توقيع المورد، ثم ارفع النسخة الموقعة هنا.",
+        )}
+      >
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+          <div className="space-y-1.5">
+            <label htmlFor="signed-supplier-receipt" className="text-sm font-medium">
+              {t("Signed copy", "النسخة الموقعة")}
+            </label>
+            <Input
+              key={receipt.signedReceiptAttachmentId ?? "unsigned"}
+              id="signed-supplier-receipt"
+              type="file"
+              accept="image/png,image/jpeg,application/pdf"
+              onChange={(event) => setSignedReceiptFile(event.target.files?.[0] ?? null)}
+            />
+          </div>
+          <Button
+            disabled={!receiptId || !signedReceiptFile || signedReceiptBusy}
+            onClick={() => void handleSignedReceiptUpload()}
+          >
+            <Upload className="size-3.5" />
+            {signedReceiptBusy ? t("Uploading…", "جارٍ الرفع…") : t("Upload signed copy", "رفع النسخة الموقعة")}
+          </Button>
+        </div>
+        {signedReceiptError ? <p role="alert" className="text-sm text-destructive">{signedReceiptError}</p> : null}
+        {receipt.signedReceiptAttachmentId ? (
+          <Button
+            variant="outline"
+            className="mt-3"
+            disabled={downloading}
+            onClick={() => void handleDownload(receipt.signedReceiptAttachmentId!, "signed-supplier-receipt")}
+          >
+            <Download className="size-3.5" />
+            {t("Download signed copy", "تنزيل النسخة الموقعة")}
+          </Button>
+        ) : null}
+      </SectionCard>
+
       <ConfirmDialog
         open={voidOpen}
         onOpenChange={setVoidOpen}
@@ -357,6 +429,71 @@ export function SavedReceiptPage() {
         variant="destructive"
         onConfirm={handleVoidReceipt}
       />
-    </PageContainer>
+        </PageContainer>
+      </div>
+
+      <section className="hidden bg-white p-8 text-black print:block" dir={dir}>
+        <header className="border-b-2 border-black pb-4 text-center">
+          <h1 className="text-2xl font-bold">{t("Maharaja Factory", "مصنع مهراجا")}</h1>
+          <p className="mt-1 text-lg font-semibold">{t("Goods receipt acknowledgment", "إقرار استلام بضاعة")}</p>
+        </header>
+
+        <div className="mt-6 grid grid-cols-2 gap-x-8 gap-y-2 text-sm">
+          <p><strong>{t("Supplier", "المورد")}:</strong> {receipt.supplier}</p>
+          <p><strong>{t("Invoice number", "رقم الفاتورة")}:</strong> <bdi>{receipt.invoiceNumber}</bdi></p>
+          <p><strong>{t("Invoice date", "تاريخ الفاتورة")}:</strong> <bdi>{formatDate(receipt.invoiceDate)}</bdi></p>
+          <p><strong>{t("Received at", "تاريخ الاستلام")}:</strong> <bdi>{formatDateTime(receipt.receivedDate)}</bdi></p>
+          <p><strong>{t("Receipt reference", "مرجع الاستلام")}:</strong> <bdi>{shortId(receipt.purchaseInvoiceId, "GR")}</bdi></p>
+          <p><strong>{t("Payment terms", "شروط الدفع")}:</strong> {receipt.paymentTerms}</p>
+        </div>
+
+        <table className="mt-6 w-full border-collapse text-sm">
+          <thead>
+            <tr>
+              <th className="border border-black p-2 text-start">{t("SKU", "الصنف")}</th>
+              <th className="border border-black p-2 text-end">{t("Quantity", "الكمية")}</th>
+              <th className="border border-black p-2 text-end">{t("Unit price", "سعر الوحدة")}</th>
+              <th className="border border-black p-2 text-end">{t("Total", "الإجمالي")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {receipt.lines.map((line) => (
+              <tr key={line.generatedBatchId}>
+                <td className="border border-black p-2">{line.skuName} · <bdi>{line.skuCode}</bdi></td>
+                <td className="border border-black p-2 text-end"><bdi>{formatNumber(line.quantityGrams)} g</bdi></td>
+                <td className="border border-black p-2 text-end"><bdi>{formatMoney(line.unitPricePerGram, 4)}</bdi></td>
+                <td className="border border-black p-2 text-end"><bdi>{formatMoney(line.lineTotal)}</bdi></td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th className="border border-black p-2 text-end" colSpan={3}>{t("Grand total", "الإجمالي الكلي")}</th>
+              <th className="border border-black p-2 text-end"><bdi>{formatMoney(receipt.totalValue)}</bdi></th>
+            </tr>
+          </tfoot>
+        </table>
+
+        <p className="mt-6 text-sm leading-7">
+          {t(
+            "The supplier and factory representative confirm that the goods listed above were delivered and received in the stated quantities.",
+            "يقر المورد وممثل المصنع بأن الأصناف الموضحة أعلاه تم تسليمها واستلامها بالكميات المذكورة.",
+          )}
+        </p>
+
+        <div className="mt-16 grid grid-cols-2 gap-16 text-sm">
+          <div className="space-y-8">
+            <p className="border-b border-black pb-2">{t("Supplier name", "اسم المورد")}</p>
+            <p className="border-b border-black pb-2">{t("Supplier signature", "توقيع المورد")}</p>
+            <p className="border-b border-black pb-2">{t("Date", "التاريخ")}</p>
+          </div>
+          <div className="space-y-8">
+            <p className="border-b border-black pb-2">{t("Factory representative", "ممثل المصنع")}</p>
+            <p className="border-b border-black pb-2">{t("Signature and stamp", "التوقيع والختم")}</p>
+            <p className="border-b border-black pb-2">{t("Date", "التاريخ")}</p>
+          </div>
+        </div>
+      </section>
+    </>
   );
 }

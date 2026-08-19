@@ -48,7 +48,6 @@ async function toRequest(request: KitchenRequestResponse): Promise<KitchenReques
   return {
     id: request.id,
     areaLocationId: request.destinationLocationId ?? null,
-    station: "—",
     skuSummary: `${request.lines.length} item${request.lines.length !== 1 ? "s" : ""}`,
     requestedGrams: totalRequested,
     approvedGrams: totalApproved,
