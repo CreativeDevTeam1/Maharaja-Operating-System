@@ -214,6 +214,7 @@ export type FefoPickListLineResponse = {
   requestedQtyG: number;
   approvedQtyG: number;
   batches: FefoPickListBatchResponse[];
+  skuName?: string | null;
 };
 
 export type FefoPickListBatchResponse = {
@@ -260,6 +261,7 @@ export type KitchenRequestLineResponse = {
   requestedQtyG: number;
   approvedQtyG?: number | null;
   needByDate: string;
+  itemName?: string | null;
 };
 
 /**
@@ -282,6 +284,7 @@ export type KitchenDiscrepancyReportLineResponse = {
   resolutionNote: string | null;
   closedByUserId: string | null;
   closedAt: string | null;
+  itemName?: string | null;
 };
 
 export type KitchenRequestCreate = {
@@ -431,6 +434,7 @@ export type BranchRequestLineResponse = {
   dispatchedQtyG: number | null;
   receivedQtyG: number | null;
   needByDate: string;
+  skuName?: string | null;
 };
 
 export type CloseDiscrepancyRequest = {
@@ -458,6 +462,7 @@ export type BranchDiscrepancyReportLineResponse = {
   resolutionNote: string | null;
   closedByUserId: string | null;
   closedAt: string | null;
+  skuName?: string | null;
 };
 
 export type BranchRequestCreate = {
@@ -683,6 +688,7 @@ export type EmployeeConsumptionLineResponse = {
   skuId: string;
   quantityG: number;
   notes: string | null;
+  skuName?: string | null;
 };
 
 export type ListEmployeeConsumptionsParams = {
@@ -1157,6 +1163,8 @@ export type ProductionBatchResponse = {
   unabsorbedShrinkG?: number | null;
   stages: ProductionBatchStageResponse[];
   ingredients: ProductionBatchIngredientResponse[];
+  recipeName?: string | null;
+  outputSkuName?: string | null;
 };
 
 export type ProductionBatchStageResponse = {
@@ -1177,6 +1185,7 @@ export type ProductionBatchIngredientResponse = {
   costPerUnitG?: number | null;
   /** Weight left in the finished output once the batch's shrink was charged to the carrier. */
   finalQuantityG?: number | null;
+  ingredientSkuName?: string | null;
 };
 
 /** A stage's measured loss beside the recipe's expectation for it. */

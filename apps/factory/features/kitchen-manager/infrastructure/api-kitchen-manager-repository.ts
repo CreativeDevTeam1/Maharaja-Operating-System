@@ -66,12 +66,12 @@ async function toRequest(request: KitchenRequestResponse): Promise<KitchenReques
     // Surfaced, never silently extended: a part request that has outlived its need-by date
     // is still the kitchen's problem, and hiding it would be the same as moving the date.
     overdue: isOverdue(neededBy, request.status),
-    requestedItems: request.lines.map((line) => ({
+    requestedItems: await Promise.all(request.lines.map(async (line) => ({
       id: line.id,
-      name: line.itemId,
+      name: line.itemName ?? (await skuName(line.itemId)),
       requestedGrams: line.requestedQtyG,
       approvedGrams: line.approvedQtyG ?? undefined,
-    })),
+    }))),
   };
 }
 
@@ -103,10 +103,10 @@ function countOpenPartRequests(requests: KitchenRequestResponse[]): Map<string, 
  * varied enough to be recorded. A confirmed line with no recorded variance was received
  * in full — that is what confirming within tolerance means.
  */
-function toDelivery(
+async function toDelivery(
   request: KitchenRequestResponse,
   receivedByLineId: Map<string, number>,
-): KitchenDelivery {
+): Promise<KitchenDelivery> {
   const dispatchedGrams = sumApproved(request);
   const confirmed = request.receivedAt !== null;
   const receivedGrams = confirmed
@@ -134,12 +134,13 @@ function toDelivery(
       ? "Received into kitchen storage."
       : "Accept received quantities to move stock into kitchen storage.",
     updatedAt: request.receivedAt ?? request.dispatchedAt ?? request.approvedAt ?? request.submittedAt,
-    lines: request.lines.map((line) => ({
+    lines: await Promise.all(request.lines.map(async (line) => ({
       id: line.id,
       itemId: line.itemId,
+      itemName: line.itemName ?? (await skuName(line.itemId)),
       requestedQtyG: line.requestedQtyG,
       approvedQtyG: line.approvedQtyG ?? line.requestedQtyG,
-    })),
+    }))),
   };
 }
 
@@ -267,9 +268,9 @@ export class ApiKitchenManagerRepository implements KitchenManagerRepository {
     // Every request that has been dispatched is a delivery record, whatever it did next.
     // Listing only status=DISPATCHED dropped the confirmed and closed ones — the exact
     // rows the "delivery confirmations" figure is meant to count.
-    const deliveries = allRequests
+    const deliveries = await Promise.all(allRequests
       .filter((request) => request.dispatchedAt !== null)
-      .map((request) => toDelivery(request, receivedByLineId));
+      .map((request) => toDelivery(request, receivedByLineId)));
     const discrepancies = discrepancyReview.map(toDiscrepancyCase);
 
     return {

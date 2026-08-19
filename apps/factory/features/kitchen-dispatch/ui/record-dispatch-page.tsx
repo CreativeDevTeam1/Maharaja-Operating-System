@@ -168,7 +168,7 @@ export function RecordDispatchPage({ initialRequestId = "" }: { initialRequestId
                       <React.Fragment key={line.lineId}>
                         <TableRow>
                           <TableCell className="ps-4 font-mono text-xs">{shortId(line.lineId)}</TableCell>
-                          <TableCell className="font-mono text-xs">{shortId(line.skuId, "SKU")}</TableCell>
+                          <TableCell className="text-xs">{line.skuName ?? shortId(line.skuId, "SKU")}</TableCell>
                           <TableCell className="font-mono text-xs">{line.sourceLocationId}</TableCell>
                           <TableCell className="font-mono text-xs tabular-nums">{formatGrams(line.requestedQtyG)}</TableCell>
                           <TableCell className="font-mono text-xs tabular-nums">{formatGrams(line.approvedQtyG)}</TableCell>

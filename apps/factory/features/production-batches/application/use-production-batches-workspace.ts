@@ -164,11 +164,12 @@ export function useProductionBatchesWorkspace() {
         });
       }
       if (action === "acknowledge") {
-        if (!acknowledgmentEvidence) throw new Error("Evidence is required.");
-        const attachment = await attachmentsApi.upload(acknowledgmentEvidence);
+        const attachmentIds = acknowledgmentEvidence
+          ? [(await attachmentsApi.upload(acknowledgmentEvidence)).id]
+          : [];
         await repository.acknowledgeDeviations(state.selected.id, {
           notes: acknowledgmentReason.trim(),
-          attachmentIds: [attachment.id],
+          attachmentIds,
         });
         setAcknowledgmentReason("");
         setAcknowledgmentEvidence(null);

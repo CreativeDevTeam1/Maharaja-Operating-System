@@ -110,6 +110,7 @@ export type KitchenDelivery = {
 export type KitchenDeliveryLine = {
   id: string;
   itemId: string;
+  itemName: string;
   requestedQtyG: number;
   approvedQtyG: number;
 };

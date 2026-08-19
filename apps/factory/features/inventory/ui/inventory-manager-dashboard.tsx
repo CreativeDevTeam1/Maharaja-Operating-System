@@ -6,7 +6,6 @@ import {
   Boxes,
   ClipboardList,
   ExternalLink,
-  FileWarning,
   PackageCheck,
   PackageSearch,
   ReceiptText,
@@ -85,9 +84,7 @@ function InventoryStatusBadge({ label, tone }: { label: string; tone: Tone }) {
 }
 
 function buildKpis(data: InventoryWorkspaceOverview): InventoryDashboardKpi[] {
-  const stockValue = data.currentStock.reduce((total, row) => total + row.stockValue, 0);
   const dispatchCount = data.kitchenDispatch.pending.length + data.branchDistribution.gmApproved.length;
-  const financeFailures = data.alerts.financeFailures.length;
 
   return [
     {
@@ -107,28 +104,12 @@ function buildKpis(data: InventoryWorkspaceOverview): InventoryDashboardKpi[] {
       tone: data.pendingCount ? "warning" : "success",
     },
     {
-      id: "stockValue",
-      icon: Boxes,
-      labelKey: "inventoryDashboard.kpi.stockValue",
-      value: formatNumber(stockValue),
-      sub: "inventoryDashboard.kpi.stockValueSub",
-      tone: "info",
-    },
-    {
       id: "dispatch",
       icon: Send,
       labelKey: "inventoryDashboard.kpi.dispatch",
       value: formatNumber(dispatchCount),
       sub: "inventoryDashboard.kpi.dispatchSub",
       tone: dispatchCount ? "primary" : "success",
-    },
-    {
-      id: "finance",
-      icon: FileWarning,
-      labelKey: "inventoryDashboard.kpi.finance",
-      value: formatNumber(financeFailures),
-      sub: "inventoryDashboard.kpi.financeSub",
-      tone: financeFailures ? "danger" : "success",
     },
   ];
 }
