@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type {
+  ProductionBatchResponse,
   ProductionBatchDeviationResponse,
   ProductionDeviationNote,
   ProductionExceptionResponse,
@@ -60,6 +61,27 @@ import { attachmentsApi, productionBatchesApi, usersApi } from "@/lib/api";
 import { formatDateTime, formatGrams, formatPercent, toneBadge, useFactoryTranslation } from "@/lib";
 
 const filters = ["OPEN", "AWAITING_EXPLANATION", "AWAITING_GM_REVIEW", "NEEDS_INFORMATION", "RESOLVED", "ESCALATED", "INVESTIGATION_CLOSED"] as const;
+
+type ProductionExceptionGroup = {
+  id: string;
+  code: string;
+  rows: ProductionExceptionResponse[];
+};
+
+function groupExceptions(
+  rows: ProductionExceptionResponse[],
+  batchById: Map<string, ProductionBatchResponse>,
+): ProductionExceptionGroup[] {
+  const groups = new Map<string, ProductionExceptionGroup>();
+  for (const row of rows) {
+    const batch = batchById.get(row.batchId);
+    const id = batch?.productionRunId ?? row.batchId;
+    const existing = groups.get(id);
+    if (existing) existing.rows.push(row);
+    else groups.set(id, { id, code: batch?.productionRunCode ?? row.batchCode, rows: [row] });
+  }
+  return [...groups.values()];
+}
 
 function statusLabel(status: string, t: ReturnType<typeof useFactoryTranslation>["t"]) {
   const labels: Record<string, [string, string]> = {
@@ -126,6 +148,7 @@ export function ProductionExceptionsPage() {
   const { t, language } = useFactoryTranslation();
   const { user } = useSession();
   const [rows, setRows] = useState<ProductionExceptionResponse[] | null>(null);
+  const [batches, setBatches] = useState<ProductionBatchResponse[]>([]);
   const [selected, setSelected] = useState<ProductionExceptionResponse | null>(null);
   const [deviations, setDeviations] = useState<ProductionBatchDeviationResponse[]>([]);
   const [yields, setYields] = useState<ProductionStageYieldResponse[]>([]);
@@ -144,8 +167,12 @@ export function ProductionExceptionsPage() {
   const load = useCallback(async () => {
     try {
       setError(null);
-      const data = await productionBatchesApi.exceptions();
+      const [data, batchRows] = await Promise.all([
+        productionBatchesApi.exceptions(),
+        productionBatchesApi.list({ limit: 100, offset: 0 }).catch(() => [] as ProductionBatchResponse[]),
+      ]);
       setRows(data);
+      setBatches(batchRows);
       setSelected((current) => current ? data.find((row) => row.batchId === current.batchId) ?? null : null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Failed to load production exceptions.");
@@ -165,18 +192,35 @@ export function ProductionExceptionsPage() {
     void usersApi.directory().then(setDirectory).catch(() => setDirectory([]));
   }, []);
 
-  const visibleRows = useMemo(() => {
+  const batchById = useMemo(() => new Map(batches.map((batch) => [batch.id, batch])), [batches]);
+  const exceptionGroups = useMemo(() => groupExceptions(rows ?? [], batchById), [batchById, rows]);
+  const selectedGroup = selected
+    ? exceptionGroups.find((group) => group.rows.some((row) => row.batchId === selected.batchId)) ?? null
+    : null;
+
+  const visibleGroups = useMemo(() => {
     if (!rows) return [];
-    const byStatus = filter === "OPEN"
-      ? rows.filter((row) => !["RESOLVED", "ESCALATED", "INVESTIGATION_CLOSED"].includes(row.exceptionStatus))
-      : rows.filter((row) => row.exceptionStatus === filter);
+    const byStatus = exceptionGroups.filter((group) => group.rows.some((row) => filter === "OPEN"
+      ? !["RESOLVED", "ESCALATED", "INVESTIGATION_CLOSED"].includes(row.exceptionStatus)
+      : row.exceptionStatus === filter));
 
     // Users search by the code they can see. Matching loosely on case and partials means
     // "000045" or "batch-2026-000045" both find the batch.
     const term = search.trim().toUpperCase();
     if (!term) return byStatus;
-    return byStatus.filter((row) => row.batchCode.toUpperCase().includes(term));
-  }, [filter, rows, search]);
+    return byStatus.filter((group) =>
+      group.code.toUpperCase().includes(term)
+      || group.rows.some((row) => {
+        const batch = batchById.get(row.batchId);
+        return row.batchCode.toUpperCase().includes(term)
+          || batch?.recipeName?.toUpperCase().includes(term);
+      }));
+  }, [batchById, exceptionGroups, filter, rows, search]);
+
+  async function selectGroup(group: ProductionExceptionGroup) {
+    const firstOpen = group.rows.find((row) => !["RESOLVED", "INVESTIGATION_CLOSED"].includes(row.exceptionStatus));
+    await selectRow(firstOpen ?? group.rows[0]);
+  }
 
   async function selectRow(row: ProductionExceptionResponse) {
     setSelected(row);
@@ -308,8 +352,8 @@ export function ProductionExceptionsPage() {
               <Input
                 type="search"
                 inputMode="search"
-                placeholder={t("Search by batch code…", "ابحث برمز الدفعة…")}
-                aria-label={t("Search by batch code", "ابحث برمز الدفعة")}
+                placeholder={t("Search by patch, batch, or recipe…", "ابحث بالتشغيلة أو الدفعة أو الوصفة…")}
+                aria-label={t("Search exceptions", "ابحث في الاستثناءات")}
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
               />
@@ -319,7 +363,8 @@ export function ProductionExceptionsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t("Batch", "الدفعة")}</TableHead>
+                  <TableHead>{t("Production patch", "تشغيلة الإنتاج")}</TableHead>
+                  <TableHead>{t("Recipes", "الوصفات")}</TableHead>
                   <TableHead>{t("Recorded", "تاريخ التسجيل")}</TableHead>
                   <TableHead>{t("Signals", "المؤشرات")}</TableHead>
                   <TableHead>{t("Status", "الحالة")}</TableHead>
@@ -327,27 +372,48 @@ export function ProductionExceptionsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {visibleRows.map((row) => (
-                  <TableRow key={row.batchId} data-state={selected?.batchId === row.batchId ? "selected" : undefined}>
-                    <TableCell className="font-mono text-xs">{row.batchCode}</TableCell>
-                    <TableCell>{formatDateTime(row.startedAt)}</TableCell>
+                {visibleGroups.map((group) => {
+                  const ingredientCount = group.rows.reduce((sum, row) => sum + row.ingredientDeviationCount, 0);
+                  const yieldCount = group.rows.reduce((sum, row) => sum + row.yieldDeviationCount, 0);
+                  return (
+                  <TableRow key={group.id} data-state={selectedGroup?.id === group.id ? "selected" : undefined}>
+                    <TableCell>
+                      <span className="block font-mono text-xs">{group.code}</span>
+                      <span className="text-xs text-muted-foreground">{group.rows.length === 1
+                        ? t("1 recipe", "وصفة واحدة")
+                        : t(`${group.rows.length} recipes`, `${group.rows.length} وصفات`)}</span>
+                    </TableCell>
+                    <TableCell className="min-w-52">
+                      <div className="grid gap-1">
+                        {group.rows.map((row) => {
+                          const batch = batchById.get(row.batchId);
+                          return <span key={row.batchId} className="text-xs">{batch?.recipeName ?? row.batchCode}</span>;
+                        })}
+                      </div>
+                    </TableCell>
+                    <TableCell>{formatDateTime(group.rows[0]?.startedAt ?? "")}</TableCell>
                     <TableCell>{t(
-                      `${row.ingredientDeviationCount} ingredient / ${row.yieldDeviationCount} yield`,
-                      `${row.ingredientDeviationCount} مكونات / ${row.yieldDeviationCount} إنتاج`,
+                      `${ingredientCount} ingredient / ${yieldCount} yield`,
+                      `${ingredientCount} مكونات / ${yieldCount} إنتاج`,
                     )}</TableCell>
                     <TableCell>
-                      <Badge variant="outline" className={toneBadge[statusTone(row.exceptionStatus)]}>
-                        {statusLabel(row.exceptionStatus, t)}
-                      </Badge>
+                      <div className="flex flex-wrap gap-1">
+                        {group.rows.map((row) => (
+                          <Badge key={row.batchId} variant="outline" className={toneBadge[statusTone(row.exceptionStatus)]}>
+                            {statusLabel(row.exceptionStatus, t)}
+                          </Badge>
+                        ))}
+                      </div>
                     </TableCell>
                       <TableActionCell actionCount={1}>
-                        <TableActionButton label={t("Review exception", "مراجعة الاستثناء")} onClick={() => void selectRow(row)}>
+                        <TableActionButton label={t("Review production patch", "مراجعة تشغيلة الإنتاج")} onClick={() => void selectGroup(group)}>
                           <SearchCheck className="size-3.5" />
                         </TableActionButton>
                     </TableActionCell>
                   </TableRow>
-                ))}
-                {visibleRows.length === 0 ? <TableEmptyRow colSpan={5} message={t("No exceptions in this queue.", "لا توجد استثناءات في هذه القائمة.")} /> : null}
+                  );
+                })}
+                {visibleGroups.length === 0 ? <TableEmptyRow colSpan={6} message={t("No exceptions in this queue.", "لا توجد استثناءات في هذه القائمة.")} /> : null}
               </TableBody>
             </Table>
           </DataTableScroll>
@@ -367,9 +433,9 @@ export function ProductionExceptionsPage() {
             >
               <DialogHeader className="shrink-0 flex-col items-start gap-1.5 border-b border-border bg-muted/20 px-4 py-3.5 pe-14 text-start">
                 <DialogTitle className="font-heading text-base font-semibold leading-tight">
-                  {t("Exception details", "تفاصيل الاستثناء")}
+                  {t("Production patch exceptions", "استثناءات تشغيلة الإنتاج")}
                 </DialogTitle>
-                <DialogDescription className="font-mono text-xs">{selected.batchCode}</DialogDescription>
+                <DialogDescription className="font-mono text-xs">{selectedGroup?.code ?? selected.batchCode}</DialogDescription>
               </DialogHeader>
               <DialogClose asChild>
                 <Button variant="ghost" size="icon-sm" className="absolute end-3 top-2.5 z-10" aria-label={t("Close", "إغلاق")}>
@@ -377,6 +443,57 @@ export function ProductionExceptionsPage() {
                 </Button>
               </DialogClose>
               <div className="min-h-0 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-5" tabIndex={0}>
+            {selectedGroup && selectedGroup.rows.length > 1 ? (
+              <SectionCard
+                icon={AlertTriangle}
+                title={t("Correlated recipe variances", "انحرافات الوصفات المرتبطة")}
+                description={t(
+                  "Every recipe from this production patch stays together, even when their review statuses differ.",
+                  "تظل كل وصفات تشغيلة الإنتاج معًا حتى عند اختلاف حالات المراجعة.",
+                )}
+              >
+                <div className="grid gap-3">
+                  {selectedGroup.rows.map((row) => {
+                    const batch = batchById.get(row.batchId);
+                    const explanations = toHistory(row).filter((note) => note.kind === "EXPLANATION");
+                    const active = row.batchId === selected.batchId;
+                    return (
+                      <div key={row.batchId} className={`rounded-md border p-3 ${active ? "border-primary bg-primary/5" : "border-border"}`}>
+                        <div className="flex flex-wrap items-start gap-2">
+                          <div className="min-w-0 flex-1">
+                            <p className="font-semibold">{batch?.recipeName ?? row.batchCode}</p>
+                            <p className="font-mono text-xs text-muted-foreground">{row.batchCode}</p>
+                          </div>
+                          <Badge variant="outline" className={toneBadge[statusTone(row.exceptionStatus)]}>
+                            {statusLabel(row.exceptionStatus, t)}
+                          </Badge>
+                        </div>
+                        <div className="mt-3 grid gap-2">
+                          {explanations.length > 0 ? explanations.map((note) => (
+                            <div key={note.id} className="rounded bg-muted/50 px-3 py-2">
+                              <p className="text-sm whitespace-pre-wrap">{note.notes}</p>
+                              <time className="mt-1 block text-xs text-muted-foreground" dateTime={note.recordedAt}>{formatDateTime(note.recordedAt)}</time>
+                            </div>
+                          )) : (
+                            <p className="text-sm text-muted-foreground">{t("No explanation submitted yet.", "لم يتم إرسال تفسير بعد.")}</p>
+                          )}
+                        </div>
+                        <div className="mt-3 flex justify-end">
+                          <Button variant={active ? "secondary" : "outline"} size="sm" disabled={active} onClick={() => void selectRow(row)}>
+                            {active ? t("Currently reviewing", "قيد المراجعة الآن") : t("Review this recipe", "مراجعة هذه الوصفة")}
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </SectionCard>
+            ) : null}
+            <div>
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("Currently reviewing", "قيد المراجعة الآن")}</p>
+              <h3 className="font-semibold">{batchById.get(selected.batchId)?.recipeName ?? selected.batchCode}</h3>
+              <p className="font-mono text-xs text-muted-foreground">{selected.batchCode}</p>
+            </div>
             <MetricGrid columns={3}>
               <Metric icon={AlertTriangle} label={t("Status", "الحالة")} value={statusLabel(selected.exceptionStatus, t)} tone={statusTone(selected.exceptionStatus)} />
               <Metric icon={FileQuestion} label={t("Ingredient discrepancies", "انحرافات المكونات")} value={String(selected.ingredientDeviationCount)} />
