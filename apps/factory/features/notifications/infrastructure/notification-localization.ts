@@ -91,6 +91,7 @@ export function formatTimestamp(createdAt: string | undefined, language: Notific
       year: "numeric",
       hour: "2-digit",
       minute: "2-digit",
+      timeZone: "Africa/Cairo",
     });
   } catch {
     return createdAt;

@@ -84,7 +84,8 @@ test.describe("fixed data-table card contract", () => {
     await expect(page.getByText("PO-0023", { exact: true })).toBeVisible()
     expectStable(await geometry(page), initial)
 
-    await page.getByLabel("Rows per page").selectOption("25")
+    await page.getByRole("combobox", { name: "Rows per page" }).click()
+    await page.getByRole("option", { name: "25", exact: true }).click()
     await expect(page.getByText("Showing 1–23 of 23", { exact: true })).toBeVisible()
     expectStable(await geometry(page), initial)
 
@@ -104,9 +105,10 @@ test.describe("fixed data-table card contract", () => {
     await expect(firstSelection).toBeChecked()
     expectStable(await geometry(page), initial)
 
-    const state = page.getByLabel("Table state")
-    for (const value of ["loading", "empty", "error", "ready"]) {
-      await state.selectOption(value)
+    const state = page.getByRole("combobox", { name: "Table state" })
+    for (const label of ["Loading", "Empty", "Error", "Ready"]) {
+      await state.click()
+      await page.getByRole("option", { name: label, exact: true }).click()
       expectStable(await geometry(page), initial)
     }
   })
@@ -123,7 +125,13 @@ test.describe("fixed data-table card contract", () => {
     await expect(card.locator("thead th")).toHaveCount(5)
     await expect(card.locator("tbody tr")).toHaveCount(10)
     await expect(card.locator("th[aria-sort]")).toHaveAttribute("aria-sort", "ascending")
-    await expectTouchTargets(card.locator("[data-slot='data-table-pagination'] button"))
+    // Scoped to the page-navigation buttons, which is the exact element set
+    // this assertion has always covered. The rows-per-page control sits in the
+    // same footer but is a `sm` control, which globals.css deliberately exempts
+    // from the 44px coarse-pointer rule along with the other dense variants.
+    await expectTouchTargets(
+      card.locator("[data-slot='data-table-pagination'] [data-slot='pagination'] button"),
+    )
 
     const transitionDuration = await page.locator("tbody tr").first().evaluate(
       (row) => getComputedStyle(row).transitionDuration,

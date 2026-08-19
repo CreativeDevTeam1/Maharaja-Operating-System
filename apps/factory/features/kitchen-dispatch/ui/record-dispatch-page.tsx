@@ -34,22 +34,9 @@ import {
   SummaryGrid,
   SummaryItem,
 } from "@/components";
-import { shortId, useFactoryTranslation } from "../../../lib";
+import { formatDate, formatDateTime, shortId, useFactoryTranslation } from "../../../lib";
 import { formatGrams } from "../domain/formatting";
 import { useKitchenDispatch } from "../application/use-kitchen-dispatch";
-
-function formatDateTime(value: string | null) {
-  if (!value) return "—";
-  return new Intl.DateTimeFormat("en-GB", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
-}
-
-function formatDate(value: string | null) {
-  if (!value) return "—";
-  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(new Date(value));
-}
 
 export function RecordDispatchPage({ initialRequestId = "" }: { initialRequestId?: string }) {
   const { t } = useFactoryTranslation();
@@ -181,7 +168,7 @@ export function RecordDispatchPage({ initialRequestId = "" }: { initialRequestId
                       <React.Fragment key={line.lineId}>
                         <TableRow>
                           <TableCell className="ps-4 font-mono text-xs">{shortId(line.lineId)}</TableCell>
-                          <TableCell className="font-mono text-xs">{shortId(line.skuId, "SKU")}</TableCell>
+                          <TableCell className="text-xs">{line.skuName ?? shortId(line.skuId, "SKU")}</TableCell>
                           <TableCell className="font-mono text-xs">{line.sourceLocationId}</TableCell>
                           <TableCell className="font-mono text-xs tabular-nums">{formatGrams(line.requestedQtyG)}</TableCell>
                           <TableCell className="font-mono text-xs tabular-nums">{formatGrams(line.approvedQtyG)}</TableCell>

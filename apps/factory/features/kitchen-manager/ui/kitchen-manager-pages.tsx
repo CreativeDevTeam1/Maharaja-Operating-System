@@ -61,7 +61,7 @@ import {
   TableActionHead,
   TableEmptyRow,
 } from "@/components";
-import { formatDateTime, formatGrams, shortId, toneBadge, toneRowBg, useFactoryTranslation,
+import { backendValueLabel, formatDateTime, formatGrams, shortId, toneBadge, toneRowBg, useFactoryTranslation,
   useLocationNames, type Tone } from "@/lib";
 import { useKitchenManagerWorkspace } from "../application/use-kitchen-manager-workspace";
 import { CreateKitchenRequestDialog } from "./create-kitchen-request-dialog";
@@ -166,7 +166,7 @@ function KitchenDeliveryView({ row }: { row: KitchenDelivery }) {
             {row.lines.map((line) => (
               <div key={line.id} className="rounded-lg border border-border bg-muted/20 p-3 text-xs">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="font-mono font-medium text-foreground">{line.itemId}</span>
+                  <span className="font-medium text-foreground">{line.itemName}</span>
                   <span className="text-muted-foreground">{shortId(line.id)}</span>
                 </div>
                 <p className="mt-1 text-muted-foreground">{t("Requested", "المطلوب")}: {formatGrams(line.requestedQtyG)} · {t("kitchenManager.dispatched")}: {formatGrams(line.approvedQtyG)}</p>
@@ -200,7 +200,7 @@ function KitchenRequestView({ row, open, onOpenChange }: { row: KitchenRequest; 
         <DetailsDialogItem label={t("kitchenManager.status")} value={<StatusBadge label={t(requestStatusKey[row.status])} tone={requestTone[row.status]} />} />
         <DetailsDialogItem label={t("kitchenManager.area")} value={locations.resolveName(row.areaLocationId)} />
         <DetailsDialogItem label={t("kitchenManager.station")} value={row.station} />
-        <DetailsDialogItem label={t("kitchenManager.owner")} value={row.owner} />
+        <DetailsDialogItem label={t("kitchenManager.owner")} value={backendValueLabel(row.owner, t)} />
         <DetailsDialogItem label={t("Assigned staff", "الموظف المكلّف")} value={row.assignedStaff ?? t("Not assigned", "غير مكلّف")} />
         <DetailsDialogItem label={t("kitchenManager.requested")} value={formatGrams(row.requestedGrams)} />
         <DetailsDialogItem label={t("kitchenManager.approved")} value={row.approvedGrams ? formatGrams(row.approvedGrams) : "—"} />
@@ -484,6 +484,10 @@ export function KitchenManagerDashboardPage() {
  */
 type OriginFilter = "manual" | "part";
 
+/** Closed states pulled out of the working queue and into their own tab. */
+const HISTORY_STATUSES = new Set<KitchenRequestStatus>(["Fulfilled", "Rejected"]);
+type LifecycleFilter = "active" | "history";
+
 export function KitchenRequestsPage() {
   const { t } = useFactoryTranslation();
   const { can } = useSession();
@@ -499,6 +503,7 @@ export function KitchenRequestsPage() {
   const [areaFilter, setAreaFilter] = React.useState<string>("all");
   const [statusFilter, setStatusFilter] = React.useState<"all" | KitchenRequestStatus>("all");
   const [originFilter, setOriginFilter] = React.useState<OriginFilter>("manual");
+  const [lifecycleFilter, setLifecycleFilter] = React.useState<LifecycleFilter>("active");
 
   // The gate mirrors the backend exactly. A Kitchen Manager used to see an Approve button
   // that always answered 403; approval is a GM/IM decision, and rejection stays GM-only.
@@ -524,10 +529,15 @@ export function KitchenRequestsPage() {
     data.requestQueue.map((row) => row.areaLocationId).filter((id): id is string => id !== null),
   )];
   const isPartRequest = (row: KitchenRequest) => row.origin === "Backorder";
-  const partRequestCount = data.requestQueue.filter(isPartRequest).length;
-  const originalRequestCount = data.requestQueue.length - partRequestCount;
+  const activeCount = data.requestQueue.filter((row) => !HISTORY_STATUSES.has(row.status)).length;
+  const historyCount = data.requestQueue.length - activeCount;
+  const lifecycleScoped = data.requestQueue.filter((row) =>
+    lifecycleFilter === "history" ? HISTORY_STATUSES.has(row.status) : !HISTORY_STATUSES.has(row.status),
+  );
+  const partRequestCount = lifecycleScoped.filter(isPartRequest).length;
+  const originalRequestCount = lifecycleScoped.length - partRequestCount;
   const tabTotal = originFilter === "part" ? partRequestCount : originalRequestCount;
-  const filteredRequests = data.requestQueue.filter((row) => {
+  const filteredRequests = lifecycleScoped.filter((row) => {
     const matchesArea = areaFilter === "all" || row.areaLocationId === areaFilter;
     const matchesStatus = statusFilter === "all" || row.status === statusFilter;
     const matchesOrigin = originFilter === "part" ? isPartRequest(row) : !isPartRequest(row);
@@ -607,6 +617,28 @@ export function KitchenRequestsPage() {
           </FieldBlock>
         </ConfirmDialog>
         {/*
+          Active vs History is its own tab row, above the origin split: closed requests
+          (Fulfilled/Rejected) cluttered the working queue with nothing left to act on, so
+          they get pulled into their own view rather than another status to filter past.
+        */}
+        <Tabs
+          value={lifecycleFilter}
+          onValueChange={(value) => {
+            setLifecycleFilter(value as LifecycleFilter);
+            setStatusFilter("all");
+          }}
+        >
+          <TabsList aria-label={t("kitchenManager.lifecycleScope")}>
+            <TabsTrigger value="active">
+              {t("kitchenManager.activeRequestsWithCount", { count: String(activeCount) })}
+            </TabsTrigger>
+            <TabsTrigger value="history">
+              {t("kitchenManager.historyRequestsWithCount", { count: String(historyCount) })}
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+
+        {/*
           Sits above the card, not inside its filter row: this splits the queue into two
           lists rather than narrowing one, so it reads as a view switch and not as another
           filter stacked alongside area and status.
@@ -659,10 +691,12 @@ export function KitchenRequestsPage() {
                   </SelectTrigger>
                   <SelectContent align="start">
                     <SelectItem value="all">{t("kitchenManager.all")}</SelectItem>
-                    <SelectItem value="Pending approval">{t("kitchenManager.pendingApproval")}</SelectItem>
-                    <SelectItem value="Awaiting stock">{t("kitchenManager.requestStatus.awaitingStock")}</SelectItem>
-                    <SelectItem value="Approved">{t("kitchenManager.approved_2")}</SelectItem>
-                    <SelectItem value="Partially Fulfilled">{t("kitchenManager.partiallyFulfilled")}</SelectItem>
+                    {(lifecycleFilter === "history"
+                      ? (["Fulfilled", "Rejected"] as const)
+                      : (["Pending approval", "Awaiting stock", "Approved", "Partially Fulfilled", "Discrepancy Review"] as const)
+                    ).map((status) => (
+                      <SelectItem key={status} value={status}>{t(requestStatusKey[status])}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -898,7 +932,7 @@ export function KitchenDeliveriesPage() {
                                   return (
                                     <TableRow key={line.id}>
                                       <TableCell className="font-mono text-xs">{shortId(line.id)}</TableCell>
-                                      <TableCell className="font-mono text-xs">{line.itemId}</TableCell>
+                                      <TableCell className="text-xs">{line.itemName}</TableCell>
                                       <TableCell className="font-mono text-xs">{formatGrams(line.approvedQtyG)}</TableCell>
                                       <TableCell>
                                         <Input

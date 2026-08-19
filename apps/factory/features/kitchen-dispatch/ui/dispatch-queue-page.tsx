@@ -85,6 +85,7 @@ function DispatchRecordView({ row, kind }: { row: DispatchQueueRow; kind: "reque
     >
       {kind === "request" ? (
         <DetailsDialogGrid>
+          <DetailsDialogItem label={t("kitchenDispatch.sku")} value={row.sku} />
           <DetailsDialogItem label={t("kitchenDispatch.requestId")} value={shortId(row.requestId, "KR")} />
           <DetailsDialogItem label={t("kitchenDispatch.kitchen")} value={kitchen} />
           <DetailsDialogItem label={t("kitchenDispatch.requester")} value={row.requester} />
@@ -92,12 +93,11 @@ function DispatchRecordView({ row, kind }: { row: DispatchQueueRow; kind: "reque
           <DetailsDialogItem label={t("kitchenDispatch.requestStatus")} value={statusLabel(row.status, t)} />
           <DetailsDialogItem label={t("kitchenDispatch.approvedQuantityInGrams")} value={formatGrams(row.approvedQuantityGrams)} />
           <DetailsDialogItem label={t("kitchenDispatch.alreadyDispatchedQuantity")} value={formatGrams(row.dispatchedQuantityGrams)} />
-          <DetailsDialogItem label={t("kitchenDispatch.classification")} value={row.classification} />
-          <DetailsDialogItem label={t("kitchenDispatch.lastUpdateTime")} value={row.lastUpdateTime} />
-          <DetailsDialogItem wide label={t("kitchenDispatch.earliestExpiryFefoBatchHint")} value={`${row.fefoBatchHint} · ${row.earliestExpiry}`} />
+          <DetailsDialogItem label={t("kitchenDispatch.lastUpdateTime")} value={formatDateTime(row.lastUpdateTime)} />
         </DetailsDialogGrid>
       ) : kind === "ledger" ? (
         <DetailsDialogGrid>
+          <DetailsDialogItem label={t("kitchenDispatch.sku")} value={row.sku} />
           <DetailsDialogItem label={t("kitchenDispatch.requestId")} value={shortId(row.requestId, "KR")} />
           <DetailsDialogItem label={t("Delivery ledger", "سجل التسليم")} value={shortId(row.deliveryLedgerId, "DLV")} />
           <DetailsDialogItem label={t("kitchenDispatch.kitchen")} value={kitchen} />
@@ -105,10 +105,11 @@ function DispatchRecordView({ row, kind }: { row: DispatchQueueRow; kind: "reque
           <DetailsDialogItem label={t("kitchenDispatch.approvedQuantityInGrams")} value={formatGrams(row.approvedQuantityGrams)} />
           <DetailsDialogItem label={t("kitchenDispatch.dispatchedQuantityInGrams")} value={formatGrams(row.dispatchedQuantityGrams)} />
           <DetailsDialogItem label={t("kitchenDispatch.remainingBalance")} value={formatGrams(Math.max(0, row.approvedQuantityGrams - row.dispatchedQuantityGrams))} />
-          <DetailsDialogItem label={t("kitchenDispatch.lastUpdateTime")} value={row.lastUpdateTime} />
+          <DetailsDialogItem label={t("kitchenDispatch.lastUpdateTime")} value={formatDateTime(row.lastUpdateTime)} />
         </DetailsDialogGrid>
       ) : (
         <DetailsDialogGrid>
+          <DetailsDialogItem label={t("kitchenDispatch.sku")} value={row.sku} />
           <DetailsDialogItem label={t("kitchenDispatch.requestId")} value={shortId(row.requestId, "KR")} />
           <DetailsDialogItem label={t("kitchenDispatch.dispatchVoucherId")} value={shortId(row.transferVoucherId, "TV")} />
           <DetailsDialogItem label={t("kitchenDispatch.kitchen")} value={kitchen} />
@@ -208,30 +209,23 @@ export function DispatchQueuePage() {
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="min-w-28 ps-4">{t("kitchenDispatch.requestId")}</TableHead>
+                  <TableHead className="min-w-56">{t("kitchenDispatch.sku")}</TableHead>
                   <TableHead className="min-w-36">{t("kitchenDispatch.kitchen")}</TableHead>
-                  <TableHead className="min-w-36">{t("kitchenDispatch.requester")}</TableHead>
-                  <TableHead className="min-w-36">{t("kitchenDispatch.approvedBy")}</TableHead>
-                  <TableHead className="min-w-40">{t("kitchenDispatch.approvedAt")}</TableHead>
                   <TableHead className="min-w-44">{t("kitchenDispatch.requestStatus")}</TableHead>
-                  <TableHead className="min-w-40">{t("kitchenDispatch.approvedQuantityInGrams")}</TableHead>
-                  <TableHead className="min-w-40">{t("kitchenDispatch.alreadyDispatchedQuantity")}</TableHead>
                   <TableHead className="min-w-40">{t("kitchenDispatch.remainingBalance")}</TableHead>
-                  <TableHead className="min-w-36">{t("kitchenDispatch.classification")}</TableHead>
-                  <TableHead className="min-w-56">{t("kitchenDispatch.earliestExpiryFefoBatchHint")}</TableHead>
-                  <TableHead className="min-w-32">{t("kitchenDispatch.lastUpdateTime")}</TableHead>
                   <TableHead className="min-w-28">{t("kitchenDispatch.priority")}</TableHead>
                   <TableActionHead actionCount={5}>{t("kitchenDispatch.actions")}</TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {queue.status === "loading" ? (
-                  <TableStateRow colSpan={14} state="loading">{t("common.loadingRows")}</TableStateRow>
+                  <TableStateRow colSpan={7} state="loading">{t("common.loadingRows")}</TableStateRow>
                 ) : null}
                 {queue.status === "error" ? (
-                  <TableStateRow colSpan={14} state="error">{queue.error}</TableStateRow>
+                  <TableStateRow colSpan={7} state="error">{queue.error}</TableStateRow>
                 ) : null}
                 {queue.status === "ready" && filteredRows.length === 0 ? (
-                  <TableStateRow colSpan={14}>{t("kitchenDispatch.noRequestsMatchTheCurrentFilters")}</TableStateRow>
+                  <TableStateRow colSpan={7}>{t("kitchenDispatch.noRequestsMatchTheCurrentFilters")}</TableStateRow>
                 ) : null}
                 {queue.status === "ready" ? filteredRows.map((row) => {
                   const remaining = row.approvedQuantityGrams - row.dispatchedQuantityGrams;
@@ -244,44 +238,39 @@ export function DispatchQueuePage() {
                       className={cn(isPartial && toneRowBg.warning)}
                     >
                       <TableCell className="ps-4 font-mono text-xs font-semibold tabular-nums">{shortId(row.requestId, "KR")}</TableCell>
+                      <TableCell>
+                        <div className="flex items-start gap-2">
+                          <PackageSearch className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                          <div className="min-w-0">
+                            <p className="text-xs font-medium text-foreground">{row.sku}</p>
+                          </div>
+                        </div>
+                      </TableCell>
                       <TableCell>{row.destinationLocationId ? locations.resolve(row.destinationLocationId) : kitchenLabel(row.kitchen, t)}</TableCell>
-                      <TableCell>{row.requester}</TableCell>
-                      <TableCell>{row.approvedBy ?? "—"}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{row.approvedAt ?? "—"}</TableCell>
                       <TableCell>
                         <Badge variant="outline" className={cn("h-5 text-[10px]", statusClass(row.status))}>
                           {statusLabel(row.status, t)}
                         </Badge>
                       </TableCell>
-                      <TableCell className="font-mono text-xs tabular-nums">{formatGrams(row.approvedQuantityGrams)}</TableCell>
-                      <TableCell className="font-mono text-xs tabular-nums text-muted-foreground">{formatGrams(row.dispatchedQuantityGrams)}</TableCell>
                       <TableCell>
                         <div className="min-w-36 space-y-1">
                           <span className="rounded-md bg-info/10 px-2 py-1 font-mono text-xs font-semibold tabular-nums text-info-foreground dark:text-info-foreground">
                             {formatGrams(remaining)}
                           </span>
                           <Progress
-                            aria-label={`${fulfillmentPercent(row.approvedQuantityGrams, row.dispatchedQuantityGrams)}% complete toward full delivery`}
+                            aria-label={t(
+                              `${fulfillmentPercent(row.approvedQuantityGrams, row.dispatchedQuantityGrams)}% complete toward full delivery`,
+                              `اكتمل ${fulfillmentPercent(row.approvedQuantityGrams, row.dispatchedQuantityGrams)}٪ من إجمالي التسليم`,
+                            )}
                             value={fulfillmentPercent(row.approvedQuantityGrams, row.dispatchedQuantityGrams)}
                             className="h-1.5"
                           />
                           <p className="text-[11px] text-muted-foreground">
-                            {fulfillmentPercent(row.approvedQuantityGrams, row.dispatchedQuantityGrams)}% complete
+                            {t(
+                              `${fulfillmentPercent(row.approvedQuantityGrams, row.dispatchedQuantityGrams)}% complete`,
+                              `اكتمل ${fulfillmentPercent(row.approvedQuantityGrams, row.dispatchedQuantityGrams)}٪`,
+                            )}
                           </p>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="h-5 text-[10px]">
-                          {row.classification}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-start gap-2">
-                          <PackageSearch className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                          <div className="min-w-0">
-                            <p className="text-xs font-medium text-foreground">{row.sku}</p>
-                            <p className="mt-0.5 text-[11px] text-muted-foreground">{row.fefoBatchHint}</p>
-                          </div>
                         </div>
                       </TableCell>
                       <TableCell>
@@ -290,7 +279,6 @@ export function DispatchQueuePage() {
                           {row.waitingHours} h
                         </span>
                       </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{row.lastUpdateTime}</TableCell>
                       <TableActionCell actionCount={5}>
                         <DispatchRecordView row={row} kind="request" />
                         <TableActionButton label={t("kitchenDispatch.recordDispatch")} variant="default" disabled={!canDispatch} asChild={canDispatch}>

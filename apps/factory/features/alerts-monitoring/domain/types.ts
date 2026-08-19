@@ -17,6 +17,7 @@ export type AlertRow = {
   priority: AlertPriority;
   status: AlertStatus;
   sku: string;
+  skuAr?: string;
   location: string;
   message: string;
   createdAt: string;

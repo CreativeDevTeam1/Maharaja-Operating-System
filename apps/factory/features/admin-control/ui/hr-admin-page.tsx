@@ -61,7 +61,7 @@ import {
   TablePagination,
   formatDateValue,
 } from "@/components";
-import { useFactoryTranslation, usePagination } from "@/lib";
+import { cairoWallClockToUtc, formatDateTime, formatTime, useFactoryTranslation, usePagination } from "@/lib";
 import { reportExportApi } from "@/lib/api";
 import { useAttendance, useAttendanceSummary, useHrAdmin } from "../application/use-admin-control";
 
@@ -311,14 +311,14 @@ export function HrAdminPage() {
     return isRtl ? row.nameAr || row.nameEn : row.nameEn || row.nameAr;
   }
 
-  // Shift.startsAt ("HH:mm:ss") is factory-local wall-clock time; parsing it without a
-  // timezone suffix makes the browser interpret it in its own local time, which for this
-  // app's users is the same factory-local time — matching the backend's late computation.
+  // Shift.startsAt ("HH:mm:ss") is Cairo wall-clock time, not the viewer's local time — must
+  // go through a real Cairo conversion (DST-aware) before comparing to clockInAt, a UTC-ISO
+  // value from the API, or an admin viewing from outside Egypt sees the wrong late/on-time call.
   function lateMinutesFor(row: { workDate: string; clockInAt?: string | null; shiftId: string }) {
     if (!row.clockInAt) return null;
     const shift = shiftsById.get(row.shiftId);
     if (!shift) return null;
-    const scheduledStart = new Date(`${row.workDate}T${shift.startsAt}`);
+    const scheduledStart = cairoWallClockToUtc(row.workDate, shift.startsAt.slice(0, 5));
     const clockIn = new Date(row.clockInAt);
     const minutesLate = Math.round((clockIn.getTime() - scheduledStart.getTime()) / 60000);
     return minutesLate > 0 ? minutesLate : null;
@@ -737,8 +737,8 @@ export function HrAdminPage() {
                         <div className="truncate font-medium">{employeeRow ? employeeName(employeeRow) : row.employeeId}</div>
                         <div dir="ltr" className="mt-0.5 text-start text-xs text-muted-foreground">{employeeRow?.code ?? "—"}</div>
                       </TableCell>
-                      <TableCell dir="ltr" className="text-start">{row.clockInAt ? new Date(row.clockInAt).toLocaleTimeString() : "—"}</TableCell>
-                      <TableCell dir="ltr" className="text-start">{row.clockOutAt ? new Date(row.clockOutAt).toLocaleTimeString() : "—"}</TableCell>
+                      <TableCell dir="ltr" className="text-start">{formatTime(row.clockInAt)}</TableCell>
+                      <TableCell dir="ltr" className="text-start">{formatTime(row.clockOutAt)}</TableCell>
                       <TableCell>
                         <Badge variant={statusVariant}>{row.status}</Badge>
                         {row.status === "LATE" && lateMinutesFor(row) ? (
@@ -871,7 +871,7 @@ export function HrAdminPage() {
                     <TableCell sticky="start" dir="ltr" className="ps-4 text-start font-medium">{device.code}</TableCell>
                     <TableCell className="truncate">{device.name}</TableCell>
                     <TableCell><Badge variant={device.isActive ? "success" : "outline"}>{device.isActive ? t("Active", "نشط") : t("Inactive", "غير نشط")}</Badge></TableCell>
-                    <TableCell dir="ltr" className="text-start text-xs text-muted-foreground">{new Date(device.registeredAt).toLocaleString()}</TableCell>
+                    <TableCell dir="ltr" className="text-start text-xs text-muted-foreground">{formatDateTime(device.registeredAt)}</TableCell>
                   </TableRow>
                 ))}
                 {hr.fingerprintDevices.length === 0 ? (

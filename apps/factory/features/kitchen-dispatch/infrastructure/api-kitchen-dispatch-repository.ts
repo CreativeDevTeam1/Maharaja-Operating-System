@@ -1,6 +1,6 @@
 import type { KitchenRequestResponse } from "@maharaja/api/factory";
 import { kitchenRequestsApi } from "../../../lib/api";
-import { shortId } from "../../../lib/formatting";
+import { skuName } from "../../../lib/sku-names";
 import { userName } from "../../../lib/user-names";
 import type {
   KitchenRequestDispatchRepository,
@@ -68,10 +68,7 @@ async function toQueueRow(request: KitchenRequestResponse): Promise<DispatchQueu
     status: statusToUiStatus(request.status),
     approvedQuantityGrams,
     dispatchedQuantityGrams: request.dispatchVoucherId ? approvedQuantityGrams : 0,
-    classification: request.status,
-    sku: firstLine ? shortId(firstLine.itemId, "SKU") : "No lines",
-    fefoBatchHint: "Open request to load FEFO pick-list",
-    earliestExpiry: "—",
+    sku: firstLine ? (firstLine.itemName ?? (await skuName(firstLine.itemId))) : "No lines",
     waitingHours,
     priority: waitingHours > 48 ? "High" : "Normal",
     lastUpdateTime: request.dispatchedAt ?? request.approvedAt ?? request.submittedAt,

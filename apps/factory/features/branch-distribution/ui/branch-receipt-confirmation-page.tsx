@@ -24,7 +24,7 @@ import {
   TableActionCell,
   TableActionHead,
 } from "@/components";
-import { shortId, useFactoryTranslation, useLocationNames } from "../../../lib";
+import { backendValueLabel, shortId, useFactoryTranslation, useLocationNames } from "../../../lib";
 import { formatGrams } from "../domain/formatting";
 import { useBranchReceiptConfirmation } from "../application/use-branch-receipt-confirmation";
 
@@ -93,7 +93,7 @@ export function BranchReceiptConfirmationPage() {
                   <TableRow key={request.id}>
                     <TableCell className="ps-4 font-mono text-xs">{shortId(request.id, "BR")}</TableCell>
                     <TableCell>{request.externalRequestNumber ?? resolveLocation(request.branchLocationId)}</TableCell>
-                    <TableCell>{request.status}</TableCell>
+                    <TableCell>{backendValueLabel(request.status, t)}</TableCell>
                     <TableCell className="font-mono text-xs">{request.lines.length}</TableCell>
                     <TableCell className="font-mono text-xs">{formatGrams(totalDispatched(request.lines))}</TableCell>
                     <TableCell className="font-mono text-xs">{shortId(request.dispatchVoucherId, "TV")}</TableCell>

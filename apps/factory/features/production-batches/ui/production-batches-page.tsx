@@ -618,7 +618,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                     onChange={(event) => workspace.updateAcknowledgmentReason(event.target.value)}
                   />
                 </FieldBlock>
-                <FieldBlock label={t("Supporting evidence", "الدليل الداعم")} required>
+                <FieldBlock label={t("Supporting evidence (optional)", "الدليل الداعم (اختياري)")}>
                   <Input
                     type="file"
                     accept="image/png,image/jpeg,application/pdf"
@@ -635,7 +635,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
               {user?.role === "kitchen_manager" ? (
                 <Button
                   variant="outline"
-                  disabled={!selected.hasDeviation || !workspace.acknowledgmentReason.trim() || !workspace.acknowledgmentEvidence}
+                  disabled={!selected.hasDeviation || !workspace.acknowledgmentReason.trim()}
                   onClick={() => void handleAcknowledge()}
                 >
                   <FileUp className="size-3.5" />
@@ -892,6 +892,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
           <TableHeader>
             <TableRow>
               <TableHead className="ps-4">{t("production.batch")}</TableHead>
+              <TableHead>{t("Recipe", "الوصفة")}</TableHead>
               <TableHead>{t("production.status")}</TableHead>
               <TableHead>{t("Frozen output", "المخرج المجمد")}</TableHead>
               <TableActionHead actionCount={1}>{t("production.actions")}</TableActionHead>
@@ -901,6 +902,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
             {pagination.pageItems.map((row) => (
               <TableRow key={row.id}>
                 <TableCell className="ps-4 font-mono text-xs">{row.batchCode}</TableCell>
+                <TableCell className="text-xs">{row.recipeName ?? row.outputSkuName ?? "—"}</TableCell>
                 <TableCell>
                   <Badge variant="outline" className={toneBadge[row.status === "FINALIZED" ? "success" : "info"]}>
                     {statusLabel(row.status)}

@@ -50,7 +50,7 @@ export function InventoryDataPage() {
   const updateQuery = React.useCallback((patch: Record<string, string | null>) => {
     const next = new URLSearchParams(searchParams.toString());
     for (const [key, value] of Object.entries(patch)) {
-      if (!value || value === ALL_LOCATIONS) next.delete(key);
+      if (!value) next.delete(key);
       else next.set(key, value);
     }
     const href = next.size ? `${pathname}?${next.toString()}` : pathname;
@@ -147,7 +147,7 @@ export function InventoryDataPage() {
           <MiniKpi
             icon={Boxes}
             label={t("inventoryData.totalQuantity")}
-            value={formatQuantityG(totalQuantity(filteredStock))}
+            value={formatQuantityG(totalQuantity(currentStock))}
             sub={t("inventoryData.totalQuantitySub")}
             tone="default"
           />

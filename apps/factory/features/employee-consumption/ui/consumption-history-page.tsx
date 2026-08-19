@@ -153,6 +153,7 @@ export function ConsumptionHistoryPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead className="ps-4">{t("Record", "السجل")}</TableHead>
+                  <TableHead>{t("SKUs consumed", "الأصناف المستهلكة")}</TableHead>
                   <TableHead>{t("Date", "التاريخ")}</TableHead>
                   <TableHead>{t("Quantity", "الكمية")}</TableHead>
                   <TableHead>{t("Submitted by", "مقدم الطلب")}</TableHead>
@@ -167,6 +168,9 @@ export function ConsumptionHistoryPage() {
                   return (
                     <TableRow key={row.id}>
                       <TableCell className="ps-4 font-mono text-xs font-semibold">{row.consumptionNumber || shortId(row.id, "EC")}</TableCell>
+                      <TableCell className="text-xs">
+                        {row.lines.map((line) => line.skuName ?? shortId(line.skuId, "SKU")).join(", ")}
+                      </TableCell>
                       <TableCell className="text-xs text-muted-foreground"><bdi>{formatDate(row.consumptionDate)}</bdi></TableCell>
                       <TableCell className="font-mono text-xs">{formatGrams(totalQtyG)}</TableCell>
                       <TableCell className="text-xs text-muted-foreground">{nameFor(row.submittedByUserId) ?? "—"}</TableCell>
@@ -200,6 +204,15 @@ export function ConsumptionHistoryPage() {
                             ) : null}
                             {row.notes ? <DetailsDialogItem wide label={t("Notes", "ملاحظات")} value={row.notes} /> : null}
                           </DetailsDialogGrid>
+                          <div className="mt-4 space-y-2">
+                            <p className="text-xs font-semibold text-muted-foreground">{t("SKUs consumed", "الأصناف المستهلكة")}</p>
+                            {row.lines.map((line) => (
+                              <div key={line.id} className="flex items-center justify-between rounded-md border border-border bg-muted/20 px-3 py-2 text-xs">
+                                <span>{line.skuName ?? shortId(line.skuId, "SKU")}</span>
+                                <span className="font-mono">{formatGrams(line.quantityG)}</span>
+                              </div>
+                            ))}
+                          </div>
                         </ViewDetailsDialog>
                       </TableActionCell>
                     </TableRow>

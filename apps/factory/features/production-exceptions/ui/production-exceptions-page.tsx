@@ -57,7 +57,7 @@ import {
   TableEmptyRow,
 } from "@/components";
 import { attachmentsApi, productionBatchesApi, usersApi } from "@/lib/api";
-import { formatGrams, formatPercent, toneBadge, useFactoryTranslation } from "@/lib";
+import { formatDateTime, formatGrams, formatPercent, toneBadge, useFactoryTranslation } from "@/lib";
 
 const filters = ["OPEN", "AWAITING_EXPLANATION", "AWAITING_GM_REVIEW", "NEEDS_INFORMATION", "RESOLVED", "ESCALATED", "INVESTIGATION_CLOSED"] as const;
 
@@ -330,7 +330,7 @@ export function ProductionExceptionsPage() {
                 {visibleRows.map((row) => (
                   <TableRow key={row.batchId} data-state={selected?.batchId === row.batchId ? "selected" : undefined}>
                     <TableCell className="font-mono text-xs">{row.batchCode}</TableCell>
-                    <TableCell>{new Date(row.startedAt).toLocaleString(language === "ar" ? "ar-EG" : "en-GB")}</TableCell>
+                    <TableCell>{formatDateTime(row.startedAt)}</TableCell>
                     <TableCell>{t(
                       `${row.ingredientDeviationCount} ingredient / ${row.yieldDeviationCount} yield`,
                       `${row.ingredientDeviationCount} مكونات / ${row.yieldDeviationCount} إنتاج`,
@@ -476,7 +476,7 @@ export function ProductionExceptionsPage() {
                             className="ms-auto text-xs text-muted-foreground"
                             dateTime={note.recordedAt}
                           >
-                            {new Date(note.recordedAt).toLocaleString()}
+                            {formatDateTime(note.recordedAt)}
                           </time>
                         </div>
                         <p className="mt-1 text-sm whitespace-pre-wrap">{note.notes}</p>

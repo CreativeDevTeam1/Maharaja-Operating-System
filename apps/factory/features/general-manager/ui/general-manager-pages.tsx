@@ -37,6 +37,7 @@ import {
   TableRow,
   Textarea,
   ViewDetailsDialog,
+  notify,
 } from "@maharaja/ui";
 import {
   ConfirmDialog,
@@ -59,7 +60,7 @@ import {
   TablePagination,
   type TablePaginationProps,
 } from "@/components";
-import { formatDuration, formatGrams, formatMoney, roleLabel, shortId, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
+import { backendValueLabel, formatDuration, formatGrams, formatMoney, roleLabel, shortId, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
 import { useGeneralManagerWorkspace } from "../application/use-general-manager-workspace";
 import type {
   GmApproval,
@@ -474,9 +475,20 @@ export function GeneralManagerDashboardPage() {
     setReasonPrompt({ kind: "partial", approval: selectedApproval });
   }
 
-  function handleApprove(row: GmApproval) {
+  /**
+   * Confirms the decision to the reviewer. A failed decision is already
+   * surfaced by the `decideError` banner, so only the success path notifies.
+   */
+  function notifyDecision(messageKey: string, approval: GmApproval) {
+    notify.success(t(messageKey, { id: approval.id }), {
+      description: approval.summary ?? approval.reference ?? undefined,
+    });
+  }
+
+  async function handleApprove(row: GmApproval) {
     if (!row.approvePath) return;
-    void workspace.approve(row.approvePath, row.id);
+    const result = await workspace.approve(row.approvePath, row.id);
+    if (result.ok) notifyDecision("generalManager.approvedNotification", row);
   }
 
   function handleReject(row: GmApproval) {
@@ -493,7 +505,10 @@ export function GeneralManagerDashboardPage() {
 
     if (reasonPrompt.kind === "reject") {
       if (!reasonPrompt.approval.rejectPath) return;
-      await workspace.reject(reasonPrompt.approval.rejectPath, reasonPrompt.approval.id, reason);
+      const rejected = await workspace.reject(reasonPrompt.approval.rejectPath, reasonPrompt.approval.id, reason);
+      // Rethrow so the dialog stays open with the typed reason intact.
+      if (!rejected.ok) throw new Error(rejected.error);
+      notifyDecision("generalManager.rejectedNotification", reasonPrompt.approval);
       return;
     }
 
@@ -501,12 +516,14 @@ export function GeneralManagerDashboardPage() {
     const approvedQtyByLineId = Object.fromEntries(
       Object.entries(partialQty).map(([lineId, value]) => [lineId, Math.max(0, Number(value) || 0)]),
     );
-    await workspace.approvePartial(
+    const partiallyApproved = await workspace.approvePartial(
       reasonPrompt.approval.partialApprovePath,
       reasonPrompt.approval.id,
       approvedQtyByLineId,
       reason,
     );
+    if (!partiallyApproved.ok) throw new Error(partiallyApproved.error);
+    notifyDecision("generalManager.partiallyApprovedNotification", reasonPrompt.approval);
     setPartialFor(null);
   }
 

@@ -24,10 +24,7 @@ export type DispatchQueueRow = {
   status: RequestStatus;
   approvedQuantityGrams: number;
   dispatchedQuantityGrams: number;
-  classification: string;
   sku: string;
-  fefoBatchHint: string;
-  earliestExpiry: string;
   waitingHours: number;
   priority: Priority;
   lastUpdateTime: string;
