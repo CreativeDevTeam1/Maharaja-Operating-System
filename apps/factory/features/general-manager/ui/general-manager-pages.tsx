@@ -25,10 +25,16 @@ import type { PermissionCheck } from "@maharaja/auth";
 import {
   Badge,
   Button,
+  Checkbox,
   DetailsDialogGrid,
   DetailsDialogItem,
   DetailsDialogSection,
   Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Table,
   TableBody,
   TableCell,
@@ -61,6 +67,7 @@ import {
   type TablePaginationProps,
 } from "@/components";
 import { backendValueLabel, formatDuration, formatGrams, formatMoney, roleLabel, shortId, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
+import type { KitchenDiscrepancyDisposition } from "@maharaja/api/factory";
 import { useGeneralManagerWorkspace } from "../application/use-general-manager-workspace";
 import type {
   GmApproval,
@@ -356,6 +363,11 @@ function DiscrepanciesTable({
   onClose?: (row: GmDiscrepancy) => void;
 }) {
   const { t } = useFactoryTranslation();
+  const { can } = useSession();
+  // Kitchen and branch discrepancies are closed by the same action but gated by different
+  // backend permissions — a GM without one may still hold the other.
+  const canCloseRow = (row: GmDiscrepancy) =>
+    can({ allOf: [row.source === "Kitchen" ? "kitchen_requests.discrepancies.manage" : "branch_requests.discrepancies.manage"] });
   return (
     <SectionCard
       icon={GitMerge}
@@ -392,9 +404,11 @@ function DiscrepanciesTable({
                 <TableCell className="text-xs">{row.submittedBy}</TableCell>
                 <TableCell className="text-xs text-muted-foreground">{age}</TableCell>
                 <TableActionCell actionCount={1}>
-                  <TableActionButton label={t(`Close discrepancy ${row.id}`, `إغلاق تباين ${row.id}`)} tooltip={t("generalManager.closeDiscrepancyHint")} variant="default" loading={deciding === row.id} onClick={() => onClose?.(row)}>
-                    <CheckCircle2 className="size-3" />
-                  </TableActionButton>
+                  {canCloseRow(row) ? (
+                    <TableActionButton label={t(`Close discrepancy ${row.id}`, `إغلاق تباين ${row.id}`)} tooltip={t("generalManager.closeDiscrepancyHint")} variant="default" loading={deciding === row.id} onClick={() => onClose?.(row)}>
+                      <CheckCircle2 className="size-3" />
+                    </TableActionButton>
+                  ) : null}
                 </TableActionCell>
               </TableRow>
               );
@@ -424,6 +438,8 @@ export function GeneralManagerDashboardPage() {
   const [decisionReason, setDecisionReason] = React.useState("");
   const [closePrompt, setClosePrompt] = React.useState<GmDiscrepancy | null>(null);
   const [resolutionNote, setResolutionNote] = React.useState("");
+  const [disposition, setDisposition] = React.useState<KitchenDiscrepancyDisposition | "">("");
+  const [createFollowUpRequest, setCreateFollowUpRequest] = React.useState(false);
 
   if (workspace.status === "loading") {
     return (
@@ -529,6 +545,8 @@ export function GeneralManagerDashboardPage() {
 
   function openCloseDiscrepancy(row: GmDiscrepancy) {
     setResolutionNote("");
+    setDisposition("");
+    setCreateFollowUpRequest(false);
     setClosePrompt(row);
   }
 
@@ -537,7 +555,19 @@ export function GeneralManagerDashboardPage() {
     if (!closePrompt || !note) {
       throw new Error(t("A resolution note is required.", "ملاحظة الحل مطلوبة."));
     }
-    await workspace.closeDiscrepancy(closePrompt.closeDiscrepancyPath, closePrompt.id, note);
+    // Branch discrepancies carry no stock write-off/credit or backorder logic today, so
+    // disposition and the follow-up request are Kitchen-only — required/offered there,
+    // ignored (and never asked for) otherwise.
+    if (closePrompt.source === "Kitchen" && !disposition) {
+      throw new Error(t("Choose what happened to the missing stock.", "اختر ما حدث للكمية الناقصة."));
+    }
+    await workspace.closeDiscrepancy(
+      closePrompt.closeDiscrepancyPath,
+      closePrompt.id,
+      note,
+      closePrompt.source === "Kitchen" ? (disposition as KitchenDiscrepancyDisposition) : undefined,
+      closePrompt.source === "Kitchen" ? createFollowUpRequest : undefined,
+    );
     setClosePrompt(null);
   }
 
@@ -801,6 +831,38 @@ export function GeneralManagerDashboardPage() {
                 </Table>
               </DataTableScroll>
             </div>
+          ) : null}
+          {closePrompt?.source === "Kitchen" ? (
+            <FieldBlock label={t("What happened to the missing stock", "ما الذي حدث للكمية الناقصة")} required className="mb-4">
+              <Select value={disposition} onValueChange={(value) => setDisposition(value as KitchenDiscrepancyDisposition)}>
+                <SelectTrigger aria-label={t("What happened to the missing stock", "ما الذي حدث للكمية الناقصة")}>
+                  <SelectValue placeholder={t("Choose a reason", "اختر السبب")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="LOST_IN_TRANSIT">
+                    {t("Lost or damaged in transit — write off as a stock loss", "فُقد أو تلف أثناء النقل — يُشطب كخسارة مخزون")}
+                  </SelectItem>
+                  <SelectItem value="NEVER_LEFT_SOURCE">
+                    {t("Never actually left the source — credit it back", "لم يغادر المصدر فعليًا — يُعاد إضافته للمخزون")}
+                  </SelectItem>
+                  <SelectItem value="OTHER">
+                    {t("Other — no stock impact", "أخرى — بدون أثر على المخزون")}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </FieldBlock>
+          ) : null}
+          {closePrompt?.source === "Kitchen" ? (
+            <label className="mb-4 flex cursor-pointer items-start gap-2.5 text-sm">
+              <Checkbox
+                className="mt-0.5"
+                checked={createFollowUpRequest}
+                onCheckedChange={(checked) => setCreateFollowUpRequest(checked === true)}
+              />
+              <span>
+                {t("Still needed — create a follow-up request for the missing quantity", "لا تزال مطلوبة — إنشاء طلب متابعة للكمية الناقصة")}
+              </span>
+            </label>
           ) : null}
           <FieldBlock label={t("Resolution note", "ملاحظة الحل")} required>
             <Textarea

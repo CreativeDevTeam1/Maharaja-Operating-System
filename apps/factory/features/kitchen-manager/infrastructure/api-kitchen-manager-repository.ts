@@ -6,6 +6,7 @@ import { userName } from "../../../lib/user-names";
 
 import type { KitchenManagerRepository } from "../application/kitchen-manager-service";
 import type {
+  DiscrepancyNoteInput,
   KitchenAlert,
   KitchenAvailabilitySnapshot,
   KitchenConsumption,
@@ -286,8 +287,19 @@ export class ApiKitchenManagerRepository implements KitchenManagerRepository {
     };
   }
 
-  async confirmDelivery(requestId: string, receivedQtyByLineId: Record<string, number>): Promise<void> {
-    await kitchenRequestsApi.confirmReceipt(requestId, { receivedQtyByLineId });
+  async confirmDelivery(
+    requestId: string,
+    receivedQtyByLineId: Record<string, number>,
+    discrepancyNote?: DiscrepancyNoteInput,
+  ): Promise<void> {
+    const files = discrepancyNote?.files ?? [];
+    const uploads = files.length ? await Promise.all(files.map((file) => attachmentsApi.upload(file))) : [];
+    await kitchenRequestsApi.confirmReceipt(requestId, {
+      receivedQtyByLineId,
+      discrepancyNotes: discrepancyNote?.notes || null,
+      discrepancyCostImpact: discrepancyNote?.costImpact ?? null,
+      discrepancyAttachmentIds: uploads.map((attachment) => attachment.id),
+    });
   }
 
   async approveRequest(requestId: string): Promise<void> {

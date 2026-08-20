@@ -207,8 +207,7 @@ export function EmployeeConsumptionPage() {
                 <Table>
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
-                      <TableHead className="min-w-44 ps-4">{t("employeeConsumption.employeeGroup")}</TableHead>
-                      <TableHead className="min-w-44">{t("employeeConsumption.sku")}</TableHead>
+                      <TableHead className="min-w-44 ps-4">{t("employeeConsumption.sku")}</TableHead>
                       <TableHead className="min-w-36">{t("employeeConsumption.quantityInGrams")}</TableHead>
                       <TableHead className="min-w-40">{t("employeeConsumption.stockAvailability")}</TableHead>
                       <TableHead className="min-w-36">{t("employeeConsumption.estimatedWacCost")}</TableHead>
@@ -220,8 +219,7 @@ export function EmployeeConsumptionPage() {
                   <TableBody>
                     {pagination.pageItems.map(({ line, sku, quantity, estimatedCost, errors }) => (
                       <TableRow key={line.id}>
-                        <TableCell className="ps-4 text-xs">{line.employeeGroup}</TableCell>
-                        <TableCell className="text-xs">{sku.name}</TableCell>
+                        <TableCell className="ps-4 text-xs">{sku.name}</TableCell>
                         <TableCell className="font-mono text-xs tabular-nums">
                           {Number.isFinite(quantity) ? formatGrams(quantity) : "—"}
                         </TableCell>

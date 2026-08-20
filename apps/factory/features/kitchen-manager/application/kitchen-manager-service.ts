@@ -1,4 +1,5 @@
 import type {
+  DiscrepancyNoteInput,
   KitchenAvailabilitySnapshot,
   KitchenManagerWorkspace,
   KitchenRequestChain,
@@ -6,7 +7,11 @@ import type {
 
 export interface KitchenManagerRepository {
   getWorkspace(): Promise<KitchenManagerWorkspace>;
-  confirmDelivery(requestId: string, receivedQtyByLineId: Record<string, number>): Promise<void>;
+  confirmDelivery(
+    requestId: string,
+    receivedQtyByLineId: Record<string, number>,
+    discrepancyNote?: DiscrepancyNoteInput,
+  ): Promise<void>;
   approveRequest(requestId: string): Promise<void>;
   /** Commits a quantity per line; the backend opens a part request for whatever is left. */
   approvePartial(requestId: string, approvedQtyByLineId: Record<string, number>, reason: string): Promise<void>;
@@ -24,8 +29,12 @@ export class KitchenManagerService {
     return this.repository.getWorkspace();
   }
 
-  confirmDelivery(requestId: string, receivedQtyByLineId: Record<string, number>) {
-    return this.repository.confirmDelivery(requestId, receivedQtyByLineId);
+  confirmDelivery(
+    requestId: string,
+    receivedQtyByLineId: Record<string, number>,
+    discrepancyNote?: DiscrepancyNoteInput,
+  ) {
+    return this.repository.confirmDelivery(requestId, receivedQtyByLineId, discrepancyNote);
   }
 
   approveRequest(requestId: string) {

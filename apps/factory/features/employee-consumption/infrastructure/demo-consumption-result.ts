@@ -16,7 +16,6 @@ export const demoConsumptionResult: ConsumptionResult = {
   stockMovementId: null,
   lines: [
     {
-      employeeGroup: "Production Shift A",
       sku: "Staff Water 500ml",
       quantityGrams: 1000,
       classification: "EMPLOYEE_CONSUMPTION",

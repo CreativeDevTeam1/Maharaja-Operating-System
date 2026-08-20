@@ -825,6 +825,13 @@ export function KitchenDeliveriesPage() {
   const [reportCostImpact, setReportCostImpact] = React.useState("");
   const [reportFiles, setReportFiles] = React.useState<File[]>([]);
   const [reportSubmitted, setReportSubmitted] = React.useState<string | null>(null);
+  // Lets a Kitchen Manager who already sees a shortfall attach the reason to the
+  // same confirm action, instead of a mandatory separate report once the request
+  // lands in discrepancy review.
+  const [confirmNoteFor, setConfirmNoteFor] = React.useState<string | null>(null);
+  const [confirmNotes, setConfirmNotes] = React.useState("");
+  const [confirmCostImpact, setConfirmCostImpact] = React.useState("");
+  const [confirmFiles, setConfirmFiles] = React.useState<File[]>([]);
 
   if (workspace.status === "loading") {
     return (
@@ -901,7 +908,19 @@ export function KitchenDeliveriesPage() {
                           variant="default"
                           disabled={row.status === "Confirmed" || workspace.confirming === row.requestId}
                           loading={workspace.confirming === row.requestId}
-                          onClick={() => void workspace.confirmDelivery(row.requestId)}
+                          onClick={() => {
+                            const note = confirmNoteFor === row.requestId
+                              ? { notes: confirmNotes.trim(), costImpact: confirmCostImpact ? Number(confirmCostImpact) : null, files: confirmFiles }
+                              : undefined;
+                            void workspace.confirmDelivery(row.requestId, note).then(() => {
+                              if (confirmNoteFor === row.requestId) {
+                                setConfirmNoteFor(null);
+                                setConfirmNotes("");
+                                setConfirmCostImpact("");
+                                setConfirmFiles([]);
+                              }
+                            });
+                          }}
                         >
                           <PackageCheck className="size-3" />
                         </TableActionButton> : null}
@@ -948,6 +967,35 @@ export function KitchenDeliveriesPage() {
                               </TableBody>
                             </Table>
                           </div>
+                          {canReceive && row.status !== "Confirmed" ? (
+                            confirmNoteFor === row.requestId ? (
+                              <div className="mt-3 space-y-3 rounded-md border border-border/60 p-3">
+                                <FieldBlock label={t("If there's a shortfall, what happened", "إن وُجد نقص، ماذا حدث")}>
+                                  <Textarea className="min-h-16" value={confirmNotes} onChange={(event) => setConfirmNotes(event.target.value)} placeholder={t("Describe the variance, damaged items, or missing quantities.", "صف الفرق أو الأصناف التالفة أو الكميات الناقصة.")} />
+                                </FieldBlock>
+                                <FieldBlock label={t("Cost impact (EGP)", "أثر التكلفة (جنيه)")}>
+                                  <Input type="number" min="0" step="0.01" dir="ltr" value={confirmCostImpact} onChange={(event) => setConfirmCostImpact(event.target.value)} />
+                                </FieldBlock>
+                                <FieldBlock label={t("Photos", "الصور")}>
+                                  <Input
+                                    type="file"
+                                    aria-label={t("Photos", "الصور")}
+                                    accept="image/*"
+                                    multiple
+                                    onChange={(event) => setConfirmFiles(Array.from(event.target.files ?? []))}
+                                  />
+                                </FieldBlock>
+                                <Button size="sm" variant="outline" onClick={() => { setConfirmNoteFor(null); setConfirmNotes(""); setConfirmCostImpact(""); setConfirmFiles([]); }}>
+                                  {t("kitchenManager.cancel")}
+                                </Button>
+                              </div>
+                            ) : (
+                              <Button size="sm" variant="outline" className="mt-3" onClick={() => setConfirmNoteFor(row.requestId)}>
+                                <FileWarning className="size-3.5" />
+                                {t("Note a discrepancy (optional)", "تسجيل ملاحظة تباين (اختياري)")}
+                              </Button>
+                            )
+                          ) : null}
                         </TableCell>
                       </TableRow>
                     ) : null}

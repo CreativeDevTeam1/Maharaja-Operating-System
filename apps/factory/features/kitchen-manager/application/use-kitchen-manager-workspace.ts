@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import type { KitchenManagerWorkspace } from "../domain/types";
+import type { DiscrepancyNoteInput, KitchenManagerWorkspace } from "../domain/types";
 import { kitchenManagerService } from "../infrastructure";
 
 export type KitchenManagerWorkspaceState =
@@ -14,7 +14,7 @@ export type KitchenManagerWorkspaceController = KitchenManagerWorkspaceState & {
   actionError: string | null;
   receivedQtyByLineId: Record<string, string>;
   updateReceivedQty(lineId: string, value: string): void;
-  confirmDelivery(requestId: string): Promise<void>;
+  confirmDelivery(requestId: string, discrepancyNote?: DiscrepancyNoteInput): Promise<void>;
   approveRequest(requestId: string): Promise<void>;
   rejectRequest(requestId: string, reason: string): Promise<void>;
   submitDiscrepancyReport(requestId: string, notes: string, costImpact: number | null, files: File[]): Promise<boolean>;
@@ -93,7 +93,7 @@ export function useKitchenManagerWorkspace(): KitchenManagerWorkspaceController 
     setReceivedQtyByLineId((current) => ({ ...current, [lineId]: value }));
   }, []);
 
-  const confirmDelivery = React.useCallback(async (requestId: string) => {
+  const confirmDelivery = React.useCallback(async (requestId: string, discrepancyNote?: DiscrepancyNoteInput) => {
     const delivery = state.status === "ready" ? state.data.deliveries.find((item) => item.requestId === requestId) : undefined;
     const lines = delivery?.lines ?? [];
     setConfirming(requestId);
@@ -105,7 +105,7 @@ export function useKitchenManagerWorkspace(): KitchenManagerWorkspaceController 
           return [line.id, Number.isFinite(value) ? value : line.approvedQtyG];
         }),
       );
-      await kitchenManagerService.confirmDelivery(requestId, payload);
+      await kitchenManagerService.confirmDelivery(requestId, payload, discrepancyNote);
       await load();
     } catch (cause) {
       setActionError(cause instanceof Error ? cause.message : "Failed to confirm delivery.");

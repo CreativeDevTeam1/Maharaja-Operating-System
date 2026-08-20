@@ -8,18 +8,20 @@ export type ConsumptionSkuOption = {
   currentWac: number;
   fefoBatch: string;
   expiredSkipped: number;
+  /** A consumption record posts against one source location, so lines after the
+   *  first are restricted to SKUs stocked at the same location as it. */
+  locationId: string;
+  locationCode: string;
 };
 
 export type ConsumptionLine = {
   id: string;
-  employeeGroup: string;
   skuId: string;
   quantityGrams: string;
   notes: string;
 };
 
 export type ConsumptionResultLine = {
-  employeeGroup: string;
   sku: string;
   quantityGrams: number;
   classification: "EMPLOYEE_CONSUMPTION";
@@ -46,7 +48,6 @@ export type ConsumptionResult = {
 };
 
 export type ConsumptionLookups = {
-  employees: string[];
   skus: ConsumptionSkuOption[];
 };
 

@@ -22,7 +22,29 @@ import { useFactoryTranslation } from "@/lib";
 import { blankConsumptionLine, type ConsumptionRecordController } from "../application/use-consumption-record";
 import { detailConsumptionLines } from "../domain/calculations";
 import { formatGrams, formatMoney } from "../domain/formatting";
-import type { ConsumptionLine, LineErrorKey } from "../domain/types";
+import type { ConsumptionLine, ConsumptionSkuOption, LineErrorKey } from "../domain/types";
+
+function skuLocationId(skuId: string, skus: ConsumptionSkuOption[]): string | undefined {
+  return skus.find((option) => option.id === skuId)?.locationId;
+}
+
+/**
+ * A consumption record posts against one source location on the backend, so
+ * every line in it must draw from the same location's stock — otherwise the
+ * later lines fail to post and the whole record is rejected. Locking the SKU
+ * picker to the location of whichever line was chosen first prevents that
+ * rather than letting the user hit the error after filling the form.
+ */
+function lockedLocationId(
+  otherLines: ConsumptionLine[],
+  skus: ConsumptionSkuOption[],
+): string | undefined {
+  for (const line of otherLines) {
+    const locationId = skuLocationId(line.skuId, skus);
+    if (locationId) return locationId;
+  }
+  return undefined;
+}
 
 export type ConsumptionLineDialogProps = {
   open: boolean;
@@ -54,13 +76,23 @@ export function ConsumptionLineDialog({
   returnFocusRef,
 }: ConsumptionLineDialogProps) {
   const { t, dir } = useFactoryTranslation();
+  // Employee consumption only draws Raw/Consumable stock (client rule) — Prepared
+  // and Finished SKUs are excluded from the picker entirely, not merely flagged
+  // invalid after selection.
+  const allowedSkus = React.useMemo(
+    () => controller.lookups.skus.filter((option) => option.allowsEmployeeConsumption),
+    [controller.lookups.skus],
+  );
   // Seeded once per mount. The parent remounts this component on every open
   // (via `key`), so a cancelled edit leaves the record untouched.
-  const [lines, setLines] = React.useState<ConsumptionLine[]>(() =>
-    editingLine
-      ? [{ ...editingLine }]
-      : [blankConsumptionLine(controller.lookups.employees, controller.lookups.skus)],
-  );
+  const [lines, setLines] = React.useState<ConsumptionLine[]>(() => {
+    if (editingLine) return [{ ...editingLine }];
+    const initialLock = lockedLocationId(controller.lines, controller.lookups.skus);
+    const initialSkus = initialLock
+      ? allowedSkus.filter((option) => option.locationId === initialLock)
+      : allowedSkus;
+    return [blankConsumptionLine(initialSkus)];
+  });
   const [attempted, setAttempted] = React.useState(false);
 
   const isEditing = editingLine !== null;
@@ -71,6 +103,17 @@ export function ConsumptionLineDialog({
     [lines, controller.lookups.skus],
   );
   const invalid = details.some((detail) => detail.errors.length > 0);
+
+  const locationLock = React.useMemo(() => {
+    const otherLines = [...controller.lines, ...lines].filter((line) => line.id !== editingLine?.id);
+    return lockedLocationId(otherLines, controller.lookups.skus);
+  }, [controller.lines, controller.lookups.skus, lines, editingLine]);
+  const availableSkus = locationLock
+    ? allowedSkus.filter((option) => option.locationId === locationLock)
+    : allowedSkus;
+  const lockedLocationCode = locationLock
+    ? controller.lookups.skus.find((option) => option.locationId === locationLock)?.locationCode
+    : undefined;
 
   function patchLine(id: string, patch: Partial<ConsumptionLine>) {
     setLines((current) => current.map((line) => (line.id === id ? { ...line, ...patch } : line)));
@@ -140,18 +183,19 @@ export function ConsumptionLineDialog({
                   variant="outline"
                   size="sm"
                   className="gap-1.5"
-                  onClick={() =>
-                    setLines((current) => [
-                      ...current,
-                      blankConsumptionLine(controller.lookups.employees, controller.lookups.skus),
-                    ])
-                  }
+                  onClick={() => setLines((current) => [...current, blankConsumptionLine(availableSkus)])}
                 >
                   <Plus aria-hidden="true" className="size-3.5" />
                   {t("employeeConsumption.addLine")}
                 </Button>
               ) : null}
             </div>
+
+            {locationLock && lockedLocationCode ? (
+              <p className="text-xs text-muted-foreground">
+                {t("employeeConsumption.linesRestrictedToLocation", { location: lockedLocationCode })}
+              </p>
+            ) : null}
 
             <ul className="space-y-3">
               {details.map(({ line, sku, estimatedCost, errors }, index) => (
@@ -178,29 +222,13 @@ export function ConsumptionLineDialog({
                   </div>
 
                   <FormGrid columns={2}>
-                    <FieldBlock label={t("employeeConsumption.employeeOrEmployeeGroup")} required>
-                      <Select
-                        value={line.employeeGroup}
-                        onValueChange={(value) => patchLine(line.id, { employeeGroup: value })}
-                      >
-                        <SelectTrigger aria-label={t("employeeConsumption.employee")}>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {controller.lookups.employees.map((employee) => (
-                            <SelectItem key={employee} value={employee}>{employee}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </FieldBlock>
-
                     <FieldBlock label={t("employeeConsumption.sku")} required>
                       <Select value={line.skuId} onValueChange={(value) => patchLine(line.id, { skuId: value })}>
                         <SelectTrigger aria-label={t("employeeConsumption.sku")}>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {controller.lookups.skus.map((option) => (
+                          {availableSkus.map((option) => (
                             <SelectItem key={option.id} value={option.id}>{option.name}</SelectItem>
                           ))}
                         </SelectContent>

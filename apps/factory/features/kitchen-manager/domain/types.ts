@@ -114,6 +114,15 @@ export type KitchenDeliveryLine = {
   approvedQtyG: number;
 };
 
+/** Optional — supplied alongside confirm-receipt when the receiver already knows
+ *  why the quantity is short, so it posts in the same action instead of a
+ *  mandatory follow-up once the request lands in discrepancy review. */
+export type DiscrepancyNoteInput = {
+  notes?: string;
+  costImpact?: number | null;
+  files?: File[];
+};
+
 export type KitchenConsumption = {
   id: string;
   areaLocationId: string | null;

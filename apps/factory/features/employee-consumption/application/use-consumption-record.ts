@@ -6,24 +6,22 @@ import { formatDateValue } from "../domain/formatting";
 import type { ConsumptionLine, ConsumptionLookups, ConsumptionResult, ConsumptionSkuOption } from "../domain/types";
 import { employeeConsumptionService } from "../infrastructure";
 
-const INITIAL_LOOKUPS: ConsumptionLookups = { employees: [], skus: [] };
+const INITIAL_LOOKUPS: ConsumptionLookups = { skus: [] };
 
 function uniqueLookupOptions(next: ConsumptionLookups): ConsumptionLookups {
   return {
-    employees: [...new Set(next.employees)],
     skus: [...new Map(next.skus.map((sku) => [sku.id, sku])).values()],
   };
 }
 
 /** A blank line for the dialog to start editing from. */
-export function blankConsumptionLine(employees: string[], skus: ConsumptionSkuOption[]): ConsumptionLine {
-  return newLine(employees, skus);
+export function blankConsumptionLine(skus: ConsumptionSkuOption[]): ConsumptionLine {
+  return newLine(skus);
 }
 
-function newLine(employees: string[], skus: ConsumptionSkuOption[]): ConsumptionLine {
+function newLine(skus: ConsumptionSkuOption[]): ConsumptionLine {
   return {
     id: newConsumptionLineId(),
-    employeeGroup: employees[0] ?? "",
     skuId: skus[0]?.id ?? "",
     quantityGrams: "1000",
     notes: "",
@@ -99,8 +97,8 @@ export function useConsumptionRecord(): ConsumptionRecordController {
   }, []);
 
   const addLine = React.useCallback(() => {
-    setLines((current) => [...current, newLine(lookups.employees, lookups.skus)]);
-  }, [lookups.employees, lookups.skus]);
+    setLines((current) => [...current, newLine(lookups.skus)]);
+  }, [lookups.skus]);
 
   const removeLine = React.useCallback((id: string) => {
     // Removing the last line is allowed: the page falls back to its empty state.

@@ -437,8 +437,17 @@ export type BranchRequestLineResponse = {
   skuName?: string | null;
 };
 
+/** Kitchen-only. "LOST_IN_TRANSIT" writes off the shortfall as a stock loss; "NEVER_LEFT_SOURCE"
+ *  credits it back to the dispatch source (the dispatch record overstated what left);
+ *  "OTHER" has no stock effect. Branch discrepancy closure ignores this field. */
+export type KitchenDiscrepancyDisposition = "LOST_IN_TRANSIT" | "NEVER_LEFT_SOURCE" | "OTHER";
+
 export type CloseDiscrepancyRequest = {
   resolutionNote: string;
+  disposition?: KitchenDiscrepancyDisposition;
+  /** Kitchen-only. When true, spins up a linked follow-up request for the shortfall —
+   *  the GM confirming the kitchen still needs it, not something inferred automatically. */
+  createFollowUpRequest?: boolean;
 };
 
 /**
@@ -535,6 +544,11 @@ export type ListBranchRequestsParams = {
 
 export type ConfirmReceiptRequest = {
   receivedQtyByLineId: Record<string, number>;
+  // Optional — lets the receiver explain a shortfall in the same call as confirming
+  // receipt, instead of a mandatory separate follow-up once it lands in review.
+  discrepancyNotes?: string | null;
+  discrepancyCostImpact?: number | null;
+  discrepancyAttachmentIds?: string[];
 };
 
 // ─── Inventory Adjustments ──────────────────────────────────────────────────

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import type { KitchenDiscrepancyDisposition } from "@maharaja/api/factory";
 import type { GeneralManagerWorkspace } from "../domain/types";
 import { generalManagerService } from "../infrastructure";
 
@@ -22,7 +23,7 @@ export type GeneralManagerWorkspaceController = GeneralManagerWorkspaceState & {
   approve(path: string, requestId: string): Promise<GmDecisionResult>;
   approvePartial(path: string, requestId: string, approvedQtyByLineId: Record<string, number>, reason: string): Promise<GmDecisionResult>;
   reject(path: string, requestId: string, reason: string): Promise<GmDecisionResult>;
-  closeDiscrepancy(path: string, requestId: string, resolutionNote: string): Promise<void>;
+  closeDiscrepancy(path: string, requestId: string, resolutionNote: string, disposition?: KitchenDiscrepancyDisposition, createFollowUpRequest?: boolean): Promise<void>;
   reload(): Promise<void>;
 };
 
@@ -112,11 +113,11 @@ export function useGeneralManagerWorkspace(): GeneralManagerWorkspaceController 
     runDecision(requestId, "Failed to reject request.", () => generalManagerService.reject(path, reason))
   ), [runDecision]);
 
-  const closeDiscrepancy = React.useCallback(async (path: string, requestId: string, resolutionNote: string) => {
+  const closeDiscrepancy = React.useCallback(async (path: string, requestId: string, resolutionNote: string, disposition?: KitchenDiscrepancyDisposition, createFollowUpRequest?: boolean) => {
     setDeciding(requestId);
     setDecideError(null);
     try {
-      await generalManagerService.closeDiscrepancy(path, resolutionNote);
+      await generalManagerService.closeDiscrepancy(path, resolutionNote, disposition, createFollowUpRequest);
       await load();
     } catch (cause) {
       setDecideError(cause instanceof Error ? cause.message : "Failed to close discrepancy.");

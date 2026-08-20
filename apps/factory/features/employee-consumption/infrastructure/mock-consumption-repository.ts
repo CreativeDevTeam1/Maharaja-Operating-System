@@ -6,14 +6,6 @@ import type { ConsumptionLookups, ConsumptionResult, ConsumptionSkuOption } from
 
 const STORAGE_KEY = "maharaja_last_employee_consumption";
 
-const employees = [
-  "Production Shift A",
-  "Production Shift B",
-  "Warehouse Team",
-  "Maintenance Team",
-  "Ahmed Hassan",
-];
-
 const skuOptions: ConsumptionSkuOption[] = [
   {
     id: "sku-water",
@@ -23,6 +15,8 @@ const skuOptions: ConsumptionSkuOption[] = [
     currentWac: 0.004,
     fefoBatch: "EC-B-1021 / expires 2026-08-01",
     expiredSkipped: 0,
+    locationId: "loc-factory-main",
+    locationCode: "FACTORY-MAIN",
   },
   {
     id: "sku-meal",
@@ -32,6 +26,8 @@ const skuOptions: ConsumptionSkuOption[] = [
     currentWac: 0.018,
     fefoBatch: "EC-B-1044 / expires 2026-05-30",
     expiredSkipped: 1,
+    locationId: "loc-factory-main",
+    locationCode: "FACTORY-MAIN",
   },
   {
     id: "sku-saffron",
@@ -41,6 +37,8 @@ const skuOptions: ConsumptionSkuOption[] = [
     currentWac: 8.5,
     fefoBatch: "RAW-B-1190 / expires 2027-01-18",
     expiredSkipped: 0,
+    locationId: "loc-factory-main",
+    locationCode: "FACTORY-MAIN",
   },
 ];
 
@@ -51,7 +49,7 @@ export function newConsumptionLineId(): string {
 
 export class MockEmployeeConsumptionRepository implements EmployeeConsumptionRepository {
   async getLookups(): Promise<ConsumptionLookups> {
-    return { employees, skus: skuOptions };
+    return { skus: skuOptions };
   }
 
   async submit(input: SubmitConsumptionInput): Promise<ConsumptionResult> {
@@ -79,7 +77,6 @@ export class MockEmployeeConsumptionRepository implements EmployeeConsumptionRep
       financialPushStatus: "Not triggered until approval",
       stockMovementId: null,
       lines: input.details.map(({ line, sku, quantity, estimatedCost }) => ({
-        employeeGroup: line.employeeGroup,
         sku: sku.name,
         quantityGrams: quantity,
         classification: "EMPLOYEE_CONSUMPTION",

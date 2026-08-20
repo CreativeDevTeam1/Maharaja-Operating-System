@@ -9,13 +9,6 @@ import type { ConsumptionLookups, ConsumptionResult } from "../domain/types";
 
 const STORAGE_KEY = "maharaja_last_employee_consumption";
 
-const employeeGroups = [
-  "Production Shift A",
-  "Production Shift B",
-  "Warehouse Team",
-  "Maintenance Team",
-];
-
 function toStatus(status: string): ConsumptionResult["status"] {
   if (status === "Approved") return "Approved";
   if (status === "Rejected") return "Rejected";
@@ -53,7 +46,6 @@ function toResult(response: EmployeeConsumptionResponse, input: SubmitConsumptio
     financialPushStatus: response.transferVoucherId ? "Queued after approval" : "Not triggered until approval",
     stockMovementId: null,
     lines: input.details.map(({ line, sku, quantity, estimatedCost }) => ({
-      employeeGroup: line.employeeGroup,
       sku: sku.name,
       quantityGrams: quantity,
       classification: "EMPLOYEE_CONSUMPTION",
@@ -68,30 +60,38 @@ export class ApiEmployeeConsumptionRepository implements EmployeeConsumptionRepo
   async getLookups(): Promise<ConsumptionLookups> {
     const stock = await inventoryApi.currentStock();
     return {
-      employees: employeeGroups,
       skus: stock
         .filter((item) => item.quantityG > 0)
         .map((item) => ({
           id: item.skuId,
           name: item.skuNameEn || item.skuCode,
-          allowsEmployeeConsumption: true,
+          // Employee consumption only draws down Raw or Consumable stock — Prepared
+          // and Finished goods are production output, not staff-consumable material.
+          allowsEmployeeConsumption: item.classification === "Raw" || item.classification === "Consumable",
           availableUnexpiredGrams: item.quantityG,
           currentWac: item.currentWacPerG,
           fefoBatch: `${item.locationCode || "LOCATION"}:${item.locationId}`,
           expiredSkipped: 0,
+          locationId: item.locationId,
+          locationCode: item.locationCode,
         })),
     };
   }
 
   async submit(input: SubmitConsumptionInput): Promise<ConsumptionResult> {
-    const firstLocation = input.details[0]?.sku.fefoBatch.split(":").slice(1).join(":");
-    if (!firstLocation) {
+    const sourceLocationId = input.details[0]?.sku.locationId;
+    if (!sourceLocationId) {
       throw new Error("Source location is required before submitting employee consumption.");
+    }
+    // A record posts against one location; the SKU picker restricts lines after the
+    // first to that same location, so this only fires if that restriction was bypassed.
+    if (input.details.some((detail) => detail.sku.locationId !== sourceLocationId)) {
+      throw new Error("All lines in one employee consumption record must come from the same location.");
     }
 
     const response = await employeeConsumptionsApi.create({
       consumptionDate: input.date,
-      sourceLocationId: firstLocation,
+      sourceLocationId,
       notes: input.details.map((detail) => detail.line.notes).filter(Boolean).join("; ") || null,
       lines: input.details.map(({ line, sku, quantity }) => ({
         skuId: sku.id,

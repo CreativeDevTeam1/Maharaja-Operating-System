@@ -5,6 +5,7 @@ import type {
   CurrentStockResponse,
   EmployeeConsumptionResponse,
   InventoryAdjustmentResponse,
+  KitchenDiscrepancyDisposition,
   KitchenRequestResponse,
   ProductionBatchResponse,
   Sku,
@@ -505,7 +506,12 @@ export class ApiGeneralManagerRepository implements GeneralManagerRepository {
     await factoryApiClient.post<void>(assertBackendDecisionPath(path), { reason });
   }
 
-  async closeDiscrepancy(path: string, resolutionNote: string): Promise<void> {
-    await factoryApiClient.post<void>(assertBackendDecisionPath(path), { resolutionNote });
+  async closeDiscrepancy(
+    path: string,
+    resolutionNote: string,
+    disposition?: KitchenDiscrepancyDisposition,
+    createFollowUpRequest?: boolean,
+  ): Promise<void> {
+    await factoryApiClient.post<void>(assertBackendDecisionPath(path), { resolutionNote, disposition, createFollowUpRequest });
   }
 }
