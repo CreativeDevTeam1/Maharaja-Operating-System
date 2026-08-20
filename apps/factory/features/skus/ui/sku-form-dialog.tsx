@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Boxes, Check, Droplets, Hash, PackageCheck, PackagePlus, Scale, SlidersHorizontal } from "lucide-react";
+import { Boxes, Check, PackageCheck, PackagePlus, SlidersHorizontal } from "lucide-react";
 import {
   Button,
   Dialog,
@@ -21,8 +21,8 @@ import {
   Spinner,
 } from "@maharaja/ui";
 import { classificationLabel } from "../domain/classifications";
-import { CREATE_SKU_CLASSIFICATIONS, EMPTY_SKU_FORM, SKU_UNITS } from "../domain/types";
-import type { Sku, SkuCreate, SkuUpdate, SupplierOption } from "../domain/types";
+import { CREATE_SKU_CLASSIFICATIONS, EMPTY_SKU_FORM } from "../domain/types";
+import type { Sku, SkuCreate, SkuUpdate, SupplierOption, UnitOfMeasureDefinition } from "../domain/types";
 import { validateSkuForm, type SkuFormErrors } from "../domain/validation";
 import { FieldError } from "./field-error";
 import type { FactoryTranslator } from "@/lib";
@@ -36,6 +36,7 @@ export type SkuFormDialogProps = {
   mode: DialogMode;
   target: Sku | null;
   classifications: string[];
+  unitsOfMeasure: UnitOfMeasureDefinition[];
   suppliers: SupplierOption[];
   language: LanguageCode;
   canSetDeviationStandards: boolean;
@@ -74,6 +75,7 @@ function SkuFormBody({
   mode,
   target,
   classifications,
+  unitsOfMeasure,
   suppliers,
   language,
   canSetDeviationStandards,
@@ -101,7 +103,7 @@ function SkuFormBody({
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const errors = validateSkuForm(form);
+    const errors = validateSkuForm(form, unitsOfMeasure.map((unit) => unit.code));
     setFieldErrors(errors);
     if (Object.keys(errors).length) {
       setError(null);
@@ -273,24 +275,30 @@ function SkuFormBody({
               <Label id="sku-unit-label">
                 {t("skus.unitOfMeasure")} <span className="text-destructive">*</span>
               </Label>
-              <div className="grid grid-cols-3 gap-2" role="group" aria-labelledby="sku-unit-label">
-                {SKU_UNITS.map((unit) => {
-                  const selected = form.unitOfMeasure === unit;
-                  const Icon = unit === "g" ? Scale : unit === "ml" ? Droplets : Hash;
-                  return (
-                    <button
-                      key={unit}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => setField("unitOfMeasure", unit)}
-                      className={`flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border px-2 py-3 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${selected ? "border-primary bg-primary/8 text-primary ring-1 ring-primary/20" : "border-border bg-background text-muted-foreground hover:border-primary/40 hover:bg-muted/40"}`}
-                    >
-                      <Icon className="size-5" />
-                      <span className="text-xs font-semibold">{t(`skus.unit.${unit}`)}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              <Select
+                value={form.unitOfMeasure}
+                onValueChange={(value) => setField("unitOfMeasure", value)}
+                disabled={mode === "edit" || unitsOfMeasure.length === 0}
+              >
+                <SelectTrigger id="sku-unit" aria-labelledby="sku-unit-label" aria-invalid={Boolean(fieldErrors.unitOfMeasure)}>
+                  <SelectValue placeholder={t("Select a unit", "اختر وحدة القياس")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {unitsOfMeasure.map((unit) => (
+                    <SelectItem key={unit.code} value={unit.code}>
+                      {language === "ar" ? unit.nameAr : unit.nameEn} ({unit.code})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {mode === "edit" ? (
+                <p className="text-xs text-muted-foreground">
+                  {t(
+                    "The unit is locked after item creation to protect existing stock calculations.",
+                    "لا يمكن تغيير الوحدة بعد إنشاء الصنف لحماية حسابات المخزون السابقة.",
+                  )}
+                </p>
+              ) : null}
               {fieldErrors.unitOfMeasure ? <FieldError message={fieldErrors.unitOfMeasure} /> : null}
             </div>
           </section>

@@ -9,7 +9,7 @@ type SavedReceiptsState =
   | { status: "ready"; receipts: SavedReceiptSummary[]; error: null }
   | { status: "error"; receipts: SavedReceiptSummary[]; error: string };
 
-export function useSavedReceipts(): SavedReceiptsState {
+export function useSavedReceipts(status?: string): SavedReceiptsState {
   const [state, setState] = React.useState<SavedReceiptsState>({
     status: "loading",
     receipts: [],
@@ -20,7 +20,7 @@ export function useSavedReceipts(): SavedReceiptsState {
     let cancelled = false;
 
     goodsReceiptService
-      .listSaved()
+      .listSaved(status)
       .then((receipts) => {
         if (cancelled) return;
         setState({ status: "ready", receipts, error: null });
@@ -37,7 +37,7 @@ export function useSavedReceipts(): SavedReceiptsState {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [status]);
 
   return state;
 }

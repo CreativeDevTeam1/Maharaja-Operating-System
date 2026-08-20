@@ -7,6 +7,12 @@ import { ArrowLeft, Eye, PackageCheck, Plus, ReceiptText } from "lucide-react";
 import {
   Badge,
   Button,
+  CardHeaderFilters,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Table,
   TableBody,
   TableCell,
@@ -28,6 +34,8 @@ import {
 import { backendValueLabel, useFactoryTranslation, usePagination } from "../../../lib";
 import { formatMoney } from "../domain/formatting";
 import { useSavedReceipts } from "../application/use-saved-receipts";
+
+type ReceiptStatusFilter = "all" | "Received" | "Cancelled";
 
 function formatDate(value: string | undefined, locale: string) {
   if (!value) return "-";
@@ -52,7 +60,8 @@ export function SavedReceiptsPage() {
   const highlightedReceiptId = searchParams.get("highlight");
   const highlightedRowRef = React.useRef<HTMLTableRowElement>(null);
   const locale = language === "ar" ? "ar-EG" : "en-GB";
-  const state = useSavedReceipts();
+  const [statusFilter, setStatusFilter] = React.useState<ReceiptStatusFilter>("all");
+  const state = useSavedReceipts(statusFilter === "all" ? undefined : statusFilter);
   const pagination = usePagination(state.status === "ready" ? state.receipts : []);
   const highlightedIndex = state.status === "ready" && highlightedReceiptId
     ? state.receipts.findIndex((receipt) => receipt.purchaseInvoiceId === highlightedReceiptId)
@@ -64,6 +73,10 @@ export function SavedReceiptsPage() {
   React.useEffect(() => {
     if (highlightedPage !== null) pagination.setPage(highlightedPage);
   }, [highlightedPage, pagination.setPage]);
+
+  React.useEffect(() => {
+    pagination.setPage(1);
+  }, [statusFilter, pagination.setPage]);
 
   React.useEffect(() => {
     if (highlightedPage === null || pagination.page !== highlightedPage) return;
@@ -102,6 +115,21 @@ export function SavedReceiptsPage() {
         icon={PackageCheck}
         title={t("goodsReceipts.savedReceipts")}
         description={t("goodsReceipts.openPreviousReceiptDetails")}
+        headerActions={
+          <CardHeaderFilters aria-label={t("Receipt filters", "تصفية الاستلامات")}>
+            <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as ReceiptStatusFilter)}>
+              <SelectTrigger className="h-9 min-w-44 bg-background" aria-label={t("Receipt status filter", "تصفية حالة الاستلام")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("All receipt statuses", "كل حالات الاستلام")}</SelectItem>
+                <SelectItem value="Received">{backendValueLabel("Received", t)}</SelectItem>
+                <SelectItem value="Cancelled">{backendValueLabel("Cancelled", t)}</SelectItem>
+              </SelectContent>
+            </Select>
+          </CardHeaderFilters>
+        }
+        headerActionsLabel={t("Receipt filters", "تصفية الاستلامات")}
         contentPadding="bare"
       >
           <DataTableScroll>
@@ -126,7 +154,11 @@ export function SavedReceiptsPage() {
                   <TableStateRow colSpan={8} state="error">{state.error}</TableStateRow>
                 ) : null}
                 {state.status === "ready" && state.receipts.length === 0 ? (
-                  <TableStateRow colSpan={8}>{t("goodsReceipts.noSavedReceipts")}</TableStateRow>
+                  <TableStateRow colSpan={8}>
+                    {statusFilter === "all"
+                      ? t("goodsReceipts.noSavedReceipts")
+                      : t("No receipts match this status", "لا توجد استلامات بهذه الحالة")}
+                  </TableStateRow>
                 ) : null}
                 {state.status === "ready" ? pagination.pageItems.map((receipt) => {
                   const isHighlighted = receipt.purchaseInvoiceId === highlightedReceiptId;

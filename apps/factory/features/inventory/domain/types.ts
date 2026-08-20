@@ -45,8 +45,8 @@ export type KitchenApprovedRequest = {
 export type KitchenPartialFulfillment = {
   ref: string;
   station: Bilingual;
-  issued: number;
-  total: number;
+  issued: string;
+  total: string;
   missing: Bilingual;
 };
 
@@ -264,7 +264,10 @@ export type CurrentStockItem = {
   locationId: string;
   locationCode: string;
   quantityG: number;
+  quantity: number;
+  unitOfMeasure: string;
   currentWacPerG: number;
+  currentWacPerUnit: number;
   stockValue: number;
 };
 

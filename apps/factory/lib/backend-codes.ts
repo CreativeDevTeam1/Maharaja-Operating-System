@@ -71,6 +71,7 @@ const backendValueLabels: Record<string, string> = {
   ESCALATED: "مُصعّد",
   DISPATCHED: "تم الصرف وبانتظار الاستلام",
   RECEIVED: "تم الاستلام",
+  CANCELLED: "ملغاة",
   ACTIVE: "نشط",
   EXPIRED: "منتهي الصلاحية",
   DEPLETED: "مستهلك بالكامل",

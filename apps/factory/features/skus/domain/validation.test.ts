@@ -52,9 +52,9 @@ describe("validateSkuForm", () => {
       nameAr: "دقيق",
       classification: "Raw",
       unitOfMeasure: "kg",
-    });
+    }, ["g", "ml", "pcs"]);
 
-    expect(errors.unitOfMeasure).toBe("Unit of measure must be g, ml or pcs.");
+    expect(errors.unitOfMeasure).toBe("Unit of measure must be one of: g, ml, pcs.");
   });
 
   // The factory floor runs bilingual: an error the Arabic UI shows in English is

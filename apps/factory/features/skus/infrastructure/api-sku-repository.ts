@@ -37,6 +37,14 @@ export class ApiSkuLookupsRepository implements SkuLookupsRepository {
     }
   }
 
+  async getUnitsOfMeasure() {
+    try {
+      return await skusApi.unitsOfMeasure();
+    } catch {
+      return [];
+    }
+  }
+
   async getActiveSuppliers(): Promise<SupplierOption[]> {
     try {
       const suppliers = await suppliersApi.list({ includeInactive: false });

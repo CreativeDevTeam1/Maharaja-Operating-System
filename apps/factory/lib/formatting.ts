@@ -107,6 +107,16 @@ export function formatGrams(value: number): string {
   return `${new Intl.NumberFormat("en-US").format(Math.round(value))} g`;
 }
 
+export function formatQuantity(value: number, unit: string, language: "en" | "ar" = "en"): string {
+  const normalizedUnit = unit.trim().toLowerCase();
+  const label = language === "ar"
+    ? ({ g: "جم", ml: "مل", pcs: "قطعة" } as Record<string, string>)[normalizedUnit] ?? unit
+    : normalizedUnit;
+  return `${new Intl.NumberFormat(language === "ar" ? "ar-EG" : "en-US", {
+    maximumFractionDigits: normalizedUnit === "pcs" ? 0 : 4,
+  }).format(Number.isFinite(value) ? value : 0)} ${label}`;
+}
+
 export function formatNumber(value: number, fractionDigits = 0): string {
   return new Intl.NumberFormat("en-US", {
     minimumFractionDigits: fractionDigits,

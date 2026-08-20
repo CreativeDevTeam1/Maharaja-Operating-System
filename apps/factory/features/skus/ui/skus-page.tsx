@@ -57,7 +57,7 @@ export function SkusPage() {
     includeInactive: status !== "active",
     classification: classFilter === "all" ? undefined : classFilter,
   });
-  const { classifications, suppliers } = useSkuLookups();
+  const { classifications, unitsOfMeasure, suppliers } = useSkuLookups();
 
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [dialogMode, setDialogMode] = React.useState<"create" | "edit">("create");
@@ -261,6 +261,7 @@ export function SkusPage() {
         mode={dialogMode}
         target={editTarget}
         classifications={classifications}
+        unitsOfMeasure={unitsOfMeasure}
         suppliers={suppliers}
         language={language}
         canSetDeviationStandards={user?.role === "general_manager"}

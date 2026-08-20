@@ -244,8 +244,8 @@ export class ApiGoodsReceiptRepository implements GoodsReceiptRepository {
     return detail;
   }
 
-  async listSaved(): Promise<SavedReceiptSummary[]> {
-    const receipts = await goodsReceiptsApi.list({ limit: 100, offset: 0 });
+  async listSaved(status?: string): Promise<SavedReceiptSummary[]> {
+    const receipts = await goodsReceiptsApi.list({ status, limit: 100, offset: 0 });
     return receipts.map(toSavedSummary);
   }
 
