@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Eye, PackageSearch } from "lucide-react";
 import { DataTableScroll, SectionCard, TableActionButton, TableActionCell, TableActionHead, TableEmptyRow, TablePagination } from "@/components";
-import { formatGrams, formatMoney, translateKey, usePagination } from "@/lib";
+import { formatMoney, formatQuantity, translateKey, usePagination } from "@/lib";
 import {
   CardHeaderFilters,
   DetailsDialogGrid,
@@ -136,7 +136,7 @@ export function CurrentStockSection({
                   <TableHead>{t("inventory.item")}</TableHead>
                   <TableHead className="min-w-28">{t("inventory.location")}</TableHead>
                   <TableHead className="min-w-28 text-end">{t("inventory.quantity")}</TableHead>
-                  <TableHead className="hidden min-w-28 text-end md:table-cell">{t("inventory.wacPerGram")}</TableHead>
+                  <TableHead className="hidden min-w-28 text-end md:table-cell">{isRtl ? "متوسط التكلفة لكل وحدة" : "WAC per unit"}</TableHead>
                   <TableHead className="hidden min-w-32 pe-4 text-end md:table-cell">{t("inventory.stockValue")}</TableHead>
                   <TableActionHead actionCount={1}>{t("inventory.action")}</TableActionHead>
                 </TableRow>
@@ -193,10 +193,10 @@ function CurrentStockRow({
       <TableCell className="font-medium">{pickLanguage(row.skuName, language)}</TableCell>
       <TableCell className="font-mono text-xs text-muted-foreground">{row.locationCode}</TableCell>
       <TableCell className="text-end font-mono text-xs font-semibold tabular-nums">
-        <span dir="ltr">{formatGrams(row.quantityG)}</span>
+        <span dir="ltr">{formatQuantity(row.quantity, row.unitOfMeasure, language)}</span>
       </TableCell>
       <TableCell className="hidden text-end font-mono text-xs tabular-nums text-muted-foreground md:table-cell">
-        <span dir="ltr">{formatMoney(row.currentWacPerG, "EGP", 4)}</span>
+        <span dir="ltr">{formatMoney(row.currentWacPerUnit, "EGP", 4)} / {row.unitOfMeasure}</span>
       </TableCell>
       <TableCell className="hidden pe-4 text-end font-mono text-xs tabular-nums text-muted-foreground md:table-cell">
         <span dir="ltr">{formatMoney(row.stockValue)}</span>
@@ -232,12 +232,12 @@ function CurrentStockRow({
             />
             <DetailsDialogItem
               label={t("inventory.quantity")}
-              value={<bdi>{formatGrams(row.quantityG)}</bdi>}
+              value={<bdi>{formatQuantity(row.quantity, row.unitOfMeasure, language)}</bdi>}
               valueClassName="font-mono tabular-nums"
             />
             <DetailsDialogItem
-              label={t("inventory.wacPerGram")}
-              value={<bdi>{formatMoney(row.currentWacPerG, "EGP", 4)}</bdi>}
+              label={isRtl ? "متوسط التكلفة لكل وحدة" : "WAC per unit"}
+              value={<bdi>{formatMoney(row.currentWacPerUnit, "EGP", 4)} / {row.unitOfMeasure}</bdi>}
               valueClassName="font-mono tabular-nums"
             />
             <DetailsDialogItem
@@ -265,7 +265,7 @@ function CurrentStockRow({
                     <TableRow className="border-0 hover:bg-transparent">
                       <TableHead className="text-xs">{t("inventory.receivedAt")}</TableHead>
                       <TableHead className="text-end text-xs">{t("inventory.quantity")}</TableHead>
-                      <TableHead className="text-end text-xs">{t("inventory.unitPricePerGram")}</TableHead>
+                      <TableHead className="text-end text-xs">{isRtl ? "تكلفة الوحدة" : "Unit price"}</TableHead>
                       <TableHead className="text-end text-xs">{t("inventory.remainingValue")}</TableHead>
                       <TableHead className="text-end text-xs">{t("inventory.action")}</TableHead>
                     </TableRow>
@@ -281,7 +281,7 @@ function CurrentStockRow({
                               {new Date(batch.receivedAt).toLocaleDateString(isRtl ? "ar-EG" : "en-US", { timeZone: "Africa/Cairo" })}
                             </TableCell>
                             <TableCell className="text-end font-mono text-xs tabular-nums">
-                              <span dir="ltr">{formatGrams(batch.remainingQtyG)}</span>
+                              <span dir="ltr">{formatQuantity(batch.remainingQtyG, row.unitOfMeasure, language)}</span>
                             </TableCell>
                             <TableCell className="text-end font-mono text-xs tabular-nums">
                               <span dir="ltr">{formatMoney(batch.unitPricePerG, "EGP", 4)}</span>

@@ -149,11 +149,11 @@ export class MockGoodsReceiptRepository implements GoodsReceiptRepository {
     return detail;
   }
 
-  async listSaved(): Promise<SavedReceiptSummary[]> {
+  async listSaved(status?: string): Promise<SavedReceiptSummary[]> {
     const lastSaved = this.loadLastSaved();
     const receipts = lastSaved ? [lastSaved] : [];
 
-    return receipts.map((receipt) => ({
+    return receipts.filter((receipt) => !status || receipt.receiptStatus === status).map((receipt) => ({
       purchaseInvoiceId: receipt.purchaseInvoiceId,
       invoiceNumber: receipt.invoiceNumber,
       supplier: receipt.supplier,

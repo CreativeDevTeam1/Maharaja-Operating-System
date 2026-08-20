@@ -1,4 +1,4 @@
-import type { ListSkusParams, Sku, SkuCreate, SkuUpdate, SupplierOption } from "../domain/types";
+import type { ListSkusParams, Sku, SkuCreate, SkuUpdate, SupplierOption, UnitOfMeasureDefinition } from "../domain/types";
 
 export interface SkuRepository {
   list(params?: ListSkusParams): Promise<Sku[]>;
@@ -10,6 +10,7 @@ export interface SkuRepository {
 
 export interface SkuLookupsRepository {
   getClassifications(): Promise<string[]>;
+  getUnitsOfMeasure(): Promise<UnitOfMeasureDefinition[]>;
   getActiveSuppliers(): Promise<SupplierOption[]>;
 }
 
@@ -42,6 +43,10 @@ export class SkuLookupsService {
 
   getClassifications() {
     return this.repository.getClassifications();
+  }
+
+  getUnitsOfMeasure() {
+    return this.repository.getUnitsOfMeasure();
   }
 
   getActiveSuppliers() {

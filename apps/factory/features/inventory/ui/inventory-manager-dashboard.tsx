@@ -160,7 +160,7 @@ function buildQueue(data: InventoryWorkspaceOverview, language: LanguageCode): I
       id: row.ref,
       sourceKey: "inventoryDashboard.source.financeExport",
       title: pickLanguage(row.party, language),
-      detail: row.amount,
+      detail: pickLanguage(row.failureNote, language),
       age: "-",
       tone: "danger",
       statusKey: "inventory.failed",
@@ -309,50 +309,26 @@ export function InventoryManagerDashboardPage() {
             {data.alerts.lowStock.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t("inventoryDashboard.noStockRisk")}</p>
             ) : null}
-            <div className="grid gap-3 md:grid-cols-2">
-              <div className="rounded-md border border-border/60 p-3">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    {t("Expiry alerts", "تنبيهات انتهاء الصلاحية")}
-                  </p>
-                  <InventoryStatusBadge
-                    label={String(data.alerts.expiry.length)}
-                    tone={data.alerts.expiry.length > 0 ? "warning" : "success"}
-                  />
-                </div>
-                <div className="mt-3 space-y-2">
-                  {data.alerts.expiry.slice(0, 3).map((item) => (
-                    <div key={`${pickLanguage(item.name, language)}-${pickLanguage(item.remaining, language)}`} className="flex items-center justify-between gap-3 text-sm">
-                      <div className="min-w-0">
-                        <p className="truncate font-medium">{pickLanguage(item.name, language)}</p>
-                        <p className="truncate text-xs text-muted-foreground">{t("inventoryDashboard.reorderPoint", { reorder: item.units })}</p>
-                      </div>
-                      <InventoryStatusBadge label={pickLanguage(item.remaining, language)} tone={item.tone} />
-                    </div>
-                  ))}
-                </div>
+            <div className="rounded-md border border-border/60 p-3">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  {t("Expiry alerts", "تنبيهات انتهاء الصلاحية")}
+                </p>
+                <InventoryStatusBadge
+                  label={String(data.alerts.expiry.length)}
+                  tone={data.alerts.expiry.length > 0 ? "warning" : "success"}
+                />
               </div>
-              <div className="rounded-md border border-border/60 p-3">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    {t("WAC spikes", "ارتفاعات متوسط التكلفة المرجح")}
-                  </p>
-                  <InventoryStatusBadge
-                    label={String(data.alerts.wacSpikes.length)}
-                    tone={data.alerts.wacSpikes.length > 0 ? "warning" : "success"}
-                  />
-                </div>
-                <div className="mt-3 space-y-2">
-                  {data.alerts.wacSpikes.slice(0, 3).map((item, index) => (
-                    <div key={`${pickLanguage(item.name, language)}-${item.delta}-${index}`} className="flex items-center justify-between gap-3 text-sm">
-                      <div className="min-w-0">
-                        <p className="truncate font-medium">{pickLanguage(item.name, language)}</p>
-                        <p className="truncate text-xs text-muted-foreground">{item.previousWac}</p>
-                      </div>
-                      <InventoryStatusBadge label={item.delta} tone="warning" />
+              <div className="mt-3 space-y-2">
+                {data.alerts.expiry.slice(0, 3).map((item) => (
+                  <div key={`${pickLanguage(item.name, language)}-${pickLanguage(item.remaining, language)}`} className="flex items-center justify-between gap-3 text-sm">
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{pickLanguage(item.name, language)}</p>
+                      <p className="truncate text-xs text-muted-foreground">{t("inventoryDashboard.reorderPoint", { reorder: item.units })}</p>
                     </div>
-                  ))}
-                </div>
+                    <InventoryStatusBadge label={pickLanguage(item.remaining, language)} tone={item.tone} />
+                  </div>
+                ))}
               </div>
             </div>
             <Button variant="outline" size="sm" className="w-full" asChild>
@@ -377,14 +353,13 @@ export function InventoryManagerDashboardPage() {
                   <TableRow>
                     <TableHead className="ps-4">{t("inventory.ref")}</TableHead>
                     <TableHead>{t("inventory.supplierInvoicesFinanceAppStatus")}</TableHead>
-                    <TableHead>{t("inventory.stockValue")}</TableHead>
                     <TableHead>{t("inventory.status")}</TableHead>
                     <TableActionHead actionCount={1}>{t("inventory.action")}</TableActionHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {data.goodsReceiving.financePush.length === 0 ? (
-                    <TableEmptyRow colSpan={5} message={t("inventoryDashboard.noFinanceRows")} />
+                    <TableEmptyRow colSpan={4} message={t("inventoryDashboard.noFinanceRows")} />
                   ) : null}
                   {data.goodsReceiving.financePush.slice(0, 5).map((row) => {
                     const tone: Tone = row.status === "failed" ? "danger" : row.status === "pending" ? "warning" : "success";
@@ -392,7 +367,6 @@ export function InventoryManagerDashboardPage() {
                       <TableRow key={row.ref} className={toneRowBg[tone]}>
                         <TableCell className="ps-4 font-mono text-xs font-semibold">{row.ref}</TableCell>
                         <TableCell>{pickLanguage(row.party, language)}</TableCell>
-                        <TableCell className="font-mono text-xs">{row.amount}</TableCell>
                         <TableCell>
                           <InventoryStatusBadge label={t(`inventory.${row.status}`)} tone={tone} />
                         </TableCell>

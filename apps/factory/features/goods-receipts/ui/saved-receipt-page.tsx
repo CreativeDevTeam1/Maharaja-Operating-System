@@ -1,10 +1,9 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import Image from "next/image";
+import { useSearchParams } from "next/navigation";
 import {
-  ArrowLeft,
   Boxes,
   CalendarDays,
   CheckCircle2,
@@ -12,15 +11,15 @@ import {
   Hash,
   History,
   PackageCheck,
-  Plus,
   Printer,
   ReceiptText,
   TrendingUp,
   Trash2,
 } from "lucide-react";
 import {
+  Badge,
   Button,
-  Spinner,
+  ButtonGroup,
   Table,
   TableBody,
   TableCell,
@@ -46,9 +45,11 @@ import { formatMoney, formatQuantity } from "../domain/formatting";
 type AttachmentPreview = {
   status: "none" | "loading" | "ready" | "error";
   url: string | null;
+  contentType: string | null;
 };
 
-const EMPTY_PREVIEW: AttachmentPreview = { status: "none", url: null };
+const EMPTY_PREVIEW: AttachmentPreview = { status: "none", url: null, contentType: null };
+const ACTION_BUTTON_CLASS = "hover:shadow-sm";
 
 function formatDate(value?: string) {
   if (!value) return "-";
@@ -67,9 +68,18 @@ function formatDateTime(value?: string) {
   }).format(new Date(value));
 }
 
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[character] ?? character);
+}
+
 export function SavedReceiptPage() {
   const { t, language } = useFactoryTranslation();
-  const router = useRouter();
   const searchParams = useSearchParams();
   const receiptId = searchParams.get("id");
   const { receipt, error, voidReceipt } = useSavedReceiptDetail(receiptId);
@@ -85,7 +95,7 @@ export function SavedReceiptPage() {
 
     let active = true;
     let objectUrl: string | null = null;
-    setAttachmentPreview({ status: "loading", url: null });
+    setAttachmentPreview({ status: "loading", url: null, contentType: null });
 
     attachmentsApi
       .downloadWithName(attachmentId)
@@ -98,10 +108,11 @@ export function SavedReceiptPage() {
         setAttachmentPreview({
           status: "ready",
           url: objectUrl,
+          contentType: blob.type,
         });
       })
       .catch(() => {
-        if (active) setAttachmentPreview({ status: "error", url: null });
+        if (active) setAttachmentPreview({ status: "error", url: null, contentType: null });
       });
 
     return () => {
@@ -118,10 +129,47 @@ export function SavedReceiptPage() {
   const taxTotal = receipt?.lines.reduce((sum, line) => sum + line.taxAmount, 0) ?? 0;
 
   function handlePrintSupplierReceipt() {
-    if (!attachmentPreview.url) return;
+    if (!attachmentPreview.url || !receipt) return;
     const printWindow = window.open("", "_blank");
-    printWindow?.addEventListener("load", () => printWindow.print(), { once: true });
-    if (printWindow) printWindow.location.href = attachmentPreview.url;
+    if (!printWindow) return;
+
+    const attachment = attachmentPreview.contentType?.startsWith("image/")
+      ? `<img class="receipt" src="${attachmentPreview.url}" alt="" />`
+      : `<embed class="receipt" src="${attachmentPreview.url}" type="application/pdf" />`;
+
+    printWindow.document.write(`<!doctype html>
+      <html><head><title>${t("Supplier receipt", "وصل المورد")}</title><style>
+        @page { size: A4; margin: 12mm; }
+        * { box-sizing: border-box; }
+        body { margin: 0; color: #231f20; font-family: Arial, sans-serif; }
+        header { display: flex; align-items: center; justify-content: space-between; gap: 24px; border-bottom: 2px solid #f15b2a; padding-bottom: 10px; margin-bottom: 12px; }
+        .logo { width: 64px; height: 64px; object-fit: contain; }
+        .meta { text-align: end; }
+        .meta strong { display: block; font-size: 18px; }
+        .meta span { display: block; margin-top: 4px; font-size: 12px; color: #666; }
+        .receipt { display: block; width: 100%; height: calc(100vh - 110px); object-fit: contain; border: 0; }
+      </style></head><body>
+        <header>
+          <img class="logo" src="${window.location.origin}/Responsive-logo-light-mode.svg" alt="Maharaja" />
+          <div class="meta"><strong>${t("Supplier receipt", "وصل المورد")}</strong><span>${escapeHtml(receipt.invoiceNumber)}</span></div>
+        </header>
+        ${attachment}
+        <script>window.addEventListener("load",function(){setTimeout(function(){window.print()},750)})</script>
+      </body></html>`);
+    printWindow.document.close();
+  }
+
+  function handlePrintReceiptResult() {
+    if (!receipt) return;
+    const previousTitle = document.title;
+    const invoiceReference = receipt.invoiceNumber.trim().replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, "-");
+    const internalReference = shortId(receipt.purchaseInvoiceId, "GR");
+    document.title = `استلام-${invoiceReference ? `${invoiceReference}-` : ""}${internalReference}`;
+    try {
+      window.print();
+    } finally {
+      document.title = previousTitle;
+    }
   }
 
   if (!receipt) {
@@ -151,29 +199,27 @@ export function SavedReceiptPage() {
         description={t("A clear summary of the receipt, stock and invoice.", "ملخص واضح للاستلام والمخزون والفاتورة.")}
         actions={
           <>
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-1.5"
-              disabled={attachmentPreview.status !== "ready"}
-              onClick={handlePrintSupplierReceipt}
-            >
-              {attachmentPreview.status === "loading" ? <Spinner className="size-3.5" /> : <Printer className="size-3.5" />}
-              {t("Print supplier receipt", "طباعة وصل المورد")}
-            </Button>
-            <Button variant="outline" size="sm" asChild>
-              <Link href="/dashboard/inventory/goods-receipts">
-                <ArrowLeft className="size-3.5" />
-                {t("goodsReceipts.savedReceipts")}
-              </Link>
-            </Button>
-            <Button size="sm" onClick={() => router.push("/dashboard/inventory/new-goods-receipt")}>
-              <Plus className="size-3.5" />
-              {t("goodsReceipts.recordAnotherReceipt")}
-            </Button>
+            <ButtonGroup aria-label={t("Print actions", "إجراءات الطباعة")}>
+              <Button variant="outline" size="sm" className={ACTION_BUTTON_CLASS} onClick={handlePrintReceiptResult}>
+                <Printer data-icon="inline-start" />
+                {t("Print result", "طباعة النتيجة")}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className={ACTION_BUTTON_CLASS}
+                loading={attachmentPreview.status === "loading"}
+                loadingText={t("Loading", "تحميل")}
+                disabled={attachmentPreview.status !== "ready"}
+                onClick={handlePrintSupplierReceipt}
+              >
+                <ReceiptText data-icon="inline-start" />
+                {t("Supplier receipt", "وصل المورد")}
+              </Button>
+            </ButtonGroup>
             {canVoid ? (
-              <Button variant="destructive" size="sm" onClick={() => setVoidOpen(true)}>
-                <Trash2 className="size-3.5" />
+              <Button variant="destructive" size="sm" className={ACTION_BUTTON_CLASS} onClick={() => setVoidOpen(true)}>
+                <Trash2 data-icon="inline-start" />
                 {t("goodsReceipts.voidReceipt")}
               </Button>
             ) : null}
@@ -182,11 +228,13 @@ export function SavedReceiptPage() {
       />
 
       <div className="receipt-print-root space-y-5">
-        <header className="receipt-print-only hidden border-b-2 border-foreground pb-4">
+        <header className="receipt-print-header receipt-print-only hidden border-b-2 border-foreground pb-4">
           <div className="flex items-start justify-between gap-6">
-            <div>
-              <p className="text-xl font-bold">{t("Goods receipt", "استلام بضاعة")}</p>
-              <p className="mt-1 text-sm text-muted-foreground">Maharaja Factory OS</p>
+            <div className="flex items-center gap-3">
+              <Image src="/Responsive-logo-light-mode.svg" alt="Maharaja" width={64} height={64} priority className="size-16 object-contain" />
+              <div>
+                <p className="text-xl font-bold">{t("Goods receipt", "استلام بضاعة")}</p>
+              </div>
             </div>
             <div className="text-end">
               <p className="font-mono text-base font-bold" dir="ltr">{receipt.invoiceNumber}</p>
@@ -216,12 +264,12 @@ export function SavedReceiptPage() {
         ) : null}
 
         <SectionCard
-          className="receipt-print-section"
+          className="receipt-print-section receipt-print-summary-card"
           icon={PackageCheck}
           title={t("Receipt summary", "ملخص الاستلام")}
           description={t("The essential invoice and receiving information.", "أهم بيانات الفاتورة والاستلام.")}
         >
-          <MetricGrid columns={4}>
+          <MetricGrid columns={4} className="receipt-print-metrics">
             <Metric icon={CheckCircle2} label={t("goodsReceipts.receiptStatus")} value={t(receipt.receiptStatus, "محفوظ")} tone={isVoided ? "danger" : "success"} />
             <Metric icon={ReceiptText} label={t("goodsReceipts.invoiceNumber")} value={<bdi>{receipt.invoiceNumber}</bdi>} />
             <Metric icon={Boxes} label={t("goodsReceipts.supplier")} value={receipt.supplier} />
@@ -234,7 +282,7 @@ export function SavedReceiptPage() {
         </SectionCard>
 
         <SectionCard
-          className="gap-2 py-3 sm:gap-2 sm:py-3 lg:gap-2 lg:py-3"
+          className="receipt-print-details-card gap-2 py-3 sm:gap-2 sm:py-3 lg:gap-2 lg:py-3"
           icon={Boxes}
           title={t("Receipt details", "تفاصيل الاستلام")}
           description={t(
@@ -244,50 +292,73 @@ export function SavedReceiptPage() {
           contentPadding="bare"
         >
           <DataTableScroll>
-            <Table layout="content" className="text-xs [&_td]:!px-2 [&_td]:!py-2 [&_td]:text-center [&_th]:!h-9 [&_th]:!px-2 [&_th]:text-center">
+            <Table layout="content" className="text-xs [&_td]:!px-2 [&_td]:!py-2.5 [&_td]:text-center [&_th]:!h-9 [&_th]:!bg-muted/40 [&_th]:!px-2 [&_th]:font-semibold [&_th]:text-center">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="min-w-48 ps-4">{t("goodsReceipts.sku")}</TableHead>
+                  <TableHead className="min-w-48">{t("goodsReceipts.sku")}</TableHead>
                   <TableHead className="min-w-28">{t("goodsReceipts.quantity")}</TableHead>
                   <TableHead className="min-w-32">{t("goodsReceipts.unitPrice")}</TableHead>
                   <TableHead className="min-w-32">{t("goodsReceipts.lineSubtotal")}</TableHead>
                   <TableHead className="min-w-32">{t("goodsReceipts.taxAmount")}</TableHead>
                   <TableHead className="min-w-32">{t("goodsReceipts.lineTotal")}</TableHead>
                   <TableHead className="min-w-40">{t("goodsReceipts.paymentType")}</TableHead>
-                  <TableHead className="min-w-40 pe-4">{t("goodsReceipts.generatedBatchId")}</TableHead>
+                  <TableHead className="min-w-40">{t("goodsReceipts.generatedBatchId")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {receipt.lines.map((line) => (
-                  <TableRow key={line.generatedBatchId} className="receipt-print-row">
-                    <TableCell className="ps-4">
-                      <p className="font-medium text-foreground">{line.skuName}</p>
-                      <p className="mt-0.5 font-mono text-xs text-muted-foreground">{line.skuCode}</p>
+                  <TableRow key={line.generatedBatchId} className="receipt-print-row hover:bg-primary/[0.03]">
+                    <TableCell>
+                      <div className="flex flex-col items-center gap-1">
+                        <p className="text-sm font-semibold text-foreground">{line.skuName}</p>
+                        <Badge variant="outline" className="receipt-data-pill h-5 font-mono text-[10px] text-muted-foreground">
+                          {line.skuCode}
+                        </Badge>
+                      </div>
                     </TableCell>
-                    <TableCell className="font-mono text-xs tabular-nums">
-                      {formatQuantity(line.quantityGrams, line.unitOfMeasure, language === "ar" ? "ar" : "en")}
+                    <TableCell>
+                      <strong className="font-mono text-sm font-semibold tabular-nums">
+                        {formatQuantity(line.quantityGrams, line.unitOfMeasure, language === "ar" ? "ar" : "en")}
+                      </strong>
                     </TableCell>
-                    <TableCell className="font-mono text-xs tabular-nums">{formatMoney(line.unitPricePerGram, 4)}</TableCell>
-                    <TableCell className="font-mono text-xs tabular-nums">{formatMoney(line.lineSubtotal)}</TableCell>
+                    <TableCell className="font-mono text-xs tabular-nums text-muted-foreground">{formatMoney(line.unitPricePerGram, 4)}</TableCell>
+                    <TableCell className="font-mono text-xs font-medium tabular-nums">{formatMoney(line.lineSubtotal)}</TableCell>
                     <TableCell className="text-xs">
-                      <p className="font-mono tabular-nums">{formatMoney(line.taxAmount)}</p>
-                      <p className="mt-0.5 text-[10px] text-muted-foreground">
-                        {line.taxTreatment === "taxable"
-                          ? `${t("goodsReceipts.taxable")} ${line.taxRate}%`
-                          : line.taxTreatment
-                            ? t(`goodsReceipts.${line.taxTreatment === "exempt" ? "exempt" : "zeroRated"}`)
-                            : "—"}
-                      </p>
+                      <div className="flex flex-col items-center gap-1">
+                        <strong className="font-mono font-semibold tabular-nums">
+                          <bdi dir="ltr">{formatMoney(line.taxAmount)}</bdi>
+                        </strong>
+                        <Badge variant={line.taxTreatment === "taxable" ? "info" : "outline"} className="receipt-data-pill text-[10px]">
+                          {line.taxTreatment === "taxable"
+                            ? `${t("goodsReceipts.taxable")} ${line.taxRate}%`
+                            : line.taxTreatment
+                              ? t(`goodsReceipts.${line.taxTreatment === "exempt" ? "exempt" : "zeroRated"}`)
+                              : "—"}
+                        </Badge>
+                      </div>
                     </TableCell>
-                    <TableCell className="font-mono text-xs font-semibold tabular-nums">{formatMoney(line.lineTotal)}</TableCell>
+                    <TableCell>
+                      <strong className="receipt-screen-accent inline-flex rounded-md bg-primary/10 px-2 py-1 font-mono text-sm font-bold tabular-nums text-primary">
+                        <bdi dir="ltr">{formatMoney(line.lineTotal)}</bdi>
+                      </strong>
+                    </TableCell>
                     <TableCell className="text-xs">
-                      <p>{line.paymentType ? t(`goodsReceipts.${line.paymentType}`) : "—"}</p>
-                      {line.paymentType === "credit" ? <p className="mt-0.5 text-[10px] text-muted-foreground">{line.dueDate ?? "—"}</p> : null}
+                      <Badge variant={line.paymentType === "cash" ? "success" : line.paymentType === "credit" ? "warning" : "outline"} className="receipt-data-pill">
+                        {line.paymentType ? t(`goodsReceipts.${line.paymentType}`) : "—"}
+                      </Badge>
+                      {line.paymentType === "credit" ? (
+                        <p className="mt-1 flex items-center justify-center gap-1 text-[10px] text-muted-foreground">
+                          <CalendarDays className="receipt-screen-only size-3" aria-hidden="true" />
+                          {line.dueDate ?? "—"}
+                        </p>
+                      ) : null}
                     </TableCell>
-                    <TableCell className="pe-4 text-xs">
-                      <p className="font-mono tabular-nums">{shortId(line.generatedBatchId, "BAT")}</p>
+                    <TableCell className="text-xs">
+                      <Badge variant="outline" className="receipt-data-pill font-mono text-[10px] tabular-nums">
+                        {shortId(line.generatedBatchId, "BAT")}
+                      </Badge>
                       {line.expiryDate ? (
-                        <p className="mt-0.5 text-[10px] text-muted-foreground">{t("goodsReceipts.expiryDate")}: {line.expiryDate}</p>
+                        <p className="mt-1 text-[10px] text-muted-foreground">{t("goodsReceipts.expiryDate")}: {line.expiryDate}</p>
                       ) : null}
                     </TableCell>
                   </TableRow>
@@ -297,7 +368,7 @@ export function SavedReceiptPage() {
           </DataTableScroll>
 
           <div className="border-t bg-muted/10">
-            <section className="receipt-print-section max-w-2xl p-4 sm:p-5" aria-labelledby="receipt-financial-summary">
+            <section className="receipt-print-financial receipt-print-section max-w-2xl p-4 sm:p-5" aria-labelledby="receipt-financial-summary">
               <div className="mb-4 flex items-center gap-2">
                 <CircleDollarSign className="size-4 text-muted-foreground" aria-hidden="true" />
                 <div>
@@ -318,7 +389,7 @@ export function SavedReceiptPage() {
                   <span className="text-muted-foreground">{t("goodsReceipts.taxAmount")}</span>
                   <strong className="font-mono tabular-nums">{formatMoney(taxTotal)}</strong>
                 </div>
-                <div className="flex items-center justify-between gap-4 rounded-lg bg-primary/10 p-3">
+                <div className="receipt-print-grand-total flex items-center justify-between gap-4 rounded-lg bg-primary/10 p-3">
                   <span className="font-semibold">{t("goodsReceipts.totalReceiptValue")}</span>
                   <strong className="font-mono text-lg tabular-nums text-primary">{formatMoney(receipt.totalValue)}</strong>
                 </div>
@@ -327,12 +398,6 @@ export function SavedReceiptPage() {
           </div>
         </SectionCard>
 
-        <footer className="receipt-print-only hidden border-t pt-3 text-xs text-muted-foreground">
-          <div className="flex items-center justify-between gap-4">
-            <span>{t("Printed from Maharaja Factory OS", "طُبع من نظام مصنع مهراجا")}</span>
-            <span className="font-mono" dir="ltr">{receipt.invoiceNumber}</span>
-          </div>
-        </footer>
       </div>
 
       <ConfirmDialog

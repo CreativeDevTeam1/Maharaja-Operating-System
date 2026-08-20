@@ -3,14 +3,13 @@ export type {
   Sku,
   SkuCreate,
   SkuUpdate,
+  UnitOfMeasureDefinition,
 } from "@maharaja/api/factory";
 
 export type SupplierOption = {
   id: string;
   name: string;
 };
-
-export const SKU_UNITS = ["g", "ml", "pcs"] as const;
 
 export const CREATE_SKU_CLASSIFICATIONS = ["Raw", "Consumable"] as const;
 

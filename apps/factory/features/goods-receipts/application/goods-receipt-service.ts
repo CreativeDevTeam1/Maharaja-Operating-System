@@ -19,7 +19,7 @@ export type SaveReceiptInput = {
 export interface GoodsReceiptRepository {
   getLookups(): Promise<ReceiptLookups>;
   save(input: SaveReceiptInput): Promise<SavedReceiptDetail>;
-  listSaved(): Promise<SavedReceiptSummary[]>;
+  listSaved(status?: string): Promise<SavedReceiptSummary[]>;
   getSaved(id: string): Promise<SavedReceiptDetail | null>;
   voidSaved(id: string): Promise<SavedReceiptDetail>;
   attachSignedReceipt(id: string, file: File): Promise<void>;
@@ -37,8 +37,8 @@ export class GoodsReceiptService {
     return this.repository.save(input);
   }
 
-  listSaved() {
-    return this.repository.listSaved();
+  listSaved(status?: string) {
+    return this.repository.listSaved(status);
   }
 
   getSaved(id: string) {

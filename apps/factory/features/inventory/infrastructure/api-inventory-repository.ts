@@ -100,10 +100,9 @@ function notePair(note: string | null | undefined, status: string): Bilingual {
   return note?.trim() ? bilingual(note) : statusPair(status);
 }
 
-function formatQuantityG(value: number) {
-  if (!Number.isFinite(value)) return "0 g";
-  if (Math.abs(value) >= 1000) return `${(value / 1000).toLocaleString("en-US", { maximumFractionDigits: 2 })} kg`;
-  return `${value.toLocaleString("en-US", { maximumFractionDigits: 2 })} g`;
+function formatQuantityG(value: number, unit = "g") {
+  if (!Number.isFinite(value)) return `0 ${unit}`;
+  return `${value.toLocaleString("en-US", { maximumFractionDigits: unit === "pcs" ? 0 : 4 })} ${unit}`;
 }
 
 function formatMoney(value: number) {
@@ -127,7 +126,10 @@ function agePair(value?: string | null): Bilingual {
 /** English side only — for the few fields typed as a plain string. */
 const ageLabel = (value?: string | null) => agePair(value).en;
 
-function mapCurrentStock(row: CurrentStockResponse): CurrentStockItem {
+export function mapCurrentStock(row: CurrentStockResponse): CurrentStockItem {
+  const quantity = row.quantity ?? row.quantityG;
+  const currentWacPerUnit = row.currentWacPerUnit ?? row.currentWacPerG;
+
   return {
     skuId: row.skuId,
     skuCode: row.skuCode,
@@ -136,22 +138,25 @@ function mapCurrentStock(row: CurrentStockResponse): CurrentStockItem {
     locationId: row.locationId,
     locationCode: row.locationCode,
     quantityG: row.quantityG,
+    quantity,
+    unitOfMeasure: row.unitOfMeasure ?? "g",
     currentWacPerG: row.currentWacPerG,
+    currentWacPerUnit,
     stockValue: row.stockValue,
   };
 }
 
 function stockToLowStock(items: CurrentStockItem[]): LowStockItem[] {
   return [...items]
-    .sort((a, b) => a.quantityG - b.quantityG)
+    .sort((a, b) => a.quantity - b.quantity)
     .slice(0, 5)
     .map((item) => ({
       name: bilingual(
         `${item.skuName.en} · ${item.locationCode}`,
         `${item.skuName.ar} · ${item.locationCode}`,
       ),
-      value: formatQuantityG(item.quantityG),
-      reorder: item.quantityG <= 0 ? translateKey("en", "inventory.review") : formatQuantityG(item.quantityG * 2),
+      value: formatQuantityG(item.quantity, item.unitOfMeasure),
+      reorder: item.quantity <= 0 ? translateKey("en", "inventory.review") : formatQuantityG(item.quantity * 2, item.unitOfMeasure),
     }));
 }
 
@@ -170,6 +175,20 @@ function skuLabel(skus: Map<string, Sku>, skuId: string): Bilingual {
   return row ? codePair(row) : bilingual(shortId(skuId, "SKU"));
 }
 
+function quantitySummary<T>(
+  rows: T[],
+  skus: Map<string, Sku>,
+  skuId: (row: T) => string,
+  quantity: (row: T) => number,
+) {
+  const totals = new Map<string, number>();
+  for (const row of rows) {
+    const unit = skus.get(skuId(row))?.unitOfMeasure ?? "g";
+    totals.set(unit, (totals.get(unit) ?? 0) + quantity(row));
+  }
+  return [...totals].map(([unit, value]) => formatQuantityG(value, unit)).join(" + ") || "0";
+}
+
 function statusTone(status: string) {
   const normalized = status.toLowerCase();
   if (normalized.includes("reject") || normalized.includes("discrep")) return "danger" as const;
@@ -179,13 +198,9 @@ function statusTone(status: string) {
 
 function stockForSku(rows: CurrentStockResponse[], skuId: string) {
   return rows.filter((row) => row.skuId === skuId).reduce((sum, row) => ({
-    quantity: sum.quantity + row.quantityG,
+    quantity: sum.quantity + (row.quantity ?? row.quantityG),
     value: sum.value + row.stockValue,
   }), { quantity: 0, value: 0 });
-}
-
-function sum<T>(rows: T[], selector: (row: T) => number) {
-  return rows.reduce((total, row) => total + selector(row), 0);
 }
 
 export class ApiFactoryInventoryRepository implements FactoryInventoryRepository {
@@ -293,8 +308,8 @@ export class ApiFactoryInventoryRepository implements FactoryInventoryRepository
       partial: kitchenRows.filter((row) => row.status.toLowerCase().includes("partial") || row.status.toLowerCase().includes("discrep")).slice(0, 5).map((row) => ({
         ref: shortRef("KR", row.id),
         station: firstLineLabel(skusById, row),
-        issued: Math.round(row.lines.reduce((sum, line) => sum + (line.approvedQtyG ?? 0), 0)),
-        total: Math.round(row.lines.reduce((sum, line) => sum + line.requestedQtyG, 0)),
+        issued: quantitySummary(row.lines, skusById, (line) => line.itemId, (line) => line.approvedQtyG ?? 0),
+        total: quantitySummary(row.lines, skusById, (line) => line.itemId, (line) => line.requestedQtyG),
         missing: statusPair(row.status),
       })),
       pending: kitchenRows.filter((row) => row.approvedAt && !row.dispatchedAt).slice(0, 4).map((row) => ({
@@ -319,15 +334,13 @@ export class ApiFactoryInventoryRepository implements FactoryInventoryRepository
         approved: agePair(row.approvedAt),
       })),
       dispatchQty: branchRows.filter((row) => row.dispatchedAt).slice(0, 3).map((row) => {
-        const approved = sum(row.lines, (line) => line.approvedQtyG ?? 0);
-        const dispatched = sum(row.lines, (line) => line.dispatchedQtyG ?? line.approvedQtyG ?? 0);
         return {
           ref: row.externalRequestNumber ?? shortRef("BR", row.id),
           branch: locationLabel(locationsById, row.branchLocationId, "inventory.branch"),
-          approved: formatQuantityG(approved),
-          dispatched: formatQuantityG(dispatched),
-          variance: formatQuantityG(dispatched - approved),
-          tone: dispatched === approved ? "success" as const : "warning" as const,
+          approved: quantitySummary(row.lines, skusById, (line) => line.skuId, (line) => line.approvedQtyG ?? 0),
+          dispatched: quantitySummary(row.lines, skusById, (line) => line.skuId, (line) => line.dispatchedQtyG ?? line.approvedQtyG ?? 0),
+          variance: quantitySummary(row.lines, skusById, (line) => line.skuId, (line) => (line.dispatchedQtyG ?? line.approvedQtyG ?? 0) - (line.approvedQtyG ?? 0)),
+          tone: row.lines.every((line) => (line.dispatchedQtyG ?? line.approvedQtyG ?? 0) === (line.approvedQtyG ?? 0)) ? "success" as const : "warning" as const,
         };
       }),
       confirmation: branchRows.filter((row) => row.dispatchedAt).slice(0, 4).map((row) => ({
@@ -342,34 +355,29 @@ export class ApiFactoryInventoryRepository implements FactoryInventoryRepository
     const approvedConsumption = employeeLines.filter(({ row }) => row.status.toLowerCase().includes("approved"));
     const pendingConsumption = employeeLines.filter(({ row }) => row.status.toLowerCase().includes("pending"));
     const rejectedConsumption = employeeLines.filter(({ row }) => row.status.toLowerCase().includes("reject"));
-    const totalConsumptionQty = sum(employeeLines, ({ line }) => line.quantityG);
-    const approvedConsumptionQty = sum(approvedConsumption, ({ line }) => line.quantityG);
-    const pendingConsumptionQty = sum(pendingConsumption, ({ line }) => line.quantityG);
-    const rejectedConsumptionQty = sum(rejectedConsumption, ({ line }) => line.quantityG);
-
     const employeeConsumption = {
       todays: employeeLines.slice(0, 5).map(({ row, line }) => ({
         employee: bilingual(row.consumptionNumber),
         sku: skuLabel(skusById, line.skuId),
-        grams: formatQuantityG(line.quantityG),
+        grams: formatQuantityG(line.quantityG, skusById.get(line.skuId)?.unitOfMeasure),
         status: row.status.toLowerCase().includes("approved") ? "approved" as const : row.status.toLowerCase().includes("reject") ? "rejected" as const : "pending" as const,
       })),
       pendingGm: pendingConsumption.slice(0, 6).map(({ row, line }) => ({
         employee: bilingual(row.consumptionNumber),
         sku: skuLabel(skusById, line.skuId),
-        grams: formatQuantityG(line.quantityG),
+        grams: formatQuantityG(line.quantityG, skusById.get(line.skuId)?.unitOfMeasure),
         submitted: ageLabel(row.consumptionDate),
       })),
       approvedToday: approvedConsumption.slice(0, 5).map(({ row, line }) => ({
         employee: bilingual(row.consumptionNumber),
         sku: skuLabel(skusById, line.skuId),
-        grams: formatQuantityG(line.quantityG),
+        grams: formatQuantityG(line.quantityG, skusById.get(line.skuId)?.unitOfMeasure),
       })),
       totals: [
-        { label: catalog("inventory.total"), value: formatQuantityG(totalConsumptionQty), tone: "default" as const },
-        { label: catalog("inventory.approved"), value: formatQuantityG(approvedConsumptionQty), tone: "success" as const },
-        { label: catalog("inventory.pending"), value: formatQuantityG(pendingConsumptionQty), tone: "warning" as const },
-        { label: catalog("inventory.rejected"), value: formatQuantityG(rejectedConsumptionQty), tone: "danger" as const },
+        { label: catalog("inventory.total"), value: quantitySummary(employeeLines, skusById, ({ line }) => line.skuId, ({ line }) => line.quantityG), tone: "default" as const },
+        { label: catalog("inventory.approved"), value: quantitySummary(approvedConsumption, skusById, ({ line }) => line.skuId, ({ line }) => line.quantityG), tone: "success" as const },
+        { label: catalog("inventory.pending"), value: quantitySummary(pendingConsumption, skusById, ({ line }) => line.skuId, ({ line }) => line.quantityG), tone: "warning" as const },
+        { label: catalog("inventory.rejected"), value: quantitySummary(rejectedConsumption, skusById, ({ line }) => line.skuId, ({ line }) => line.quantityG), tone: "danger" as const },
       ],
     };
 
@@ -378,21 +386,21 @@ export class ApiFactoryInventoryRepository implements FactoryInventoryRepository
         ref: row.adjustmentNumber,
         type: reasonPair(row.reasonCode),
         description: notePair(row.notes, row.status),
-        qty: formatQuantityG(sum(row.lines, (line) => Math.abs(line.quantityG))),
+        qty: quantitySummary(row.lines, skusById, (line) => line.skuId, (line) => Math.abs(line.quantityG)),
         tone: statusTone(row.status),
       })),
       approvedWeek: adjustmentRows.filter((row) => row.status.toLowerCase().includes("approved")).slice(0, 3).map((row) => ({
         ref: row.adjustmentNumber,
         type: reasonPair(row.reasonCode),
         description: notePair(row.notes, "APPROVED"),
-        qty: formatQuantityG(sum(row.lines, (line) => Math.abs(line.quantityG))),
+        qty: quantitySummary(row.lines, skusById, (line) => line.skuId, (line) => Math.abs(line.quantityG)),
         approvedBy: "GM",
       })),
       rejectedWeek: adjustmentRows.filter((row) => row.status.toLowerCase().includes("reject")).slice(0, 3).map((row) => ({
         ref: row.adjustmentNumber,
         type: reasonPair(row.reasonCode),
         description: notePair(row.notes, "REJECTED"),
-        qty: formatQuantityG(sum(row.lines, (line) => Math.abs(line.quantityG))),
+        qty: quantitySummary(row.lines, skusById, (line) => line.skuId, (line) => Math.abs(line.quantityG)),
         reason: notePair(row.notes, row.status),
       })),
     };

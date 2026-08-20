@@ -54,6 +54,16 @@ export type SupplierStatusUpdate = {
 
 // ─── SKUs ────────────────────────────────────────────────────────────────────
 
+export type UnitOfMeasureDefinition = {
+  code: string;
+  nameEn: string;
+  nameAr: string;
+  unitFamily: "mass" | "volume" | "count" | string;
+  conversionFactorToBase: number;
+  isBaseUnit: boolean;
+  decimalPlaces: number;
+};
+
 export type Sku = TimestampedEntity &
   BilingualName & {
     id: string;
@@ -96,7 +106,10 @@ export type CurrentStockResponse = {
   locationId: string;
   locationCode: string;
   quantityG: number;
+  quantity?: number;
+  unitOfMeasure?: string;
   currentWacPerG: number;
+  currentWacPerUnit?: number;
   stockValue: number;
   earliestExpiry?: string | null;
 };

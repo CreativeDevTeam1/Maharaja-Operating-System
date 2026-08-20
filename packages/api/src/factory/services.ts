@@ -109,6 +109,7 @@ import type {
   SkuCreate,
   SkuStatusUpdate,
   SkuUpdate,
+  UnitOfMeasureDefinition,
   Supplier,
   SupplierCreate,
   SupplierStatusUpdate,
@@ -176,6 +177,8 @@ export function skusApi(client: ApiClient) {
   return {
     classifications: () =>
       client.get<string[]>("/api/factory/skus/classifications"),
+    unitsOfMeasure: () =>
+      client.get<UnitOfMeasureDefinition[]>("/api/factory/skus/units-of-measure"),
     list: (params: ListSkusParams = {}) =>
       client.get<Sku[]>(
         `/api/factory/skus${qs({
