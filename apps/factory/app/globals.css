@@ -1,2 +1,62 @@
 /* Factory-specific global styles belong here. Shared RTL typography, theme
    tokens, focus, motion, and component behavior live in @maharaja/ui. */
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  body {
+    background: white !important;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  .receipt-print-root,
+  .receipt-print-root * {
+    visibility: visible;
+  }
+
+  .receipt-print-root {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    background: white !important;
+    color: black !important;
+  }
+
+  .receipt-print-only {
+    display: block !important;
+  }
+
+  .receipt-print-hidden {
+    display: none !important;
+  }
+
+  .receipt-print-section,
+  .receipt-print-row {
+    break-inside: avoid;
+  }
+
+  .receipt-print-root [data-slot="card"] {
+    box-shadow: none !important;
+  }
+
+  .receipt-print-root [data-slot="table-container"] {
+    overflow: visible !important;
+  }
+
+  .receipt-print-root table {
+    font-size: 10px;
+  }
+
+  .receipt-print-root th,
+  .receipt-print-root td {
+    min-width: 0 !important;
+    padding: 4px !important;
+    white-space: normal !important;
+  }
+}

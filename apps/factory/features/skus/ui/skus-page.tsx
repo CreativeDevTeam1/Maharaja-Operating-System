@@ -146,28 +146,37 @@ export function SkusPage() {
         />
         <CardContent className="p-0">
             <DataTableScroll>
-              <Table>
+              <Table className="[&_td]:text-center [&_th]:text-center">
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="ps-4 w-32">{t("skus.code")}</TableHead>
-                    <TableHead>{t("skus.englishName")}</TableHead>
-                    <TableHead className="hidden sm:table-cell">{t("skus.arabicName")}</TableHead>
+                    {language === "ar" ? (
+                      <>
+                        <TableHead className="ps-4">{t("skus.arabicName")}</TableHead>
+                        <TableHead className="hidden sm:table-cell">{t("skus.englishName")}</TableHead>
+                        <TableHead className="w-32">{t("skus.code")}</TableHead>
+                      </>
+                    ) : (
+                      <>
+                        <TableHead className="ps-4 w-32">{t("skus.code")}</TableHead>
+                        <TableHead>{t("skus.englishName")}</TableHead>
+                        <TableHead className="hidden sm:table-cell">{t("skus.arabicName")}</TableHead>
+                      </>
+                    )}
                     <TableHead className="hidden md:table-cell w-36">{t("skus.classification")}</TableHead>
                     <TableHead className="hidden md:table-cell w-24">{t("skus.unit")}</TableHead>
-                    <TableHead className="hidden lg:table-cell">{t("skus.supplier")}</TableHead>
                     <TableHead className="w-28 text-center">{t("skus.status")}</TableHead>
                     <TableActionHead actionCount={3}>{t("skus.actions")}</TableActionHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {list.status === "loading" ? (
-                    <TableStateRow colSpan={8} state="loading">{t("common.loadingRows")}</TableStateRow>
+                    <TableStateRow colSpan={7} state="loading">{t("common.loadingRows")}</TableStateRow>
                   ) : null}
                   {list.status === "error" ? (
-                    <TableStateRow colSpan={8} state="error">{list.error}</TableStateRow>
+                    <TableStateRow colSpan={7} state="error">{list.error}</TableStateRow>
                   ) : null}
                   {list.status === "ready" && filtered.length === 0 ? (
-                    <TableStateRow colSpan={8}>
+                    <TableStateRow colSpan={7}>
                       <p className="font-medium text-foreground">{t("skus.noSkusFound")}</p>
                       <p className="mt-1 text-xs">
                         {search || classFilter !== "all"
@@ -178,20 +187,33 @@ export function SkusPage() {
                   ) : null}
                   {list.status === "ready" ? pagination.pageItems.map((sku) => (
                     <TableRow key={sku.id} className={!sku.isActive ? "opacity-60" : undefined}>
-                      <TableCell className="ps-4">
-                        <span className="font-mono text-xs tabular-nums bg-muted text-muted-foreground px-1.5 py-0.5 rounded">{sku.code}</span>
-                      </TableCell>
-                      <TableCell className="font-medium">{sku.nameEn}</TableCell>
-                      <TableCell className="hidden sm:table-cell text-muted-foreground">
-                        <span dir="rtl">{sku.nameAr}</span>
-                      </TableCell>
+                      {language === "ar" ? (
+                        <>
+                          <TableCell className="ps-4 font-medium"><span dir="rtl">{sku.nameAr}</span></TableCell>
+                          <TableCell className="hidden sm:table-cell text-muted-foreground" dir="ltr">{sku.nameEn}</TableCell>
+                          <TableCell>
+                            <span className="font-mono text-xs tabular-nums bg-muted text-muted-foreground px-1.5 py-0.5 rounded">{sku.code}</span>
+                          </TableCell>
+                        </>
+                      ) : (
+                        <>
+                          <TableCell className="ps-4">
+                            <span className="font-mono text-xs tabular-nums bg-muted text-muted-foreground px-1.5 py-0.5 rounded">{sku.code}</span>
+                          </TableCell>
+                          <TableCell className="font-medium">{sku.nameEn}</TableCell>
+                          <TableCell className="hidden sm:table-cell text-muted-foreground">
+                            <span dir="rtl">{sku.nameAr}</span>
+                          </TableCell>
+                        </>
+                      )}
                       <TableCell className="hidden md:table-cell">
                         <Badge variant="outline" className={classificationColor(sku.classification)}>
                           {classificationLabel(sku.classification, language)}
                         </Badge>
                       </TableCell>
-                      <TableCell className="hidden md:table-cell font-mono text-sm tabular-nums text-muted-foreground">{sku.unitOfMeasure}</TableCell>
-                      <TableCell className="hidden lg:table-cell text-sm text-muted-foreground">{sku.supplierName || "—"}</TableCell>
+                      <TableCell className="hidden md:table-cell text-sm text-muted-foreground">
+                        {t(`skus.unit.${sku.unitOfMeasure}`)}
+                      </TableCell>
                       <TableCell className="text-center">
                         <Badge
                           variant="outline"

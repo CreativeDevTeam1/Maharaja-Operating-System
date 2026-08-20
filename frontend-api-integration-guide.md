@@ -564,14 +564,18 @@ Request DTO: `GoodsReceiptRequestDto`
   "supplierId": "supplier-guid",
   "locationId": "warehouse-location-guid",
   "invoiceDate": "2026-06-01T00:00:00Z",
-  "vatRate": 0.14,
   "notes": "Delivered by supplier",
   "attachmentId": "optional-attachment-guid",
   "lines": [
     {
       "skuId": "sku-guid",
       "quantityReceived": 2500,
-      "unitCost": 0.05
+      "unitCost": 0.05,
+      "paymentType": "credit",
+      "paymentTerms": "net-30",
+      "dueDate": "2026-07-01",
+      "taxTreatment": "taxable",
+      "taxRate": 14
     }
   ]
 }
@@ -582,6 +586,7 @@ Response: `GoodsReceiptResponseDto`
 Frontend use:
 - Upload invoice image/PDF first if needed, then pass `attachmentId`.
 - Show created inventory batch ids from response lines.
+- Payment type, payment terms, due date, tax treatment, and tax rate belong to each SKU line. Cash lines send `null` terms and due date.
 
 ### Void Goods Receipt
 

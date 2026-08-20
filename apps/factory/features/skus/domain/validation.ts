@@ -1,4 +1,4 @@
-import type { SkuCreate } from "./types";
+import { SKU_UNITS, type SkuCreate } from "./types";
 
 export type SkuFormErrors = Partial<Record<keyof SkuCreate | "form", string>>;
 
@@ -10,6 +10,9 @@ export function validateSkuForm(values: SkuCreate): SkuFormErrors {
   if (!values.nameAr.trim()) errors.nameAr = "Arabic name is required.";
   if (!values.classification) errors.classification = "Classification is required.";
   if (!values.unitOfMeasure.trim()) errors.unitOfMeasure = "Unit of measure is required.";
+  else if (!SKU_UNITS.includes(values.unitOfMeasure as (typeof SKU_UNITS)[number])) {
+    errors.unitOfMeasure = "Unit of measure must be g, ml or pcs.";
+  }
   if (
     values.deviationTolerancePercent !== undefined
     && (values.deviationTolerancePercent < 0 || values.deviationTolerancePercent > 100)

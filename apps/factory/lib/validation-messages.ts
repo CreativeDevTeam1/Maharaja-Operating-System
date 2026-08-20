@@ -37,6 +37,7 @@ const validationMessagesAr: Record<string, string> = {
   "Unable to save receipt.": "تعذر حفظ الإيصال.",
   "Unable to sign in. Try again.": "تعذر تسجيل الدخول. حاول مرة أخرى.",
   "Unit of measure is required.": "وحدة القياس مطلوبة.",
+  "Unit of measure must be g, ml or pcs.": "وحدة القياس يجب أن تكون جم أو مل أو قطعة.",
   "Unit price must be greater than zero": "يجب أن يكون سعر الوحدة أكبر من صفر",
   "Username or email is required.": "اسم المستخدم أو البريد الإلكتروني مطلوب.",
 };

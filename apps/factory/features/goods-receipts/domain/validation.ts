@@ -24,6 +24,7 @@ export function calculateBlockingErrors({
   if (details.some((item) => item.line.perishable && !item.line.expiryDate)) {
     errors.add("Expiry missing for perishable SKU");
   }
+  if (details.some((item) => item.errors.length > 0)) errors.add("Invalid receipt line");
 
   return Array.from(errors);
 }

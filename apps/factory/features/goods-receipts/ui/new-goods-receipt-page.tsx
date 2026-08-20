@@ -33,13 +33,13 @@ import {
   UnsavedChangesGuard,
 } from "@/components";
 import { useFactoryTranslation, usePagination } from "../../../lib";
-import { useReceiptDraft, type InvoiceTypeOption } from "../application/use-receipt-draft";
-import { formatGrams, formatMoney } from "../domain/formatting";
+import { useReceiptDraft } from "../application/use-receipt-draft";
+import { formatMoney, formatQuantity } from "../domain/formatting";
 import type { BlockingErrorKey, LineErrorKey, ReceiptLineInput } from "../domain/types";
 import { ReceiptLineDialog } from "./receipt-line-dialog";
 
 export function NewGoodsReceiptPage() {
-  const { t, dir, isRtl } = useFactoryTranslation();
+  const { t, dir, isRtl, language } = useFactoryTranslation();
   const router = useRouter();
   const controller = useReceiptDraft();
 
@@ -50,16 +50,6 @@ export function NewGoodsReceiptPage() {
   const [dialogSession, setDialogSession] = React.useState(0);
   const dialogTriggerRef = React.useRef<HTMLElement | null>(null);
 
-  const invoiceTypeOptions: InvoiceTypeOption[] = React.useMemo(
-    () => [
-      { value: "cash-tax", label: t("goodsReceipts.cashWithTax") },
-      { value: "cash-no-tax", label: t("goodsReceipts.cashWithoutTax") },
-      { value: "postponed-tax", label: t("goodsReceipts.postponedWithTax") },
-      { value: "postponed-no-tax", label: t("goodsReceipts.postponedWithoutTax") },
-    ],
-    [t],
-  );
-
   const blockingErrorLabel = React.useCallback(
     (key: BlockingErrorKey) => {
       const labels: Record<BlockingErrorKey, string> = {
@@ -69,6 +59,7 @@ export function NewGoodsReceiptPage() {
         "Quantity less than or equal to zero": t("goodsReceipts.quantityLessThanOrEqualTo"),
         "Upload failure": t("goodsReceipts.uploadFailure"),
         "Finance export failure warning": t("goodsReceipts.financeExportFailureWarning"),
+        "Invalid receipt line": t("goodsReceipts.invalidReceiptLine"),
       };
       return labels[key];
     },
@@ -83,6 +74,8 @@ export function NewGoodsReceiptPage() {
         "Quantity must be greater than zero": t("goodsReceipts.quantityMustBeGreaterThanZero"),
         "Unit price must be greater than zero": t("goodsReceipts.unitPriceMustBeGreaterThan"),
         "Expiry required": t("goodsReceipts.expiryRequired"),
+        "Due date required for credit": t("goodsReceipts.dueDateRequiredForCredit"),
+        "Tax rate must be between 0 and 100": t("goodsReceipts.invalidTaxRate"),
       };
       return labels[key];
     },
@@ -107,9 +100,9 @@ export function NewGoodsReceiptPage() {
   }
 
   async function submitReceipt() {
-    const result = await controller.save(invoiceTypeOptions);
+    const result = await controller.save();
     if (result) {
-      router.push(`/dashboard/inventory/goods-receipts/saved?id=${encodeURIComponent(result.purchaseInvoiceId)}`);
+      router.push(`/dashboard/inventory/goods-receipts?highlight=${encodeURIComponent(result.purchaseInvoiceId)}`);
     }
   }
 
@@ -156,7 +149,7 @@ export function NewGoodsReceiptPage() {
           action={
             <Button className="gap-1.5" onClick={openCreate} disabled={controller.loading}>
               {controller.loading ? <Spinner className="size-4" /> : <Plus aria-hidden="true" className="size-4" />}
-              {t("goodsReceipts.addNewLine")}
+              {t("goodsReceipts.addNewReceipt")}
             </Button>
           }
         />
@@ -166,7 +159,6 @@ export function NewGoodsReceiptPage() {
             title={t("goodsReceipts.receiptLines")}
             description={t("goodsReceipts.receiptLinesSummary", {
               lines: controller.details.length,
-              quantity: formatGrams(controller.totals.totalQuantity),
               value: formatMoney(controller.totals.totalValue),
             })}
             leading={<PackagePlus aria-hidden="true" className="size-4 text-muted-foreground" />}
@@ -190,9 +182,11 @@ export function NewGoodsReceiptPage() {
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
                     <TableHead className="min-w-52 ps-4">{t("goodsReceipts.skuDropdown")}</TableHead>
-                    <TableHead className="min-w-32">{t("goodsReceipts.quantityInGrams")}</TableHead>
-                    <TableHead className="min-w-36">{t("goodsReceipts.unitPricePerGram")}</TableHead>
+                    <TableHead className="min-w-32">{t("goodsReceipts.quantity")}</TableHead>
+                    <TableHead className="min-w-36">{t("goodsReceipts.unitPrice")}</TableHead>
                     <TableHead className="min-w-36">{t("goodsReceipts.expiryDate")}</TableHead>
+                    <TableHead className="min-w-40">{t("goodsReceipts.paymentType")}</TableHead>
+                    <TableHead className="min-w-40">{t("goodsReceipts.taxTreatment")}</TableHead>
                     <TableHead className="min-w-28">{t("goodsReceipts.lineTotal")}</TableHead>
                     <TableHead className="min-w-36">{t("goodsReceipts.validationStatus")}</TableHead>
                     <TableActionHead actionCount={2}>{t("goodsReceipts.actions")}</TableActionHead>
@@ -200,7 +194,7 @@ export function NewGoodsReceiptPage() {
                 </TableHeader>
                 <TableBody>
                   {controller.loading ? (
-                    <TableStateRow colSpan={7} state="loading">{t("common.loadingRows")}</TableStateRow>
+                    <TableStateRow colSpan={9} state="loading">{t("common.loadingRows")}</TableStateRow>
                   ) : null}
                   {pagination.pageItems.map(({ line, sku, quantity, unitPrice, lineTotal, errors }) => (
                     <TableRow key={line.id}>
@@ -208,7 +202,9 @@ export function NewGoodsReceiptPage() {
                         {sku ? `${sku.code} - ${isRtl ? sku.nameAr ?? sku.name : sku.nameEn ?? sku.name}` : t("goodsReceipts.skuRequired")}
                       </TableCell>
                       <TableCell className="font-mono text-xs tabular-nums">
-                        {Number.isFinite(quantity) && quantity > 0 ? formatGrams(quantity) : "—"}
+                        {Number.isFinite(quantity) && quantity > 0 && sku
+                          ? formatQuantity(quantity, sku.unitOfMeasure, language === "ar" ? "ar" : "en")
+                          : "—"}
                       </TableCell>
                       <TableCell className="font-mono text-xs tabular-nums">
                         {Number.isFinite(unitPrice) && unitPrice > 0 ? formatMoney(unitPrice, 3) : "—"}
@@ -217,6 +213,16 @@ export function NewGoodsReceiptPage() {
                         {line.expiryDate || (line.perishable ? "—" : t("goodsReceipts.no"))}
                         {/* ponytail: perishability is a name-keyword guess (isLikelyPerishable);
                             upgrade path is a Perishable/ShelfLifeDays field on the SKU. */}
+                      </TableCell>
+                      <TableCell className="text-xs">
+                        {line.paymentType === "cash"
+                          ? t("goodsReceipts.cash")
+                          : `${t("goodsReceipts.credit")} · ${line.dueDate || "—"}`}
+                      </TableCell>
+                      <TableCell className="text-xs">
+                        {line.taxTreatment === "taxable"
+                          ? `${t("goodsReceipts.taxable")} ${line.taxRate}%`
+                          : t(`goodsReceipts.${line.taxTreatment === "exempt" ? "exempt" : "zeroRated"}`)}
                       </TableCell>
                       <TableCell className="font-mono text-xs font-semibold tabular-nums">{formatMoney(lineTotal)}</TableCell>
                       <TableCell>
@@ -270,7 +276,6 @@ export function NewGoodsReceiptPage() {
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         controller={controller}
-        invoiceTypeOptions={invoiceTypeOptions}
         editingLine={editingLine}
         lineErrorLabel={lineErrorLabel}
         returnFocusRef={dialogTriggerRef}

@@ -52,7 +52,7 @@ function RefinementsFilter({ isRtl, initial = [], ...props }: DemoProps) {
   return (
     <FilterMultiSelect
       label={isRtl ? "عوامل التصفية" : "Refinements"}
-      placeholder={isRtl ? "كل السطور" : "All lines"}
+      placeholder={isRtl ? "كل الأصناف" : "All lines"}
       clearLabel={isRtl ? "مسح عوامل التصفية" : "Clear refinements"}
       summaryLabel={(count) => (isRtl ? `${count} عوامل تصفية` : `${count} refinements`)}
       options={refinementOptions(isRtl)}
@@ -75,7 +75,7 @@ const playCopy = {
   },
   rtl: {
     trigger: "عوامل التصفية",
-    placeholder: "كل السطور",
+    placeholder: "كل الأصناف",
     partial: "الجزئية فقط",
     discrepancy: "الاختلافات فقط",
     clear: "مسح عوامل التصفية",

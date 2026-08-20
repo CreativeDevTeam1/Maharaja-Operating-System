@@ -28,6 +28,11 @@ function newReceiptLine(sku?: SkuOption): ReceiptLineInput {
     unitPrice: "",
     expiryDate: "",
     perishable: sku?.perishable ?? false,
+    paymentType: "cash",
+    paymentTerms: "net-30",
+    dueDate: "",
+    taxTreatment: "taxable",
+    taxRate: "14",
   };
 }
 
@@ -35,11 +40,6 @@ function newReceiptLine(sku?: SkuOption): ReceiptLineInput {
 export function blankReceiptLine(sku?: SkuOption): ReceiptLineInput {
   return newReceiptLine(sku);
 }
-
-export type InvoiceTypeOption = {
-  value: ReceiptDraft["invoiceType"];
-  label: string;
-};
 
 export type ReceiptDraftController = {
   loading: boolean;
@@ -56,19 +56,15 @@ export type ReceiptDraftController = {
   saveError: string | null;
   saveResult: SavedReceiptDetail | null;
   setSupplierId(id: string): void;
-  setLocationId(id: string): void;
   setInvoiceNumber(value: string): void;
   setInvoiceDate(value: string): void;
-  setInvoiceType(value: ReceiptDraft["invoiceType"]): void;
-  setPaymentTerms(value: ReceiptDraft["paymentTerms"]): void;
-  setDueDate(value: string): void;
   setAttachment(file: File | null): void;
   updateLine(id: string, patch: Partial<ReceiptLineInput>): void;
   addLine(): void;
   upsertLines(lines: ReceiptLineInput[]): void;
   removeLine(id: string): void;
   setValidated(value: boolean): void;
-  save(invoiceTypeOptions: InvoiceTypeOption[]): Promise<SavedReceiptDetail | null>;
+  save(): Promise<SavedReceiptDetail | null>;
 };
 
 function draftSignature(draft: ReceiptDraft) {
@@ -86,9 +82,6 @@ export function useReceiptDraft(): ReceiptDraftController {
     locationId: "",
     invoiceNumber: "",
     invoiceDate: todayIsoDate(),
-    invoiceType: "cash-tax",
-    paymentTerms: "net-30",
-    dueDate: "",
     attachment: null,
     attachmentError: null,
     // The workflow starts empty; lines are added through the dialog.
@@ -111,7 +104,7 @@ export function useReceiptDraft(): ReceiptDraftController {
           const initialized = {
             ...current,
             supplierId: next.suppliers[0]?.id ?? "",
-            locationId: next.receivingLocations.find((location) => location.isDefault)?.id ?? next.receivingLocations[0]?.id ?? "",
+            locationId: next.receivingLocations.find((location) => location.code === "FACTORY-MAIN")?.id ?? "",
             lines: [],
           };
           setBaseline(draftSignature(initialized));
@@ -166,26 +159,6 @@ export function useReceiptDraft(): ReceiptDraftController {
     },
     [clearSaveResult],
   );
-
-  const setLocationId = React.useCallback(
-    (id: string) => {
-      clearSaveResult();
-      setDraft((current) => ({ ...current, locationId: id }));
-    },
-    [clearSaveResult],
-  );
-
-  const setInvoiceType = React.useCallback((value: ReceiptDraft["invoiceType"]) => {
-    setDraft((current) => ({ ...current, invoiceType: value }));
-  }, []);
-
-  const setPaymentTerms = React.useCallback((value: ReceiptDraft["paymentTerms"]) => {
-    setDraft((current) => ({ ...current, paymentTerms: value }));
-  }, []);
-
-  const setDueDate = React.useCallback((value: string) => {
-    setDraft((current) => ({ ...current, dueDate: value }));
-  }, []);
 
   const setAttachment = React.useCallback(
     (file: File | null) => {
@@ -252,7 +225,7 @@ export function useReceiptDraft(): ReceiptDraftController {
   );
 
   const save = React.useCallback(
-    async (invoiceTypeOptions: InvoiceTypeOption[]) => {
+    async () => {
       setValidated(true);
       setSaveResult(null);
       setSaveError(null);
@@ -266,7 +239,6 @@ export function useReceiptDraft(): ReceiptDraftController {
           totalQuantity: totals.totalQuantity,
           totalValue: totals.totalValue,
           financeWarning,
-          invoiceTypeLabel: invoiceTypeOptions.find((option) => option.value === draft.invoiceType)?.label ?? draft.invoiceType,
         });
         setSaveResult(result);
         return result;
@@ -295,12 +267,8 @@ export function useReceiptDraft(): ReceiptDraftController {
     saveError,
     saveResult,
     setSupplierId,
-    setLocationId,
     setInvoiceNumber,
     setInvoiceDate,
-    setInvoiceType,
-    setPaymentTerms,
-    setDueDate,
     setAttachment,
     updateLine,
     addLine,

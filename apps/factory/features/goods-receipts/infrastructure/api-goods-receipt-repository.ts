@@ -1,7 +1,8 @@
-import type { CurrentStockResponse, GoodsReceiptDetailResponse, GoodsReceiptResponse, LocationResponse, Sku, Supplier } from "@maharaja/api/factory";
+import type { CurrentStockResponse, GoodsReceiptDetailResponse, GoodsReceiptLineRequest, GoodsReceiptResponse, LocationResponse, Sku, Supplier } from "@maharaja/api/factory";
 import { attachmentsApi, goodsReceiptsApi, inventoryApi, locationsApi, skusApi, suppliersApi } from "../../../lib/api";
 import type { GoodsReceiptRepository, SaveReceiptInput } from "../application/goods-receipt-service";
 import type { ReceiptLookups, SavedReceiptDetail, SavedReceiptSummary, SkuOption, SupplierOption } from "../domain/types";
+import type { LineDetail } from "../domain/calculations";
 
 const STORAGE_KEY = "maharaja_last_goods_receipt";
 const EMPTY_GUID = "00000000-0000-0000-0000-000000000000";
@@ -47,6 +48,7 @@ function toSkuOption(stockRows: CurrentStockResponse[], sku: Sku): SkuOption {
     id: sku.id,
     code: sku.code,
     name: sku.nameEn,
+    unitOfMeasure: sku.unitOfMeasure,
     nameEn: sku.nameEn,
     nameAr: sku.nameAr,
     isActive: sku.isActive,
@@ -56,25 +58,22 @@ function toSkuOption(stockRows: CurrentStockResponse[], sku: Sku): SkuOption {
   };
 }
 
-function invoiceTypeLabel(value: SaveReceiptInput["draft"]["invoiceType"], fallback: string) {
-  if (value === "cash-tax") return "Cash with tax";
-  if (value === "cash-no-tax") return "Cash without tax";
-  if (value === "postponed-tax") return "Postponed with tax";
-  if (value === "postponed-no-tax") return "Postponed without tax";
-  return fallback;
-}
-
-function paymentTermsLabel(draft: SaveReceiptInput["draft"]) {
-  // Cash invoices are settled immediately, so terms never apply.
-  if (!draft.invoiceType.startsWith("postponed")) return "Cash";
-  const value = draft.paymentTerms;
-  if (value === "net-30") return "Net 30";
-  if (value === "net-60") return "Net 60";
-  return "Custom due date";
-}
-
 function validBatchId(value: string) {
   return value && value !== EMPTY_GUID ? value : "No batch";
+}
+
+export function toGoodsReceiptLineRequest(item: LineDetail): GoodsReceiptLineRequest {
+  return {
+    skuId: item.line.skuId,
+    quantityReceived: item.quantity,
+    unitCost: item.unitPrice,
+    expiryDate: item.line.expiryDate || null,
+    paymentType: item.line.paymentType,
+    paymentTerms: item.line.paymentType === "credit" ? item.line.paymentTerms : null,
+    dueDate: item.line.paymentType === "credit" ? item.line.dueDate : null,
+    taxTreatment: item.line.taxTreatment,
+    taxRate: item.taxRate,
+  };
 }
 
 function toSavedSummary(response: GoodsReceiptDetailResponse): SavedReceiptSummary {
@@ -97,9 +96,6 @@ function toSavedDetail(response: GoodsReceiptDetailResponse | GoodsReceiptRespon
     receiptStatus: "status" in response ? response.status : "Saved",
     supplier: response.supplierName,
     invoiceNumber: response.invoiceNumber,
-    invoiceType: "Recorded receipt",
-    paymentTerms: "Not available",
-    dueDate: null,
     uploadedInvoiceAttachment: "attachmentId" in response && response.attachmentId ? "Attached document" : "No attachment",
     attachmentId: "attachmentId" in response ? response.attachmentId : null,
     purchaseInvoiceId: response.purchaseInvoiceId,
@@ -116,9 +112,17 @@ function toSavedDetail(response: GoodsReceiptDetailResponse | GoodsReceiptRespon
     lines: response.lines.map((line) => ({
       skuCode: line.skuCode,
       skuName: line.skuName,
+      unitOfMeasure: line.unitOfMeasure,
       quantityGrams: line.quantityReceived,
       unitPricePerGram: line.unitCost,
+      lineSubtotal: line.subtotal ?? line.totalAmount,
+      taxAmount: line.taxAmount ?? 0,
       lineTotal: line.totalAmount,
+      paymentType: line.paymentType ?? null,
+      paymentTerms: line.paymentTerms ?? null,
+      dueDate: line.dueDate ?? null,
+      taxTreatment: line.taxTreatment ?? null,
+      taxRate: line.taxRate ?? null,
       generatedBatchId: validBatchId(line.inventoryBatchId),
       // Reported by the API, never re-derived here: unit cost is not the new WAC once
       // the SKU already holds stock at a different price.
@@ -167,7 +171,9 @@ export class ApiGoodsReceiptRepository implements GoodsReceiptRepository {
     return {
       suppliers: supplierRows.map(toSupplierOption),
       skus: skuRows.map((sku) => toSkuOption(stockRows, sku)),
-      receivingLocations: locationRows.map(toReceivingLocationOption),
+      receivingLocations: locationRows
+        .filter((location) => location.code === "FACTORY-MAIN")
+        .map(toReceivingLocationOption),
       duplicateInvoiceNumbers: [],
     };
   }
@@ -185,24 +191,15 @@ export class ApiGoodsReceiptRepository implements GoodsReceiptRepository {
       // Blank means "no supplier reference typed" — the backend then generates a GRN-… number.
       invoiceNumber: input.draft.invoiceNumber.trim() || undefined,
       invoiceDate: `${input.draft.invoiceDate}T00:00:00.000Z`,
-      vatRate: input.draft.invoiceType.endsWith("-tax") ? 14 : 0,
       notes: null,
       attachmentId,
-      lines: input.details.map((item) => ({
-        skuId: item.line.skuId,
-        quantityReceived: item.quantity,
-        unitCost: item.unitPrice,
-        expiryDate: item.line.expiryDate || null,
-      })),
+      lines: input.details.map(toGoodsReceiptLineRequest),
     });
 
     const detail: SavedReceiptDetail = {
       receiptStatus: "Saved",
       supplier: response.supplierName,
       invoiceNumber: response.invoiceNumber,
-      invoiceType: invoiceTypeLabel(input.draft.invoiceType, input.invoiceTypeLabel),
-      paymentTerms: paymentTermsLabel(input.draft),
-      dueDate: input.draft.invoiceType.startsWith("postponed") ? input.draft.dueDate || null : null,
       uploadedInvoiceAttachment: input.draft.attachment
         ? `${input.draft.attachment.name} - ${Math.ceil(input.draft.attachment.size / 1024)} KB`
         : "No attachment",
@@ -214,10 +211,24 @@ export class ApiGoodsReceiptRepository implements GoodsReceiptRepository {
       financialPushStatus: "Queued",
       auditReference: response.purchaseInvoiceId,
       totalQuantity: response.lines.reduce((sum, line) => sum + line.quantityReceived, 0),
-      totalValue: response.totalAmount,
+      totalValue: input.totalValue,
       // The server is the only WAC authority. Re-deriving it here from cached lookup
       // stock silently disagreed with the batch whenever those lookups were stale.
-      lines: toSavedDetail(response).lines,
+      lines: toSavedDetail(response).lines.map((line, index) => {
+        const source = input.details[index];
+        if (!source) return line;
+        return {
+          ...line,
+          lineSubtotal: source.lineSubtotal,
+          taxAmount: source.taxAmount,
+          lineTotal: source.lineTotal,
+          paymentType: source.line.paymentType,
+          paymentTerms: source.line.paymentType === "credit" ? source.line.paymentTerms : null,
+          dueDate: source.line.paymentType === "credit" ? source.line.dueDate : null,
+          taxTreatment: source.line.taxTreatment,
+          taxRate: source.taxRate,
+        };
+      }),
     };
 
     try {

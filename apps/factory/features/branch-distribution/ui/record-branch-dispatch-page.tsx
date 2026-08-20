@@ -134,7 +134,7 @@ export function RecordBranchDispatchPage({ initialRequestId = "" }: { initialReq
           >
             <SummaryGrid columns={4}>
               <SummaryItem label={t("branchDistribution.branchRequestId")} value={shortId(controller.pickList.requestId, "BR")} />
-              <SummaryItem label={t("Request lines", "أسطر الطلب")} value={controller.pickList.lines.length} />
+              <SummaryItem label={t("Request lines", "أصناف الطلب")} value={controller.pickList.lines.length} />
               <SummaryItem label={t("branchDistribution.approvedQuantityInGrams")} value={formatGrams(totalApproved)} />
               <SummaryItem label={t("Requested quantity", "الكمية المطلوبة")} value={formatGrams(totalRequested)} />
               <SummaryItem label={t("Picked quantity", "الكمية المختارة")} value={formatGrams(totalPicked)} />
@@ -152,7 +152,7 @@ export function RecordBranchDispatchPage({ initialRequestId = "" }: { initialReq
               <Table>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    <TableHead className="min-w-44 ps-4">{t("Line ID", "رقم السطر")}</TableHead>
+                    <TableHead className="min-w-44 ps-4">{t("Line ID", "رقم الصنف")}</TableHead>
                     <TableHead className="min-w-44">{t("branchDistribution.sku")}</TableHead>
                     <TableHead className="min-w-36">{t("branchDistribution.sourceLocation")}</TableHead>
                     <TableHead className="min-w-32">{t("Requested quantity", "الكمية المطلوبة")}</TableHead>

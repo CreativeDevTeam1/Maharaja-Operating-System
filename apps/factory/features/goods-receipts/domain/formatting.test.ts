@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatMoney } from "./formatting";
+import { formatMoney, formatQuantity } from "./formatting";
 
 // Intl separates currency and amount with a non-breaking space.
 const money = (value: number, digits?: number) => formatMoney(value, digits).replace(/\u00a0/g, " ");
@@ -22,5 +22,13 @@ describe("formatMoney", () => {
 
   it("falls back to zero for non-finite input", () => {
     expect(money(Number.NaN)).toBe("EGP 0.00");
+  });
+});
+
+describe("goods receipt quantity units", () => {
+  it("formats each SKU quantity with its own unit", () => {
+    expect(formatQuantity(12, "pcs", "ar")).toBe("12 قطعة");
+    expect(formatQuantity(750, "ml", "ar")).toBe("750 مل");
+    expect(formatQuantity(2, "g", "en")).toBe("2 g");
   });
 });

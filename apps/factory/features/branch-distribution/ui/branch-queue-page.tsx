@@ -119,7 +119,7 @@ export function BranchQueuePage() {
           title={t("branchDistribution.gmApprovedDirectDistributionLines")}
           description={t(
             `Showing ${filtered.length} of ${queue.rows.length} lines. ${summary.discrepancyCount} discrepancy line(s) require review.`,
-            `عرض ${filtered.length} من ${queue.rows.length} سطر. ${summary.discrepancyCount} سطر اختلاف يحتاج إلى مراجعة.`,
+            `عرض ${filtered.length} من ${queue.rows.length} صنف. ${summary.discrepancyCount} صنف به اختلاف يحتاج إلى مراجعة.`,
           )}
           controlsLabel={t("branchDistribution.filters")}
           controls={

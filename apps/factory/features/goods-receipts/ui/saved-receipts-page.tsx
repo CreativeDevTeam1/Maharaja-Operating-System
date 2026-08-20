@@ -1,11 +1,12 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Eye, PackageCheck, Plus, ReceiptText } from "lucide-react";
 import {
+  Badge,
   Button,
-  DetailsDialogGrid,
-  DetailsDialogItem,
   Table,
   TableBody,
   TableCell,
@@ -13,7 +14,6 @@ import {
   TableHeader,
   TableRow,
   TableStateRow,
-  ViewDetailsDialog,
 } from "@maharaja/ui";
 import {
   DataTableScroll,
@@ -25,8 +25,8 @@ import {
   TableActionHead,
   TablePagination,
 } from "@/components";
-import { backendValueLabel, shortId, useFactoryTranslation, usePagination } from "../../../lib";
-import { formatMoney, formatNumber } from "../domain/formatting";
+import { backendValueLabel, useFactoryTranslation, usePagination } from "../../../lib";
+import { formatMoney } from "../domain/formatting";
 import { useSavedReceipts } from "../application/use-saved-receipts";
 
 function formatDate(value: string | undefined, locale: string) {
@@ -47,11 +47,32 @@ function formatDateTime(value: string | undefined, locale: string) {
 }
 
 export function SavedReceiptsPage() {
-  const { t, dir, language } = useFactoryTranslation();
+  const { t, language } = useFactoryTranslation();
+  const searchParams = useSearchParams();
+  const highlightedReceiptId = searchParams.get("highlight");
+  const highlightedRowRef = React.useRef<HTMLTableRowElement>(null);
   const locale = language === "ar" ? "ar-EG" : "en-GB";
-  const gramsUnit = language === "ar" ? "جم" : "g";
   const state = useSavedReceipts();
   const pagination = usePagination(state.status === "ready" ? state.receipts : []);
+  const highlightedIndex = state.status === "ready" && highlightedReceiptId
+    ? state.receipts.findIndex((receipt) => receipt.purchaseInvoiceId === highlightedReceiptId)
+    : -1;
+  const highlightedPage = highlightedIndex >= 0
+    ? Math.floor(highlightedIndex / pagination.pageSize) + 1
+    : null;
+
+  React.useEffect(() => {
+    if (highlightedPage !== null) pagination.setPage(highlightedPage);
+  }, [highlightedPage, pagination.setPage]);
+
+  React.useEffect(() => {
+    if (highlightedPage === null || pagination.page !== highlightedPage) return;
+    const frame = window.requestAnimationFrame(() => {
+      highlightedRowRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      highlightedRowRef.current?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [highlightedPage, pagination.page]);
 
   return (
     <PageContainer>
@@ -93,24 +114,36 @@ export function SavedReceiptsPage() {
                   <TableHead className="min-w-44">{t("goodsReceipts.recordedAt")}</TableHead>
                   <TableHead className="min-w-32">{t("goodsReceipts.receiptStatus")}</TableHead>
                   <TableHead className="min-w-28">{t("goodsReceipts.receiptLines")}</TableHead>
-                  <TableHead className="min-w-36">{t("goodsReceipts.totalReceivedQuantity")}</TableHead>
                   <TableHead className="min-w-32">{t("goodsReceipts.totalReceiptValue")}</TableHead>
                   <TableActionHead actionCount={1}>{t("inventory.action")}</TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {state.status === "loading" ? (
-                  <TableStateRow colSpan={9} state="loading">{t("goodsReceipts.loadingSavedReceipts")}</TableStateRow>
+                  <TableStateRow colSpan={8} state="loading">{t("goodsReceipts.loadingSavedReceipts")}</TableStateRow>
                 ) : null}
                 {state.status === "error" ? (
-                  <TableStateRow colSpan={9} state="error">{state.error}</TableStateRow>
+                  <TableStateRow colSpan={8} state="error">{state.error}</TableStateRow>
                 ) : null}
                 {state.status === "ready" && state.receipts.length === 0 ? (
-                  <TableStateRow colSpan={9}>{t("goodsReceipts.noSavedReceipts")}</TableStateRow>
+                  <TableStateRow colSpan={8}>{t("goodsReceipts.noSavedReceipts")}</TableStateRow>
                 ) : null}
-                {state.status === "ready" ? pagination.pageItems.map((receipt) => (
-                  <TableRow key={receipt.purchaseInvoiceId}>
-                    <TableCell className="ps-4 font-mono text-xs">{receipt.invoiceNumber}</TableCell>
+                {state.status === "ready" ? pagination.pageItems.map((receipt) => {
+                  const isHighlighted = receipt.purchaseInvoiceId === highlightedReceiptId;
+                  return (
+                  <TableRow
+                    key={receipt.purchaseInvoiceId}
+                    ref={isHighlighted ? highlightedRowRef : undefined}
+                    tabIndex={isHighlighted ? -1 : undefined}
+                    data-state={isHighlighted ? "selected" : undefined}
+                    aria-current={isHighlighted ? "true" : undefined}
+                    className={isHighlighted ? "scroll-mt-24 ring-1 ring-inset ring-primary/40" : undefined}
+                  >
+                    <TableCell className="ps-4">
+                      <Badge variant="outline" className="font-mono tracking-wider" dir="ltr">
+                        {receipt.invoiceNumber}
+                      </Badge>
+                    </TableCell>
                     <TableCell className="font-medium">{receipt.supplier}</TableCell>
                     <TableCell>
                       <p className="font-mono text-xs">{formatDate(receipt.invoiceDate, locale)}</p>
@@ -123,36 +156,20 @@ export function SavedReceiptsPage() {
                     <TableCell className="font-mono text-xs">{formatDateTime(receipt.receivedDate, locale)}</TableCell>
                     <TableCell>{backendValueLabel(receipt.status, t)}</TableCell>
                     <TableCell className="font-mono text-xs tabular-nums">{receipt.lineCount}</TableCell>
-                    <TableCell className="font-mono text-xs tabular-nums">{formatNumber(receipt.totalQuantity)} {gramsUnit}</TableCell>
                     <TableCell className="font-mono text-xs font-semibold tabular-nums">{formatMoney(receipt.totalValue)}</TableCell>
                     <TableActionCell actionCount={1}>
-                      <ViewDetailsDialog
-                        trigger={<TableActionButton label={t("goodsReceipts.view")}><Eye className="size-3" /></TableActionButton>}
-                        title={t("goodsReceipts.receiptDetail")}
-                        description={receipt.invoiceNumber}
-                        closeLabel={t("common.closeDetails", "إغلاق التفاصيل")}
-                        dir={dir}
+                      <TableActionButton
+                        label={t("View receipt details", "عرض تفاصيل الاستلام")}
+                        asChild
                       >
-                        <DetailsDialogGrid>
-                          <DetailsDialogItem label={t("goodsReceipts.purchaseinvoiceId")} value={<bdi>{shortId(receipt.purchaseInvoiceId, "GR")}</bdi>} valueClassName="font-mono text-xs" />
-                          <DetailsDialogItem label={t("goodsReceipts.supplier")} value={receipt.supplier} />
-                          <DetailsDialogItem label={t("goodsReceipts.invoiceDate")} value={formatDate(receipt.invoiceDate, locale)} />
-                          <DetailsDialogItem label={t("goodsReceipts.recordedAt")} value={formatDateTime(receipt.receivedDate, locale)} />
-                          <DetailsDialogItem
-                            label={t("goodsReceipts.dateDifference")}
-                            value={receipt.backdatedDays > 0
-                              ? t("goodsReceipts.backdatedByDays", { count: receipt.backdatedDays })
-                              : t("goodsReceipts.recordedSameDay")}
-                          />
-                          <DetailsDialogItem label={t("goodsReceipts.receiptStatus")} value={backendValueLabel(receipt.status, t)} />
-                          <DetailsDialogItem label={t("goodsReceipts.receiptLines")} value={receipt.lineCount} valueClassName="font-mono tabular-nums" />
-                          <DetailsDialogItem label={t("goodsReceipts.totalReceivedQuantity")} value={`${formatNumber(receipt.totalQuantity)} ${gramsUnit}`} valueClassName="font-mono tabular-nums" />
-                          <DetailsDialogItem wide label={t("goodsReceipts.totalReceiptValue")} value={formatMoney(receipt.totalValue)} valueClassName="font-mono font-semibold tabular-nums" />
-                        </DetailsDialogGrid>
-                      </ViewDetailsDialog>
+                        <Link href={`/dashboard/inventory/goods-receipts/saved?id=${encodeURIComponent(receipt.purchaseInvoiceId)}`}>
+                          <Eye className="size-3" />
+                        </Link>
+                      </TableActionButton>
                     </TableActionCell>
                   </TableRow>
-                )) : null}
+                  );
+                }) : null}
               </TableBody>
             </Table>
           </DataTableScroll>

@@ -137,7 +137,10 @@ function skuLabel(skus: Map<string, Sku>, skuId: string) {
 
 function invoiceStatus(receipt: GoodsReceiptDetailResponse) {
   if (receipt.status.toLowerCase().includes("void")) return "Closed" as const;
-  const dueDate = addDays(receipt.invoiceDate, 30);
+  const dueDate = receipt.lines
+    .map((line) => line.dueDate)
+    .filter((value): value is string => Boolean(value))
+    .sort()[0] ?? addDays(receipt.invoiceDate, 30);
   if (new Date(dueDate).getTime() < Date.now()) return "Overdue" as const;
   return "Posted" as const;
 }
@@ -172,15 +175,22 @@ function mapInvoiceUploads(receipts: GoodsReceiptDetailResponse[], documentsByEn
     .map((receipt) => {
       const document = documentsByEntityId.get(receipt.purchaseInvoiceId);
       const status = invoiceStatus(receipt);
+      const dueDates = receipt.lines.map((line) => line.dueDate).filter((value): value is string => Boolean(value)).sort();
+      const paymentTerms = new Set(receipt.lines.map((line) =>
+        line.paymentType === "cash" ? "On delivery" : line.paymentTerms === "net-60" ? "Net 60" : line.paymentTerms === "custom" ? "Custom" : "Net 30",
+      ));
+      const taxStatuses = new Set(receipt.lines.map((line) =>
+        line.taxTreatment === "exempt" ? "Exempt" : line.taxTreatment === "zero-rated" ? "Zero-rated" : `Taxable ${line.taxRate ?? receipt.vatRate}%`,
+      ));
       return {
         invoiceId: receipt.purchaseInvoiceId,
         invoiceNumber: receipt.invoiceNumber,
         supplier: receipt.supplierName,
         invoiceType: "Standard",
-        taxStatus: receipt.vatRate > 0 ? "Taxable 15%" : "Zero-rated",
-        paymentTerms: "Net 30",
+        taxStatus: taxStatuses.size === 1 ? [...taxStatuses][0]! : "Mixed per line",
+        paymentTerms: paymentTerms.size === 1 ? [...paymentTerms][0]! : "Mixed per line",
         documentDate: toDate(receipt.invoiceDate),
-        dueDate: addDays(receipt.invoiceDate, 30),
+        dueDate: dueDates[0] ?? toDate(receipt.invoiceDate),
         totalAmount: receipt.totalAmount,
         paidAmount: 0,
         outstandingAmount: receipt.status.toLowerCase().includes("void") ? 0 : receipt.totalAmount,

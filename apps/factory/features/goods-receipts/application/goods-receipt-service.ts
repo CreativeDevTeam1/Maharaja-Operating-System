@@ -14,7 +14,6 @@ export type SaveReceiptInput = {
   totalQuantity: number;
   totalValue: number;
   financeWarning: boolean;
-  invoiceTypeLabel: string;
 };
 
 export interface GoodsReceiptRepository {

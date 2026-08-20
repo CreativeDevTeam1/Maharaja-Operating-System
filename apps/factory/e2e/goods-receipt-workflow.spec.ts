@@ -8,6 +8,8 @@ const workspaceRoot = path.resolve(__dirname, "../../..");
 const pagePath = "apps/factory/features/goods-receipts/ui/new-goods-receipt-page.tsx";
 const dialogPath = "apps/factory/features/goods-receipts/ui/receipt-line-dialog.tsx";
 const controllerPath = "apps/factory/features/goods-receipts/application/use-receipt-draft.ts";
+const typesPath = "apps/factory/features/goods-receipts/domain/types.ts";
+const apiDtoPath = "packages/api/src/factory/dto.ts";
 const password = process.env.FACTORY_E2E_PASSWORD ?? "";
 const baseURL = process.env.FACTORY_E2E_BASE_URL ?? "http://localhost:3000";
 
@@ -28,6 +30,7 @@ test.describe("Goods receipt workflow source contracts", () => {
     expect(source).toContain("<EmptyState");
     expect(source).toContain('data-testid="receipt-empty-state"');
     expect(source).toContain("goodsReceipts.addNewLine");
+    expect(source).toContain("goodsReceipts.addNewReceipt");
     // The empty state is swapped for the table once lines exist.
     expect(source).toContain("const hasLines = controller.draft.lines.length > 0");
     expect(source).toContain("{!hasLines ? (");
@@ -69,6 +72,39 @@ test.describe("Goods receipt workflow source contracts", () => {
     expect(source).not.toContain("Number.isFinite");
   });
 
+  test("payment, due date, and tax belong to each SKU line", () => {
+    const dialog = fs.readFileSync(path.join(workspaceRoot, dialogPath), "utf8");
+    const types = fs.readFileSync(path.join(workspaceRoot, typesPath), "utf8");
+    const dto = fs.readFileSync(path.join(workspaceRoot, apiDtoPath), "utf8");
+
+    const lineEditor = dialog.slice(dialog.indexOf('data-slot="receipt-line-editor"'));
+    expect(lineEditor).toContain("goodsReceipts.paymentType");
+    expect(lineEditor).toContain("goodsReceipts.paymentTerms");
+    expect(lineEditor).toContain("goodsReceipts.dueDate");
+    expect(lineEditor).toContain("goodsReceipts.taxTreatment");
+    expect(lineEditor).toContain("goodsReceipts.taxRate");
+
+    const receiptLine = types.slice(types.indexOf("export type ReceiptLineInput"), types.indexOf("export type ReceiptAttachment"));
+    for (const field of ["paymentType", "paymentTerms", "dueDate", "taxTreatment", "taxRate"]) {
+      expect(receiptLine).toContain(field);
+    }
+
+    const requestLine = dto.slice(dto.indexOf("export type GoodsReceiptLineRequest"), dto.indexOf("export type GoodsReceiptResponse"));
+    for (const field of ["paymentType", "paymentTerms", "dueDate", "taxTreatment", "taxRate"]) {
+      expect(requestLine).toContain(field);
+    }
+  });
+
+  test("a valid last line opens the next SKU card with Enter", () => {
+    const dialog = fs.readFileSync(path.join(workspaceRoot, dialogPath), "utf8");
+
+    expect(dialog).toContain("addNextLineOnEnter");
+    expect(dialog).toContain('event.key !== "Enter"');
+    expect(dialog).toContain("errors.length > 0");
+    expect(dialog).toContain("[...current, blankReceiptLine()]");
+    expect(dialog).not.toContain("goodsReceipts.addLine");
+  });
+
   test("rows use the shared Dialog for Edit and the Alert Dialog for Delete", () => {
     const source = fs.readFileSync(path.join(workspaceRoot, pagePath), "utf8");
 
@@ -102,9 +138,14 @@ test.describe("Goods receipt workflow source contracts", () => {
       );
       for (const key of [
         "goodsReceipts.addNewLine",
+        "goodsReceipts.addNewReceipt",
         "goodsReceipts.editReceiptLine",
         "goodsReceipts.noReceiptLinesYet",
         "goodsReceipts.removeLineConfirm",
+        "goodsReceipts.paymentType",
+        "goodsReceipts.taxTreatment",
+        "goodsReceipts.taxRate",
+        "goodsReceipts.dueDateRequiredForCredit",
       ]) {
         expect(keys, `${locale}: ${key}`).toContain(key);
       }
@@ -161,7 +202,7 @@ test.describe("Goods receipt workflow behaves end to end", () => {
     const empty = page.getByTestId("receipt-empty-state");
     await expect(empty).toBeVisible();
     await expect(page.getByRole("table")).toHaveCount(0);
-    const addNew = empty.getByRole("button", { name: "Add New Line" });
+    const addNew = empty.getByRole("button", { name: "Add New Receipt" });
     await expect(addNew).toBeVisible();
 
     // Part 3 — the shared dialog, two sections, no navigation.
@@ -175,7 +216,8 @@ test.describe("Goods receipt workflow behaves end to end", () => {
 
     // Multiple lines can be staged before saving.
     await fillLine(page, 0, "sanitizer", "1000", "0.5");
-    await form.getByRole("button", { name: "Add line" }).click();
+    await page.locator('[data-slot="receipt-line-editor"]').first()
+      .getByRole("spinbutton", { name: "Unit price per gram" }).press("Enter");
     await expect(page.locator('[data-slot="receipt-line-editor"]')).toHaveCount(2);
     await fillLine(page, 1, "sanitizer", "2000", "0.25");
 
@@ -191,7 +233,7 @@ test.describe("Goods receipt workflow behaves end to end", () => {
 
   test("invalid lines are blocked and reported inside the dialog", async ({ browser }) => {
     const page = await openReceipt(browser);
-    await page.getByRole("button", { name: "Add New Line" }).click();
+    await page.getByRole("button", { name: "Add New Receipt" }).click();
     const form = page.getByRole("dialog", { name: "Add New Line" });
 
     // Saving an incomplete line keeps the dialog open and surfaces the error.
@@ -205,7 +247,7 @@ test.describe("Goods receipt workflow behaves end to end", () => {
 
   test("Edit prepopulates the row and saves without navigating", async ({ browser }) => {
     const page = await openReceipt(browser);
-    await page.getByRole("button", { name: "Add New Line" }).click();
+    await page.getByRole("button", { name: "Add New Receipt" }).click();
     let form = page.getByRole("dialog", { name: "Add New Line" });
     await fillLine(page, 0, "sanitizer", "1000", "0.5");
     await form.getByRole("button", { name: "Save", exact: true }).click();
@@ -233,7 +275,7 @@ test.describe("Goods receipt workflow behaves end to end", () => {
 
   test("Delete confirms through the Alert Dialog and updates the table", async ({ browser }) => {
     const page = await openReceipt(browser);
-    await page.getByRole("button", { name: "Add New Line" }).click();
+    await page.getByRole("button", { name: "Add New Receipt" }).click();
     const form = page.getByRole("dialog", { name: "Add New Line" });
     await fillLine(page, 0, "sanitizer", "1000", "0.5");
     await form.getByRole("button", { name: "Save", exact: true }).click();
@@ -259,7 +301,7 @@ test.describe("Goods receipt workflow behaves end to end", () => {
 
   test("the dialog traps focus and restores it to the trigger", async ({ browser }) => {
     const page = await openReceipt(browser);
-    const trigger = page.getByRole("button", { name: "Add New Line" });
+    const trigger = page.getByRole("button", { name: "Add New Receipt" });
 
     await trigger.focus();
     await expect(trigger).toBeFocused();
@@ -321,7 +363,7 @@ test.describe("Goods receipt workflow behaves end to end", () => {
       const page = await openReceipt(browser, "en", viewport);
       await expect(page.getByTestId("receipt-empty-state")).toBeVisible();
 
-      await page.getByRole("button", { name: "Add New Line" }).click();
+      await page.getByRole("button", { name: "Add New Receipt" }).click();
       const form = page.locator('[data-slot="dialog-content"]');
       await expect(form).toBeVisible();
 

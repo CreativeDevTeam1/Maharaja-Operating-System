@@ -81,7 +81,7 @@ export function BranchReceiptConfirmationPage() {
                 <TableHead className="ps-4">{t("branchDistribution.branchRequestId")}</TableHead>
                 <TableHead>{t("branchDistribution.branch")}</TableHead>
                 <TableHead>{t("branchDistribution.status")}</TableHead>
-                <TableHead>{t("Request lines", "أسطر الطلب")}</TableHead>
+                <TableHead>{t("Request lines", "أصناف الطلب")}</TableHead>
                 <TableHead>{t("branchDistribution.dispatchedQuantity")}</TableHead>
                 <TableHead>{t("branchDistribution.transfervoucherReference")}</TableHead>
                 <TableActionHead actionCount={1}>{t("branchDistribution.actions")}</TableActionHead>
@@ -115,7 +115,7 @@ export function BranchReceiptConfirmationPage() {
                         <Table>
                           <TableHeader>
                             <TableRow>
-                              <TableHead>{t("Line ID", "رقم السطر")}</TableHead>
+                              <TableHead>{t("Line ID", "رقم الصنف")}</TableHead>
                               <TableHead>{t("branchDistribution.sku")}</TableHead>
                               <TableHead>{t("branchDistribution.dispatchedQuantity")}</TableHead>
                               <TableHead>{t("branchDistribution.receivedQuantity")}</TableHead>

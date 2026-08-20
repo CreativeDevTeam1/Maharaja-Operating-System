@@ -1316,7 +1316,8 @@ export type GoodsReceiptRequest = {
   supplierId: string;
   locationId: string;
   invoiceDate: string;
-  vatRate: number;
+  /** @deprecated New receipts store tax treatment and rate per line. */
+  vatRate?: number;
   notes?: string | null;
   lines: GoodsReceiptLineRequest[];
   attachmentId?: string | null;
@@ -1327,6 +1328,11 @@ export type GoodsReceiptLineRequest = {
   quantityReceived: number;
   unitCost: number;
   expiryDate?: string | null;
+  paymentType: "cash" | "credit";
+  paymentTerms?: "net-30" | "net-60" | "custom" | null;
+  dueDate?: string | null;
+  taxTreatment: "taxable" | "zero-rated" | "exempt";
+  taxRate: number;
 };
 
 export type GoodsReceiptResponse = {
@@ -1354,11 +1360,19 @@ export type GoodsReceiptLineResponse = {
   skuId: string;
   skuCode: string;
   skuName: string;
+  unitOfMeasure: string;
   quantityReceived: number;
   unitCost: number;
   totalAmount: number;
   inventoryBatchId: string;
   expiryDate?: string | null;
+  paymentType?: "cash" | "credit" | null;
+  paymentTerms?: "net-30" | "net-60" | "custom" | null;
+  dueDate?: string | null;
+  taxTreatment?: "taxable" | "zero-rated" | "exempt" | null;
+  taxRate?: number | null;
+  subtotal?: number | null;
+  taxAmount?: number | null;
   /** Null when reading a stored receipt back — only the recording call knows the prior WAC. */
   previousWac?: number | null;
   newWac?: number | null;

@@ -20,7 +20,7 @@ const copy = {
   },
   rtl: {
     trigger: "عوامل التصفية",
-    placeholder: "كل السطور",
+    placeholder: "كل الأصناف",
     partial: "الجزئية فقط",
     waiting: "بانتظار التأكيد",
     discrepancy: "الاختلافات فقط",

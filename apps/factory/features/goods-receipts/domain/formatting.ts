@@ -16,6 +16,15 @@ export function formatGrams(value: number): string {
   return `${new Intl.NumberFormat("en-US").format(Math.round(safe))} g`;
 }
 
+export function formatUnitOfMeasure(unit: string, language: "ar" | "en"): string {
+  if (language !== "ar") return unit;
+  return ({ g: "جم", ml: "مل", pcs: "قطعة" } as Record<string, string>)[unit.toLowerCase()] ?? unit;
+}
+
+export function formatQuantity(value: number, unit: string, language: "ar" | "en"): string {
+  return `${formatNumber(value)} ${formatUnitOfMeasure(unit, language)}`;
+}
+
 export function formatNumber(value: number): string {
   const safe = Number.isFinite(value) ? value : 0;
   return new Intl.NumberFormat("en-US").format(Math.round(safe));

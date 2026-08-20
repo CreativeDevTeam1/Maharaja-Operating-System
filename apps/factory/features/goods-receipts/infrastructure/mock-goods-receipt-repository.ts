@@ -12,10 +12,10 @@ const fallbackSuppliers: SupplierOption[] = [
 ];
 
 const fallbackSkus: SkuOption[] = [
-  { id: "sku-flour", code: "RAW-001", name: "Flour Type 55", isActive: true, perishable: false, currentWac: 0.018, currentStock: 820_000 },
-  { id: "sku-cream", code: "RAW-014", name: "Heavy Cream", isActive: true, perishable: true, currentWac: 0.095, currentStock: 64_000 },
-  { id: "sku-saffron", code: "RAW-044", name: "Saffron Strands", isActive: true, perishable: false, currentWac: 8.5, currentStock: 900 },
-  { id: "sku-old", code: "RAW-099", name: "Inactive Tomato Base", isActive: false, perishable: true, currentWac: 0.047, currentStock: 0 },
+  { id: "sku-flour", code: "RAW-001", name: "Flour Type 55", unitOfMeasure: "g", isActive: true, perishable: false, currentWac: 0.018, currentStock: 820_000 },
+  { id: "sku-cream", code: "RAW-014", name: "Heavy Cream", unitOfMeasure: "g", isActive: true, perishable: true, currentWac: 0.095, currentStock: 64_000 },
+  { id: "sku-saffron", code: "RAW-044", name: "Saffron Strands", unitOfMeasure: "g", isActive: true, perishable: false, currentWac: 8.5, currentStock: 900 },
+  { id: "sku-old", code: "RAW-099", name: "Inactive Tomato Base", unitOfMeasure: "g", isActive: false, perishable: true, currentWac: 0.047, currentStock: 0 },
 ];
 
 const fallbackReceivingLocations: ReceivingLocationOption[] = [
@@ -44,6 +44,7 @@ function toSkuOption(sku: Sku, index: number): SkuOption {
     id: sku.id,
     code: sku.code,
     name: sku.nameEn,
+    unitOfMeasure: sku.unitOfMeasure,
     isActive: sku.isActive,
     perishable,
     currentWac: wacByIndex[index % wacByIndex.length],
@@ -91,16 +92,7 @@ export class MockGoodsReceiptRepository implements GoodsReceiptRepository {
     const detail: SavedReceiptDetail = {
       receiptStatus: "Saved",
       supplier: input.supplier?.name ?? "Unknown supplier",
-      invoiceNumber: `GRN-${Date.now()}`,
-      invoiceType: input.invoiceTypeLabel,
-      paymentTerms: !input.draft.invoiceType.startsWith("postponed")
-        ? "Cash"
-        : input.draft.paymentTerms === "net-30"
-        ? "Net 30"
-        : input.draft.paymentTerms === "net-60"
-        ? "Net 60"
-        : "Custom due date",
-      dueDate: input.draft.invoiceType.startsWith("postponed") ? input.draft.dueDate || null : null,
+      invoiceNumber: `GRN-${new Date().toISOString().slice(0, 10).replaceAll("-", "")}-${randomKey()}`,
       uploadedInvoiceAttachment: input.draft.attachment
         ? `${input.draft.attachment.name} - ${Math.ceil(input.draft.attachment.size / 1024)} KB`
         : "No attachment",
@@ -118,15 +110,23 @@ export class MockGoodsReceiptRepository implements GoodsReceiptRepository {
         const stockBefore = item.sku?.currentStock ?? 0;
         const newWac =
           stockBefore + item.quantity > 0
-            ? (stockBefore * previousWac + item.lineTotal) / (stockBefore + item.quantity)
+            ? (stockBefore * previousWac + item.lineSubtotal) / (stockBefore + item.quantity)
             : item.unitPrice;
         const lineWacChange = previousWac > 0 ? ((newWac - previousWac) / previousWac) * 100 : 0;
         return {
           skuCode: item.sku?.code ?? "SKU",
           skuName: item.sku?.name ?? "Unknown SKU",
+          unitOfMeasure: item.sku?.unitOfMeasure ?? "unit",
           quantityGrams: item.quantity,
           unitPricePerGram: item.unitPrice,
+          lineSubtotal: item.lineSubtotal,
+          taxAmount: item.taxAmount,
           lineTotal: item.lineTotal,
+          paymentType: item.line.paymentType,
+          paymentTerms: item.line.paymentType === "credit" ? item.line.paymentTerms : null,
+          dueDate: item.line.paymentType === "credit" ? item.line.dueDate : null,
+          taxTreatment: item.line.taxTreatment,
+          taxRate: item.taxRate,
           generatedBatchId: `IB-${idempotencyKey}-${String(index + 1).padStart(2, "0")}`,
           updatedStockQuantity: stockBefore + item.quantity,
           previousWac,

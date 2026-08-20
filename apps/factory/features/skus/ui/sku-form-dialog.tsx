@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { Boxes, Check, Droplets, Hash, PackageCheck, PackagePlus, Scale, SlidersHorizontal } from "lucide-react";
 import {
   Button,
   Dialog,
@@ -20,7 +21,7 @@ import {
   Spinner,
 } from "@maharaja/ui";
 import { classificationLabel } from "../domain/classifications";
-import { EMPTY_SKU_FORM } from "../domain/types";
+import { CREATE_SKU_CLASSIFICATIONS, EMPTY_SKU_FORM, SKU_UNITS } from "../domain/types";
 import type { Sku, SkuCreate, SkuUpdate, SupplierOption } from "../domain/types";
 import { validateSkuForm, type SkuFormErrors } from "../domain/validation";
 import { FieldError } from "./field-error";
@@ -47,7 +48,9 @@ export function SkuFormDialog(props: SkuFormDialogProps) {
   const { open, onOpenChange } = props;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">{open ? <SkuFormBody {...props} onClose={() => onOpenChange(false)} /> : null}</DialogContent>
+      <DialogContent size="lg" className="gap-0 overflow-hidden p-0">
+        {open ? <SkuFormBody {...props} onClose={() => onOpenChange(false)} /> : null}
+      </DialogContent>
     </Dialog>
   );
 }
@@ -80,6 +83,7 @@ function SkuFormBody({
   t,
 }: SkuFormDialogProps & { onClose(): void }) {
   const [form, setForm] = React.useState<SkuCreate>(() => initialFormFor(mode, target));
+  const classificationOptions = mode === "create" ? CREATE_SKU_CLASSIFICATIONS : classifications;
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   // Per-field, not a single banner: a save blocked on three empty fields has to
@@ -107,9 +111,13 @@ function SkuFormBody({
     setError(null);
     try {
       if (mode === "create") {
-        await onCreate(canSetDeviationStandards
-          ? form
-          : { ...form, deviationTolerancePercent: undefined });
+        await onCreate({
+          ...form,
+          supplierId: null,
+          deviationTolerancePercent: canSetDeviationStandards
+            ? form.deviationTolerancePercent
+            : undefined,
+        });
       } else if (target) {
         await onUpdate(target.id, {
           nameEn: form.nameEn,
@@ -132,145 +140,211 @@ function SkuFormBody({
 
   return (
     <>
-      <DialogHeader>
-        <DialogTitle>{mode === "create" ? t("skus.newSku") : t("skus.editSku")}</DialogTitle>
-        <DialogDescription>
-          {mode === "create"
-            ? t("Add the SKU details and control standards.", "أضف بيانات الصنف ومعايير الرقابة.")
-            : t("Update the SKU details and control standards.", "حدّث بيانات الصنف ومعايير الرقابة.")}
-        </DialogDescription>
-      </DialogHeader>
-      <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4 mt-1">
-        {error ? <FieldError message={error} /> : null}
+      <div className="border-b bg-gradient-to-b from-primary/8 to-transparent px-5 py-5 sm:px-6">
+        <DialogHeader className="pe-8 text-start">
+          <div className="flex items-center gap-3">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15">
+              <PackagePlus className="size-5" />
+            </span>
+            <div className="min-w-0">
+              <DialogTitle className="text-lg">{mode === "create" ? t("skus.newSku") : t("skus.editSku")}</DialogTitle>
+              <DialogDescription className="mt-1">
+                {mode === "create"
+                  ? t("Enter the item identity, type and measuring unit.", "أدخل بيانات الصنف وحدد نوعه ووحدة قياسه.")
+                  : t("Update the item details and control settings.", "حدّث بيانات الصنف وإعدادات الرقابة.")}
+              </DialogDescription>
+            </div>
+          </div>
+        </DialogHeader>
+      </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="sku-code">
-              {t("skus.code")} <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              id="sku-code"
-              value={form.code}
-              readOnly={mode === "edit"}
-              disabled={mode === "edit"}
-              onChange={(event) => setField("code", event.target.value)}
-              placeholder="RAW-CHICKEN-001"
-              className="font-mono"
-              dir="ltr"
-              aria-invalid={Boolean(fieldErrors.code)}
-            />
-            {fieldErrors.code ? <FieldError message={fieldErrors.code} /> : null}
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="sku-uom">
-              {t("skus.unitOfMeasure")} <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              id="sku-uom"
-              value={form.unitOfMeasure}
-              onChange={(event) => setField("unitOfMeasure", event.target.value)}
-              placeholder={t("skus.kgPcsBox")}
-              aria-invalid={Boolean(fieldErrors.unitOfMeasure)}
-            />
-            {fieldErrors.unitOfMeasure ? <FieldError message={fieldErrors.unitOfMeasure} /> : null}
-          </div>
+      <form onSubmit={handleSubmit}>
+        <div className="space-y-6 px-5 py-5 sm:px-6">
+          {error ? <FieldError message={error} /> : null}
+
+          <section className="space-y-3" aria-labelledby="sku-identity-heading">
+            <div>
+              <h3 id="sku-identity-heading" className="text-sm font-semibold">
+                {t("Item information", "بيانات الصنف")}
+              </h3>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {t("Use clear names so the item is easy to find later.", "استخدم أسماء واضحة ليسهل العثور على الصنف لاحقًا.")}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="sku-name-ar">
+                  {t("skus.arabicName")} <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="sku-name-ar"
+                  value={form.nameAr}
+                  onChange={(event) => setField("nameAr", event.target.value)}
+                  placeholder="مثال: دقيق أبيض"
+                  dir="rtl"
+                  aria-invalid={Boolean(fieldErrors.nameAr)}
+                  autoFocus={mode === "create" && language === "ar"}
+                />
+                {fieldErrors.nameAr ? <FieldError message={fieldErrors.nameAr} /> : null}
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="sku-name-en">
+                  {t("skus.englishName")} <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="sku-name-en"
+                  value={form.nameEn}
+                  onChange={(event) => setField("nameEn", event.target.value)}
+                  placeholder="Example: White flour"
+                  dir="ltr"
+                  aria-invalid={Boolean(fieldErrors.nameEn)}
+                  autoFocus={mode === "create" && language === "en"}
+                />
+                {fieldErrors.nameEn ? <FieldError message={fieldErrors.nameEn} /> : null}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="sku-code">
+                {t("skus.code")} <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="sku-code"
+                value={form.code}
+                readOnly={mode === "edit"}
+                disabled={mode === "edit"}
+                onChange={(event) => setField("code", event.target.value.toUpperCase())}
+                placeholder="RAW-FLOUR-001"
+                className="font-mono uppercase tracking-wide"
+                dir="ltr"
+                aria-invalid={Boolean(fieldErrors.code)}
+              />
+              <p className="text-xs text-muted-foreground">
+                {t("A short unique code, such as RAW-FLOUR-001.", "رمز قصير ومميز، مثل RAW-FLOUR-001.")}
+              </p>
+              {fieldErrors.code ? <FieldError message={fieldErrors.code} /> : null}
+            </div>
+          </section>
+
+          <section className="grid grid-cols-1 gap-5 border-t pt-5 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label id="sku-class-label">
+                {t("skus.classification")} <span className="text-destructive">*</span>
+              </Label>
+              {mode === "create" ? (
+                <div className="grid grid-cols-2 gap-2" role="group" aria-labelledby="sku-class-label">
+                  {CREATE_SKU_CLASSIFICATIONS.map((cls) => {
+                    const selected = form.classification === cls;
+                    const Icon = cls === "Raw" ? Boxes : PackageCheck;
+                    return (
+                      <button
+                        key={cls}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => setField("classification", cls)}
+                        className={`relative flex min-h-24 flex-col items-start justify-between rounded-xl border p-3 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${selected ? "border-primary bg-primary/8 text-foreground ring-1 ring-primary/20" : "border-border bg-background text-muted-foreground hover:border-primary/40 hover:bg-muted/40"}`}
+                      >
+                        <span className={`flex size-8 items-center justify-center rounded-lg ${selected ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"}`}>
+                          <Icon className="size-4" />
+                        </span>
+                        <span className="mt-2 text-sm font-semibold text-foreground">{classificationLabel(cls, language)}</span>
+                        {selected ? <Check className="absolute end-2.5 top-2.5 size-4 text-primary" /> : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <Select value={form.classification} onValueChange={(value) => setField("classification", value)}>
+                  <SelectTrigger id="sku-class" aria-invalid={Boolean(fieldErrors.classification)}>
+                    <SelectValue placeholder={t("skus.selectClassification")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {classificationOptions.map((cls) => (
+                      <SelectItem key={cls} value={cls}>{classificationLabel(cls, language)}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+              {fieldErrors.classification ? <FieldError message={fieldErrors.classification} /> : null}
+            </div>
+
+            <div className="space-y-2">
+              <Label id="sku-unit-label">
+                {t("skus.unitOfMeasure")} <span className="text-destructive">*</span>
+              </Label>
+              <div className="grid grid-cols-3 gap-2" role="group" aria-labelledby="sku-unit-label">
+                {SKU_UNITS.map((unit) => {
+                  const selected = form.unitOfMeasure === unit;
+                  const Icon = unit === "g" ? Scale : unit === "ml" ? Droplets : Hash;
+                  return (
+                    <button
+                      key={unit}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setField("unitOfMeasure", unit)}
+                      className={`flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border px-2 py-3 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${selected ? "border-primary bg-primary/8 text-primary ring-1 ring-primary/20" : "border-border bg-background text-muted-foreground hover:border-primary/40 hover:bg-muted/40"}`}
+                    >
+                      <Icon className="size-5" />
+                      <span className="text-xs font-semibold">{t(`skus.unit.${unit}`)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {fieldErrors.unitOfMeasure ? <FieldError message={fieldErrors.unitOfMeasure} /> : null}
+            </div>
+          </section>
+
+          {mode === "edit" ? (
+            <div className="space-y-1.5 border-t pt-5">
+              <Label htmlFor="sku-supplier">{t("skus.supplier")}</Label>
+              <Select value={form.supplierId ?? "none"} onValueChange={(value) => setField("supplierId", value === "none" ? null : value)}>
+                <SelectTrigger id="sku-supplier">
+                  <SelectValue placeholder={t("skus.noSupplier")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">{t("skus.noSupplier")}</SelectItem>
+                  {suppliers.map((sup) => (
+                    <SelectItem key={sup.id} value={sup.id}>{sup.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
+
+          {canSetDeviationStandards ? (
+            <div className="flex items-start gap-3 rounded-xl border bg-muted/30 p-3.5">
+              <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-background text-muted-foreground ring-1 ring-border">
+                <SlidersHorizontal className="size-4" />
+              </span>
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <Label htmlFor="sku-deviation-tolerance">
+                  {t("Allowed ingredient deviation (%)", "انحراف المكوّن المسموح (%)")}
+                </Label>
+                <Input
+                  id="sku-deviation-tolerance"
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  max="100"
+                  step="0.1"
+                  className="max-w-32 bg-background"
+                  value={form.deviationTolerancePercent ?? 10}
+                  onChange={(event) => setField("deviationTolerancePercent", Number(event.target.value))}
+                  aria-invalid={Boolean(fieldErrors.deviationTolerancePercent)}
+                />
+                {fieldErrors.deviationTolerancePercent ? <FieldError message={fieldErrors.deviationTolerancePercent} /> : null}
+              </div>
+            </div>
+          ) : null}
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="sku-name-en">
-              {t("skus.englishName")} <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              id="sku-name-en"
-              value={form.nameEn}
-              onChange={(event) => setField("nameEn", event.target.value)}
-              placeholder="Flour"
-              dir="ltr"
-              aria-invalid={Boolean(fieldErrors.nameEn)}
-            />
-            {fieldErrors.nameEn ? <FieldError message={fieldErrors.nameEn} /> : null}
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="sku-name-ar">
-              {t("skus.arabicName")} <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              id="sku-name-ar"
-              value={form.nameAr}
-              onChange={(event) => setField("nameAr", event.target.value)}
-              placeholder="دقيق"
-              dir="rtl"
-              aria-invalid={Boolean(fieldErrors.nameAr)}
-            />
-            {fieldErrors.nameAr ? <FieldError message={fieldErrors.nameAr} /> : null}
-          </div>
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="sku-class">
-            {t("skus.classification")} <span className="text-destructive">*</span>
-          </Label>
-          <Select value={form.classification} onValueChange={(value) => setField("classification", value)}>
-            <SelectTrigger id="sku-class" aria-invalid={Boolean(fieldErrors.classification)}>
-              <SelectValue placeholder={t("skus.selectClassification")} />
-            </SelectTrigger>
-            <SelectContent>
-              {classifications.map((cls) => (
-                <SelectItem key={cls} value={cls}>
-                  {classificationLabel(cls, language)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {fieldErrors.classification ? <FieldError message={fieldErrors.classification} /> : null}
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="sku-supplier">{t("skus.supplier")}</Label>
-          <Select value={form.supplierId ?? "none"} onValueChange={(value) => setField("supplierId", value === "none" ? null : value)}>
-            <SelectTrigger id="sku-supplier">
-              <SelectValue placeholder={t("skus.noSupplier")} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">{t("skus.noSupplier")}</SelectItem>
-              {suppliers.map((sup) => (
-                <SelectItem key={sup.id} value={sup.id}>
-                  {sup.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        {canSetDeviationStandards ? (
-          <div className="space-y-1.5">
-            <Label htmlFor="sku-deviation-tolerance">
-              {t("Allowed ingredient deviation (%)", "انحراف المكوّن المسموح (%)")}
-            </Label>
-            <Input
-              id="sku-deviation-tolerance"
-              type="number"
-              inputMode="decimal"
-              min="0"
-              max="100"
-              step="0.1"
-              value={form.deviationTolerancePercent ?? 10}
-              onChange={(event) => setField("deviationTolerancePercent", Number(event.target.value))}
-              aria-invalid={Boolean(fieldErrors.deviationTolerancePercent)}
-            />
-            {fieldErrors.deviationTolerancePercent ? <FieldError message={fieldErrors.deviationTolerancePercent} /> : null}
-          </div>
-        ) : null}
-
-        <DialogFooter className="pt-2">
+        <DialogFooter className="border-t bg-muted/20 px-5 py-4 sm:px-6">
           <DialogClose asChild>
-            <Button type="button" variant="outline">
-              {t("skus.cancel")}
-            </Button>
+            <Button type="button" variant="outline">{t("skus.cancel")}</Button>
           </DialogClose>
-          <Button type="submit" disabled={submitting}>
-            {submitting ? <Spinner className="me-1.5 size-3.5" /> : null}
+          <Button type="submit" disabled={submitting} className="min-w-28">
+            {submitting ? <Spinner className="me-1.5 size-3.5" /> : <PackagePlus className="me-1.5 size-4" />}
             {t("skus.save")}
           </Button>
         </DialogFooter>

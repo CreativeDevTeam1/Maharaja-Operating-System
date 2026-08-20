@@ -10,6 +10,10 @@ export type SupplierOption = {
   name: string;
 };
 
+export const SKU_UNITS = ["g", "ml", "pcs"] as const;
+
+export const CREATE_SKU_CLASSIFICATIONS = ["Raw", "Consumable"] as const;
+
 export const EMPTY_SKU_FORM = {
   code: "",
   nameEn: "",

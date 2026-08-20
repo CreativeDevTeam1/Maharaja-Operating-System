@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { FileText, PackagePlus, Plus, Save, Trash2, Upload } from "lucide-react";
+import { FileText, PackagePlus, Save, Trash2, Upload } from "lucide-react";
 import {
   Button,
   Dialog,
@@ -19,9 +19,9 @@ import {
 } from "@maharaja/ui";
 import { DatePicker, FieldBlock, FieldError, FormGrid } from "@/components";
 import { useFactoryTranslation } from "@/lib";
-import { blankReceiptLine, type InvoiceTypeOption, type ReceiptDraftController } from "../application/use-receipt-draft";
+import { blankReceiptLine, type ReceiptDraftController } from "../application/use-receipt-draft";
 import { detailLines } from "../domain/calculations";
-import { formatMoney } from "../domain/formatting";
+import { formatMoney, formatUnitOfMeasure } from "../domain/formatting";
 import type { LineErrorKey, ReceiptLineInput } from "../domain/types";
 import { SearchableIdCombobox } from "./searchable-id-combobox";
 
@@ -29,7 +29,6 @@ export type ReceiptLineDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   controller: ReceiptDraftController;
-  invoiceTypeOptions: InvoiceTypeOption[];
   /** Line being edited, or `null` to start a fresh batch. */
   editingLine: ReceiptLineInput | null;
   lineErrorLabel: (key: LineErrorKey) => string;
@@ -51,12 +50,11 @@ export function ReceiptLineDialog({
   open,
   onOpenChange,
   controller,
-  invoiceTypeOptions,
   editingLine,
   lineErrorLabel,
   returnFocusRef,
 }: ReceiptLineDialogProps) {
-  const { t, dir, isRtl } = useFactoryTranslation();
+  const { t, dir, isRtl, language } = useFactoryTranslation();
   // Seeded once per mount. The parent remounts this component on every open
   // (via `key`), so a cancelled edit leaves the draft untouched without
   // needing an effect to re-seed.
@@ -65,8 +63,14 @@ export function ReceiptLineDialog({
   );
   const [attempted, setAttempted] = React.useState(false);
   const contentRef = React.useRef<HTMLDivElement>(null);
+  const receivingLocation = controller.lookups.receivingLocations[0];
 
   const isEditing = editingLine !== null;
+
+  function lineUnit(line: ReceiptLineInput) {
+    const unit = controller.lookups.skus.find((sku) => sku.id === line.skuId)?.unitOfMeasure ?? t("goodsReceipts.unit");
+    return formatUnitOfMeasure(unit, language === "ar" ? "ar" : "en");
+  }
 
   // Reuse the shared line rules rather than re-deriving validation here.
   const details = React.useMemo(
@@ -74,9 +78,6 @@ export function ReceiptLineDialog({
     [lines, controller.lookups.skus],
   );
   const invalid = details.some((detail) => detail.errors.length > 0);
-  // Cash is paid on the spot: no terms, no due date.
-  const isPostponed = controller.draft.invoiceType.startsWith("postponed");
-
   function patchLine(id: string, patch: Partial<ReceiptLineInput>) {
     setLines((current) =>
       current.map((line) => {
@@ -99,6 +100,30 @@ export function ReceiptLineDialog({
     if (invalid) return;
     controller.upsertLines(lines);
     onOpenChange(false);
+  }
+
+  function addNextLineOnEnter(
+    event: React.KeyboardEvent<HTMLLIElement>,
+    index: number,
+    errors: LineErrorKey[],
+  ) {
+    if (
+      event.key !== "Enter" ||
+      isEditing ||
+      index !== lines.length - 1 ||
+      errors.length > 0 ||
+      !(event.target instanceof HTMLInputElement) ||
+      event.target.getAttribute("role") === "combobox"
+    ) return;
+
+    event.preventDefault();
+    setLines((current) => [...current, blankReceiptLine()]);
+    requestAnimationFrame(() => {
+      const skuPickers = contentRef.current?.querySelectorAll<HTMLElement>(
+        '[data-slot="receipt-line-editor"] [role="combobox"]',
+      );
+      skuPickers?.item(skuPickers.length - 1).focus();
+    });
   }
 
   return (
@@ -147,18 +172,13 @@ export function ReceiptLineDialog({
               </FieldBlock>
 
               <FieldBlock label={t("goodsReceipts.receivingLocation")} required>
-                <Select value={controller.draft.locationId} onValueChange={controller.setLocationId}>
-                  <SelectTrigger aria-label={t("goodsReceipts.receivingLocation")}>
-                    <SelectValue placeholder={t("goodsReceipts.selectReceivingLocation")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {controller.lookups.receivingLocations.map((location) => (
-                      <SelectItem key={location.id} value={location.id}>
-                        {location.code} - {isRtl ? location.nameAr : location.nameEn}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Input
+                  value={receivingLocation ? `${receivingLocation.code} - ${isRtl ? receivingLocation.nameAr : receivingLocation.nameEn}` : ""}
+                  aria-label={t("goodsReceipts.receivingLocation")}
+                  className="bg-muted font-medium"
+                  dir={dir}
+                  readOnly
+                />
               </FieldBlock>
 
               <FieldBlock label={t("goodsReceipts.invoiceNumber")}>
@@ -167,8 +187,11 @@ export function ReceiptLineDialog({
                   onChange={(event) => controller.setInvoiceNumber(event.target.value)}
                   placeholder={t("goodsReceipts.invoiceNumberPlaceholder")}
                   aria-label={t("goodsReceipts.invoiceNumber")}
-                  className="font-mono"
+                  className="font-mono tracking-wider"
                   dir="ltr"
+                  maxLength={100}
+                  autoCapitalize="characters"
+                  spellCheck={false}
                 />
               </FieldBlock>
 
@@ -181,51 +204,6 @@ export function ReceiptLineDialog({
                   dir={dir}
                 />
               </FieldBlock>
-
-              <FieldBlock label={t("goodsReceipts.invoiceType")} required>
-                <Select
-                  value={controller.draft.invoiceType}
-                  onValueChange={(value) => controller.setInvoiceType(value as typeof controller.draft.invoiceType)}
-                >
-                  <SelectTrigger aria-label={t("goodsReceipts.invoiceType")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {invoiceTypeOptions.map(({ value, label }) => (
-                      <SelectItem key={value} value={value}>{label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FieldBlock>
-
-              {isPostponed ? (
-                <FieldBlock label={t("goodsReceipts.paymentTerms")}>
-                  <Select
-                    value={controller.draft.paymentTerms}
-                    onValueChange={(value) => controller.setPaymentTerms(value as typeof controller.draft.paymentTerms)}
-                  >
-                    <SelectTrigger aria-label={t("goodsReceipts.paymentTerms")}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="net-30">{t("goodsReceipts.net30")}</SelectItem>
-                      <SelectItem value="net-60">{t("goodsReceipts.net60")}</SelectItem>
-                      <SelectItem value="custom">{t("goodsReceipts.customDueDate")}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </FieldBlock>
-              ) : null}
-
-              {isPostponed ? (
-                <FieldBlock label={t("goodsReceipts.dueDate")} required>
-                  <DatePicker
-                    value={controller.draft.dueDate}
-                    onChange={controller.setDueDate}
-                    placeholder={t("goodsReceipts.selectDueDate")}
-                    dir={dir}
-                  />
-                </FieldBlock>
-              ) : null}
 
               <FieldBlock label={t("goodsReceipts.invoiceAttachmentUpload")}>
                 <div className="flex items-center gap-2">
@@ -252,18 +230,6 @@ export function ReceiptLineDialog({
                   {t("goodsReceipts.receiptLines")}
                 </h3>
               </div>
-              {!isEditing ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="gap-1.5"
-                  onClick={() => setLines((current) => [...current, blankReceiptLine()])}
-                >
-                  <Plus aria-hidden="true" className="size-3.5" />
-                  {t("goodsReceipts.addLine")}
-                </Button>
-              ) : null}
             </div>
 
             <ul className="space-y-3">
@@ -271,6 +237,7 @@ export function ReceiptLineDialog({
                 <li
                   key={line.id}
                   data-slot="receipt-line-editor"
+                  onKeyDown={(event) => addNextLineOnEnter(event, index, errors)}
                   className="rounded-lg border border-border bg-card p-3 sm:p-4"
                 >
                   <div className="mb-2 flex items-center justify-between gap-2">
@@ -306,27 +273,27 @@ export function ReceiptLineDialog({
                       />
                     </FieldBlock>
 
-                    <FieldBlock label={t("goodsReceipts.quantityInGrams")} required>
+                    <FieldBlock label={t("goodsReceipts.quantityWithUnit", { unit: lineUnit(line) })} required>
                       <Input
                         type="number"
                         min="0"
                         step="1"
                         dir="ltr"
                         className="font-mono"
-                        aria-label={t("goodsReceipts.quantityInGrams")}
+                        aria-label={t("goodsReceipts.quantityWithUnit", { unit: lineUnit(line) })}
                         value={line.quantityGrams}
                         onChange={(event) => patchLine(line.id, { quantityGrams: event.target.value })}
                       />
                     </FieldBlock>
 
-                    <FieldBlock label={t("goodsReceipts.unitPricePerGram")} required>
+                    <FieldBlock label={t("goodsReceipts.unitPriceWithUnit", { unit: lineUnit(line) })} required>
                       <Input
                         type="number"
                         min="0"
                         step="0.001"
                         dir="ltr"
                         className="font-mono"
-                        aria-label={t("goodsReceipts.unitPricePerGram")}
+                        aria-label={t("goodsReceipts.unitPriceWithUnit", { unit: lineUnit(line) })}
                         value={line.unitPrice}
                         onChange={(event) => patchLine(line.id, { unitPrice: event.target.value })}
                       />
@@ -340,11 +307,81 @@ export function ReceiptLineDialog({
                         dir={dir}
                       />
                     </FieldBlock>
+
+                    <FieldBlock label={t("goodsReceipts.paymentType")} required>
+                      <Select
+                        value={line.paymentType}
+                        onValueChange={(value) => patchLine(line.id, { paymentType: value as ReceiptLineInput["paymentType"] })}
+                      >
+                        <SelectTrigger aria-label={t("goodsReceipts.paymentType")}><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="cash">{t("goodsReceipts.cash")}</SelectItem>
+                          <SelectItem value="credit">{t("goodsReceipts.credit")}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </FieldBlock>
+
+                    {line.paymentType === "credit" ? (
+                      <FieldBlock label={t("goodsReceipts.paymentTerms")} required>
+                        <Select
+                          value={line.paymentTerms}
+                          onValueChange={(value) => patchLine(line.id, { paymentTerms: value as ReceiptLineInput["paymentTerms"] })}
+                        >
+                          <SelectTrigger aria-label={t("goodsReceipts.paymentTerms")}><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="net-30">{t("goodsReceipts.net30")}</SelectItem>
+                            <SelectItem value="net-60">{t("goodsReceipts.net60")}</SelectItem>
+                            <SelectItem value="custom">{t("goodsReceipts.customDueDate")}</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </FieldBlock>
+                    ) : null}
+
+                    {line.paymentType === "credit" ? (
+                      <FieldBlock label={t("goodsReceipts.dueDate")} required>
+                        <DatePicker
+                          value={line.dueDate}
+                          onChange={(value) => patchLine(line.id, { dueDate: value })}
+                          placeholder={t("goodsReceipts.selectDueDate")}
+                          minValue={controller.draft.invoiceDate}
+                          dir={dir}
+                        />
+                      </FieldBlock>
+                    ) : null}
+
+                    <FieldBlock label={t("goodsReceipts.taxTreatment")} required>
+                      <Select
+                        value={line.taxTreatment}
+                        onValueChange={(value) => patchLine(line.id, { taxTreatment: value as ReceiptLineInput["taxTreatment"] })}
+                      >
+                        <SelectTrigger aria-label={t("goodsReceipts.taxTreatment")}><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="taxable">{t("goodsReceipts.taxable")}</SelectItem>
+                          <SelectItem value="zero-rated">{t("goodsReceipts.zeroRated")}</SelectItem>
+                          <SelectItem value="exempt">{t("goodsReceipts.exempt")}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </FieldBlock>
+
+                    {line.taxTreatment === "taxable" ? (
+                      <FieldBlock label={t("goodsReceipts.taxRate")} required>
+                        <Input
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="0.01"
+                          dir="ltr"
+                          value={line.taxRate}
+                          onChange={(event) => patchLine(line.id, { taxRate: event.target.value })}
+                          aria-label={t("goodsReceipts.taxRate")}
+                        />
+                      </FieldBlock>
+                    ) : null}
                   </FormGrid>
 
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
                     <p className="text-xs text-muted-foreground">
-                      {t("goodsReceipts.lineTotal")}:{" "}
+                      {t("goodsReceipts.lineTotalWithTax")}:{" "}
                       <span className="font-mono font-semibold tabular-nums text-foreground">
                         {formatMoney(lineTotal)}
                       </span>

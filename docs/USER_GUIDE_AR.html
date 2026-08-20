@@ -481,7 +481,7 @@
               <li>في <b>Category</b> اكتب <code>Hot Meals</code>.</li>
               <li>افتح <b>Output SKU</b> واختر <code>FIN-CHICKEN-BIRYANI</code>. هذا هو المنتج النهائي الذي سيدخل المخزون.</li>
               <li>في <b>Expected cooking loss</b> اكتب <code>0.15</code>، وفي <b>Expected freezing loss</b> اكتب <code>0.02</code>.</li>
-              <li>في أول سطر BOM افتح <b>Ingredient SKU 1</b> واختر <code>RAW-CHICKEN-001</code>.</li>
+              <li>في أول صنف BOM افتح <b>Ingredient SKU 1</b> واختر <code>RAW-CHICKEN-001</code>.</li>
               <li>في <b>Quantity per unit</b> اكتب <code>1</code>، وحدد مربع <b>Loss carrier 1</b>.</li>
               <li>اضغط <kbd>Create Recipe</kbd> وانتظر إغلاق النافذة.</li>
             </ol>
@@ -500,7 +500,7 @@
               <li>في <b>SKU dropdown</b> ابحث عن <code>RAW-CHICKEN-001</code> واختره.</li>
               <li>اكتب <code>100000</code> في <b>Quantity in grams</b> و<code>0.02</code> في <b>Unit price per gram</b>.</li>
               <li>إذا ظهر <b>Expiry date</b>، اختر تاريخًا بعد اليوم بأربعة أيام أو أكثر.</li>
-              <li>اضغط <kbd>Save</kbd> داخل نافذة السطر. بعد ظهور السطر في الجدول اضغط <kbd>Save Receipt</kbd>.</li>
+              <li>اضغط <kbd>Save</kbd> داخل نافذة الصنف. بعد ظهور الصنف في الجدول اضغط <kbd>Save Receipt</kbd>.</li>
             </ol>
             <div class="expected-output"><strong>النتيجة المتوقعة</strong>تنتقل إلى صفحة نجاح الاستلام ويظهر رقم المستند. أصبح لدى Factory Main كمية 100,000 g بتكلفة 0.0200 للجـرام.</div>
             <div class="failure-output"><strong>لا تضغط Save Receipt مرتين.</strong> إذا ظهر خطأ، اقرأ اسم الحقل الناقص؛ المواد القابلة للتلف تحتاج تاريخ صلاحية.</div>
@@ -553,7 +553,7 @@
           <div class="task-body">
             <p class="screen-path">Kitchen ← Deliveries ← ابحث عن رقم الطلب</p>
             <ol class="click-list">
-              <li>في السطر التفصيلي راجع <b>Dispatched</b>. في التجربة النظيفة يجب أن يكون 20,000 g.</li>
+              <li>في الصنف التفصيلي راجع <b>Dispatched</b>. في التجربة النظيفة يجب أن يكون 20,000 g.</li>
               <li>في خانة <b>Received</b> اترك أو اكتب <code>20000</code>.</li>
               <li>اضغط <kbd>Confirm</kbd> في نفس صف الطلب وانتظر اكتمال التحميل.</li>
               <li>افتح Kitchen ← Stock وابحث عن <code>RAW-CHICKEN-001</code>.</li>
@@ -657,11 +657,11 @@
         <h2>استلام خامات من المورد</h2>
         <p class="section-intro"><span class="role-tag inventory">مسؤول المخزون</span> افتح <b>Inventory → New Goods Receipt</b>.</p>
         <div class="steps">
-          <article class="step"><span class="step-number"></span><div><h3>Add New Line</h3><p>افتح نموذج سطر الاستلام وارفع صورة أو PDF للفاتورة.</p></div><input class="step-check" type="checkbox" aria-label="تم فتح سطر الاستلام"></article>
+          <article class="step"><span class="step-number"></span><div><h3>Add New Line</h3><p>افتح نموذج صنف الاستلام وارفع صورة أو PDF للفاتورة.</p></div><input class="step-check" type="checkbox" aria-label="تم فتح صنف الاستلام"></article>
           <article class="step"><span class="step-number"></span><div><h3>بيانات المورد والفاتورة</h3><p>اختر المورد ونوع الفاتورة.</p></div><input class="step-check" type="checkbox" aria-label="تم إدخال بيانات المورد"></article>
           <article class="step"><span class="step-number"></span><div><h3>الصنف والكمية والسعر</h3><p>اختر <code>RAW-CHICKEN-001</code>، واكتب <code>100000</code> جرام وسعر <code>0.02</code> للجرام.</p></div><input class="step-check" type="checkbox" aria-label="تم إدخال الصنف والكمية"></article>
           <article class="step"><span class="step-number"></span><div><h3>الصلاحية</h3><p>اختر تاريخًا مستقبليًا للصنف القابل للتلف.</p></div><input class="step-check" type="checkbox" aria-label="تم إدخال الصلاحية"></article>
-          <article class="step"><span class="step-number"></span><div><h3>حفظ السطر ثم الاستلام</h3><p>اضغط Save، راجع السطر، ثم اضغط Save Receipt.</p></div><input class="step-check" type="checkbox" aria-label="تم حفظ الاستلام"></article>
+          <article class="step"><span class="step-number"></span><div><h3>حفظ الصنف ثم الاستلام</h3><p>اضغط Save، راجع الصنف، ثم اضغط Save Receipt.</p></div><input class="step-check" type="checkbox" aria-label="تم حفظ الاستلام"></article>
         </div>
         <div class="callout success"><strong>علامة النجاح</strong>تظهر صفحة نتيجة الاستلام، وتزيد الكمية في FACTORY-MAIN.</div>
       </section>
@@ -744,7 +744,7 @@
         <div class="steps">
           <article class="step"><span class="step-number"></span><div><h3>Inventory Adjustment</h3><p>افتح الصفحة واضغط Add New Adjustment.</p></div><input class="step-check" type="checkbox" aria-label="تم فتح التسوية"></article>
           <article class="step"><span class="step-number"></span><div><h3>اختر الصنف والكمية</h3><p>راجع دفعة Main Inventory واكتب العجز الفعلي.</p></div><input class="step-check" type="checkbox" aria-label="تم اختيار كمية السرقة"></article>
-          <article class="step"><span class="step-number"></span><div><h3>اختر THEFT</h3><p>اكتب Theft explanation؛ لن يُحفظ السطر دون شرح.</p></div><input class="step-check" type="checkbox" aria-label="تم إدخال شرح السرقة"></article>
+          <article class="step"><span class="step-number"></span><div><h3>اختر THEFT</h3><p>اكتب Theft explanation؛ لن يُحفظ الصنف دون شرح.</p></div><input class="step-check" type="checkbox" aria-label="تم إدخال شرح السرقة"></article>
           <article class="step"><span class="step-number"></span><div><h3>أرسل واعتمد</h3><p>Submit for GM Approval، ثم افتح مساحة الموافقات واعتمد التسوية.</p></div><input class="step-check" type="checkbox" aria-label="تم اعتماد السرقة"></article>
         </div>
         <div class="callout danger"><strong>حماية الدور</strong>مسؤول المخزون لا يرى THEFT، والواجهة الخلفية ترفض الطلب المزور منه.</div>

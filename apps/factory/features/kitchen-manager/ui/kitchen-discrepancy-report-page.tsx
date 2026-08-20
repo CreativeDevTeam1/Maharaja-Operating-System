@@ -82,7 +82,7 @@ export function KitchenDiscrepancyReportPage() {
         title={t("Discrepancy history", "سجل الاختلافات")}
         description={t(
           `${filtered.length} line(s) shown, ${openCount} still open.`,
-          `${filtered.length} سطر معروض، ${openCount} لا يزال مفتوحًا.`,
+          `${filtered.length} صنف معروض، ${openCount} لا يزال مفتوحًا.`,
         )}
         headerActions={
           <CardHeaderFilters aria-label={t("Filters", "التصفية")}>

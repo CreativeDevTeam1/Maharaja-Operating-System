@@ -1,6 +1,6 @@
-export type InvoiceType = "cash-tax" | "cash-no-tax" | "postponed-tax" | "postponed-no-tax";
-
+export type PaymentType = "cash" | "credit";
 export type PaymentTerms = "net-30" | "net-60" | "custom";
+export type TaxTreatment = "taxable" | "zero-rated" | "exempt";
 
 export type FinancialPushStatus = "Pushed" | "Queued" | "Queued retry";
 
@@ -14,6 +14,7 @@ export type SkuOption = {
   id: string;
   code: string;
   name: string;
+  unitOfMeasure: string;
   nameEn?: string;
   nameAr?: string;
   isActive: boolean;
@@ -44,6 +45,11 @@ export type ReceiptLineInput = {
   unitPrice: string;
   expiryDate: string;
   perishable: boolean;
+  paymentType: PaymentType;
+  paymentTerms: PaymentTerms;
+  dueDate: string;
+  taxTreatment: TaxTreatment;
+  taxRate: string;
 };
 
 export type ReceiptAttachment = {
@@ -58,9 +64,6 @@ export type ReceiptDraft = {
   /** Supplier's own invoice number. Blank lets the backend generate a GRN-… reference. */
   invoiceNumber: string;
   invoiceDate: string;
-  invoiceType: InvoiceType;
-  paymentTerms: PaymentTerms;
-  dueDate: string;
   attachment: ReceiptAttachment | null;
   attachmentError: string | null;
   lines: ReceiptLineInput[];
@@ -69,9 +72,17 @@ export type ReceiptDraft = {
 export type SavedReceiptLine = {
   skuCode: string;
   skuName: string;
+  unitOfMeasure: string;
   quantityGrams: number;
   unitPricePerGram: number;
+  lineSubtotal: number;
+  taxAmount: number;
   lineTotal: number;
+  paymentType: PaymentType | null;
+  paymentTerms: PaymentTerms | null;
+  dueDate: string | null;
+  taxTreatment: TaxTreatment | null;
+  taxRate: number | null;
   generatedBatchId: string;
   /** Null when the API cannot report it (reading a stored receipt back). */
   updatedStockQuantity: number | null;
@@ -85,9 +96,6 @@ export type SavedReceiptDetail = {
   receiptStatus: string;
   supplier: string;
   invoiceNumber: string;
-  invoiceType: string;
-  paymentTerms: string;
-  dueDate: string | null;
   uploadedInvoiceAttachment: string;
   attachmentId: string | null;
   purchaseInvoiceId: string;
@@ -120,6 +128,8 @@ export const LINE_ERROR_KEYS = [
   "Quantity must be greater than zero",
   "Unit price must be greater than zero",
   "Expiry required",
+  "Due date required for credit",
+  "Tax rate must be between 0 and 100",
 ] as const;
 export type LineErrorKey = (typeof LINE_ERROR_KEYS)[number];
 
@@ -130,5 +140,6 @@ export const BLOCKING_ERROR_KEYS = [
   "Quantity less than or equal to zero",
   "Upload failure",
   "Finance export failure warning",
+  "Invalid receipt line",
 ] as const;
 export type BlockingErrorKey = (typeof BLOCKING_ERROR_KEYS)[number];

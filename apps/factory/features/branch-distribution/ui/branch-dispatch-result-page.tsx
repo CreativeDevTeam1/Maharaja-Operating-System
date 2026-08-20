@@ -83,7 +83,7 @@ export function BranchDispatchResultPage({ requestId }: { requestId?: string }) 
             <Metric icon={Clock} label={t("branchDistribution.dispatchedAt")} value={formatDateTime(result.dispatchedAt)} />
             <Metric icon={Clock} label={t("Approved at", "وقت الاعتماد")} value={formatDateTime(result.approvedAt)} />
             <Metric icon={Clock} label={t("Submitted at", "وقت الإرسال")} value={formatDateTime(result.submittedAt)} />
-            <Metric icon={PackageCheck} label={t("Request lines", "أسطر الطلب")} value={result.lines.length} />
+            <Metric icon={PackageCheck} label={t("Request lines", "أصناف الطلب")} value={result.lines.length} />
           </MetricGrid>
         </SectionCard>
       ) : null}
@@ -96,7 +96,7 @@ export function BranchDispatchResultPage({ requestId }: { requestId?: string }) 
         >
           <SummaryGrid columns={4}>
             <SummaryItem label={t("branchDistribution.branchRequestId")} value={shortId(pickList.requestId, "BR")} />
-            <SummaryItem label={t("Request lines", "أسطر الطلب")} value={pickList.lines.length} />
+            <SummaryItem label={t("Request lines", "أصناف الطلب")} value={pickList.lines.length} />
             <SummaryItem label={t("branchDistribution.approvedQuantityInGrams")} value={formatGrams(totalApproved)} />
             <SummaryItem label={t("Picked quantity", "الكمية المختارة")} value={formatGrams(totalPicked)} />
           </SummaryGrid>
@@ -106,7 +106,7 @@ export function BranchDispatchResultPage({ requestId }: { requestId?: string }) 
               <Table>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    <TableHead className="min-w-44 ps-4">{t("Line ID", "رقم السطر")}</TableHead>
+                    <TableHead className="min-w-44 ps-4">{t("Line ID", "رقم الصنف")}</TableHead>
                     <TableHead className="min-w-44">{t("branchDistribution.sku")}</TableHead>
                     <TableHead className="min-w-36">{t("branchDistribution.sourceLocation")}</TableHead>
                     <TableHead className="min-w-32">{t("branchDistribution.approvedQuantityInGrams")}</TableHead>

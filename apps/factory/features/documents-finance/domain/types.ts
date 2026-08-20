@@ -19,8 +19,8 @@ export type PurchaseInvoice = {
   invoiceNumber: string;
   supplier: string;
   invoiceType: "Standard" | "Credit Note" | "Debit Note";
-  taxStatus: "Taxable 15%" | "Zero-rated" | "Exempt";
-  paymentTerms: "Net 7" | "Net 14" | "Net 30" | "Net 60" | "On delivery";
+  taxStatus: string;
+  paymentTerms: string;
   documentDate: string;
   dueDate: string;
   totalAmount: number;

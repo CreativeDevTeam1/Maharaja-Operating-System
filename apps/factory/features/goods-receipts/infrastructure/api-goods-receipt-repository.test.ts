@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+import { detailLines } from "../domain/calculations";
+import type { ReceiptLineInput, SkuOption } from "../domain/types";
+import { toGoodsReceiptLineRequest } from "./api-goods-receipt-repository";
+
+const sku: SkuOption = {
+  id: "sku-1",
+  code: "SKU-1",
+  name: "Test SKU",
+  unitOfMeasure: "pcs",
+  isActive: true,
+  perishable: false,
+  currentWac: 0,
+  currentStock: 0,
+};
+
+function detail(line: ReceiptLineInput) {
+  return detailLines([line], [sku])[0]!;
+}
+
+describe("goods receipt API line contract", () => {
+  it("sends credit terms, due date, and tax on the SKU line", () => {
+    const result = toGoodsReceiptLineRequest(detail({
+      id: "line-1",
+      skuId: sku.id,
+      quantityGrams: "100",
+      unitPrice: "2",
+      expiryDate: "",
+      perishable: false,
+      paymentType: "credit",
+      paymentTerms: "net-60",
+      dueDate: "2026-10-18",
+      taxTreatment: "taxable",
+      taxRate: "14",
+    }));
+
+    expect(result).toEqual({
+      skuId: "sku-1",
+      quantityReceived: 100,
+      unitCost: 2,
+      expiryDate: null,
+      paymentType: "credit",
+      paymentTerms: "net-60",
+      dueDate: "2026-10-18",
+      taxTreatment: "taxable",
+      taxRate: 14,
+    });
+  });
+
+  it("clears terms and due date for a cash line", () => {
+    const result = toGoodsReceiptLineRequest(detail({
+      id: "line-1",
+      skuId: sku.id,
+      quantityGrams: "100",
+      unitPrice: "2",
+      expiryDate: "",
+      perishable: false,
+      paymentType: "cash",
+      paymentTerms: "net-60",
+      dueDate: "2026-10-18",
+      taxTreatment: "exempt",
+      taxRate: "14",
+    }));
+
+    expect(result).toMatchObject({ paymentType: "cash", paymentTerms: null, dueDate: null, taxTreatment: "exempt", taxRate: 0 });
+  });
+});

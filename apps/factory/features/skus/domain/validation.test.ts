@@ -44,6 +44,19 @@ describe("validateSkuForm", () => {
     expect(errors).toEqual({});
   });
 
+  it("rejects units outside grams, milliliters, and pieces", () => {
+    const errors = validateSkuForm({
+      ...EMPTY_SKU_FORM,
+      code: "RAW-1",
+      nameEn: "Flour",
+      nameAr: "دقيق",
+      classification: "Raw",
+      unitOfMeasure: "kg",
+    });
+
+    expect(errors.unitOfMeasure).toBe("Unit of measure must be g, ml or pcs.");
+  });
+
   // The factory floor runs bilingual: an error the Arabic UI shows in English is
   // an error the person reading it cannot act on.
   it("has Arabic copy for every message it can produce", () => {
