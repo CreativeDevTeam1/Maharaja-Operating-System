@@ -562,17 +562,25 @@ export function GeneralManagerDashboardPage() {
               return leftPriority - rightPriority;
             })
             .slice(0, 4)
-            .map((item) => (
-              <MiniKpi
-                key={item.id}
-                icon={kpiIcon[item.iconKey]}
-                label={item.labelKey ? t(item.labelKey) : item.label ?? ""}
-                value={item.value}
-                sub={item.subKey ? t(item.subKey, item.subParams) : item.sub ?? ""}
-                tone={item.tone}
-                action={kpiCardHref[item.id] ? <Link href={kpiCardHref[item.id]}>{t("View", "عرض")}</Link> : undefined}
-              />
-            ))}
+            .map((item) => {
+              const label = item.labelKey ? t(item.labelKey) : item.label ?? "";
+              return (
+                <MiniKpi
+                  key={item.id}
+                  icon={kpiIcon[item.iconKey]}
+                  label={label}
+                  value={item.value}
+                  sub={item.subKey ? t(item.subKey, item.subParams) : item.sub ?? ""}
+                  tone={item.tone}
+                  // The whole card is already the click target (KpiCard stretches this
+                  // link to fill it) — a second visible "View" label was redundant, so
+                  // only its accessible name remains.
+                  action={kpiCardHref[item.id] ? (
+                    <Link href={kpiCardHref[item.id]} aria-label={t(`View ${label}`, `عرض ${label}`)} />
+                  ) : undefined}
+                />
+              );
+            })}
         </MiniKpiGrid>
 
         <section aria-label={t("executiveMetrics.operationalTrend")} data-testid="dashboard-primary-analytics">
