@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Send, X } from "lucide-react";
+import { Plus, Send, Trash2, X } from "lucide-react";
 import {
   Button,
   Dialog,
@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  IconButton,
   Input,
   Select,
   SelectContent,
@@ -168,56 +169,96 @@ export function CreateKitchenRequestDialog({
                 />
               </FieldBlock>
 
-              <FieldBlock label={t("kitchenManager.sku")} required>
-                <Select value={request.itemId} disabled={busy || complete} onValueChange={request.setItemId}>
-                  <SelectTrigger aria-label={t("kitchenManager.sku")} aria-required="true">
-                    <SelectValue placeholder={t("Select an SKU", "اختر صنفًا")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {request.skus.map((sku) => (
-                      <SelectItem key={sku.id} value={sku.id}>{sku.code} - {sku.nameEn}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FieldBlock>
-
-              <FieldBlock label={t("kitchenManager.quantityInGrams")} required>
-                <Input
-                  required
-                  type="number"
-                  min="1"
-                  step="1"
-                  value={request.requestedQtyG}
-                  disabled={busy || complete}
-                  onChange={(event) => request.setRequestedQtyG(event.target.value)}
-                  dir="ltr"
-                />
-              </FieldBlock>
             </FormGrid>
 
-            <div className="rounded-lg border border-border bg-muted/20 p-3" role="status" aria-live="polite">
-              <p className="text-xs font-medium">{t("Main Inventory availability", "توفر المخزون الرئيسي")}</p>
-              {request.stockStatus === "loading" ? (
-                <p className="mt-1 text-xs text-muted-foreground">{t("Checking Main Inventory stock…", "جارٍ فحص المخزون الرئيسي…")}</p>
-              ) : request.stockStatus === "error" ? (
-                <p className="mt-1 text-xs text-muted-foreground">{t("Could not load Main Inventory stock for this SKU.", "تعذر تحميل المخزون الرئيسي لهذا الصنف.")}</p>
-              ) : request.mainStock ? (
-                <div className="mt-1 flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted-foreground">
-                  <span dir="ltr">
-                    {t("On hand", "المتوفر")}: <strong className="font-mono">{formatGrams(request.mainStock.quantityG)}</strong>
-                  </span>
-                  <span dir="ltr">
-                    {t("Earliest expiry", "أقرب انتهاء صلاحية")}: <strong className="font-mono">{request.mainStock.earliestExpiry ?? t("Not available", "غير متاح")}</strong>
-                  </span>
-                  {Number(request.requestedQtyG) > request.mainStock.quantityG ? (
-                    <span className="font-medium text-destructive">
-                      {t("Requested quantity exceeds Main Inventory stock.", "الكمية المطلوبة تتجاوز المخزون الرئيسي.")}
-                    </span>
-                  ) : null}
-                </div>
-              ) : (
-                <p className="mt-1 text-xs text-muted-foreground">{t("No Main Inventory stock on hand for this SKU.", "لا يوجد مخزون رئيسي متاح لهذا الصنف.")}</p>
-              )}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-medium text-foreground">{t("kitchenManager.skus")}</p>
+                <Button type="button" size="sm" variant="outline" disabled={busy || complete} onClick={request.addLine}>
+                  <Plus className="size-3.5" aria-hidden="true" />
+                  {t("Add SKU", "إضافة صنف")}
+                </Button>
+              </div>
+
+              {request.lines.map((line, index) => {
+                const stock = request.stockByItemId[line.itemId];
+                const stockStatus = request.stockStatusByItemId[line.itemId];
+                const qty = Number(line.requestedQtyG);
+                return (
+                  <div key={line.id} className="rounded-lg border border-border bg-muted/20 p-3">
+                    <div className="flex items-end gap-2">
+                      <FieldBlock label={t("kitchenManager.sku")} required className="min-w-0 flex-1">
+                        <Select
+                          value={line.itemId}
+                          disabled={busy || complete}
+                          onValueChange={(value) => request.updateLine(line.id, { itemId: value })}
+                        >
+                          <SelectTrigger aria-label={t("kitchenManager.sku")} aria-required="true">
+                            <SelectValue placeholder={t("Select an SKU", "اختر صنفًا")} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {request.skus.map((sku) => (
+                              <SelectItem key={sku.id} value={sku.id}>{sku.code} - {sku.nameEn}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </FieldBlock>
+
+                      <FieldBlock label={t("kitchenManager.quantityInGrams")} required className="w-36 shrink-0">
+                        <Input
+                          required
+                          type="number"
+                          min="1"
+                          step="1"
+                          value={line.requestedQtyG}
+                          disabled={busy || complete}
+                          onChange={(event) => request.updateLine(line.id, { requestedQtyG: event.target.value })}
+                          // Enter adds the next line instead of submitting the form, so a
+                          // fast multi-SKU entry never has to leave the keyboard for the
+                          // mouse — the client's exact complaint about this form.
+                          onKeyDown={(event) => {
+                            if (event.key !== "Enter") return;
+                            event.preventDefault();
+                            if (!busy && !complete) request.addLine();
+                          }}
+                          dir="ltr"
+                        />
+                      </FieldBlock>
+
+                      <IconButton
+                        label={t("Remove SKU line", "إزالة الصنف")}
+                        variant="ghost"
+                        disabled={busy || complete || request.lines.length === 1}
+                        onClick={() => request.removeLine(line.id)}
+                      >
+                        <Trash2 className="size-3.5" />
+                      </IconButton>
+                    </div>
+
+                    <div role="status" aria-live="polite" className="mt-2">
+                      {stockStatus === "loading" ? (
+                        <p className="text-xs text-muted-foreground">{t("Checking Main Inventory stock…", "جارٍ فحص المخزون الرئيسي…")}</p>
+                      ) : stockStatus === "error" ? (
+                        <p className="text-xs text-muted-foreground">{t("Could not load Main Inventory stock for this SKU.", "تعذر تحميل المخزون الرئيسي لهذا الصنف.")}</p>
+                      ) : stock ? (
+                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                          <span dir="ltr">
+                            {t("On hand", "المتوفر")}: <strong className="font-mono">{formatGrams(stock.quantityG)}</strong>
+                          </span>
+                          {qty > stock.quantityG ? (
+                            <span className="font-medium text-destructive">
+                              {t("Requested quantity exceeds Main Inventory stock.", "الكمية المطلوبة تتجاوز المخزون الرئيسي.")}
+                            </span>
+                          ) : null}
+                        </div>
+                      ) : line.itemId ? (
+                        <p className="text-xs text-muted-foreground">{t("No Main Inventory stock on hand for this SKU.", "لا يوجد مخزون رئيسي متاح لهذا الصنف.")}</p>
+                      ) : null}
+                    </div>
+                    <span className="sr-only">{t(`Line ${index + 1}`, `البند ${index + 1}`)}</span>
+                  </div>
+                );
+              })}
             </div>
           </div>
 

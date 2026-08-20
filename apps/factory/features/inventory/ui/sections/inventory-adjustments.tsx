@@ -22,7 +22,7 @@ import {
   toneIcon,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
-import { TableActionButton, TableActionCell, TableActionHead, TablePagination } from "@/components";
+import { DataTableScroll, TableActionButton, TableActionCell, TableActionHead, TablePagination } from "@/components";
 import { usePagination } from "@/lib";
 import { pickLanguage, type InventoryAdjustmentsSlice, type LanguageCode } from "../../domain/types";
 
@@ -72,6 +72,7 @@ export function InventoryAdjustmentsSection({ slice, language }: { slice: Invent
         <CardContent className="p-0 overflow-x-auto">
 
           <TabsContent value="pending" className="mt-0">
+            <DataTableScroll>
             <Table dir={isRtl ? "rtl" : "ltr"}>
               <TableHeader>
                 <TableRow>
@@ -102,10 +103,12 @@ export function InventoryAdjustmentsSection({ slice, language }: { slice: Invent
                 ))}
               </TableBody>
             </Table>
+            </DataTableScroll>
             <TablePagination page={pendingPagination.page} totalPages={pendingPagination.totalPages} totalItems={pendingPagination.totalItems} pageSize={pendingPagination.pageSize} onPageChange={pendingPagination.setPage} onPageSizeChange={pendingPagination.setPageSize} />
           </TabsContent>
 
           <TabsContent value="approved-week" className="mt-0">
+            <DataTableScroll>
             <Table dir={isRtl ? "rtl" : "ltr"}>
               <TableHeader>
                 <TableRow>
@@ -132,10 +135,12 @@ export function InventoryAdjustmentsSection({ slice, language }: { slice: Invent
                 ))}
               </TableBody>
             </Table>
+            </DataTableScroll>
             <TablePagination page={approvedPagination.page} totalPages={approvedPagination.totalPages} totalItems={approvedPagination.totalItems} pageSize={approvedPagination.pageSize} onPageChange={approvedPagination.setPage} onPageSizeChange={approvedPagination.setPageSize} />
           </TabsContent>
 
           <TabsContent value="rejected-week" className="mt-0">
+            <DataTableScroll>
             <Table dir={isRtl ? "rtl" : "ltr"}>
               <TableHeader>
                 <TableRow>
@@ -164,6 +169,7 @@ export function InventoryAdjustmentsSection({ slice, language }: { slice: Invent
                 ))}
               </TableBody>
             </Table>
+            </DataTableScroll>
             <TablePagination page={rejectedPagination.page} totalPages={rejectedPagination.totalPages} totalItems={rejectedPagination.totalItems} pageSize={rejectedPagination.pageSize} onPageChange={rejectedPagination.setPage} onPageSizeChange={rejectedPagination.setPageSize} />
           </TabsContent>
         </CardContent>

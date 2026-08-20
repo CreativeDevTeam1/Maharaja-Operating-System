@@ -9,6 +9,7 @@ test("lets the GM inspect and resolve a documented production exception", async 
   const now = "2026-07-29T12:00:00.000Z";
   const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
   const batchId = "22222222-2222-4222-8222-222222222222";
+  const siblingBatchId = "33333333-3333-4333-8333-333333333333";
   const session = {
     user: {
       id: "gm-user",
@@ -43,13 +44,14 @@ test("lets the GM inspect and resolve a documented production exception", async 
   }));
   await page.route("**/api/factory/notifications/recent**", (route) => json(route, []));
   await page.route("**/api/factory/users/directory**", (route) => json(route, []));
-  await page.route("**/api/factory/production-batches/**", async (route) => {
+  await page.route("**/api/factory/production-batches**", async (route) => {
     const request = route.request();
     const pathname = new URL(request.url()).pathname;
 
     if (pathname.endsWith("/exceptions")) {
       return json(route, [{
         batchId,
+        batchCode: "BATCH-2026-000101",
         recipeVersionId: "recipe-version-biryani",
         outputLocationId: "kitchen-main",
         startedAt: now,
@@ -64,7 +66,45 @@ test("lets the GM inspect and resolve a documented production exception", async 
         reviewedAt: status === "RESOLVED" ? now : null,
         reviewedByUserId: status === "RESOLVED" ? "gm-user" : null,
         reviewNotes,
+      }, {
+        batchId: siblingBatchId,
+        batchCode: "BATCH-2026-000102",
+        recipeVersionId: "recipe-version-sauce",
+        outputLocationId: "kitchen-main",
+        startedAt: now,
+        batchStatus: "FINALIZED",
+        exceptionStatus: "RESOLVED",
+        ingredientDeviationCount: 1,
+        yieldDeviationCount: 0,
+        explainedAt: now,
+        explainedByUserId: "kitchen-manager",
+        explanation: "Sauce recipe variance was caused by evaporation.",
+        evidenceAttachmentIds: [],
+        reviewedAt: now,
+        reviewedByUserId: "gm-user",
+        reviewNotes: "Sauce variance accepted.",
       }]);
+    }
+    if (request.method() === "GET" && pathname.endsWith("/production-batches")) {
+      const productionRunId = "run-correlated-recipes";
+      const common = {
+        outputSkuId: "output-sku",
+        outputLocationId: "kitchen-main",
+        frozenOutputWeightG: 8000,
+        status: "FINALIZED",
+        startedAt: now,
+        startedByUserId: "kitchen-manager",
+        hasDeviation: true,
+        stages: [],
+        ingredients: [],
+        productionRunId,
+        productionRunCode: "RUN-20260729-CORRELATED",
+        multiplier: 1,
+      };
+      return json(route, [
+        { ...common, id: batchId, batchCode: "BATCH-2026-000101", recipeVersionId: "recipe-version-biryani", recipeName: "Chicken Biryani" },
+        { ...common, id: siblingBatchId, batchCode: "BATCH-2026-000102", recipeVersionId: "recipe-version-sauce", recipeName: "Biryani Sauce" },
+      ]);
     }
     if (pathname.endsWith(`/${batchId}/deviations`)) {
       return json(route, [{
@@ -102,7 +142,15 @@ test("lets the GM inspect and resolve a documented production exception", async 
 
   await page.goto("/dashboard/production/exceptions");
   await expect(page.getByRole("heading", { name: "Yield & Discrepancy Exceptions" })).toBeVisible();
-  await page.getByRole("button", { name: "Review exception" }).click();
+  await expect(page.getByText("RUN-20260729-CORRELATED")).toBeVisible();
+  await page.getByRole("button", { name: "Review production patch" }).click();
+  const correlated = page.getByRole("region", { name: "Correlated recipe variances" });
+  await expect(correlated.getByText("Chicken Biryani", { exact: true })).toBeVisible();
+  await expect(correlated.getByText("Biryani Sauce", { exact: true })).toBeVisible();
+  await expect(correlated.getByText("Scale ticket confirms the measured shortfall.")).toBeVisible();
+  await expect(correlated.getByText("Sauce recipe variance was caused by evaporation.")).toBeVisible();
+  await expect(correlated.getByText("Awaiting GM review")).toBeVisible();
+  await expect(correlated.getByText("Resolved")).toBeVisible();
   await expect(page.getByText("Chicken Breast")).toBeVisible();
   await expect(page.getByText("FREEZING", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Evidence 1" })).toBeVisible();

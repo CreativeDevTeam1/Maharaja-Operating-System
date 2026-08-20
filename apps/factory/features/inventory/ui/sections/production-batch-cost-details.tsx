@@ -3,6 +3,7 @@
 import * as React from "react";
 import type { ProductionBatchResponse, ProductionStageYieldResponse, Sku } from "@maharaja/api";
 import { DetailsDialogItem, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@maharaja/ui";
+import { DataTableScroll } from "@/components";
 import { formatGrams, formatMoney } from "@/lib";
 import { productionBatchesApi, skusApi } from "@/lib/api";
 
@@ -71,7 +72,7 @@ export function ProductionBatchCostDetails({
 
   return (
     <div className="space-y-4">
-      {/* inline-table: dialog detail section, not a card table */}
+      <DataTableScroll>
       <Table layout="content">
         <TableHeader>
           <TableRow className="border-0 hover:bg-transparent">
@@ -112,6 +113,7 @@ export function ProductionBatchCostDetails({
           })}
         </TableBody>
       </Table>
+      </DataTableScroll>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <DetailsDialogItem
@@ -134,7 +136,7 @@ export function ProductionBatchCostDetails({
       {yieldRows.length > 0 ? (
         <div>
           <p className="mb-2 text-xs font-semibold text-foreground">{t("inventory.yieldByStage")}</p>
-          {/* inline-table: dialog detail section, not a card table */}
+          <DataTableScroll>
           <Table layout="content">
             <TableHeader>
               <TableRow className="border-0 hover:bg-transparent">
@@ -161,6 +163,7 @@ export function ProductionBatchCostDetails({
               ))}
             </TableBody>
           </Table>
+          </DataTableScroll>
         </div>
       ) : null}
     </div>

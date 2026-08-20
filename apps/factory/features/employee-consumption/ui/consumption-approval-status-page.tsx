@@ -42,7 +42,7 @@ import {
   approvalStateVisual,
 } from "@/components";
 import type { ApprovalState } from "@/components";
-import { shortId, toneBadge, useFactoryTranslation } from "../../../lib";
+import { formatDateTime, shortId, toneBadge, useFactoryTranslation } from "../../../lib";
 import { useConsumptionResult } from "../application/use-consumption-result";
 import { formatGrams, formatMoney } from "../domain/formatting";
 
@@ -125,7 +125,7 @@ export function ConsumptionApprovalStatusPage() {
           <Metric icon={FileText} label={t("employeeConsumption.consumptionRecordId")} value={result.recordId} />
           <Metric icon={StatusIcon} label={t("employeeConsumption.status")} value={result.status} tone={visual.tone} />
           <Metric icon={UserMinus} label={t("employeeConsumption.submittedBy")} value={result.submittedBy} />
-          <Metric icon={Clock} label={t("employeeConsumption.submittedAt")} value={result.submittedAt} />
+          <Metric icon={Clock} label={t("employeeConsumption.submittedAt")} value={formatDateTime(result.submittedAt)} />
           <Metric icon={ShieldCheck} label={t("employeeConsumption.approvedRejectedBy")} value={result.decidedBy ?? t("employeeConsumption.waiting")} tone={isPending ? "warning" : "default"} />
           <Metric icon={Clock} label={t("employeeConsumption.decisionTime")} value={result.decisionTime ?? t("employeeConsumption.notDecided")} tone={isPending ? "warning" : "default"} />
         </MetricGrid>

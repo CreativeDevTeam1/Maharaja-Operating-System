@@ -53,6 +53,38 @@ function expectStable(actual: Awaited<ReturnType<typeof cardGeometry>>, expected
 test.describe("Factory fixed table-card integration", () => {
   test.skip(!password, "Set FACTORY_E2E_PASSWORD for the inventory account.");
 
+  test("shared print control isolates the selected table and cleans up after printing", async ({ page }) => {
+    await page.route("**/api/factory/skus**", (route) => {
+      const url = new URL(route.request().url());
+      return route.fulfill({ json: url.pathname.endsWith("/classifications") ? ["Distribution", "Production"] : skuRows });
+    });
+    await page.route("**/api/factory/suppliers**", (route) => route.fulfill({ json: [] }));
+    await page.addInitScript(() => {
+      window.print = () => {
+        document.documentElement.dataset.printCalled = "true";
+      };
+    });
+
+    await loginAsInventory(page);
+    await page.goto("/dashboard/skus");
+    await expect(page.getByText("SKU-0001", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Print table" }).click();
+
+    await expect(page.locator("html")).toHaveAttribute("data-print-called", "true");
+    await expect(page.locator("body")).toHaveClass(/printing-data-table/);
+    await expect(page.locator("[data-print-table-target]")).toHaveCount(1);
+    await expect(page.locator("[data-print-table-target]")).toHaveAttribute("data-print-title", "SKUs");
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator("[data-print-table-target]")).toBeVisible();
+    await expect(page.locator("[data-print-table-toolbar]")).toBeHidden();
+    await expect(page.locator("[data-print-table-target] [data-slot='table-container']")).toHaveCSS("overflow", "visible");
+    await page.emulateMedia({ media: "screen" });
+
+    await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+    await expect(page.locator("body")).not.toHaveClass(/printing-data-table/);
+    await expect(page.locator("[data-print-table-target]")).toHaveCount(0);
+  });
+
   test("loading, pagination, last page, filtering, page size, automatic synchronization errors, and recovery never resize the SKU table card", async ({ page }) => {
     let failSkuList = false;
     let delaySkuList = true;

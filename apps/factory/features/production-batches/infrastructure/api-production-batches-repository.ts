@@ -2,6 +2,7 @@ import type {
   AcknowledgeDeviationsRequest,
   ProductionBatchConsumeRequest,
   ProductionBatchCreateRequest,
+  ProductionRunCreateRequest,
   RecordFrozenOutputRequest,
   ProductionBatchSummaryParams,
 } from "@maharaja/api/factory";
@@ -18,6 +19,10 @@ export class ApiProductionBatchesRepository {
 
   create(body: ProductionBatchCreateRequest) {
     return productionBatchesApi.create(body);
+  }
+
+  createRun(body: ProductionRunCreateRequest) {
+    return productionBatchesApi.createRun(body);
   }
 
   consume(id: string, body: ProductionBatchConsumeRequest) {

@@ -22,7 +22,7 @@ import {
   toneIcon,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
-import { TablePagination } from "@/components";
+import { DataTableScroll, TablePagination } from "@/components";
 import { usePagination } from "@/lib";
 import { pickLanguage, type EmployeeConsumptionSlice, type LanguageCode } from "../../domain/types";
 
@@ -73,6 +73,7 @@ export function EmployeeConsumptionSection({ slice, language }: { slice: Employe
         <CardContent className="p-0 overflow-x-auto">
 
           <TabsContent value="todays-records" className="mt-0">
+            <DataTableScroll>
             <Table dir={isRtl ? "rtl" : "ltr"}>
               <TableHeader>
                 <TableRow>
@@ -104,10 +105,12 @@ export function EmployeeConsumptionSection({ slice, language }: { slice: Employe
                 ))}
               </TableBody>
             </Table>
+            </DataTableScroll>
             <TablePagination page={todaysPagination.page} totalPages={todaysPagination.totalPages} totalItems={todaysPagination.totalItems} pageSize={todaysPagination.pageSize} onPageChange={todaysPagination.setPage} onPageSizeChange={todaysPagination.setPageSize} />
           </TabsContent>
 
           <TabsContent value="pending-gm" className="mt-0">
+            <DataTableScroll>
             <Table dir={isRtl ? "rtl" : "ltr"}>
               <TableHeader>
                 <TableRow>
@@ -128,10 +131,12 @@ export function EmployeeConsumptionSection({ slice, language }: { slice: Employe
                 ))}
               </TableBody>
             </Table>
+            </DataTableScroll>
             <TablePagination page={pendingPagination.page} totalPages={pendingPagination.totalPages} totalItems={pendingPagination.totalItems} pageSize={pendingPagination.pageSize} onPageChange={pendingPagination.setPage} onPageSizeChange={pendingPagination.setPageSize} />
           </TabsContent>
 
           <TabsContent value="approved-today" className="mt-0">
+            <DataTableScroll>
             <Table dir={isRtl ? "rtl" : "ltr"}>
               <TableHeader>
                 <TableRow>
@@ -150,6 +155,7 @@ export function EmployeeConsumptionSection({ slice, language }: { slice: Employe
                 ))}
               </TableBody>
             </Table>
+            </DataTableScroll>
             <TablePagination page={approvedPagination.page} totalPages={approvedPagination.totalPages} totalItems={approvedPagination.totalItems} pageSize={approvedPagination.pageSize} onPageChange={approvedPagination.setPage} onPageSizeChange={approvedPagination.setPageSize} />
           </TabsContent>
 

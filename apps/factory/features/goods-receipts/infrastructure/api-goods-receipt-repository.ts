@@ -98,6 +98,7 @@ function toSavedDetail(response: GoodsReceiptDetailResponse | GoodsReceiptRespon
     invoiceNumber: response.invoiceNumber,
     uploadedInvoiceAttachment: "attachmentId" in response && response.attachmentId ? "Attached document" : "No attachment",
     attachmentId: "attachmentId" in response ? response.attachmentId : null,
+    signedReceiptAttachmentId: "signedReceiptAttachmentId" in response ? response.signedReceiptAttachmentId : null,
     purchaseInvoiceId: response.purchaseInvoiceId,
     invoiceDate: response.invoiceDate,
     receivedDate: response.receivedDateUtc,
@@ -204,6 +205,7 @@ export class ApiGoodsReceiptRepository implements GoodsReceiptRepository {
         ? `${input.draft.attachment.name} - ${Math.ceil(input.draft.attachment.size / 1024)} KB`
         : "No attachment",
       attachmentId,
+      signedReceiptAttachmentId: null,
       purchaseInvoiceId: response.purchaseInvoiceId,
       invoiceDate: response.invoiceDate,
       receivedDate: response.receivedDateUtc,
@@ -257,6 +259,11 @@ export class ApiGoodsReceiptRepository implements GoodsReceiptRepository {
 
   async voidSaved(id: string): Promise<SavedReceiptDetail> {
     return toSavedDetail(await goodsReceiptsApi.void(id));
+  }
+
+  async attachSignedReceipt(id: string, file: File): Promise<void> {
+    const attachment = await attachmentsApi.upload(file);
+    await goodsReceiptsApi.attachSignedReceipt(id, attachment.id);
   }
 
   loadLastSaved(): SavedReceiptDetail | null {

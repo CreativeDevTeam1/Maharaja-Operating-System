@@ -26,7 +26,6 @@ export type KitchenRequestItem = {
 export type KitchenRequest = {
   id: string;
   areaLocationId: string | null;
-  station: string;
   skuSummary: string;
   requestedGrams: number;
   approvedGrams: number;

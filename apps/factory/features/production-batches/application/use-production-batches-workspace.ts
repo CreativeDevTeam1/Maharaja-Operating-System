@@ -19,9 +19,15 @@ type ProductionState =
   | { status: "ready"; rows: ProductionBatchResponse[]; selected: ProductionBatchResponse | null; cost: ProductionBatchCostResponse | null; deviations: ProductionBatchDeviationResponse[]; recipes: RecipeSummaryResponse[]; skus: Sku[]; locations: LocationResponse[]; error: null }
   | { status: "error"; rows: ProductionBatchResponse[]; selected: ProductionBatchResponse | null; cost: ProductionBatchCostResponse | null; deviations: ProductionBatchDeviationResponse[]; recipes: RecipeSummaryResponse[]; skus: Sku[]; locations: LocationResponse[]; error: string };
 
-export type ProductionDraft = {
+export type ProductionRunLineDraft = {
+  id: string;
   recipeVersionId: string;
+  multiplier: string;
+};
+
+export type ProductionDraft = {
   outputLocationId: string;
+  lines: ProductionRunLineDraft[];
 };
 
 /**
@@ -29,10 +35,11 @@ export type ProductionDraft = {
  * expectation, but the figure that is sent is whatever came off the scale.
  */
 export type ConsumeDraft = Record<string, string>;
+type AcknowledgmentDraft = { reason: string; evidence: File | null };
 
 const emptyDraft: ProductionDraft = {
-  recipeVersionId: "",
   outputLocationId: "",
+  lines: [{ id: "initial-recipe", recipeVersionId: "", multiplier: "1" }],
 };
 
 const emptyConsume: ConsumeDraft = {};
@@ -61,13 +68,14 @@ export function useProductionBatchesWorkspace() {
   });
   // No default output kitchen: the manager runs every kitchen, so they pick one.
   const [draft, setDraft] = React.useState<ProductionDraft>(emptyDraft);
-  const [consumeDraft, setConsumeDraft] = React.useState<ConsumeDraft>(emptyConsume);
-  const [frozenOutputWeightG, setFrozenOutputWeightG] = React.useState("");
-  const [acknowledgmentReason, setAcknowledgmentReason] = React.useState("");
-  const [acknowledgmentEvidence, setAcknowledgmentEvidence] = React.useState<File | null>(null);
+  const [consumeDrafts, setConsumeDrafts] = React.useState<Record<string, ConsumeDraft>>({});
+  const [frozenOutputDrafts, setFrozenOutputDrafts] = React.useState<Record<string, string>>({});
+  const [deviationsByBatch, setDeviationsByBatch] = React.useState<Record<string, ProductionBatchDeviationResponse[]>>({});
+  const [acknowledgmentDrafts, setAcknowledgmentDrafts] = React.useState<Record<string, AcknowledgmentDraft>>({});
   const [saving, setSaving] = React.useState(false);
   const [actionError, setActionError] = React.useState<string | null>(null);
   const [actionMessage, setActionMessage] = React.useState<string | null>(null);
+  const [runQueue, setRunQueue] = React.useState<string[]>([]);
 
   const load = React.useCallback(async () => {
     try {
@@ -100,12 +108,14 @@ export function useProductionBatchesWorkspace() {
         repository.deviations(id).catch(() => [] as ProductionBatchDeviationResponse[]),
       ]);
       setState((current) => ({ ...current, selected, cost, deviations }));
-      setConsumeDraft((current) =>
-        state.selected?.id === selected.id && Object.keys(current).length > 0
-          ? current
-          : expectedQuantities(selected),
-      );
-      setFrozenOutputWeightG(String(selected.frozenOutputWeightG ?? cost?.frozenOutputWeightG ?? ""));
+      setDeviationsByBatch((current) => ({ ...current, [selected.id]: deviations }));
+      setConsumeDrafts((current) => current[selected.id]
+        ? current
+        : { ...current, [selected.id]: expectedQuantities(selected) });
+      setFrozenOutputDrafts((current) => ({
+        ...current,
+        [selected.id]: String(selected.frozenOutputWeightG ?? cost?.frozenOutputWeightG ?? current[selected.id] ?? ""),
+      }));
       return { selected, cost, deviations };
     } catch (cause) {
       setActionError(cause instanceof Error ? cause.message : "Failed to load production batch.");
@@ -119,35 +129,131 @@ export function useProductionBatchesWorkspace() {
       state.rows.find(
         (row) =>
           row.status === "IN_PROGRESS" &&
-          row.recipeVersionId === draft.recipeVersionId &&
-          row.outputLocationId === draft.outputLocationId,
+          draft.lines.some(
+            (line) => row.recipeVersionId === line.recipeVersionId && row.multiplier === Number(line.multiplier),
+          ) && row.outputLocationId === draft.outputLocationId,
       ) ?? null,
     [draft, state.rows],
   );
 
-  const createBatch = React.useCallback(async () => {
+  const createRun = React.useCallback(async () => {
     setSaving(true);
     setActionError(null);
     setActionMessage(null);
     try {
-      const created = await repository.create({
-        recipeVersionId: draft.recipeVersionId,
+      const created = await repository.createRun({
         outputLocationId: draft.outputLocationId,
+        lines: draft.lines.map((line) => ({
+          recipeVersionId: line.recipeVersionId,
+          multiplier: Number(line.multiplier),
+        })),
       });
       setDraft(emptyDraft);
       await load();
-      await selectBatch(created.id);
-      setActionMessage(`Production batch ${created.batchCode ?? created.id} created.`);
+      const [first, ...remaining] = created.batches;
+      if (!first) throw new Error("The production run did not create any batches.");
+      setRunQueue(remaining.map((batch) => batch.id));
+      await selectBatch(first.id);
+      setActionMessage(`Production run ${created.runCode} created with ${created.batches.length} independent batches.`);
       return created;
     } catch (cause) {
-      setActionError(cause instanceof Error ? cause.message : "Failed to create production batch.");
+      setActionError(cause instanceof Error ? cause.message : "Failed to create production run.");
       return null;
     } finally {
       setSaving(false);
     }
   }, [draft, load, selectBatch]);
 
-  const runBatchAction = React.useCallback(async (action: "consume" | "frozen-output" | "acknowledge" | "finalize") => {
+  const continueRun = React.useCallback(async () => {
+    const [nextId, ...remaining] = runQueue;
+    if (!nextId) return null;
+    setRunQueue(remaining);
+    return selectBatch(nextId);
+  }, [runQueue, selectBatch]);
+
+  const selectRun = React.useCallback(async (batchIds: string[]) => {
+    const [firstId, ...remaining] = batchIds;
+    if (!firstId) return null;
+    setRunQueue(remaining);
+    const entries = await Promise.all(batchIds.map(async (id) => [
+      id,
+      await repository.deviations(id).catch(() => [] as ProductionBatchDeviationResponse[]),
+    ] as const));
+    setDeviationsByBatch((current) => ({ ...current, ...Object.fromEntries(entries) }));
+    return selectBatch(firstId);
+  }, [selectBatch]);
+
+  const consumeBatch = React.useCallback(async (batchId: string) => {
+    const batch = state.rows.find((row) => row.id === batchId) ?? (state.selected?.id === batchId ? state.selected : null);
+    if (!batch) return null;
+    setSaving(true);
+    setActionError(null);
+    try {
+      const draft = consumeDrafts[batchId] ?? expectedQuantities(batch);
+      await repository.consume(batchId, {
+        actualQtyGByIngredientSkuId: Object.fromEntries(
+          Object.entries(draft).map(([skuId, quantity]) => [skuId, Number(quantity)]),
+        ),
+      });
+      const deviations = await repository.deviations(batchId).catch(() => [] as ProductionBatchDeviationResponse[]);
+      setDeviationsByBatch((current) => ({ ...current, [batchId]: deviations }));
+      await load();
+      return state.selected?.id === batchId ? selectBatch(batchId) : batch;
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : "Production batch action failed.");
+      return null;
+    } finally {
+      setSaving(false);
+    }
+  }, [consumeDrafts, load, selectBatch, state.rows, state.selected]);
+
+  const consumeDraft = state.selected
+    ? consumeDrafts[state.selected.id] ?? expectedQuantities(state.selected)
+    : emptyConsume;
+  const frozenOutputWeightG = state.selected ? frozenOutputDrafts[state.selected.id] ?? "" : "";
+
+  const recordBatchFrozenOutput = React.useCallback(async (batchId: string) => {
+    const batch = state.rows.find((row) => row.id === batchId) ?? (state.selected?.id === batchId ? state.selected : null);
+    if (!batch) return null;
+    setSaving(true);
+    setActionError(null);
+    try {
+      await repository.recordFrozenOutput(batchId, {
+        frozenOutputWeightG: Number(frozenOutputDrafts[batchId]),
+      });
+      await load();
+      return state.selected?.id === batchId ? selectBatch(batchId) : batch;
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : "Production batch action failed.");
+      return null;
+    } finally {
+      setSaving(false);
+    }
+  }, [frozenOutputDrafts, load, selectBatch, state.rows, state.selected]);
+
+  const acknowledgeBatch = React.useCallback(async (batchId: string) => {
+    const draft = acknowledgmentDrafts[batchId];
+    if (!draft?.reason.trim()) return null;
+    setSaving(true);
+    setActionError(null);
+    try {
+      const attachmentIds = draft.evidence ? [(await attachmentsApi.upload(draft.evidence)).id] : [];
+      await repository.acknowledgeDeviations(batchId, {
+        notes: draft.reason.trim(),
+        attachmentIds,
+      });
+      setAcknowledgmentDrafts((current) => ({ ...current, [batchId]: { reason: "", evidence: null } }));
+      await load();
+      return state.selected?.id === batchId ? selectBatch(batchId) : state.rows.find((row) => row.id === batchId) ?? null;
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : "Production batch action failed.");
+      return null;
+    } finally {
+      setSaving(false);
+    }
+  }, [acknowledgmentDrafts, load, selectBatch, state.rows, state.selected]);
+
+  const runBatchAction = React.useCallback(async (action: "consume" | "frozen-output" | "finalize") => {
     if (!state.selected) return;
     setActionError(null);
     try {
@@ -163,17 +269,6 @@ export function useProductionBatchesWorkspace() {
           frozenOutputWeightG: Number(frozenOutputWeightG),
         });
       }
-      if (action === "acknowledge") {
-        const attachmentIds = acknowledgmentEvidence
-          ? [(await attachmentsApi.upload(acknowledgmentEvidence)).id]
-          : [];
-        await repository.acknowledgeDeviations(state.selected.id, {
-          notes: acknowledgmentReason.trim(),
-          attachmentIds,
-        });
-        setAcknowledgmentReason("");
-        setAcknowledgmentEvidence(null);
-      }
       if (action === "finalize") await repository.finalize(state.selected.id);
       const refreshed = await selectBatch(state.selected.id);
       await load();
@@ -182,16 +277,17 @@ export function useProductionBatchesWorkspace() {
       setActionError(cause instanceof Error ? cause.message : "Production batch action failed.");
       return null;
     }
-  }, [acknowledgmentEvidence, acknowledgmentReason, consumeDraft, frozenOutputWeightG, load, selectBatch, state.selected]);
+  }, [consumeDraft, frozenOutputWeightG, load, selectBatch, state.selected]);
 
   const resetWorkflow = React.useCallback(() => {
     setDraft(emptyDraft);
-    setConsumeDraft(emptyConsume);
-    setFrozenOutputWeightG("");
-    setAcknowledgmentReason("");
-    setAcknowledgmentEvidence(null);
+    setConsumeDrafts({});
+    setFrozenOutputDrafts({});
+    setDeviationsByBatch({});
+    setAcknowledgmentDrafts({});
     setActionError(null);
     setActionMessage(null);
+    setRunQueue([]);
     setState((current) => ({ ...current, selected: null, cost: null, deviations: [] }));
   }, []);
 
@@ -199,20 +295,63 @@ export function useProductionBatchesWorkspace() {
     ...state,
     draft,
     consumeDraft,
+    consumeDrafts,
     frozenOutputWeightG,
-    acknowledgmentReason,
-    acknowledgmentEvidence,
+    frozenOutputDrafts,
+    deviationsByBatch,
+    acknowledgmentDrafts,
     saving,
     actionError,
     actionMessage,
+    runQueue,
     duplicateOfDraft,
-    updateDraft: (patch: Partial<ProductionDraft>) => setDraft((current) => ({ ...current, ...patch })),
-    updateConsumeDraft: (ingredientSkuId: string, quantityG: string) =>
-      setConsumeDraft((current) => ({ ...current, [ingredientSkuId]: quantityG })),
-    updateFrozenOutputWeightG: setFrozenOutputWeightG,
-    updateAcknowledgmentReason: setAcknowledgmentReason,
-    updateAcknowledgmentEvidence: setAcknowledgmentEvidence,
-    createBatch,
+    updateDraft: (patch: Pick<ProductionDraft, "outputLocationId">) => setDraft((current) => ({ ...current, ...patch })),
+    addRecipeLine: () => setDraft((current) => ({
+      ...current,
+      lines: [...current.lines, { id: crypto.randomUUID(), recipeVersionId: "", multiplier: "1" }],
+    })),
+    updateRecipeLine: (id: string, patch: Partial<Omit<ProductionRunLineDraft, "id">>) => setDraft((current) => ({
+      ...current,
+      lines: current.lines.map((line) => line.id === id ? { ...line, ...patch } : line),
+    })),
+    removeRecipeLine: (id: string) => setDraft((current) => ({
+      ...current,
+      lines: current.lines.length === 1 ? current.lines : current.lines.filter((line) => line.id !== id),
+    })),
+    updateConsumeDraft: (ingredientSkuId: string, quantityG: string) => {
+      if (!state.selected) return;
+      setConsumeDrafts((current) => ({
+        ...current,
+        [state.selected!.id]: { ...(current[state.selected!.id] ?? {}), [ingredientSkuId]: quantityG },
+      }));
+    },
+    updateBatchConsumeDraft: (batchId: string, ingredientSkuId: string, quantityG: string) =>
+      setConsumeDrafts((current) => ({
+        ...current,
+        [batchId]: { ...(current[batchId] ?? {}), [ingredientSkuId]: quantityG },
+      })),
+    updateFrozenOutputWeightG: (value: string) => {
+      if (!state.selected) return;
+      setFrozenOutputDrafts((current) => ({ ...current, [state.selected!.id]: value }));
+    },
+    updateBatchFrozenOutput: (batchId: string, value: string) =>
+      setFrozenOutputDrafts((current) => ({ ...current, [batchId]: value })),
+    updateBatchAcknowledgmentReason: (batchId: string, reason: string) =>
+      setAcknowledgmentDrafts((current) => ({
+        ...current,
+        [batchId]: { reason, evidence: current[batchId]?.evidence ?? null },
+      })),
+    updateBatchAcknowledgmentEvidence: (batchId: string, evidence: File | null) =>
+      setAcknowledgmentDrafts((current) => ({
+        ...current,
+        [batchId]: { reason: current[batchId]?.reason ?? "", evidence },
+      })),
+    createRun,
+    continueRun,
+    selectRun,
+    consumeBatch,
+    recordBatchFrozenOutput,
+    acknowledgeBatch,
     selectBatch,
     runBatchAction,
     resetWorkflow,

@@ -97,6 +97,7 @@ export class MockGoodsReceiptRepository implements GoodsReceiptRepository {
         ? `${input.draft.attachment.name} - ${Math.ceil(input.draft.attachment.size / 1024)} KB`
         : "No attachment",
       attachmentId: null,
+      signedReceiptAttachmentId: null,
       purchaseInvoiceId,
       invoiceDate: `${input.draft.invoiceDate}T00:00:00.000Z`,
       receivedDate: new Date().toISOString(),
@@ -177,6 +178,14 @@ export class MockGoodsReceiptRepository implements GoodsReceiptRepository {
     const voided = { ...lastSaved, receiptStatus: "Voided" };
     if (typeof window !== "undefined") sessionStorage.setItem(STORAGE_KEY, JSON.stringify(voided));
     return voided;
+  }
+
+  async attachSignedReceipt(id: string): Promise<void> {
+    const lastSaved = this.loadLastSaved();
+    if (!lastSaved || lastSaved.purchaseInvoiceId !== id) throw new Error("Receipt not found");
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ ...lastSaved, signedReceiptAttachmentId: "mock-signed-receipt" }));
+    }
   }
 
   loadLastSaved(): SavedReceiptDetail | null {

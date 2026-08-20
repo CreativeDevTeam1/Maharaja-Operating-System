@@ -27,7 +27,7 @@ import {
   approvalStateVisual,
 } from "@/components";
 import type { ApprovalState } from "@/components";
-import { shortId, useFactoryTranslation, useLocationNames } from "../../../lib";
+import { formatDateTime, shortId, useFactoryTranslation, useLocationNames } from "../../../lib";
 import { useAdjustmentResult } from "../application/use-adjustment-result";
 import { formatGrams, formatMoney } from "../domain/formatting";
 
@@ -111,7 +111,7 @@ export function AdjustmentApprovalStatusPage() {
           <Metric icon={FileText} label={t("inventoryAdjustment.adjustmentId")} value={result.adjustmentId} />
           <Metric icon={StatusIcon} label={t("inventoryAdjustment.status")} value={result.status} tone={visual.tone} />
           <Metric icon={SlidersHorizontal} label={t("inventoryAdjustment.submittedBy")} value={result.submittedBy} />
-          <Metric icon={Clock} label={t("inventoryAdjustment.submittedAt")} value={result.submittedAt} />
+          <Metric icon={Clock} label={t("inventoryAdjustment.submittedAt")} value={formatDateTime(result.submittedAt)} />
           <Metric icon={ShieldCheck} label={t("inventoryAdjustment.approvedRejectedBy")} value={result.decidedBy ?? t("inventoryAdjustment.waiting")} tone={isPending ? "warning" : "default"} />
           <Metric icon={Clock} label={t("inventoryAdjustment.decisionTime")} value={result.decisionTime ?? t("inventoryAdjustment.notDecided")} tone={isPending ? "warning" : "default"} />
         </MetricGrid>
