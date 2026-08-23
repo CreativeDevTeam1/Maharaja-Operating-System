@@ -9,7 +9,6 @@ import { type LanguageCode } from "../domain/types";
 import { GoodsReceivingSection } from "./sections/goods-receiving";
 import { KitchenDispatchSection } from "./sections/kitchen-dispatch";
 import { BranchDistributionSection } from "./sections/branch-distribution";
-import { EmployeeConsumptionSection } from "./sections/employee-consumption";
 import { InventoryAdjustmentsSection } from "./sections/inventory-adjustments";
 import { CurrentStockSection } from "./sections/current-stock";
 import { AlertsMonitoringSection } from "./sections/alerts-monitoring";
@@ -77,7 +76,6 @@ export function InventoryWorkspace() {
 
       <KitchenDispatchSection slice={data.kitchenDispatch} language={lang} />
       <BranchDistributionSection slice={data.branchDistribution} language={lang} />
-      <EmployeeConsumptionSection slice={data.employeeConsumption} language={lang} />
       <InventoryAdjustmentsSection slice={data.inventoryAdjustments} language={lang} />
       <CurrentStockSection rows={data.currentStock} language={lang} />
       <AlertsMonitoringSection slice={data.alerts} language={lang} />

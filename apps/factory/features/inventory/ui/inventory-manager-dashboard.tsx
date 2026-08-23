@@ -203,20 +203,12 @@ export function InventoryManagerDashboardPage() {
           title={t("inventoryDashboard.title")}
           description={t("inventoryDashboard.description")}
           actions={
-            <>
-              <Button variant="outline" size="sm" asChild>
-                <Link href={dashboardHref.dispatchQueue}>
-                  <Send className="size-3.5" />
-                  {t("inventory.kitchenDispatchQueue")}
-                </Link>
-              </Button>
-              <Button size="sm" asChild>
-                <Link href={dashboardHref.newGoodsReceipt}>
-                  <PackageCheck className="size-3.5" />
-                  {t("inventory.newReceipt")}
-                </Link>
-              </Button>
-            </>
+            <Button size="sm" asChild>
+              <Link href={dashboardHref.newGoodsReceipt}>
+                <PackageCheck className="size-3.5" />
+                {t("inventory.newReceipt")}
+              </Link>
+            </Button>
           }
         />
 

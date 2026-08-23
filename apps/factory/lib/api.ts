@@ -97,6 +97,8 @@ export const shiftsApi = factoryApi.shifts
 export const suppliersApi = factoryApi.suppliers
 export const skusApi = factoryApi.skus
 export const usersApi = factoryApi.users
+export const walletApi = factoryApi.wallet
+export const factoryExpensesApi = factoryApi.factoryExpenses
 export const factoryApiClient = factoryApi.client
 
 export type {

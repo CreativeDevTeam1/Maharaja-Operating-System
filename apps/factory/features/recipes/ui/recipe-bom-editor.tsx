@@ -40,6 +40,11 @@ type RecipeBomEditorProps = {
   onExpectationsChange: (patch: Partial<RecipeLossExpectations>) => void;
   expectationErrors?: Pick<RecipeDraftErrors, "expectedCookingLossFactor" | "expectedFreezingLossFactor">;
   canSetYieldStandards?: boolean;
+  /** "Recipe Addition": lines are other recipes' finished outputs, combined with no cook/freeze
+   * step — hides the loss-expectation fields and the per-line carrier control, since neither
+   * applies when nothing is cooked. */
+  isComposed?: boolean;
+  componentCountError?: string;
 };
 
 /**
@@ -61,76 +66,96 @@ export function RecipeBomEditor({
   onExpectationsChange,
   expectationErrors = {},
   canSetYieldStandards = false,
+  isComposed = false,
+  componentCountError,
 }: RecipeBomEditorProps) {
   const { t, language } = useFactoryTranslation();
 
   return (
     <fieldset className="space-y-3" disabled={disabled}>
-      <legend className="text-sm font-semibold">{t("recipes.bomLines")}</legend>
+      <legend className="text-sm font-semibold">
+        {isComposed ? t("Components", "المكونات") : t("recipes.bomLines")}
+      </legend>
       <p className="-mt-2 text-xs leading-relaxed text-muted-foreground">
-        {t(
-          "Add each ingredient with its per-unit quantity, and mark the one that carries the batch's loss.",
-          "أضف كل مكوّن مع كميته لكل وحدة، وحدّد المكوّن الذي يحمل فقد الدفعة.",
-        )}
+        {isComposed
+          ? t(
+              "Add each component recipe with how much of its output one unit of this combined product needs.",
+              "أضف كل وصفة مكوّنة مع الكمية المطلوبة من ناتجها لوحدة واحدة من هذا المنتج المركّب.",
+            )
+          : t(
+              "Add each ingredient with its per-unit quantity, and mark the one that carries the batch's loss.",
+              "أضف كل مكوّن مع كميته لكل وحدة، وحدّد المكوّن الذي يحمل فقد الدفعة.",
+            )}
       </p>
+      {isComposed && componentCountError ? (
+        <FieldError id={`${idPrefix}-component-count-error`} message={componentCountError} />
+      ) : null}
 
-      <FormGrid columns={2}>
-        <FieldBlock label={t("Expected cooking loss", "الفقد المتوقع في الطهي")}>
-          <Input
-            id={`${idPrefix}-expected-cooking-loss`}
-            type="number"
-            inputMode="decimal"
-            min="0"
-            max="1"
-            step="0.01"
-            value={expectations.expectedCookingLossFactor}
-            disabled={!canSetYieldStandards}
-            aria-invalid={Boolean(expectationErrors.expectedCookingLossFactor)}
-            aria-describedby={expectationErrors.expectedCookingLossFactor ? `${idPrefix}-expected-cooking-loss-error` : undefined}
-            onChange={(event) => onExpectationsChange({ expectedCookingLossFactor: event.target.value })}
-          />
-          <FieldError id={`${idPrefix}-expected-cooking-loss-error`} message={expectationErrors.expectedCookingLossFactor} />
-        </FieldBlock>
+      {!isComposed ? (
+        <>
+          <FormGrid columns={2}>
+            <FieldBlock label={t("Expected cooking loss", "الفقد المتوقع في الطهي")}>
+              <Input
+                id={`${idPrefix}-expected-cooking-loss`}
+                type="number"
+                inputMode="decimal"
+                min="0"
+                max="1"
+                step="0.01"
+                value={expectations.expectedCookingLossFactor}
+                disabled={!canSetYieldStandards}
+                aria-invalid={Boolean(expectationErrors.expectedCookingLossFactor)}
+                aria-describedby={expectationErrors.expectedCookingLossFactor ? `${idPrefix}-expected-cooking-loss-error` : undefined}
+                onChange={(event) => onExpectationsChange({ expectedCookingLossFactor: event.target.value })}
+              />
+              <FieldError id={`${idPrefix}-expected-cooking-loss-error`} message={expectationErrors.expectedCookingLossFactor} />
+            </FieldBlock>
 
-        <FieldBlock label={t("Expected freezing loss", "الفقد المتوقع في التجميد")}>
-          <Input
-            id={`${idPrefix}-expected-freezing-loss`}
-            type="number"
-            inputMode="decimal"
-            min="0"
-            max="1"
-            step="0.01"
-            value={expectations.expectedFreezingLossFactor}
-            disabled={!canSetYieldStandards}
-            aria-invalid={Boolean(expectationErrors.expectedFreezingLossFactor)}
-            aria-describedby={expectationErrors.expectedFreezingLossFactor ? `${idPrefix}-expected-freezing-loss-error` : undefined}
-            onChange={(event) => onExpectationsChange({ expectedFreezingLossFactor: event.target.value })}
-          />
-          <FieldError id={`${idPrefix}-expected-freezing-loss-error`} message={expectationErrors.expectedFreezingLossFactor} />
-        </FieldBlock>
-      </FormGrid>
-      <p className="-mt-1 text-xs leading-relaxed text-muted-foreground">
-        {t(
-          "Fractions of what goes in, for the whole dish rather than any one ingredient. These plan how much to request and flag a batch that loses more than expected — they never price anything. Cost always divides real money by the weight actually recorded.",
-          "كسور مما يدخل، وتخص الطبق كله لا مكوّنًا بعينه. تُستخدم لتقدير ما يُطلب ولتنبيهك عند تجاوز الفقد المتوقع، ولا تُحدد أي تكلفة. تُحسب التكلفة دائمًا بقسمة المال الحقيقي على الوزن المسجل فعليًا.",
-        )}
-      </p>
+            <FieldBlock label={t("Expected freezing loss", "الفقد المتوقع في التجميد")}>
+              <Input
+                id={`${idPrefix}-expected-freezing-loss`}
+                type="number"
+                inputMode="decimal"
+                min="0"
+                max="1"
+                step="0.01"
+                value={expectations.expectedFreezingLossFactor}
+                disabled={!canSetYieldStandards}
+                aria-invalid={Boolean(expectationErrors.expectedFreezingLossFactor)}
+                aria-describedby={expectationErrors.expectedFreezingLossFactor ? `${idPrefix}-expected-freezing-loss-error` : undefined}
+                onChange={(event) => onExpectationsChange({ expectedFreezingLossFactor: event.target.value })}
+              />
+              <FieldError id={`${idPrefix}-expected-freezing-loss-error`} message={expectationErrors.expectedFreezingLossFactor} />
+            </FieldBlock>
+          </FormGrid>
+          <p className="-mt-1 text-xs leading-relaxed text-muted-foreground">
+            {t(
+              "Fractions of what goes in, for the whole dish rather than any one ingredient. These plan how much to request and flag a batch that loses more than expected — they never price anything. Cost always divides real money by the weight actually recorded.",
+              "كسور مما يدخل، وتخص الطبق كله لا مكوّنًا بعينه. تُستخدم لتقدير ما يُطلب ولتنبيهك عند تجاوز الفقد المتوقع، ولا تُحدد أي تكلفة. تُحسب التكلفة دائمًا بقسمة المال الحقيقي على الوزن المسجل فعليًا.",
+            )}
+          </p>
+        </>
+      ) : null}
 
       {lines.map((line, index) => {
         const skuError = showError(`bom.${index}.ingredientItemId`, errors[index]?.ingredientItemId);
         const quantityError = showError(`bom.${index}.quantityPerUnit`, errors[index]?.quantityPerUnit);
 
         return (
-          <div key={`${idPrefix}-${index}`} data-slot="recipe-bom-line" className="rounded-lg border border-border/70 bg-muted/10 p-3 sm:p-4">
+          // Keyed on isComposed too: toggling it removes/adds the loss-carrier field without
+          // changing index, and reusing the existing line's DOM node in place left its
+          // container-query layout stuck mid-transition (FormGrid rendered display:block,
+          // height:0) instead of grid. Remounting the node on layout-shape change sidesteps it.
+          <div key={`${idPrefix}-${index}-${isComposed ? "composed" : "standard"}`} data-slot="recipe-bom-line" className="rounded-lg border border-border/70 bg-muted/10 p-3 sm:p-4">
             <div className="mb-3 flex items-center justify-between gap-3">
               <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                {t("BOM line", "بند قائمة المكونات")} {index + 1}
+                {isComposed ? t("Component", "المكوّن") : t("BOM line", "بند قائمة المكونات")} {index + 1}
               </h3>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                disabled={disabled || lines.length === 1}
+                disabled={disabled || lines.length <= (isComposed ? 2 : 1)}
                 aria-label={`${t("recipes.removeLine")} ${index + 1}`}
                 onClick={() => onRemove(index)}
               >
@@ -140,7 +165,7 @@ export function RecipeBomEditor({
             </div>
 
             <FormGrid columns={2}>
-              <FieldBlock label={t("recipes.ingredientSku")} required>
+              <FieldBlock label={isComposed ? t("Component recipe output", "ناتج الوصفة المكوّنة") : t("recipes.ingredientSku")} required>
                 <Select
                   value={line.ingredientItemId}
                   disabled={disabled}
@@ -180,6 +205,7 @@ export function RecipeBomEditor({
                 <FieldError id={`${idPrefix}-${index}-quantity-error`} message={quantityError} />
               </FieldBlock>
 
+              {!isComposed ? (
               <FieldBlock
                 label={t("Loss carrier", "المكوّن الحامل للفقد")}
                 className="lg:col-span-2"
@@ -205,6 +231,7 @@ export function RecipeBomEditor({
                   </span>
                 </label>
               </FieldBlock>
+              ) : null}
             </FormGrid>
           </div>
         );
@@ -212,7 +239,7 @@ export function RecipeBomEditor({
 
       <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={onAdd}>
         <Plus className="size-3.5" aria-hidden="true" />
-        {t("recipes.addBomLine")}
+        {isComposed ? t("Add component", "إضافة مكوّن") : t("recipes.addBomLine")}
       </Button>
     </fieldset>
   );

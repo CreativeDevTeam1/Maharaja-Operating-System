@@ -22,6 +22,7 @@ import {
 } from "@maharaja/ui";
 import { FieldBlock, FormGrid, StatusBanner } from "@/components";
 import { formatGrams, shortId, useFactoryTranslation } from "@/lib";
+import { SearchableIdCombobox } from "@/features/goods-receipts/ui/searchable-id-combobox";
 import { useNewKitchenRequest } from "../application/use-new-kitchen-request";
 
 type CreateKitchenRequestDialogProps = {
@@ -188,20 +189,14 @@ export function CreateKitchenRequestDialog({
                   <div key={line.id} className="rounded-lg border border-border bg-muted/20 p-3">
                     <div className="flex items-end gap-2">
                       <FieldBlock label={t("kitchenManager.sku")} required className="min-w-0 flex-1">
-                        <Select
+                        <SearchableIdCombobox
                           value={line.itemId}
-                          disabled={busy || complete}
+                          options={request.skus.map((sku) => ({ value: sku.id, label: `${sku.code} - ${sku.nameEn}` }))}
                           onValueChange={(value) => request.updateLine(line.id, { itemId: value })}
-                        >
-                          <SelectTrigger aria-label={t("kitchenManager.sku")} aria-required="true">
-                            <SelectValue placeholder={t("Select an SKU", "اختر صنفًا")} />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {request.skus.map((sku) => (
-                              <SelectItem key={sku.id} value={sku.id}>{sku.code} - {sku.nameEn}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                          placeholder={t("Search or select an SKU", "ابحث عن صنف أو اختره")}
+                          ariaLabel={t("kitchenManager.sku")}
+                          emptyLabel={t("No SKUs found.", "لا توجد أصناف.")}
+                        />
                       </FieldBlock>
 
                       <FieldBlock label={t("kitchenManager.quantityInGrams")} required className="w-36 shrink-0">

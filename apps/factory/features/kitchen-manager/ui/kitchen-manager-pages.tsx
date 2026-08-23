@@ -83,6 +83,7 @@ const requestStatusKey: Record<KitchenRequestStatus, string> = {
   "Awaiting stock": "kitchenManager.requestStatus.awaitingStock",
   Approved: "kitchenManager.requestStatus.approved",
   "Partially Fulfilled": "kitchenManager.requestStatus.partiallyFulfilled",
+  "In Transit": "kitchenManager.requestStatus.inTransit",
   Fulfilled: "kitchenManager.requestStatus.fulfilled",
   "Discrepancy Review": "kitchenManager.requestStatus.discrepancyReview",
   Rejected: "kitchenManager.requestStatus.rejected",
@@ -110,6 +111,7 @@ const requestTone: Record<KitchenRequestStatus, Tone> = {
   "Awaiting stock": "info",
   Approved: "info",
   "Partially Fulfilled": "warning",
+  "In Transit": "info",
   Fulfilled: "success",
   "Discrepancy Review": "warning",
   Rejected: "danger",
@@ -305,6 +307,9 @@ export function KitchenManagerDashboardPage() {
   const allAlerts = data.alerts;
 
   const pendingRequests = allRequests.filter((row) => row.status === "Pending approval");
+  // Approve and dispatch are one action now, so "awaiting inventory issue" only ever
+  // catches a request stuck mid-recovery (approved but a subsequent dispatch attempt
+  // failed) — "In Transit" means it already left the warehouse, not that it's waiting to.
   const approvedRequests = allRequests.filter(
     (row) => row.status === "Approved" || row.status === "Partially Fulfilled",
   );
@@ -689,7 +694,7 @@ export function KitchenRequestsPage() {
                     <SelectItem value="all">{t("kitchenManager.all")}</SelectItem>
                     {(lifecycleFilter === "history"
                       ? (["Fulfilled", "Rejected"] as const)
-                      : (["Pending approval", "Awaiting stock", "Approved", "Partially Fulfilled", "Discrepancy Review"] as const)
+                      : (["Pending approval", "Awaiting stock", "Approved", "Partially Fulfilled", "In Transit", "Discrepancy Review"] as const)
                     ).map((status) => (
                       <SelectItem key={status} value={status}>{t(requestStatusKey[status])}</SelectItem>
                     ))}
@@ -930,8 +935,12 @@ export function KitchenDeliveriesPage() {
                       <TableRow>
                         <TableCell colSpan={9} className="bg-muted/20 px-4 py-3">
                           <div className="overflow-x-auto rounded-md border border-border/60 bg-background">
-                            <Table>
-                              <TableHeader>
+                            {/* content layout + a static header: this is a small inline breakdown, not
+                                the page's main scrollable table — the fixed-height/sticky-header
+                                defaults are for that outer table and fighting over the same scroll
+                                container here doubles up the header text when the page scrolls. */}
+                            <Table layout="content">
+                              <TableHeader className="static">
                                 <TableRow>
                                   <TableHead>{t("kitchenManager.lineId")}</TableHead>
                                   <TableHead>{t("kitchenManager.sku")}</TableHead>

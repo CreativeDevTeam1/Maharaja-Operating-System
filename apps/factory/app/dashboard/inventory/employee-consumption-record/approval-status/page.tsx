@@ -1,5 +1,5 @@
-import { ConsumptionApprovalStatusPage } from "../../../../../features/employee-consumption/ui/consumption-approval-status-page";
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return <ConsumptionApprovalStatusPage />;
+  redirect("/dashboard/general-manager/employee-consumption/history");
 }

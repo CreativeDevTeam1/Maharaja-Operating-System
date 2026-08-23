@@ -458,7 +458,22 @@ export function ProductionExceptionsPage() {
                     const explanations = toHistory(row).filter((note) => note.kind === "EXPLANATION");
                     const active = row.batchId === selected.batchId;
                     return (
-                      <div key={row.batchId} className={`rounded-md border p-3 ${active ? "border-primary bg-primary/5" : "border-border"}`}>
+                      <div
+                        key={row.batchId}
+                        role="button"
+                        tabIndex={active ? -1 : 0}
+                        aria-disabled={active}
+                        aria-current={active ? "true" : undefined}
+                        onClick={() => { if (!active) void selectRow(row); }}
+                        onKeyDown={(event) => {
+                          if (active) return;
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            void selectRow(row);
+                          }
+                        }}
+                        className={`rounded-md border p-3 ${active ? "border-primary bg-primary/5" : "cursor-pointer border-border hover:border-primary/60 hover:bg-muted/40"}`}
+                      >
                         <div className="flex flex-wrap items-start gap-2">
                           <div className="min-w-0 flex-1">
                             <p className="font-semibold">{batch?.recipeName ?? row.batchCode}</p>
@@ -479,9 +494,9 @@ export function ProductionExceptionsPage() {
                           )}
                         </div>
                         <div className="mt-3 flex justify-end">
-                          <Button variant={active ? "secondary" : "outline"} size="sm" disabled={active} onClick={() => void selectRow(row)}>
-                            {active ? t("Currently reviewing", "قيد المراجعة الآن") : t("Review this recipe", "مراجعة هذه الوصفة")}
-                          </Button>
+                          <span className="text-xs font-medium text-muted-foreground">
+                            {active ? t("Currently reviewing", "قيد المراجعة الآن") : t("Click to review this recipe", "انقر لمراجعة هذه الوصفة")}
+                          </span>
                         </div>
                       </div>
                     );

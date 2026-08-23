@@ -12,13 +12,11 @@ const password = process.env.FACTORY_E2E_PASSWORD ?? "";
 const baseURL = process.env.FACTORY_E2E_BASE_URL ?? "http://localhost:3000";
 
 test.describe("Employee consumption workflow source contracts", () => {
-  test("the page header carries no CTAs", () => {
+  test("the page is GM-managed and links to history", () => {
     const source = fs.readFileSync(path.join(workspaceRoot, pagePath), "utf8");
-    const header = source.slice(source.indexOf("<PageHeader"), source.indexOf("{controller.submitted"));
-
-    expect(header).not.toContain("actions=");
-    expect(header).not.toContain("<Button");
-    expect(header).not.toContain("employeeConsumption.cancel");
+    expect(source).toContain('allOf: ["employee_consumption.manage"]');
+    expect(source).toContain('/dashboard/general-manager/employee-consumption/history');
+    expect(source).not.toContain("employee_consumption.submit");
   });
 
   test("the workflow starts from an empty state with a single primary CTA", () => {
@@ -116,11 +114,11 @@ async function openConsumption(
   const page = await context.newPage();
   await page.addInitScript((next) => window.localStorage.setItem("maharaja-language", next), language);
   await page.goto("/login");
-  await page.locator("#email:visible").fill("inventory");
+  await page.locator("#email:visible").fill(process.env.FACTORY_E2E_GM_USERNAME ?? "gm");
   await page.locator("#password:visible").fill(password);
   await page.locator('button[type="submit"]:visible').click();
   await expect(page).toHaveURL(/\/dashboard(?:\/|$)/);
-  await page.goto("/dashboard/inventory/employee-consumption-record");
+  await page.goto("/dashboard/general-manager/employee-consumption");
   return page;
 }
 
@@ -131,7 +129,7 @@ async function setQuantity(page: Page, index: number, quantity: string) {
 }
 
 test.describe("Employee consumption workflow behaves end to end", () => {
-  test.skip(!password, "Set FACTORY_E2E_PASSWORD for the inventory account.");
+  test.skip(!password, "Set FACTORY_E2E_PASSWORD for the GM account.");
 
   test("empty state opens the dialog and saving reveals the table", async ({ browser }) => {
     const page = await openConsumption(browser);

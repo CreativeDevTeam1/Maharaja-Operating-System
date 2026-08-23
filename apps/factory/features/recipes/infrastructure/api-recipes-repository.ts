@@ -1,4 +1,4 @@
-import type { ListRecipesParams, RecipeCreateRequest, RecipeResponse, RecipeSummaryResponse, RecipeVersionCreateRequest } from "@maharaja/api/factory";
+import type { ComposeRecipeRequest, ComposeRecipeResponse, ListRecipesParams, RecipeCreateRequest, RecipeResponse, RecipeSummaryResponse, RecipeVersionCreateRequest } from "@maharaja/api/factory";
 import { recipesApi } from "@/lib/api";
 
 export class ApiRecipesRepository {
@@ -25,6 +25,10 @@ export class ApiRecipesRepository {
   setPrimary(id: string) {
     return recipesApi.setPrimary(id);
   }
+
+  compose(id: string, body: ComposeRecipeRequest) {
+    return recipesApi.compose(id, body);
+  }
 }
 
 export type RecipesRepository = {
@@ -34,4 +38,5 @@ export type RecipesRepository = {
   addVersion(id: string, body: RecipeVersionCreateRequest): Promise<unknown>;
   archiveVersion(id: string, versionId: string): Promise<unknown>;
   setPrimary(id: string): Promise<RecipeResponse>;
+  compose(id: string, body: ComposeRecipeRequest): Promise<ComposeRecipeResponse>;
 };

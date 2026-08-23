@@ -163,7 +163,7 @@ function hrefForRecord(recordType: string, recordId: string) {
   if (normalized.includes("invoice") || normalized.includes("goods")) return `/dashboard/inventory/goods-receipts/saved?id=${encodeURIComponent(recordId)}`;
   if (normalized.includes("branch")) return "/dashboard/inventory/branch-direct-distribution-queue/dispatch-result";
   if (normalized.includes("kitchen")) return "/dashboard/inventory/kitchen-dispatch-queue/dispatch-result";
-  if (normalized.includes("consumption")) return "/dashboard/inventory/employee-consumption-record/approval-status";
+  if (normalized.includes("consumption")) return "/dashboard/general-manager/employee-consumption/history";
   if (normalized.includes("adjustment")) return "/dashboard/inventory/inventory-adjustment/approval-status";
   return "/dashboard/inventory/documents-finance-status?tab=push-log";
 }
@@ -370,7 +370,7 @@ function mapInventoryExitVouchers(
         totalCost: 0,
         createdAt: "consumptionDate" in row ? toDate(row.consumptionDate) : toDateTime(undefined),
         linkedDocument: "adjustmentNumber" in row ? row.adjustmentNumber : row.consumptionNumber,
-        linkedDocumentHref: kind === "Adjustment" ? "/dashboard/inventory/inventory-adjustment/approval-status" : "/dashboard/inventory/employee-consumption-record/approval-status",
+        linkedDocumentHref: kind === "Adjustment" ? "/dashboard/inventory/inventory-adjustment/approval-status" : "/dashboard/general-manager/employee-consumption/history",
         status: row.status.toLowerCase().includes("approved") ? "Posted" : row.status.toLowerCase().includes("rejected") ? "Closed" : "Open",
       });
     }

@@ -45,7 +45,7 @@ function requestTypeToRoute(type: string): string {
   if (type === "KitchenRequest") return "/dashboard/inventory/kitchen-dispatch-queue";
   if (type === "BranchRequest") return "/dashboard/inventory/branch-direct-distribution-queue";
   if (type === "InventoryAdjustment") return "/dashboard/inventory/inventory-adjustment";
-  if (type === "EmployeeConsumption") return "/dashboard/inventory/employee-consumption-record";
+  if (type === "EmployeeConsumption") return "/dashboard/general-manager/employee-consumption/history";
   return "/dashboard#approval-workspace";
 }
 

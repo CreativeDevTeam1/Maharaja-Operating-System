@@ -40,6 +40,9 @@ export type RecipeDraft = RecipeLossExpectations & {
   isPublic: boolean;
   outputSkuId: string;
   bomLines: RecipeDraftLine[];
+  /** "Recipe Addition": combine other recipes' outputs instead of cooking raw ingredients —
+   * no cook/freeze loss, so no carrier line and no loss-factor fields apply. */
+  isComposed: boolean;
 };
 
 const createEmptyDraft = (): RecipeDraft => ({
@@ -49,6 +52,7 @@ const createEmptyDraft = (): RecipeDraft => ({
   isPublic: false,
   outputSkuId: "",
   bomLines: [emptyLine()],
+  isComposed: false,
   ...emptyExpectations(),
 });
 
@@ -60,16 +64,18 @@ export type RecipeDraftErrors = {
   carrier?: string;
   expectedCookingLossFactor?: string;
   expectedFreezingLossFactor?: string;
+  componentCount?: string;
 };
 
 /**
  * Real-time field validation for the recipe create / new-version forms. Every BOM line needs an
  * ingredient and a positive quantity, exactly one line carries the loss, and each expected loss
  * is a fraction in [0.0, 1.0]. The expectations are plans measured against reality later; they
- * never price anything.
+ * never price anything. A composed recipe skips the carrier/loss-factor rules entirely — there
+ * is no cooking step — but needs at least two components.
  */
 export function validateRecipeDraft(
-  draft: Pick<RecipeDraft, "bomLines"> & Partial<Pick<RecipeDraft, "name" | "category" | "outputSkuId" | "expectedCookingLossFactor" | "expectedFreezingLossFactor">>,
+  draft: Pick<RecipeDraft, "bomLines"> & Partial<Pick<RecipeDraft, "name" | "category" | "outputSkuId" | "expectedCookingLossFactor" | "expectedFreezingLossFactor" | "isComposed">>,
 ): RecipeDraftErrors {
   const errors: RecipeDraftErrors = { bomLines: draft.bomLines.map(() => ({})) };
   if (draft.name !== undefined && !draft.name.trim()) errors.name = "Recipe name is required.";
@@ -79,6 +85,10 @@ export function validateRecipeDraft(
     if (!line.ingredientItemId) errors.bomLines[index].ingredientItemId = "Choose an ingredient SKU.";
     if (!(Number(line.quantityPerUnit) > 0)) errors.bomLines[index].quantityPerUnit = "Quantity per unit must be greater than zero.";
   });
+  if (draft.isComposed) {
+    if (draft.bomLines.length < 2) errors.componentCount = "A composed recipe must combine at least two components.";
+    return errors;
+  }
   const cooking = Number(draft.expectedCookingLossFactor);
   if (draft.expectedCookingLossFactor !== undefined && !(cooking >= 0 && cooking <= 1))
     errors.expectedCookingLossFactor = "Expected cooking loss must be between 0.0 and 1.0.";
@@ -97,6 +107,7 @@ export function hasRecipeDraftErrors(errors: RecipeDraftErrors): boolean {
     errors.category ||
     errors.outputSkuId ||
     errors.carrier ||
+    errors.componentCount ||
     errors.expectedCookingLossFactor ||
     errors.expectedFreezingLossFactor ||
     errors.bomLines.some((line) => line.ingredientItemId || line.quantityPerUnit),
@@ -136,8 +147,9 @@ function toCreateRequest(draft: RecipeDraft): RecipeCreateRequest {
     bomLines: draft.bomLines
       .filter((line) => line.ingredientItemId && Number(line.quantityPerUnit) > 0)
       .map(toBomLineRequest),
-    expectedCookingLossFactor: Number(draft.expectedCookingLossFactor),
-    expectedFreezingLossFactor: Number(draft.expectedFreezingLossFactor),
+    expectedCookingLossFactor: draft.isComposed ? 0 : Number(draft.expectedCookingLossFactor),
+    expectedFreezingLossFactor: draft.isComposed ? 0 : Number(draft.expectedFreezingLossFactor),
+    isComposed: draft.isComposed,
   };
 }
 
@@ -219,6 +231,18 @@ export function useRecipesWorkspace() {
 
   const removeLine = React.useCallback((index: number) => {
     setDraft((current) => ({ ...current, bomLines: current.bomLines.filter((_, lineIndex) => lineIndex !== index) }));
+  }, []);
+
+  /** Toggling composed mode on tops the draft up to two component lines (its minimum) and
+   * clears any carrier flag — composed recipes have no cook/freeze loss to charge to a line. */
+  const setComposed = React.useCallback((isComposed: boolean) => {
+    setDraft((current) => ({
+      ...current,
+      isComposed,
+      bomLines: isComposed
+        ? (current.bomLines.length >= 2 ? current.bomLines : [...current.bomLines, emptyLine()]).map((line) => ({ ...line, isPrimary: false }))
+        : current.bomLines,
+    }));
   }, []);
 
   const createRecipe = React.useCallback(async () => {
@@ -359,6 +383,7 @@ export function useRecipesWorkspace() {
     updateLine,
     addLine,
     removeLine,
+    setComposed,
     resetDraft,
     createRecipe,
     startNewVersion,

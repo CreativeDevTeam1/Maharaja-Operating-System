@@ -14,7 +14,6 @@ const manualRoutes = [
   { name: "kitchen-dispatch", path: "/dashboard/inventory/kitchen-dispatch-queue" },
   { name: "branch-distribution", path: "/dashboard/inventory/branch-direct-distribution-queue" },
   { name: "adjustments", path: "/dashboard/inventory/inventory-adjustment" },
-  { name: "employee-consumption", path: "/dashboard/inventory/employee-consumption-record" },
   { name: "notifications", path: "/dashboard/notifications" },
   { name: "admin-audit", path: "/dashboard/admin/audit" },
 ] as const;
@@ -182,7 +181,7 @@ test.describe("Main Inventory manual live browser coverage", () => {
     await expect(page.getByText("Receipt voided", { exact: true })).toBeVisible();
   });
 
-  test("Inventory Manager can submit adjustment and consumption requests for GM approval", async ({ page }) => {
+  test("Inventory Manager can submit adjustment requests for GM approval", async ({ page }) => {
     await login(page);
     await page.goto("/dashboard/inventory/inventory-adjustment");
     await page.getByRole("button", { name: "Add New Adjustment" }).click();
@@ -199,22 +198,6 @@ test.describe("Main Inventory manual live browser coverage", () => {
     await expect(page).toHaveURL(/\/inventory-adjustment\/approval-status$/);
     await expect(page.getByText("Pending GM Approval", { exact: true }).first()).toBeVisible();
 
-    await page.goto("/dashboard/inventory/employee-consumption-record");
-    await page.getByRole("button", { name: "Add New Line" }).click();
-    const dialog = page.getByRole("dialog", { name: "Add New Line" });
-    await dialog.getByRole("spinbutton", { name: "Quantity in grams" }).fill("1");
-    await dialog.getByRole("textbox", { name: "Notes / reason" }).fill("Inventory manual browser test");
-    await dialog.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(dialog).toHaveCount(0);
-
-    const consumptionResponse = page.waitForResponse((response) =>
-      response.request().method() === "POST"
-      && new URL(response.url()).pathname === "/api/factory/employee-consumptions",
-    );
-    await page.getByRole("button", { name: "Submit for GM Approval" }).click();
-    expect((await consumptionResponse).ok()).toBe(true);
-    await expect(page).toHaveURL(/\/employee-consumption-record\/approval-status$/);
-    await expect(page.getByText("Pending GM Approval", { exact: true }).first()).toBeVisible();
   });
 
   test("Inventory Manager can load kitchen and branch FEFO pick-list previews", async ({ page }) => {

@@ -1,5 +1,5 @@
-import { ConsumptionHistoryPage } from "../../../../features/employee-consumption/ui/consumption-history-page";
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return <ConsumptionHistoryPage />;
+  redirect("/dashboard/general-manager/employee-consumption/history");
 }

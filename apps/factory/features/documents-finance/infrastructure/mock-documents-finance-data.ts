@@ -223,7 +223,7 @@ export const mockDocumentsFinanceData: DocumentsFinanceData = {
       totalCost: 122.4,
       createdAt: "2026-05-21, 18:05",
       linkedDocument: "TV-1815",
-      linkedDocumentHref: "/dashboard/inventory/employee-consumption-record/approval-status",
+      linkedDocumentHref: "/dashboard/general-manager/employee-consumption/history",
       status: "Posted",
     },
     {

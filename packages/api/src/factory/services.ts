@@ -34,6 +34,9 @@ import type {
   FactoryLoginResponse,
   FactoryCurrentUserResponse,
   FactoryNotification,
+  FactoryExpenseCategory,
+  FactoryExpenseResponse,
+  CreateFactoryExpenseRequest,
   FefoPickListResponse,
   FingerprintDeviceRequest,
   FingerprintDeviceResponse,
@@ -58,6 +61,7 @@ import type {
   ListDeadLettersParams,
   ListEmployeeConsumptionsParams,
   ListGoodsReceiptsParams,
+  ListFactoryExpensesParams,
   ListInventoryAdjustmentsParams,
   ListKitchenRequestsParams,
   ListLocationsParams,
@@ -92,6 +96,8 @@ import type {
   ProductionBatchSummaryParams,
   PunchLogRequest,
   PunchLogResponse,
+  ComposeRecipeRequest,
+  ComposeRecipeResponse,
   RecipeCreateRequest,
   RecipeResponse,
   RecipeSummaryResponse,
@@ -120,6 +126,8 @@ import type {
   UserResponse,
   UserRoleUpdateRequest,
   UserStatusUpdateRequest,
+  WalletAmountRequest,
+  WalletResponse,
 } from "./dto";
 
 function qs(record: Record<string, string | number | boolean | undefined>) {
@@ -397,10 +405,6 @@ export function employeeConsumptionsApi(client: ApiClient) {
       ),
     create: (body: EmployeeConsumptionRequest, opts?: RequestOptions) =>
       client.post<EmployeeConsumptionResponse>("/api/factory/employee-consumptions", body, opts),
-    approve: (id: string, opts?: RequestOptions) =>
-      client.post<EmployeeConsumptionResponse>(`/api/factory/employee-consumptions/${id}/approve`, {}, opts),
-    reject: (id: string, body: RejectRequest, opts?: RequestOptions) =>
-      client.post<EmployeeConsumptionResponse>(`/api/factory/employee-consumptions/${id}/reject`, body, opts),
   };
 }
 
@@ -580,6 +584,8 @@ export function recipesApi(client: ApiClient) {
       client.post<RecipeVersionResponse>(`/api/factory/recipes/${id}/archive${qs({ versionId })}`, {}, opts),
     setPrimary: (id: string, opts?: RequestOptions) =>
       client.put<RecipeResponse>(`/api/factory/recipes/${id}/primary`, {}, opts),
+    compose: (id: string, body: ComposeRecipeRequest, opts?: RequestOptions) =>
+      client.post<ComposeRecipeResponse>(`/api/factory/recipes/${id}/compose`, body, opts),
   };
 }
 
@@ -682,6 +688,29 @@ export function goodsReceiptsApi(client: ApiClient) {
   };
 }
 
+export function walletApi(client: ApiClient) {
+  return {
+    get: () => client.get<WalletResponse>("/api/factory/wallet"),
+    deposit: (body: WalletAmountRequest, opts?: RequestOptions) =>
+      client.post<{ id: string }>("/api/factory/wallet/deposits", body, opts),
+    settle: (purchaseInvoiceLineId: string, body: WalletAmountRequest, opts?: RequestOptions) =>
+      client.post<{ id: string }>(`/api/factory/wallet/payables/${purchaseInvoiceLineId}/settlements`, body, opts),
+  };
+}
+
+export function factoryExpensesApi(client: ApiClient) {
+  return {
+    list: (params: ListFactoryExpensesParams = {}) => client.get<FactoryExpenseResponse[]>(
+      `/api/factory/factory-expenses${qs(params)}`,
+    ),
+    categories: () => client.get<FactoryExpenseCategory[]>("/api/factory/factory-expenses/categories"),
+    record: (body: CreateFactoryExpenseRequest, opts?: RequestOptions) =>
+      client.post<FactoryExpenseResponse>("/api/factory/factory-expenses", body, opts),
+    cancel: (id: string, reason: string, opts?: RequestOptions) =>
+      client.post<FactoryExpenseResponse>(`/api/factory/factory-expenses/${id}/cancel`, { reason }, opts),
+  };
+}
+
 export function reportExportApi(client: ApiClient) {
   return {
     xlsx: (body: ReportExportRequest) => client.postBlob("/api/factory/reports/export/xlsx", body),
@@ -714,3 +743,5 @@ export type RecipesApi = ReturnType<typeof recipesApi>;
 export type ShiftAssignmentsApi = ReturnType<typeof shiftAssignmentsApi>;
 export type ShiftsApi = ReturnType<typeof shiftsApi>;
 export type UsersApi = ReturnType<typeof usersApi>;
+export type WalletApi = ReturnType<typeof walletApi>;
+export type FactoryExpensesApi = ReturnType<typeof factoryExpensesApi>;

@@ -20,10 +20,7 @@ test.describe("Milestone 1 navigation contracts", () => {
     const primaryNav = page.getByRole("navigation", { name: "Primary navigation" });
     await expect(primaryNav).toHaveCount(1);
     await expect(primaryNav.getByText("Main Inventory", { exact: true })).toBeVisible();
-    await expect(primaryNav.getByRole("link", { name: "Employee Consumption" })).toHaveAttribute(
-      "href",
-      "/dashboard/inventory/employee-consumption-record",
-    );
+    await expect(primaryNav.getByRole("link", { name: "Employee Consumption" })).toHaveCount(0);
     await expect(primaryNav.getByRole("link", { name: "Kitchen Dispatch Queue" })).toHaveAttribute(
       "href",
       "/dashboard/inventory/kitchen-dispatch-queue",

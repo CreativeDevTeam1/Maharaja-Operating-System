@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Archive, BookOpen, CheckCircle2, Eye, Loader2, Plus, Save, Star } from "lucide-react";
+import Link from "next/link";
+import { Archive, BookOpen, CheckCircle2, Combine, Eye, Loader2, Plus, Save, Star } from "lucide-react";
 import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
   Badge,
@@ -45,6 +46,7 @@ import {
   UnsavedChangesGuard,
 } from "@/components";
 import { backendValueLabel, localizedCodeLabel, localizedName, localizeValidationMessage, toneBadge, useFactoryTranslation, usePagination } from "@/lib";
+import { factoryRoutes } from "@/config/routes";
 import {
   hasRecipeDraftErrors,
   type RecipeDraftLine,
@@ -127,7 +129,8 @@ export function RecipesPage() {
       || line.isPrimary
     ))
     || workspace.draft.expectedCookingLossFactor !== "0"
-    || workspace.draft.expectedFreezingLossFactor !== "0",
+    || workspace.draft.expectedFreezingLossFactor !== "0"
+    || workspace.draft.isComposed,
   );
   const showCreateError = (key: string, message?: string) => (
     createAttempted || workspace.touched[key] ? message : undefined
@@ -138,7 +141,7 @@ export function RecipesPage() {
     ?? selectedVersions.find((version) => !version.isArchived)
     ?? selectedVersions[0]
     ?? null;
-  const versionErrors = workspace.versionDraft ? validateRecipeDraft(workspace.versionDraft) : null;
+  const versionErrors = workspace.versionDraft ? validateRecipeDraft({ ...workspace.versionDraft, isComposed: selected?.isComposed }) : null;
   const versionValid = versionErrors ? !hasRecipeDraftErrors(versionErrors) : false;
   const versionDirty = Boolean(workspace.versionDraft && (
     currentVersion
@@ -152,6 +155,11 @@ export function RecipesPage() {
         line.ingredientItemId || line.quantityPerUnit)
   ));
   const skuById = new Map(workspace.skus.map((sku) => [sku.id, sku]));
+  // A composed recipe's components can only be other recipes' finished outputs — never a
+  // Finished SKU sitting orphaned with no recipe behind it, since compose has nothing to draw
+  // a cost or a batch from in that case.
+  const recipeOutputSkuIds = new Set(workspace.rows.filter((row) => row.outputSkuId).map((row) => row.outputSkuId as string));
+  const composableComponentSkus = workspace.skus.filter((sku) => sku.classification === "Finished" && recipeOutputSkuIds.has(sku.id));
   const canManage = can({ allOf: ["recipes.manage"] });
   const canSetPrimary = can({ allOf: ["recipes.set_primary"] });
   const canSetYieldStandards = can({ allOf: ["skus.deviation_standards"] });
@@ -346,13 +354,35 @@ export function RecipesPage() {
                         </span>
                       </div>
                     </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/70 bg-muted/10 px-3 py-2.5 sm:px-4">
+                      <div>
+                        <p className="text-xs font-medium">{t("Recipe Addition", "إضافة وصفة")}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {t(
+                            "Combine two or more already-produced recipe outputs into a new product instead of cooking raw ingredients.",
+                            "اجمع ناتجَي وصفتين مُنتَجتين أو أكثر لإنشاء منتج جديد بدلاً من طهي مكونات خام.",
+                          )}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Switch
+                          aria-label={t("Recipe Addition", "إضافة وصفة")}
+                          checked={workspace.draft.isComposed}
+                          onCheckedChange={workspace.setComposed}
+                        />
+                        <span className="min-w-16 text-xs text-muted-foreground">
+                          {workspace.draft.isComposed ? t("Composed", "مركّبة") : t("Standard", "قياسية")}
+                        </span>
+                      </div>
+                    </div>
                   </fieldset>
 
                   <RecipeBomEditor
                     idPrefix="create-recipe"
                     lines={workspace.draft.bomLines}
                     errors={draftErrors.bomLines}
-                    skus={workspace.skus}
+                    skus={workspace.draft.isComposed ? composableComponentSkus : workspace.skus}
                     disabled={workspace.saving}
                     showError={showCreateError}
                     onChange={workspace.updateLine}
@@ -362,6 +392,8 @@ export function RecipesPage() {
                     onExpectationsChange={workspace.updateDraft}
                     expectationErrors={draftErrors}
                     canSetYieldStandards={canSetYieldStandards}
+                    isComposed={workspace.draft.isComposed}
+                    componentCountError={showCreateError("componentCount", draftErrors.componentCount)}
                   />
 
                   <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
@@ -413,7 +445,17 @@ export function RecipesPage() {
               <TableBody>
                 {pagination.pageItems.map((row) => (
                   <TableRow key={row.id}>
-                    <TableCell className="ps-4 font-medium">{localizedName({ nameEn: row.name, nameAr: row.nameAr }, language)}</TableCell>
+                    <TableCell className="ps-4 font-medium">
+                      <div className="flex items-center gap-2">
+                        {localizedName({ nameEn: row.name, nameAr: row.nameAr }, language)}
+                        {row.isComposed ? (
+                          <Badge variant="outline" className={toneBadge.info}>
+                            <Combine className="size-3" aria-hidden="true" />
+                            {t("Composed", "مركّبة")}
+                          </Badge>
+                        ) : null}
+                      </div>
+                    </TableCell>
                     <TableCell>{backendValueLabel(row.category, t)}</TableCell>
                     <TableCell className="font-mono text-xs">{row.versionCount}</TableCell>
                     <TableCell>
@@ -439,6 +481,7 @@ export function RecipesPage() {
                           <DetailsDialogItem label={t("recipes.visibility")} value={row.isPublic ? t("recipes.publicYes") : t("recipes.publicNo")} />
                           <DetailsDialogItem label={t("recipes.primary")} value={row.primaryRecipeFlag ? t("recipes.yes") : t("recipes.no")} />
                           <DetailsDialogItem label={t("recipes.currentVersionNumber")} value={row.currentVersionId ?? t("Not available", "غير متاح")} />
+                          <DetailsDialogItem label={t("Recipe Addition", "إضافة وصفة")} value={row.isComposed ? t("Composed", "مركّبة") : t("Standard", "قياسية")} />
                           <DetailsDialogItem
                             label={t("Output SKU", "رمز المنتج النهائي")}
                             value={
@@ -491,7 +534,25 @@ export function RecipesPage() {
                                 <DetailsDialogItem label={t("recipes.primary")} value={selected.primaryRecipeFlag ? t("recipes.yes") : t("recipes.no")} />
                                 <DetailsDialogItem label={t("recipes.currentVersionNumber")} value={currentVersion ? `v${currentVersion.versionNumber}` : "-"} />
                                 <DetailsDialogItem label={t("recipes.versions")} value={String(selected.versions.length)} />
+                                <DetailsDialogItem label={t("Recipe Addition", "إضافة وصفة")} value={selected.isComposed ? t("Composed", "مركّبة") : t("Standard", "قياسية")} />
                               </DetailsDialogGrid>
+
+                              {selected.isComposed && canManage ? (
+                                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/70 bg-muted/10 p-3 sm:p-4">
+                                  <div>
+                                    <p className="text-xs font-medium">{t("Compose this recipe", "تركيب هذه الوصفة")}</p>
+                                    <p className="text-xs text-muted-foreground">
+                                      {t("Deduct components and mint output on the dedicated Compose Recipe page.", "اخصم المكونات وأصدر الناتج من صفحة تركيب الوصفة المخصصة.")}
+                                    </p>
+                                  </div>
+                                  <Button type="button" size="sm" variant="outline" asChild>
+                                    <Link href={`${factoryRoutes.recipeCompose}?recipeId=${selected.id}`}>
+                                      <Combine className="size-3.5" aria-hidden="true" />
+                                      {t("Compose Recipe", "تركيب الوصفة")}
+                                    </Link>
+                                  </Button>
+                                </div>
+                              ) : null}
 
                               {currentVersion?.isArchived ? (
                                 <StatusBanner
@@ -513,7 +574,7 @@ export function RecipesPage() {
                                     idPrefix="manage-recipe"
                                     lines={workspace.versionDraft.bomLines}
                                     errors={versionErrors.bomLines}
-                                    skus={workspace.skus}
+                                    skus={selected?.isComposed ? composableComponentSkus : workspace.skus}
                                     disabled={workspace.saving}
                                     expectations={workspace.versionDraft}
                                     onExpectationsChange={workspace.updateVersionDraft}
@@ -522,6 +583,8 @@ export function RecipesPage() {
                                     onChange={workspace.updateVersionLine}
                                     onAdd={workspace.addVersionLine}
                                     onRemove={workspace.removeVersionLine}
+                                    isComposed={selected?.isComposed}
+                                    componentCountError={versionErrors.componentCount}
                                   />
                                   <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                                     <Button

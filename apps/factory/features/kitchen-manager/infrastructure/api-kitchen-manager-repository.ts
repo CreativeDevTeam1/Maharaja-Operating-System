@@ -35,7 +35,11 @@ const apiStatusMap: Record<string, KitchenRequestStatus> = {
   APPROVED: "Approved",
   APPROVED_FULL: "Approved",
   APPROVED_PARTIAL: "Partially Fulfilled",
-  DISPATCHED: "Partially Fulfilled",
+  // Approve and dispatch happen in the same backend call now, so DISPATCHED is what a
+  // request reads as the instant it's approved — "on its way to the kitchen," not a
+  // partial-quantity state (that's APPROVED_PARTIAL, which itself is now only a
+  // transient mid-call value).
+  DISPATCHED: "In Transit",
   RECEIVED: "Fulfilled",
   CLOSED: "Fulfilled",
   DISCREPANCY_REVIEW: "Discrepancy Review",

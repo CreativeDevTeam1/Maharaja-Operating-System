@@ -1,5 +1,5 @@
-import { EmployeeConsumptionPage } from "../../../../features/employee-consumption/ui/employee-consumption-page";
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return <EmployeeConsumptionPage />;
+  redirect("/dashboard/general-manager/employee-consumption");
 }

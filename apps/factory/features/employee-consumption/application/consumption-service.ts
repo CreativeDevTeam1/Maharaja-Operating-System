@@ -11,7 +11,6 @@ export type SubmitConsumptionInput = {
 export interface EmployeeConsumptionRepository {
   getLookups(): Promise<ConsumptionLookups>;
   submit(input: SubmitConsumptionInput): Promise<ConsumptionResult>;
-  loadLastResult(): ConsumptionResult | null;
 }
 
 export class EmployeeConsumptionService {
@@ -23,9 +22,5 @@ export class EmployeeConsumptionService {
 
   submit(input: SubmitConsumptionInput) {
     return this.repository.submit(input);
-  }
-
-  loadLastResult() {
-    return this.repository.loadLastResult();
   }
 }

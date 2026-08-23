@@ -4,8 +4,6 @@ import type {
 } from "../application/consumption-service";
 import type { ConsumptionLookups, ConsumptionResult, ConsumptionSkuOption } from "../domain/types";
 
-const STORAGE_KEY = "maharaja_last_employee_consumption";
-
 const skuOptions: ConsumptionSkuOption[] = [
   {
     id: "sku-water",
@@ -56,55 +54,7 @@ export class MockEmployeeConsumptionRepository implements EmployeeConsumptionRep
     const submittedAt = new Date();
     const recordId = `EC-${submittedAt.getFullYear()}${String(submittedAt.getMonth() + 1).padStart(2, "0")}${String(submittedAt.getDate()).padStart(2, "0")}-${String(submittedAt.getTime()).slice(-5)}`;
 
-    const result: ConsumptionResult = {
-      recordId,
-      status: "Pending GM Approval",
-      submittedBy: "Inventory Manager",
-      submittedAt: submittedAt.toLocaleString("en-GB", {
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-      decidedBy: null,
-      decisionTime: null,
-      rejectionReason: null,
-      date: input.date,
-      totalQuantity: input.totalQuantity,
-      totalEstimatedCost: input.totalEstimatedCost,
-      transferVoucherId: `EC-TV-${input.date.replaceAll("-", "")}-PENDING`,
-      financialPushStatus: "Not triggered until approval",
-      stockMovementId: null,
-      lines: input.details.map(({ line, sku, quantity, estimatedCost }) => ({
-        sku: sku.name,
-        quantityGrams: quantity,
-        classification: "EMPLOYEE_CONSUMPTION",
-        wacCost: estimatedCost,
-        notes: line.notes || "Daily authorized staff consumption",
-        fefoBatch: sku.fefoBatch,
-      })),
-    };
-
-    try {
-      if (typeof window !== "undefined") {
-        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(result));
-      }
-    } catch {
-      // sessionStorage unavailable
-    }
-
-    return result;
-  }
-
-  loadLastResult(): ConsumptionResult | null {
-    if (typeof window === "undefined") return null;
-    try {
-      const raw = sessionStorage.getItem(STORAGE_KEY);
-      if (!raw) return null;
-      return JSON.parse(raw) as ConsumptionResult;
-    } catch {
-      return null;
-    }
+    void input;
+    return { recordId };
   }
 }

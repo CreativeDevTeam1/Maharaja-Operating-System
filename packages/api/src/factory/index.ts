@@ -25,6 +25,8 @@ import {
   skusApi,
   suppliersApi,
   usersApi,
+  walletApi,
+  factoryExpensesApi,
 } from "./services";
 
 export * from "./dto";
@@ -54,6 +56,8 @@ export {
   suppliersApi,
   skusApi,
   usersApi,
+  walletApi,
+  factoryExpensesApi,
 } from "./services";
 export type {
   AttachmentsApi,
@@ -80,6 +84,8 @@ export type {
   SuppliersApi,
   SkusApi,
   UsersApi,
+  WalletApi,
+  FactoryExpensesApi,
 } from "./services";
 
 /**
@@ -122,6 +128,8 @@ export function createFactoryApi(config: ClientConfig) {
     suppliers: suppliersApi(client),
     skus: skusApi(client),
     users: usersApi(client),
+    wallet: walletApi(client),
+    factoryExpenses: factoryExpensesApi(client),
   };
 }
 

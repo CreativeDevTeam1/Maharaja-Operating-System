@@ -20,7 +20,7 @@ import {
   TableRow,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
-import { ProtectedRoute, useSession } from "@maharaja/auth";
+import { ProtectedRoute } from "@maharaja/auth";
 import {
   DataTableScroll,
   PageContainer,
@@ -40,10 +40,8 @@ import { ConsumptionLineDialog } from "./consumption-line-dialog";
 
 export function EmployeeConsumptionPage() {
   const { t, dir } = useFactoryTranslation();
-  const { can } = useSession();
   const router = useRouter();
   const controller = useConsumptionRecord();
-  const canSubmit = can({ allOf: ["employee_consumption.submit"] });
 
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [editingLine, setEditingLine] = React.useState<ConsumptionLine | null>(null);
@@ -86,20 +84,20 @@ export function EmployeeConsumptionPage() {
   async function handleSubmit() {
     const result = await controller.submit();
     if (result) {
-      router.replace("/dashboard/inventory/employee-consumption-record/approval-status");
+      router.replace(`/dashboard/general-manager/employee-consumption/history?recorded=${encodeURIComponent(result.recordId)}`);
     }
   }
 
   if (controller.loading) {
     return (
-      <ProtectedRoute check={{ allOf: ["employee_consumption.read"] }}>
+      <ProtectedRoute check={{ allOf: ["employee_consumption.manage"] }}>
         <PageLoading variant="form" />
       </ProtectedRoute>
     );
   }
 
   return (
-    <ProtectedRoute check={{ allOf: ["employee_consumption.read"] }}>
+    <ProtectedRoute check={{ allOf: ["employee_consumption.manage"] }}>
       <PageContainer>
         <PageHeader
           icon={UserMinus}
@@ -108,7 +106,7 @@ export function EmployeeConsumptionPage() {
           description={t("employeeConsumption.inventoryManagerRecordsAuthorizedDailyEmployee")}
           actions={
             <Button variant="outline" size="sm" asChild>
-              <a href="/dashboard/inventory/employee-consumption-history">{t("View history", "عرض السجل")}</a>
+              <a href="/dashboard/general-manager/employee-consumption/history">{t("View history", "عرض السجل")}</a>
             </Button>
           }
         />
@@ -184,21 +182,19 @@ export function EmployeeConsumptionPage() {
                     <Save aria-hidden="true" className="size-3.5" />
                     {t("employeeConsumption.saveDraft")}
                   </Button>
-                  {canSubmit ? (
-                    <Button
-                      size="sm"
-                      className="gap-1.5"
-                      disabled={controller.hasErrors || controller.submitting}
-                      onClick={handleSubmit}
-                    >
-                      {controller.submitting ? (
-                        <Spinner className="size-3.5" />
-                      ) : (
-                        <Send aria-hidden="true" className="size-3.5" />
-                      )}
-                      {t("employeeConsumption.submitForGmApproval")}
-                    </Button>
-                  ) : null}
+                  <Button
+                    size="sm"
+                    className="gap-1.5"
+                    disabled={controller.hasErrors || controller.submitting}
+                    onClick={handleSubmit}
+                  >
+                    {controller.submitting ? (
+                      <Spinner className="size-3.5" />
+                    ) : (
+                      <Send aria-hidden="true" className="size-3.5" />
+                    )}
+                    {t("employeeConsumption.submitForGmApproval")}
+                  </Button>
                 </>
               }
             />

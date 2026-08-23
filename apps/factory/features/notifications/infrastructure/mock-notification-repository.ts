@@ -159,7 +159,7 @@ const notifications: Notification[] = [
     time: "Yesterday",
     timestamp: "24/05/2026, 14:32",
     unread: false,
-    href: "/dashboard/inventory/employee-consumption-record/approval-status",
+    href: "/dashboard/general-manager/employee-consumption/history",
     category: "Consumption approval",
   },
   {

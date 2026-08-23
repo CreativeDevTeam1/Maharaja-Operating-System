@@ -9,7 +9,7 @@ const adoptedRecordViews = [
   "apps/factory/features/alerts-monitoring/ui/alerts-monitoring-page.tsx",
   "apps/factory/features/branch-distribution/ui/branch-queue-page.tsx",
   "apps/factory/features/admin-control/ui/dead-letters-page.tsx",
-  "apps/factory/features/employee-consumption/ui/consumption-approval-status-page.tsx",
+  "apps/factory/features/employee-consumption/ui/consumption-history-page.tsx",
   "apps/factory/features/general-manager/ui/general-manager-pages.tsx",
   "apps/factory/features/goods-receipts/ui/saved-receipt-page.tsx",
   "apps/factory/features/goods-receipts/ui/saved-receipts-page.tsx",

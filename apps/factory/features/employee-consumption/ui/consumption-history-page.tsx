@@ -1,10 +1,12 @@
 "use client";
 
 import * as React from "react";
+import { useSearchParams } from "next/navigation";
 import { Eye, Plus, UserMinus } from "lucide-react";
 import type { EmployeeConsumptionResponse, UserDirectoryEntry } from "@maharaja/api/factory";
 import {
   Button,
+  Badge,
   DetailsDialogGrid,
   DetailsDialogItem,
   ResponsiveTabsList,
@@ -19,7 +21,6 @@ import {
 } from "@maharaja/ui";
 import { ProtectedRoute } from "@maharaja/auth";
 import {
-  ApprovalStatusBadge,
   DataTableScroll,
   PageContainer,
   PageHeader,
@@ -31,28 +32,32 @@ import {
   TableActionHead,
   TablePagination,
 } from "@/components";
-import type { ApprovalState } from "@/components";
 import { employeeConsumptionsApi, usersApi } from "@/lib/api";
-import { formatDate, formatDateTime, shortId, useFactoryTranslation, usePagination } from "@/lib";
+import { formatDate, formatDateTime, shortId, toneBadge, useFactoryTranslation, usePagination } from "@/lib";
 import { formatGrams } from "../domain/formatting";
 
 const statusFilters = ["all", "Submitted", "Approved", "Rejected"] as const;
 type StatusFilter = (typeof statusFilters)[number];
 
-function toApprovalState(status: string): ApprovalState {
-  if (status === "Approved") return "approved";
-  if (status === "Rejected") return "rejected";
-  return "pending";
+function statusLabel(status: string, t: (en: string, ar: string) => string) {
+  if (status === "Approved") return t("Recorded", "مسجل");
+  if (status === "Rejected") return t("Legacy closed", "سجل قديم مغلق");
+  return t("Legacy pending", "سجل قديم معلق");
 }
 
-function statusLabel(status: string, t: (en: string, ar: string) => string) {
-  if (status === "Approved") return t("Approved", "معتمد");
-  if (status === "Rejected") return t("Rejected", "مرفوض");
-  return t("Pending", "بانتظار الاعتماد");
+function closureNote(reason: string | null | undefined, t: (en: string, ar: string) => string) {
+  if (reason === "LEGACY_APPROVAL_WORKFLOW_RETIRED") {
+    return t(
+      "Closed automatically when the old approval workflow was retired; stock was not deducted.",
+      "أُغلق تلقائيًا عند إلغاء نظام الاعتماد القديم، ولم يتم خصم أي مخزون.",
+    );
+  }
+  return reason ?? "—";
 }
 
 export function ConsumptionHistoryPage() {
   const { t, dir } = useFactoryTranslation();
+  const searchParams = useSearchParams();
   const [records, setRecords] = React.useState<EmployeeConsumptionResponse[] | null>(null);
   const [directory, setDirectory] = React.useState<UserDirectoryEntry[]>([]);
   const [error, setError] = React.useState<string | null>(null);
@@ -114,12 +119,12 @@ export function ConsumptionHistoryPage() {
           iconTone="info"
           title={t("Employee Consumption History", "سجل استهلاك الموظفين")}
           description={t(
-            "Every employee consumption record — pending, approved, and rejected.",
-            "جميع سجلات استهلاك الموظفين — بانتظار الاعتماد، معتمدة، ومرفوضة.",
+            "Recorded employee consumption and read-only legacy history.",
+            "سجل استهلاك الموظفين المسجل والسجلات القديمة للعرض فقط.",
           )}
           actions={
             <Button size="sm" asChild>
-              <a href="/dashboard/inventory/employee-consumption-record">
+              <a href="/dashboard/general-manager/employee-consumption">
                 <Plus className="size-3.5" />
                 {t("Record consumption", "تسجيل استهلاك")}
               </a>
@@ -127,11 +132,22 @@ export function ConsumptionHistoryPage() {
           }
         />
 
+        {searchParams.get("recorded") ? (
+          <StatusBanner
+            tone="success"
+            title={t("Consumption recorded", "تم تسجيل الاستهلاك")}
+            description={t(
+              "Stock was deducted immediately and the record was added to history.",
+              "تم خصم المخزون فورًا وإضافة السجل إلى التاريخ.",
+            )}
+          />
+        ) : null}
+
         <Tabs value={statusFilter} onValueChange={(value) => setStatusFilter(value as StatusFilter)} dir={dir} className="min-w-0">
         <SectionCard
           icon={UserMinus}
           title={t("Consumption records", "سجلات الاستهلاك")}
-          description={t("Filter by status to review the queue or audit past decisions.", "صفِّ حسب الحالة لمراجعة القائمة أو تدقيق القرارات السابقة.")}
+          description={t("Filter recorded entries or review old closed records.", "صفِّ السجلات المسجلة أو راجع السجلات القديمة المغلقة.")}
           headerActions={
             <ResponsiveTabsList
               ariaLabel={t("Status filter", "تصفية الحالة")}
@@ -140,9 +156,9 @@ export function ConsumptionHistoryPage() {
               size="sm"
               tabs={[
                 { value: "all", label: t("All", "الكل"), count: counts.all },
-                { value: "Submitted", label: t("Pending", "بانتظار الاعتماد"), count: counts.Submitted },
-                { value: "Approved", label: t("Approved", "معتمد"), count: counts.Approved },
-                { value: "Rejected", label: t("Rejected", "مرفوض"), count: counts.Rejected },
+                { value: "Approved", label: t("Recorded", "مسجل"), count: counts.Approved },
+                { value: "Rejected", label: t("Legacy closed", "قديم مغلق"), count: counts.Rejected },
+                { value: "Submitted", label: t("Legacy pending", "قديم معلق"), count: counts.Submitted },
               ]}
             />
           }
@@ -156,7 +172,7 @@ export function ConsumptionHistoryPage() {
                   <TableHead>{t("SKUs consumed", "الأصناف المستهلكة")}</TableHead>
                   <TableHead>{t("Date", "التاريخ")}</TableHead>
                   <TableHead>{t("Quantity", "الكمية")}</TableHead>
-                  <TableHead>{t("Submitted by", "مقدم الطلب")}</TableHead>
+                  <TableHead>{t("Recorded by", "سجله")}</TableHead>
                   <TableHead>{t("Status", "الحالة")}</TableHead>
                   <TableActionHead actionCount={1}>{t("Details", "التفاصيل")}</TableActionHead>
                 </TableRow>
@@ -164,7 +180,6 @@ export function ConsumptionHistoryPage() {
               <TableBody>
                 {pagination.pageItems.map((row) => {
                   const totalQtyG = row.lines.reduce((sum, line) => sum + line.quantityG, 0);
-                  const state = toApprovalState(row.status);
                   return (
                     <TableRow key={row.id}>
                       <TableCell className="ps-4 font-mono text-xs font-semibold">{row.consumptionNumber || shortId(row.id, "EC")}</TableCell>
@@ -174,7 +189,11 @@ export function ConsumptionHistoryPage() {
                       <TableCell className="text-xs text-muted-foreground"><bdi>{formatDate(row.consumptionDate)}</bdi></TableCell>
                       <TableCell className="font-mono text-xs">{formatGrams(totalQtyG)}</TableCell>
                       <TableCell className="text-xs text-muted-foreground">{nameFor(row.submittedByUserId) ?? "—"}</TableCell>
-                      <TableCell><ApprovalStatusBadge state={state}>{statusLabel(row.status, t)}</ApprovalStatusBadge></TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className={row.status === "Approved" ? toneBadge.success : toneBadge.default}>
+                          {statusLabel(row.status, t)}
+                        </Badge>
+                      </TableCell>
                       <TableActionCell actionCount={1}>
                         <ViewDetailsDialog
                           trigger={<TableActionButton label={t(`View ${row.consumptionNumber}`, `عرض ${row.consumptionNumber}`)} tooltip={t("View record", "عرض السجل")}><Eye className="size-3" /></TableActionButton>}
@@ -188,18 +207,12 @@ export function ConsumptionHistoryPage() {
                             <DetailsDialogItem label={t("Date", "التاريخ")} value={<bdi>{formatDate(row.consumptionDate)}</bdi>} />
                             <DetailsDialogItem label={t("Status", "الحالة")} value={statusLabel(row.status, t)} />
                             <DetailsDialogItem label={t("Total quantity", "إجمالي الكمية")} value={formatGrams(totalQtyG)} />
-                            <DetailsDialogItem label={t("Submitted by", "مقدم الطلب")} value={nameFor(row.submittedByUserId) ?? t("Unknown", "غير معروف")} />
-                            <DetailsDialogItem label={t("Submitted at", "وقت التقديم")} value={row.submittedAt ? formatDateTime(row.submittedAt) : "—"} />
-                            {row.status === "Approved" ? (
-                              <>
-                                <DetailsDialogItem label={t("Approved by", "معتمد من")} value={nameFor(row.approvedByUserId) ?? t("Unknown", "غير معروف")} />
-                                <DetailsDialogItem label={t("Approved at", "وقت الاعتماد")} value={row.approvedAt ? formatDateTime(row.approvedAt) : "—"} />
-                              </>
-                            ) : null}
+                            <DetailsDialogItem label={t("Recorded by", "سجله")} value={nameFor(row.submittedByUserId) ?? t("Unknown", "غير معروف")} />
+                            <DetailsDialogItem label={t("Recorded at", "وقت التسجيل")} value={row.submittedAt ? formatDateTime(row.submittedAt) : "—"} />
                             {row.status === "Rejected" ? (
                               <>
-                                <DetailsDialogItem label={t("Rejected by", "مرفوض من")} value={nameFor(row.rejectedByUserId) ?? t("Unknown", "غير معروف")} />
-                                <DetailsDialogItem wide label={t("Rejection reason", "سبب الرفض")} value={row.rejectionReason ?? "—"} />
+                                <DetailsDialogItem label={t("Closed by", "أغلقه")} value={nameFor(row.rejectedByUserId) ?? t("System migration", "ترحيل النظام")} />
+                                <DetailsDialogItem wide label={t("Closure note", "ملاحظة الإغلاق")} value={closureNote(row.rejectionReason, t)} />
                               </>
                             ) : null}
                             {row.notes ? <DetailsDialogItem wide label={t("Notes", "ملاحظات")} value={row.notes} /> : null}

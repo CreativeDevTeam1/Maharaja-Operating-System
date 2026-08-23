@@ -1,5 +1,3 @@
-export type ConsumptionStatus = "Pending GM Approval" | "Approved" | "Rejected";
-
 export type ConsumptionSkuOption = {
   id: string;
   name: string;
@@ -21,30 +19,8 @@ export type ConsumptionLine = {
   notes: string;
 };
 
-export type ConsumptionResultLine = {
-  sku: string;
-  quantityGrams: number;
-  classification: "EMPLOYEE_CONSUMPTION";
-  wacCost: number;
-  notes: string;
-  fefoBatch: string;
-};
-
 export type ConsumptionResult = {
   recordId: string;
-  status: ConsumptionStatus;
-  submittedBy: string;
-  submittedAt: string;
-  decidedBy: string | null;
-  decisionTime: string | null;
-  rejectionReason: string | null;
-  date: string;
-  totalQuantity: number;
-  totalEstimatedCost: number;
-  transferVoucherId: string | null;
-  financialPushStatus: string;
-  stockMovementId: string | null;
-  lines: ConsumptionResultLine[];
 };
 
 export type ConsumptionLookups = {

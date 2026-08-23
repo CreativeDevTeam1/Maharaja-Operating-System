@@ -1072,6 +1072,9 @@ export type RecipeSummaryResponse = {
   currentVersionId: string | null;
   outputSkuId: string | null;
   versionCount: number;
+  /** "Recipe Addition": BOM lines are other recipes' finished outputs, produced through the
+   * streamlined compose action instead of the cook/freeze production pipeline. */
+  isComposed: boolean;
 };
 
 export type ListRecipesParams = {
@@ -1091,6 +1094,7 @@ export type RecipeResponse = {
   currentVersionId: string | null;
   outputSkuId: string | null;
   versions: RecipeVersionResponse[];
+  isComposed: boolean;
 };
 
 export type RecipeVersionResponse = {
@@ -1123,6 +1127,34 @@ export type RecipeCreateRequest = {
   /** A plan, not a price: measured against what the stages actually weigh. */
   expectedCookingLossFactor: number;
   expectedFreezingLossFactor: number;
+  /** "Recipe Addition": combine other recipes' outputs instead of cooking raw ingredients. */
+  isComposed?: boolean;
+};
+
+/** How many whole units of a composed recipe to produce — same convention as a normal
+ * production batch's own multiplier (integer, no fractional units). Combining already-finished
+ * outputs loses no weight, so the output quantity is simply what the multiplier draws from
+ * each component. No location: components are drawn from wherever their stock actually sits
+ * (possibly split across kitchens) and the output always lands in Main Kitchen — never a
+ * per-request choice. */
+export type ComposeRecipeRequest = {
+  multiplier: number;
+};
+
+export type ComposeRecipeComponentResponse = {
+  componentSkuId: string;
+  consumedQuantityG: number;
+  costPerG: number;
+  cost: number;
+};
+
+export type ComposeRecipeResponse = {
+  recipeId: string;
+  outputSkuId: string;
+  outputQuantityG: number;
+  totalCost: number;
+  costPerG: number;
+  components: ComposeRecipeComponentResponse[];
 };
 
 export type RecipeVersionCreateRequest = {
@@ -1430,6 +1462,90 @@ export type ListGoodsReceiptsParams = {
   to?: string;
   limit?: number;
   offset?: number;
+};
+
+// ─── Factory Safe / Wallet ──────────────────────────────────────────────────
+
+export type WalletTransactionResponse = {
+  id: string;
+  type: "Deposit" | "CashPurchase" | "PayableSettlement" | "FactoryExpense" | "Reversal";
+  amount: number;
+  balanceEffect: number;
+  balanceAfter: number;
+  note: string | null;
+  createdByName: string;
+  createdAtUtc: string;
+  purchaseInvoiceLineId: string | null;
+  supplierName: string | null;
+  invoiceNumber: string | null;
+  skuCode: string | null;
+  skuNameEn: string | null;
+  skuNameAr: string | null;
+};
+
+export type WalletPayableResponse = {
+  purchaseInvoiceLineId: string;
+  purchaseInvoiceId: string;
+  invoiceNumber: string;
+  supplierId: string;
+  supplierName: string;
+  skuId: string;
+  skuCode: string;
+  skuNameEn: string;
+  skuNameAr: string;
+  dueDate: string | null;
+  originalAmount: number;
+  paidAmount: number;
+  outstandingAmount: number;
+  isOverdue: boolean;
+};
+
+export type WalletResponse = {
+  balance: number;
+  totalOutstandingPayables: number;
+  overduePayablesCount: number;
+  cashPaidToday: number;
+  expensesToday: number;
+  payables: WalletPayableResponse[];
+  transactions: WalletTransactionResponse[];
+};
+
+export type WalletAmountRequest = { amount: number; note?: string | null };
+
+// ─── Factory Expenses ───────────────────────────────────────────────────────
+
+export type FactoryExpenseCategory = "Maintenance" | "Utilities" | "Transport" | "Cleaning" | "Office" | "Employee" | "Other";
+
+export type FactoryExpenseResponse = {
+  id: string;
+  expenseNumber: string;
+  category: FactoryExpenseCategory;
+  description: string;
+  payee: string | null;
+  amount: number;
+  expenseDate: string;
+  status: "Recorded" | "Cancelled";
+  cancellationReason: string | null;
+  createdByUserId: string;
+  createdByName: string;
+  createdAtUtc: string;
+  cancelledByUserId: string | null;
+  cancelledAtUtc: string | null;
+};
+
+export type CreateFactoryExpenseRequest = {
+  category: FactoryExpenseCategory;
+  description: string;
+  payee?: string | null;
+  amount: number;
+  expenseDate: string;
+};
+
+export type ListFactoryExpensesParams = {
+  from?: string;
+  to?: string;
+  category?: string;
+  status?: string;
 };
 
 // ─── Common query params ─────────────────────────────────────────────────────

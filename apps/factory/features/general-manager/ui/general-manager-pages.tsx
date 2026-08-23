@@ -128,7 +128,6 @@ const kpiCardHref: Record<string, string> = {
 
 const approvalPermissionByType: Partial<Record<GmApprovalType, string>> = {
   "Inventory Adjustment": "adjustments.approve",
-  "Employee Consumption": "employee_consumption.approve",
   "Kitchen Request": "kitchen_requests.approve",
   "Branch Distribution": "branch_requests.approve",
 };
