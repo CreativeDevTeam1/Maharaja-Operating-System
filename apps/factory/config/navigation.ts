@@ -125,7 +125,7 @@ export const factoryNavGroups: FactoryNavGroup[] = [
         labelKey: "nav.savedGoodsReceipts",
         href: factoryRoutes.savedGoodsReceipts,
         icon: BookOpen,
-        check: { allOf: ["goods_receipts.record"] },
+        check: { anyOf: ["goods_receipts.read", "goods_receipts.record"] },
       },
       {
         label: "Kitchen Dispatch",

@@ -6,6 +6,7 @@ import type {
   SubmitAdjustmentInput,
 } from "../application/inventory-adjustment-service";
 import type { AdjustmentResult, AdjustmentSkuOption } from "../domain/types";
+import { isMainInventoryClassification } from "../../skus/domain/types";
 
 const STORAGE_KEY = "maharaja_last_inventory_adjustment";
 
@@ -67,7 +68,7 @@ export class ApiInventoryAdjustmentRepository implements InventoryAdjustmentRepo
     const bySku = new Map<string, AdjustmentSkuOption>();
 
     for (const item of stock) {
-      if (item.quantityG <= 0) continue;
+      if (item.locationCode !== "FACTORY-MAIN" || item.quantityG <= 0 || !isMainInventoryClassification(item.classification)) continue;
       const current = bySku.get(item.skuId);
       const batch = {
         id: `${item.locationCode || "LOCATION"}:${item.locationId}`,

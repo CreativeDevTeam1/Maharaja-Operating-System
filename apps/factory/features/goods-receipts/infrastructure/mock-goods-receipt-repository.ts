@@ -1,6 +1,7 @@
 import type { Sku, Supplier } from "@maharaja/api/factory";
 import { skusApi, suppliersApi } from "../../../lib/api";
 import type { GoodsReceiptRepository, SaveReceiptInput } from "../application/goods-receipt-service";
+import { isMainInventoryClassification } from "../../skus/domain/types";
 import type { ReceiptLookups, ReceivingLocationOption, SavedReceiptDetail, SavedReceiptSummary, SkuOption, SupplierOption } from "../domain/types";
 
 const STORAGE_KEY = "maharaja_last_goods_receipt";
@@ -76,7 +77,7 @@ export class MockGoodsReceiptRepository implements GoodsReceiptRepository {
     ]);
     return {
       suppliers: supplierRows.length ? supplierRows.map(toSupplierOption) : fallbackSuppliers,
-      skus: skuRows.length ? skuRows.map(toSkuOption) : fallbackSkus,
+      skus: skuRows.length ? skuRows.filter((sku) => isMainInventoryClassification(sku.classification)).map(toSkuOption) : fallbackSkus,
       receivingLocations: fallbackReceivingLocations,
       duplicateInvoiceNumbers,
     };
@@ -100,6 +101,7 @@ export class MockGoodsReceiptRepository implements GoodsReceiptRepository {
       signedReceiptAttachmentId: null,
       purchaseInvoiceId,
       invoiceDate: `${input.draft.invoiceDate}T00:00:00.000Z`,
+      notes: null,
       receivedDate: new Date().toISOString(),
       backdatedDays: 0,
       financialPushStatus,
@@ -170,6 +172,14 @@ export class MockGoodsReceiptRepository implements GoodsReceiptRepository {
   async getSaved(id: string): Promise<SavedReceiptDetail | null> {
     const lastSaved = this.loadLastSaved();
     return lastSaved?.purchaseInvoiceId === id ? lastSaved : null;
+  }
+
+  async updateSaved(id: string, invoiceNumber: string, invoiceDate: string, notes: string | null): Promise<SavedReceiptDetail> {
+    const lastSaved = this.loadLastSaved();
+    if (!lastSaved || lastSaved.purchaseInvoiceId !== id) throw new Error("Receipt not found");
+    const updated = { ...lastSaved, invoiceNumber, invoiceDate: `${invoiceDate}T00:00:00.000Z`, notes };
+    if (typeof window !== "undefined") sessionStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    return updated;
   }
 
   async voidSaved(id: string): Promise<SavedReceiptDetail> {

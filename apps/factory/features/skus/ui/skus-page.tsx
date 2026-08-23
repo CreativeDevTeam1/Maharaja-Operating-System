@@ -47,17 +47,15 @@ export function SkusPage() {
   const { user } = useSession();
 
   const [status, setStatus] = React.useState<SkuStatusFilter>("active");
-  const [classFilter, setClassFilter] = React.useState("all");
-  // Table search was retired; filtering is by the header controls only.
   const search = "";
 
   const list = useSkusList({
     // "active" is served by the list query itself; the other views need the
     // inactive records loaded before they can be narrowed client-side.
     includeInactive: status !== "active",
-    classification: classFilter === "all" ? undefined : classFilter,
+    classification: undefined,
   });
-  const { classifications, unitsOfMeasure, suppliers } = useSkuLookups();
+  const { classifications, unitsOfMeasure } = useSkuLookups();
 
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [dialogMode, setDialogMode] = React.useState<"create" | "edit">("create");
@@ -113,22 +111,6 @@ export function SkusPage() {
           controlsLabel={t("skus.searchSkus")}
           controls={
             <>
-
-              <div className="min-w-40">
-                <Select value={classFilter} onValueChange={setClassFilter}>
-                  <SelectTrigger className="h-9" aria-label={t("skus.classificationFilter")}>
-                    <SelectValue placeholder={t("skus.allTypes")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{t("skus.allTypes")}</SelectItem>
-                    {classifications.map((cls) => (
-                      <SelectItem key={cls} value={cls}>
-                        {classificationLabel(cls, language)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
               <div className="min-w-40">
                 <Select value={status} onValueChange={(value) => setStatus(value as SkuStatusFilter)}>
                   <SelectTrigger className="h-9" aria-label={t("skus.statusFilter")}>
@@ -179,7 +161,7 @@ export function SkusPage() {
                     <TableStateRow colSpan={7}>
                       <p className="font-medium text-foreground">{t("skus.noSkusFound")}</p>
                       <p className="mt-1 text-xs">
-                        {search || classFilter !== "all"
+                        {search
                           ? t("skus.tryAdjustingYourFilters")
                           : t("skus.addYourFirstSkuToGet")}
                       </p>
@@ -262,7 +244,6 @@ export function SkusPage() {
         target={editTarget}
         classifications={classifications}
         unitsOfMeasure={unitsOfMeasure}
-        suppliers={suppliers}
         language={language}
         canSetDeviationStandards={user?.role === "general_manager"}
         onCreate={list.create}

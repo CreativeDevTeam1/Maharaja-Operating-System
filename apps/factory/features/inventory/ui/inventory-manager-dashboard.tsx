@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -18,6 +19,11 @@ import { ProtectedRoute } from "@maharaja/auth";
 import {
   Badge,
   Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
   Table,
   TableBody,
   TableCell,
@@ -44,26 +50,21 @@ import {
 } from "@/components";
 import { formatNumber, shortId, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
 import { useInventoryWorkspace } from "../application/use-inventory-workspace";
-import { pickLanguage, type InventoryWorkspaceOverview, type LanguageCode } from "../domain/types";
+import { pickLanguage } from "../domain/types";
+import {
+  buildKpiLists,
+  buildQueue,
+  type InventoryDashboardKpiId,
+  type InventoryQueueRow,
+} from "../domain/inventory-dashboard-lists";
 
 type InventoryDashboardKpi = {
-  id: string;
+  id: InventoryDashboardKpiId;
   icon: LucideIcon;
   labelKey: string;
   value: string;
   sub: string;
   tone: Tone;
-};
-
-type InventoryQueueRow = {
-  id: string;
-  sourceKey: string;
-  title: string;
-  detail: string;
-  age: string;
-  tone: Tone;
-  statusKey: string;
-  href: string;
 };
 
 const dashboardHref = {
@@ -83,95 +84,39 @@ function InventoryStatusBadge({ label, tone }: { label: string; tone: Tone }) {
   );
 }
 
-function buildKpis(data: InventoryWorkspaceOverview): InventoryDashboardKpi[] {
-  const dispatchCount = data.kitchenDispatch.pending.length + data.branchDistribution.gmApproved.length;
-
+function buildKpis(lists: Record<InventoryDashboardKpiId, InventoryQueueRow[]>): InventoryDashboardKpi[] {
   return [
     {
       id: "urgent",
       icon: AlertTriangle,
       labelKey: "inventoryDashboard.kpi.urgent",
-      value: formatNumber(data.urgentCount),
+      value: formatNumber(lists.urgent.length),
       sub: "inventoryDashboard.kpi.urgentSub",
-      tone: data.urgentCount ? "danger" : "success",
+      tone: lists.urgent.length ? "danger" : "success",
     },
     {
       id: "pending",
       icon: ClipboardList,
       labelKey: "inventoryDashboard.kpi.pending",
-      value: formatNumber(data.pendingCount),
+      value: formatNumber(lists.pending.length),
       sub: "inventoryDashboard.kpi.pendingSub",
-      tone: data.pendingCount ? "warning" : "success",
+      tone: lists.pending.length ? "warning" : "success",
     },
     {
       id: "dispatch",
       icon: Send,
       labelKey: "inventoryDashboard.kpi.dispatch",
-      value: formatNumber(dispatchCount),
+      value: formatNumber(lists.dispatch.length),
       sub: "inventoryDashboard.kpi.dispatchSub",
-      tone: dispatchCount ? "primary" : "success",
+      tone: lists.dispatch.length ? "primary" : "success",
     },
   ];
-}
-
-function buildQueue(data: InventoryWorkspaceOverview, language: LanguageCode): InventoryQueueRow[] {
-  return [
-    ...data.goodsReceiving.receiptLines.slice(0, 3).map((row): InventoryQueueRow => ({
-      id: row.ref,
-      sourceKey: "inventoryDashboard.source.receiving",
-      title: pickLanguage(row.supplier, language),
-      detail: language === "ar" ? `${row.lines} بند` : `${row.lines} ${row.lines === 1 ? "line" : "lines"}`,
-      age: row.age,
-      tone: row.status === "complete" ? "success" : "warning",
-      statusKey: row.status === "complete" ? "inventory.complete" : row.status === "partial" ? "inventory.partial" : "inventory.open",
-      href: dashboardHref.newGoodsReceipt,
-    })),
-    ...data.kitchenDispatch.pending.slice(0, 3).map((row): InventoryQueueRow => ({
-      id: row.ref,
-      sourceKey: "inventoryDashboard.source.kitchenDispatch",
-      title: pickLanguage(row.station, language),
-      detail: language === "ar" ? `${row.lines} بند` : `${row.lines} ${row.lines === 1 ? "line" : "lines"}`,
-      age: pickLanguage(row.approved, language),
-      tone: "info",
-      statusKey: "inventory.pendingPhysicalDispatch",
-      href: dashboardHref.dispatchQueue,
-    })),
-    ...data.branchDistribution.gmApproved.slice(0, 2).map((row): InventoryQueueRow => ({
-      id: row.ref,
-      sourceKey: "inventoryDashboard.source.branchDistribution",
-      title: pickLanguage(row.branch, language),
-      detail: language === "ar" ? `${row.lines} بند` : `${row.lines} ${row.lines === 1 ? "line" : "lines"}`,
-      age: pickLanguage(row.approved, language),
-      tone: "primary",
-      statusKey: "inventory.gmApprovedLines",
-      href: dashboardHref.branchQueue,
-    })),
-    ...data.inventoryAdjustments.pending.slice(0, 2).map((row): InventoryQueueRow => ({
-      id: row.ref,
-      sourceKey: "inventoryDashboard.source.adjustments",
-      title: pickLanguage(row.type, language),
-      detail: row.qty,
-      age: "-",
-      tone: row.tone,
-      statusKey: "inventory.pendingGmApproval",
-      href: dashboardHref.adjustment,
-    })),
-    ...data.alerts.financeFailures.slice(0, 2).map((row): InventoryQueueRow => ({
-      id: row.ref,
-      sourceKey: "inventoryDashboard.source.financeExport",
-      title: pickLanguage(row.party, language),
-      detail: pickLanguage(row.failureNote, language),
-      age: "-",
-      tone: "danger",
-      statusKey: "inventory.failed",
-      href: dashboardHref.finance,
-    })),
-  ].slice(0, 10);
 }
 
 export function InventoryManagerDashboardPage() {
   const { t, language } = useFactoryTranslation();
   const state = useInventoryWorkspace();
+  const [openKpiId, setOpenKpiId] = React.useState<InventoryDashboardKpiId | null>(null);
 
   if (state.status === "loading") {
     return (
@@ -190,9 +135,12 @@ export function InventoryManagerDashboardPage() {
   }
 
   const data = state.data;
-  const kpis = buildKpis(data);
-  const queue = buildQueue(data, language);
-  const hasCriticalRisk = data.urgentCount > 0 || data.alerts.financeFailures.length > 0;
+  const kpiLists = buildKpiLists(data, language);
+  const kpis = buildKpis(kpiLists);
+  const queue = buildQueue(data, language).slice(0, 10);
+  const openKpi = kpis.find((item) => item.id === openKpiId);
+  const openRows = openKpiId ? kpiLists[openKpiId] : [];
+  const hasCriticalRisk = data.urgentCount > 0;
 
   return (
     <ProtectedRoute check={{ allOf: ["inventory.view"] }}>
@@ -235,9 +183,50 @@ export function InventoryManagerDashboardPage() {
               value={item.value}
               sub={t(item.sub)}
               tone={item.tone}
+              valueAlign="right"
+              className="cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-md"
+              action={(
+                <button type="button" onClick={() => setOpenKpiId(item.id)} aria-label={`${t("inventory.review")} ${t(item.labelKey)}`}>
+                  <span className="sr-only">{t("inventory.review")}</span>
+                </button>
+              )}
             />
           ))}
         </MiniKpiGrid>
+
+        <Dialog open={openKpiId !== null} onOpenChange={(open) => { if (!open) setOpenKpiId(null); }}>
+          <DialogContent className="sm:max-w-2xl" dir={language === "ar" ? "rtl" : "ltr"}>
+            <DialogHeader className="text-start">
+              <DialogTitle>{openKpi ? t(openKpi.labelKey) : ""}</DialogTitle>
+              <DialogDescription>{openKpi ? t(openKpi.sub) : ""}</DialogDescription>
+            </DialogHeader>
+            {openRows.length === 0 ? (
+              <p className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
+                {t("inventoryDashboard.noQueueItems")}
+              </p>
+            ) : (
+              <div className="max-h-[60vh] divide-y overflow-y-auto rounded-md border">
+                {openRows.map((row) => (
+                  <div key={`${row.sourceKey}-${row.id}`} className="flex items-center gap-3 p-3 sm:p-4">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="truncate text-sm font-semibold">{row.title}</p>
+                        <InventoryStatusBadge label={t(row.statusKey)} tone={row.tone} />
+                      </div>
+                      <p className="mt-1 truncate text-xs text-muted-foreground">{t(row.sourceKey)} · {row.detail}</p>
+                      {row.age !== "-" ? <p className="mt-1 font-mono text-[11px] text-muted-foreground">{row.age}</p> : null}
+                    </div>
+                    <Button variant="outline" size="icon-sm" asChild>
+                      <Link href={row.href} aria-label={t("inventoryDashboard.openRecord", { reference: row.id })}>
+                        <ExternalLink className="size-3.5" />
+                      </Link>
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
 
         <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
           <SectionCard
@@ -324,7 +313,7 @@ export function InventoryManagerDashboardPage() {
                   <div key={`${pickLanguage(item.name, language)}-${pickLanguage(item.remaining, language)}`} className="flex items-center justify-between gap-3 text-sm">
                     <div className="min-w-0">
                       <p className="truncate font-medium">{pickLanguage(item.name, language)}</p>
-                      <p className="truncate text-xs text-muted-foreground">{t("inventoryDashboard.reorderPoint", { reorder: item.units })}</p>
+                      <p className="truncate text-xs text-muted-foreground">{t("inventory.quantity")}: {item.units}</p>
                     </div>
                     <InventoryStatusBadge label={pickLanguage(item.remaining, language)} tone={item.tone} />
                   </div>

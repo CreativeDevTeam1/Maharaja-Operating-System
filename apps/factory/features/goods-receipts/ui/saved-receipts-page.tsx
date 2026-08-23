@@ -21,6 +21,7 @@ import {
   TableRow,
   TableStateRow,
 } from "@maharaja/ui";
+import { useSession } from "@maharaja/auth";
 import {
   DataTableScroll,
   PageContainer,
@@ -56,6 +57,7 @@ function formatDateTime(value: string | undefined, locale: string) {
 
 export function SavedReceiptsPage() {
   const { t, language } = useFactoryTranslation();
+  const { user } = useSession();
   const searchParams = useSearchParams();
   const highlightedReceiptId = searchParams.get("highlight");
   const highlightedRowRef = React.useRef<HTMLTableRowElement>(null);
@@ -101,12 +103,14 @@ export function SavedReceiptsPage() {
                 {t("goodsReceipts.backToGoodsReceiving")}
               </Link>
             </Button>
-            <Button size="sm" asChild>
-              <Link href="/dashboard/inventory/new-goods-receipt">
-                <Plus className="size-3.5" />
-                {t("goodsReceipts.recordAnotherReceipt")}
-              </Link>
-            </Button>
+            {user?.permissions.includes("goods_receipts.record") ? (
+              <Button size="sm" asChild>
+                <Link href="/dashboard/inventory/new-goods-receipt">
+                  <Plus className="size-3.5" />
+                  {t("goodsReceipts.recordAnotherReceipt")}
+                </Link>
+              </Button>
+            ) : null}
           </>
         }
       />

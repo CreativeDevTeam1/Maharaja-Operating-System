@@ -240,8 +240,7 @@ test.describe("Recipes Dialog workflows", () => {
 
     await dialog.getByRole("textbox", { name: "Name" }).fill("Tomato Soup");
     await dialog.getByRole("textbox", { name: "Category" }).fill("Soup");
-    await dialog.getByRole("combobox", { name: "Output SKU" }).click();
-    await page.getByRole("option", { name: "FG-TOMATO-SOUP - Tomato Soup" }).click();
+    await expect(dialog.getByText("Will be generated automatically from “Tomato Soup”.")).toBeVisible();
     await dialog.getByRole("combobox", { name: "Ingredient SKU 1" }).click();
     await page.getByRole("option", { name: "RM-FLOUR - Flour" }).click();
     await dialog.getByRole("spinbutton", { name: "Quantity per unit" }).fill("2.5");
@@ -257,7 +256,6 @@ test.describe("Recipes Dialog workflows", () => {
       name: "Tomato Soup",
       category: "Soup",
       isPublic: false,
-      outputSkuId: "sku-tomato-soup",
       bomLines: [{
         ingredientItemId: "sku-flour",
         quantityPerUnit: 2.5,

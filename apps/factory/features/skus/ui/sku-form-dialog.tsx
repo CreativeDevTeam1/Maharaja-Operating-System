@@ -22,7 +22,7 @@ import {
 } from "@maharaja/ui";
 import { classificationLabel } from "../domain/classifications";
 import { CREATE_SKU_CLASSIFICATIONS, EMPTY_SKU_FORM } from "../domain/types";
-import type { Sku, SkuCreate, SkuUpdate, SupplierOption, UnitOfMeasureDefinition } from "../domain/types";
+import type { Sku, SkuCreate, SkuUpdate, UnitOfMeasureDefinition } from "../domain/types";
 import { validateSkuForm, type SkuFormErrors } from "../domain/validation";
 import { FieldError } from "./field-error";
 import type { FactoryTranslator } from "@/lib";
@@ -37,7 +37,6 @@ export type SkuFormDialogProps = {
   target: Sku | null;
   classifications: string[];
   unitsOfMeasure: UnitOfMeasureDefinition[];
-  suppliers: SupplierOption[];
   language: LanguageCode;
   canSetDeviationStandards: boolean;
   onCreate(data: SkuCreate): Promise<Sku>;
@@ -64,7 +63,7 @@ function initialFormFor(mode: DialogMode, target: Sku | null): SkuCreate {
       nameAr: target.nameAr,
       classification: target.classification,
       unitOfMeasure: target.unitOfMeasure,
-      supplierId: target.supplierId,
+      supplierId: null,
       deviationTolerancePercent: target.deviationTolerancePercent,
     };
   }
@@ -76,7 +75,6 @@ function SkuFormBody({
   target,
   classifications,
   unitsOfMeasure,
-  suppliers,
   language,
   canSetDeviationStandards,
   onCreate,
@@ -126,7 +124,7 @@ function SkuFormBody({
           nameAr: form.nameAr,
           classification: form.classification,
           unitOfMeasure: form.unitOfMeasure,
-          supplierId: form.supplierId,
+          supplierId: null,
           deviationTolerancePercent: canSetDeviationStandards
             ? form.deviationTolerancePercent
             : undefined,
@@ -235,7 +233,7 @@ function SkuFormBody({
                 {t("skus.classification")} <span className="text-destructive">*</span>
               </Label>
               {mode === "create" ? (
-                <div className="grid grid-cols-2 gap-2" role="group" aria-labelledby="sku-class-label">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" role="group" aria-labelledby="sku-class-label">
                   {CREATE_SKU_CLASSIFICATIONS.map((cls) => {
                     const selected = form.classification === cls;
                     const Icon = cls === "Raw" ? Boxes : PackageCheck;
@@ -302,23 +300,6 @@ function SkuFormBody({
               {fieldErrors.unitOfMeasure ? <FieldError message={fieldErrors.unitOfMeasure} /> : null}
             </div>
           </section>
-
-          {mode === "edit" ? (
-            <div className="space-y-1.5 border-t pt-5">
-              <Label htmlFor="sku-supplier">{t("skus.supplier")}</Label>
-              <Select value={form.supplierId ?? "none"} onValueChange={(value) => setField("supplierId", value === "none" ? null : value)}>
-                <SelectTrigger id="sku-supplier">
-                  <SelectValue placeholder={t("skus.noSupplier")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">{t("skus.noSupplier")}</SelectItem>
-                  {suppliers.map((sup) => (
-                    <SelectItem key={sup.id} value={sup.id}>{sup.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          ) : null}
 
           {canSetDeviationStandards ? (
             <div className="flex items-start gap-3 rounded-xl border bg-muted/30 p-3.5">

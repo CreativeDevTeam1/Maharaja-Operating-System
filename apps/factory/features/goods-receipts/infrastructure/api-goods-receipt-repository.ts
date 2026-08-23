@@ -3,6 +3,7 @@ import { attachmentsApi, goodsReceiptsApi, inventoryApi, locationsApi, skusApi, 
 import type { GoodsReceiptRepository, SaveReceiptInput } from "../application/goods-receipt-service";
 import type { ReceiptLookups, SavedReceiptDetail, SavedReceiptSummary, SkuOption, SupplierOption } from "../domain/types";
 import type { LineDetail } from "../domain/calculations";
+import { isMainInventoryClassification } from "../../skus/domain/types";
 
 const STORAGE_KEY = "maharaja_last_goods_receipt";
 const EMPTY_GUID = "00000000-0000-0000-0000-000000000000";
@@ -101,6 +102,7 @@ function toSavedDetail(response: GoodsReceiptDetailResponse | GoodsReceiptRespon
     signedReceiptAttachmentId: "signedReceiptAttachmentId" in response ? response.signedReceiptAttachmentId : null,
     purchaseInvoiceId: response.purchaseInvoiceId,
     invoiceDate: response.invoiceDate,
+    notes: "notes" in response ? response.notes : null,
     receivedDate: response.receivedDateUtc,
     backdatedDays: response.backdatedDays,
     // Recording a receipt enqueues a pending finance message; the push happens later in a
@@ -171,7 +173,7 @@ export class ApiGoodsReceiptRepository implements GoodsReceiptRepository {
 
     return {
       suppliers: supplierRows.map(toSupplierOption),
-      skus: skuRows.map((sku) => toSkuOption(stockRows, sku)),
+      skus: skuRows.filter((sku) => isMainInventoryClassification(sku.classification)).map((sku) => toSkuOption(stockRows, sku)),
       receivingLocations: locationRows
         .filter((location) => location.code === "FACTORY-MAIN")
         .map(toReceivingLocationOption),
@@ -208,6 +210,7 @@ export class ApiGoodsReceiptRepository implements GoodsReceiptRepository {
       signedReceiptAttachmentId: null,
       purchaseInvoiceId: response.purchaseInvoiceId,
       invoiceDate: response.invoiceDate,
+      notes: null,
       receivedDate: response.receivedDateUtc,
       backdatedDays: response.backdatedDays,
       financialPushStatus: "Queued",
@@ -255,6 +258,14 @@ export class ApiGoodsReceiptRepository implements GoodsReceiptRepository {
     } catch {
       return null;
     }
+  }
+
+  async updateSaved(id: string, invoiceNumber: string, invoiceDate: string, notes: string | null): Promise<SavedReceiptDetail> {
+    return toSavedDetail(await goodsReceiptsApi.update(id, {
+      invoiceNumber,
+      invoiceDate: `${invoiceDate}T00:00:00.000Z`,
+      notes,
+    }));
   }
 
   async voidSaved(id: string): Promise<SavedReceiptDetail> {

@@ -10,6 +10,7 @@ import {
   CircleDollarSign,
   Hash,
   History,
+  Pencil,
   PackageCheck,
   Printer,
   ReceiptText,
@@ -20,13 +21,22 @@ import {
   Badge,
   Button,
   ButtonGroup,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
+  Textarea,
 } from "@maharaja/ui";
+import { useSession } from "@maharaja/auth";
 import {
   ConfirmDialog,
   DataTableScroll,
@@ -82,8 +92,15 @@ export function SavedReceiptPage() {
   const { t, language } = useFactoryTranslation();
   const searchParams = useSearchParams();
   const receiptId = searchParams.get("id");
-  const { receipt, error, voidReceipt } = useSavedReceiptDetail(receiptId);
+  const { user } = useSession();
+  const { receipt, error, voidReceipt, updateReceipt } = useSavedReceiptDetail(receiptId);
   const [voidOpen, setVoidOpen] = React.useState(false);
+  const [editOpen, setEditOpen] = React.useState(false);
+  const [invoiceNumber, setInvoiceNumber] = React.useState("");
+  const [invoiceDate, setInvoiceDate] = React.useState("");
+  const [notes, setNotes] = React.useState("");
+  const [savingEdit, setSavingEdit] = React.useState(false);
+  const [editError, setEditError] = React.useState<string | null>(null);
   const [attachmentPreview, setAttachmentPreview] = React.useState<AttachmentPreview>(EMPTY_PREVIEW);
 
   React.useEffect(() => {
@@ -123,10 +140,36 @@ export function SavedReceiptPage() {
 
   const normalizedReceiptStatus = receipt?.receiptStatus.toLowerCase() ?? "";
   const isVoided = normalizedReceiptStatus === "voided" || normalizedReceiptStatus === "cancelled" || normalizedReceiptStatus === "canceled";
-  const canVoid = Boolean(receiptId) && !isVoided;
+  const canVoid = Boolean(receiptId) && !isVoided && Boolean(user?.permissions.includes("goods_receipts.record"));
+  const withinEditWindow = receipt ? Date.now() < new Date(receipt.receivedDate).getTime() + 24 * 60 * 60 * 1000 : false;
+  const canEdit = !isVoided && (user?.role === "super_manager"
+    || (withinEditWindow && (user?.role === "general_manager" || user?.role === "inventory_manager")));
   const hasWacSpike = receipt?.lines.some((line) => line.wacPriceSpike) ?? false;
   const subtotal = receipt?.lines.reduce((sum, line) => sum + line.lineSubtotal, 0) ?? 0;
   const taxTotal = receipt?.lines.reduce((sum, line) => sum + line.taxAmount, 0) ?? 0;
+
+  function openEdit() {
+    if (!receipt) return;
+    setInvoiceNumber(receipt.invoiceNumber);
+    setInvoiceDate(receipt.invoiceDate.slice(0, 10));
+    setNotes(receipt.notes ?? "");
+    setEditError(null);
+    setEditOpen(true);
+  }
+
+  async function saveEdit(event: React.FormEvent) {
+    event.preventDefault();
+    setSavingEdit(true);
+    setEditError(null);
+    try {
+      await updateReceipt(invoiceNumber, invoiceDate, notes.trim() || null);
+      setEditOpen(false);
+    } catch (cause) {
+      setEditError(cause instanceof Error ? cause.message : t("Unable to update invoice", "تعذر تعديل الفاتورة"));
+    } finally {
+      setSavingEdit(false);
+    }
+  }
 
   function handlePrintSupplierReceipt() {
     if (!attachmentPreview.url || !receipt) return;
@@ -217,6 +260,12 @@ export function SavedReceiptPage() {
                 {t("Supplier receipt", "وصل المورد")}
               </Button>
             </ButtonGroup>
+            {canEdit ? (
+              <Button variant="outline" size="sm" className={ACTION_BUTTON_CLASS} onClick={openEdit}>
+                <Pencil data-icon="inline-start" />
+                {t("Edit invoice", "تعديل الفاتورة")}
+              </Button>
+            ) : null}
             {canVoid ? (
               <Button variant="destructive" size="sm" className={ACTION_BUTTON_CLASS} onClick={() => setVoidOpen(true)}>
                 <Trash2 data-icon="inline-start" />
@@ -278,6 +327,7 @@ export function SavedReceiptPage() {
             <Metric icon={History} label={t("goodsReceipts.recordedAt")} value={formatDateTime(receipt.receivedDate)} />
             <Metric icon={Hash} label={t("goodsReceipts.receiptLines")} value={receipt.lines.length} />
             <Metric icon={History} label={t("goodsReceipts.purchaseinvoiceId")} value={shortId(receipt.purchaseInvoiceId, "GR")} />
+            <Metric icon={ReceiptText} label={t("Notes", "ملاحظات")} value={receipt.notes || "—"} />
           </MetricGrid>
         </SectionCard>
 
@@ -410,6 +460,35 @@ export function SavedReceiptPage() {
         variant="destructive"
         onConfirm={voidReceipt}
       />
+      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+        <DialogContent className="sm:max-w-lg" dir={language === "ar" ? "rtl" : "ltr"}>
+          <form onSubmit={saveEdit} className="space-y-4">
+            <DialogHeader className="text-start">
+              <DialogTitle>{t("Edit invoice", "تعديل الفاتورة")}</DialogTitle>
+              <DialogDescription>
+                {t("Items, quantities and costs stay unchanged to protect stock balances.", "الأصناف والكميات والتكلفة تظل كما هي لحماية أرصدة المخزون.")}
+              </DialogDescription>
+            </DialogHeader>
+            <label className="grid gap-2 text-sm font-medium">
+              {t("goodsReceipts.invoiceNumber")}
+              <Input value={invoiceNumber} onChange={(event) => setInvoiceNumber(event.target.value)} required maxLength={100} />
+            </label>
+            <label className="grid gap-2 text-sm font-medium">
+              {t("goodsReceipts.invoiceDate")}
+              <Input type="date" value={invoiceDate} onChange={(event) => setInvoiceDate(event.target.value)} required max={new Date().toISOString().slice(0, 10)} />
+            </label>
+            <label className="grid gap-2 text-sm font-medium">
+              {t("Notes", "ملاحظات")}
+              <Textarea value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={1000} rows={4} />
+            </label>
+            {editError ? <p role="alert" className="text-sm text-destructive">{editError}</p> : null}
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setEditOpen(false)} disabled={savingEdit}>{t("Cancel", "إلغاء")}</Button>
+              <Button type="submit" loading={savingEdit} loadingText={t("Saving", "جارٍ الحفظ")}>{t("Save changes", "حفظ التعديلات")}</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </PageContainer>
   );
 }

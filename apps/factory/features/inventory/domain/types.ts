@@ -269,6 +269,7 @@ export type CurrentStockItem = {
   currentWacPerG: number;
   currentWacPerUnit: number;
   stockValue: number;
+  earliestExpiry: string | null;
 };
 
 export type DocumentsSlice = {

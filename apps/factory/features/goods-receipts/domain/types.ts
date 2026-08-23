@@ -101,6 +101,7 @@ export type SavedReceiptDetail = {
   signedReceiptAttachmentId: string | null;
   purchaseInvoiceId: string;
   invoiceDate: string;
+  notes: string | null;
   receivedDate: string;
   backdatedDays: number;
   financialPushStatus: FinancialPushStatus;

@@ -11,11 +11,6 @@ import {
   Dialog,
   DialogTrigger,
   Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Switch,
   Table,
   TableBody,
@@ -119,7 +114,6 @@ export function RecipesPage() {
     workspace.draft.name.trim()
     || workspace.draft.category.trim()
     || workspace.draft.isPublic
-    || workspace.draft.outputSkuId
     || workspace.draft.bomLines.length > 1
     || workspace.draft.bomLines.some((line) => (
       line.ingredientItemId
@@ -302,30 +296,18 @@ export function RecipesPage() {
                         />
                         <FieldError id="create-recipe-category-error" message={showCreateError("category", draftErrors.category)} />
                       </FieldBlock>
-                      <FieldBlock label={t("Output SKU", "رمز المنتج النهائي")} required>
-                        <Select
-                          value={workspace.draft.outputSkuId}
-                          onValueChange={(outputSkuId) => workspace.updateDraft({ outputSkuId })}
-                        >
-                          <SelectTrigger
-                            id="create-recipe-output-sku"
-                            aria-label={t("Output SKU", "رمز المنتج النهائي")}
-                            aria-invalid={Boolean(showCreateError("outputSkuId", draftErrors.outputSkuId))}
-                            aria-describedby={showCreateError("outputSkuId", draftErrors.outputSkuId) ? "create-recipe-output-sku-error" : undefined}
-                          >
-                            <SelectValue placeholder={t("recipes.chooseSku")} />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {workspace.skus
-                              .filter((sku) => sku.classification === "Finished")
-                              .map((sku) => (
-                                <SelectItem key={sku.id} value={sku.id}>
-                                  {localizedCodeLabel(sku, language)}
-                                </SelectItem>
-                              ))}
-                          </SelectContent>
-                        </Select>
-                        <FieldError id="create-recipe-output-sku-error" message={showCreateError("outputSkuId", draftErrors.outputSkuId)} />
+                      <FieldBlock label={t("Output SKU", "رمز المنتج النهائي")}>
+                        <div className="rounded-md border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
+                          {workspace.draft.name.trim()
+                            ? t(
+                                `Will be generated automatically from “${workspace.draft.name.trim()}”.`,
+                                `سيتم إنشاؤه تلقائيًا من «${workspace.draft.name.trim()}».`,
+                              )
+                            : t(
+                                "Enter the recipe name to generate its output SKU automatically.",
+                                "أدخل اسم الوصفة ليتم إنشاء صنف الناتج تلقائيًا.",
+                              )}
+                        </div>
                       </FieldBlock>
                     </FormGrid>
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/70 bg-muted/10 px-3 py-2.5 sm:px-4">
