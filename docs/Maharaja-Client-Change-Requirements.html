@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Maharaja OS — Client Change Requirements</title>
+  <style>
+    @page { size: A4; margin: 18mm 17mm 18mm; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: #172033;
+      font: 10.5pt/1.5 Arial, Helvetica, sans-serif;
+    }
+    h1, h2, h3 { color: #56213a; page-break-after: avoid; }
+    h1 { margin: 0 0 8px; font-size: 25pt; line-height: 1.15; }
+    h2 { margin: 24px 0 10px; padding-bottom: 5px; border-bottom: 2px solid #d9b7c7; font-size: 17pt; }
+    h3 { margin: 18px 0 6px; font-size: 13pt; }
+    p { margin: 5px 0 9px; }
+    ul, ol { margin: 5px 0 10px 22px; padding: 0; }
+    li { margin: 3px 0; }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0 16px; page-break-inside: avoid; }
+    th, td { padding: 7px 8px; border: 1px solid #c9ced8; vertical-align: top; }
+    th { color: white; background: #56213a; text-align: left; }
+    tr:nth-child(even) td { background: #f7f3f5; }
+    .cover { min-height: 235mm; padding: 35mm 12mm 0; border-top: 12px solid #56213a; page-break-after: always; }
+    .subtitle { max-width: 150mm; color: #596275; font-size: 14pt; }
+    .meta { margin-top: 25mm; width: 115mm; }
+    .meta td { border-width: 0 0 1px; background: white !important; }
+    .meta td:first-child { width: 38mm; color: #6c7484; font-weight: bold; }
+    .notice { margin: 12px 0; padding: 10px 12px; border-left: 5px solid #c48a32; background: #fff8e9; }
+    .decision { margin: 10px 0; padding: 9px 11px; border-left: 5px solid #56213a; background: #f7f0f3; }
+    .req { page-break-inside: avoid; }
+    .label { color: #56213a; font-weight: bold; }
+    .toc td:first-child { width: 16mm; text-align: center; font-weight: bold; }
+    .small { color: #646d7d; font-size: 9pt; }
+    .page-break { page-break-before: always; }
+  </style>
+</head>
+<body>
+  <section class="cover">
+    <h1>Maharaja Operating System</h1>
+    <p class="subtitle">Client Change Requirements and Implementation Handoff</p>
+    <p>This document converts the client handoff meeting into clear business and system requirements for product, frontend, backend, database, QA, and deployment work.</p>
+    <table class="meta">
+      <tr><td>Document status</td><td>Team handoff — requirements baseline</td></tr>
+      <tr><td>Prepared on</td><td>18 August 2026</td></tr>
+      <tr><td>Source</td><td>Client meeting notes and owner clarification</td></tr>
+      <tr><td>Product</td><td>Maharaja OS Factory</td></tr>
+    </table>
+  </section>
+
+  <h2>1. Executive summary</h2>
+  <p>The client requested changes across inventory, purchasing, kitchen requests, production, finance, reporting, and permissions. Several requests are not isolated UI changes: measurement units, invoice editing, WAC, and the factory wallet affect calculations, database records, audit history, and multiple workflows.</p>
+  <div class="notice"><strong>System-wide rule:</strong> identifiers such as SKU codes and recipe IDs may remain available for audit and integration, but employees must always see the human-readable SKU or recipe name beside them. No operational request or production step may rely on an unexplained ID.</div>
+
+  <h2>2. Requirement index</h2>
+  <table class="toc">
+    <tr><th>No.</th><th>Requirement</th><th>Primary area</th></tr>
+    <tr><td>1</td><td>Hide inventory financial KPIs from the Inventory Manager</td><td>Permissions / dashboards</td></tr>
+    <tr><td>2</td><td>Payment and tax treatment per goods-receipt line</td><td>Purchasing / finance</td></tr>
+    <tr><td>3</td><td>System-wide SKU measurement units</td><td>Inventory / calculations</td></tr>
+    <tr><td>4</td><td>Restrict procurement SKU category to Raw or Consumable</td><td>SKU master data</td></tr>
+    <tr><td>5</td><td>Associate suppliers through transactions, not SKU creation</td><td>Purchasing</td></tr>
+    <tr><td>6</td><td>Print support for all important tables</td><td>System-wide UI</td></tr>
+    <tr><td>7</td><td>Editable invoices with a 24-hour window and owner approval</td><td>Purchasing / audit</td></tr>
+    <tr><td>8</td><td>Enforce the existing SKU discrepancy percentage</td><td>Inventory controls</td></tr>
+    <tr><td>9</td><td>Show SKU and recipe names throughout every workflow</td><td>System-wide usability</td></tr>
+    <tr><td>10</td><td>Remove ordinary count variance settlement</td><td>Inventory settlement</td></tr>
+    <tr><td>11</td><td>GM-only factory expenses and employee consumption</td><td>Expenses / permissions</td></tr>
+    <tr><td>12</td><td>Use global SKU WAC; use FEFO only for expiry control</td><td>Costing / stock</td></tr>
+    <tr><td>13</td><td>Multi-SKU kitchen requests with Enter-key entry</td><td>Kitchen requests</td></tr>
+    <tr><td>14</td><td>Kitchen Manager receipt confirmation and discrepancy reporting</td><td>Kitchen receiving</td></tr>
+    <tr><td>15</td><td>Consolidated branch invoice with source-location audit</td><td>Future branch fulfillment</td></tr>
+    <tr><td>16</td><td>Production batch recipe multiplier</td><td>Production</td></tr>
+    <tr><td>17</td><td>Optional yield evidence upload</td><td>Production</td></tr>
+    <tr><td>18</td><td>Recipe Addition / recipe composition</td><td>Recipes / costing</td></tr>
+    <tr><td>19</td><td>Central factory wallet (cash safe)</td><td>Finance</td></tr>
+    <tr><td>20</td><td>Printable and signed supplier receipt</td><td>Purchasing / documents</td></tr>
+    <tr><td>21</td><td>Supplier and employee account statements</td><td>Reports / finance</td></tr>
+  </table>
+
+  <h2>3. Detailed requirements</h2>
+
+  <section class="req">
+    <h3>1. Hide inventory financial KPIs from the Inventory Manager</h3>
+    <p><span class="label">Business intent:</span> The Inventory Manager operates quantities and stock movement but should not see confidential business value indicators.</p>
+    <p><span class="label">Required behavior:</span></p>
+    <ul>
+      <li>Hide total inventory value, stock valuation, cost totals, margin, and similar money-based KPIs from the Inventory Manager.</li>
+      <li>Keep operational information visible: item names, quantities, units, batches, expiry information, requests, and alerts.</li>
+      <li>The GM and Super Manager may see financial inventory KPIs.</li>
+      <li>Enforce this in backend permissions as well as the user interface; hiding a card alone is insufficient.</li>
+    </ul>
+  </section>
+
+  <section class="req">
+    <h3>2. Payment and tax treatment per goods-receipt line</h3>
+    <p><span class="label">Business intent:</span> A supplier invoice may contain several SKUs whose commercial treatment is not identical.</p>
+    <p><span class="label">Required behavior:</span></p>
+    <ul>
+      <li>When entering multiple SKU lines in a new goods receipt/invoice, every line must carry its own payment and tax settings.</li>
+      <li>One line may be paid in cash while another is due later.</li>
+      <li>One line may be taxable while another is tax-exempt or uses a different tax treatment.</li>
+      <li>Invoice totals must aggregate the line-level subtotal, tax, paid amount, and outstanding amount correctly.</li>
+      <li>Printed documents, supplier statements, wallet transactions, and reports must preserve the treatment of each line.</li>
+    </ul>
+    <div class="decision"><strong>Data rule:</strong> payment terms and tax treatment must be stored on the invoice line, not assumed globally from the invoice header.</div>
+  </section>
+
+  <section class="req">
+    <h3>3. System-wide SKU measurement units</h3>
+    <p><span class="label">Business intent:</span> Maharaja purchases and consumes goods in different units; the system must stop assuming every quantity is measured in grams.</p>
+    <p><span class="label">Required behavior:</span></p>
+    <ul>
+      <li>Add a controlled measurement-unit dropdown to SKU creation and editing.</li>
+      <li>Support the practical units used by the factory, such as gram, kilogram, milliliter, liter, piece, pack, box, bottle, and bag.</li>
+      <li>Display the correct unit beside quantities everywhere: stock, requests, receipts, recipes, production, adjustments, reports, tables, exports, and printed documents.</li>
+      <li>Prices and WAC must be expressed per the correct base unit.</li>
+      <li>Conversions such as kilogram-to-gram or liter-to-milliliter must use controlled conversion factors, never text parsing or visual-only labels.</li>
+      <li>Prevent calculations between incompatible unit families, such as adding liters to kilograms.</li>
+      <li>Existing data must receive a safe migrated unit before the feature is enabled.</li>
+    </ul>
+    <div class="notice"><strong>High-impact change:</strong> this affects database fields, API contracts, validation, calculations, seed data, tests, Arabic labels, exports, printing, and historical records. It must be implemented as a coordinated backend/frontend migration.</div>
+  </section>
+
+  <section class="req">
+    <h3>4. Restrict procurement SKU category to Raw or Consumable</h3>
+    <p>When creating or editing a purchased SKU, the selectable business category must be limited to:</p>
+    <ul>
+      <li><strong>Raw:</strong> an ingredient or material that enters production.</li>
+      <li><strong>Consumable:</strong> an item consumed operationally but not transformed into a sellable recipe output.</li>
+    </ul>
+    <p>The three intermediate category choices currently shown are invalid for this field and must be removed. Prepared and finished states, where needed for production, should be derived from production/recipe behavior rather than presented as procurement categories.</p>
+  </section>
+
+  <section class="req">
+    <h3>5. Associate suppliers through transactions, not SKU creation</h3>
+    <p><span class="label">Business intent:</span> The same SKU can be purchased from many suppliers over time.</p>
+    <ul>
+      <li>Do not permanently connect a SKU to one supplier during SKU creation.</li>
+      <li>Select the supplier when recording the actual goods receipt/invoice.</li>
+      <li>Store which supplier supplied each received SKU line as transaction history.</li>
+      <li>Allow the same SKU to appear in receipts from different suppliers with different prices, dates, quantities, tax treatments, and payment terms.</li>
+      <li>Supplier history for an SKU should be derived from its receipt lines.</li>
+    </ul>
+  </section>
+
+  <section class="req page-break">
+    <h3>6. Print support for all important tables</h3>
+    <p>Every important stock, operational, audit, or financial table must have a consistent Print action. This includes inventory tables, receipts, invoices, requests, dispatches, production, expenses, wallet activity, account statements, and financial reports.</p>
+    <p>A printed table must include:</p>
+    <ul>
+      <li>Document/table title, factory name, print date and time, and user.</li>
+      <li>Active search and filter context.</li>
+      <li>Human-readable names and units.</li>
+      <li>All relevant rows intended for the report, not only the currently visible pagination page.</li>
+      <li>Totals where the screen contains quantities or money.</li>
+      <li>A clean print layout without navigation, buttons, empty action columns, or clipped content.</li>
+    </ul>
+  </section>
+
+  <section class="req">
+    <h3>7. Editable invoices with a 24-hour window and owner approval</h3>
+    <p><span class="label">Business intent:</span> Goods receipts are real supplier invoices, and authorized staff need a controlled way to correct quantity, SKU, or pricing mistakes.</p>
+    <p><span class="label">Required behavior:</span></p>
+    <ul>
+      <li>Allow an authorized GM or Inventory Manager to edit an invoice during the first 24 hours after it is recorded.</li>
+      <li>After 24 hours, lock normal editing and provide an edit-permission request to the Super Manager.</li>
+      <li>The Super Manager may approve or reject the request. An approval should be limited to the specified invoice and a controlled edit window.</li>
+      <li>Capture the reason for editing and show exactly what changed: old and new SKU, quantity, unit price, tax, payment treatment, and totals.</li>
+      <li>Correct inventory movement, WAC, payable balance, wallet entries, alerts, and financial totals transactionally when an edit is applied.</li>
+      <li>Preserve the original values and complete audit trail; editing must never erase history.</li>
+      <li>Block unsafe edits when downstream stock has already been consumed unless the system can reverse and repost the full chain correctly.</li>
+    </ul>
+    <p><span class="label">New persona — Super Manager:</span> This persona represents the factory owner. The role has owner-level reports, full-system visibility, sensitive financial permissions, audit access, and authority over exceptional actions such as late invoice editing. It should not be used for ordinary daily operations.</p>
+  </section>
+
+  <section class="req">
+    <h3>8. Enforce the existing SKU discrepancy percentage</h3>
+    <p>The discrepancy percentage field already exists on the SKU and does not need another duplicate field. The work is to verify that it is actually used.</p>
+    <ul>
+      <li>Apply the configured percentage when comparing expected and actual quantities.</li>
+      <li>Accept differences within tolerance and flag differences above tolerance.</li>
+      <li>Use the SKU-specific value rather than a hidden global constant.</li>
+      <li>Show the expected quantity, actual quantity, difference, percentage, configured threshold, and resulting decision.</li>
+      <li>Add automated coverage for below, exactly at, and above the threshold.</li>
+    </ul>
+  </section>
+
+  <section class="req">
+    <h3>9. Show SKU and recipe names throughout every workflow</h3>
+    <p>This is a critical correctness and usability defect. Operational records currently lose the human-readable name in several requests and production steps.</p>
+    <ul>
+      <li>Every kitchen request line must send and display the requested SKU name alongside its code/ID.</li>
+      <li>Request details, approvals, dispatches, receipts, discrepancy screens, audit records, exports, and prints must preserve the name.</li>
+      <li>After selecting a recipe for production, keep the recipe name visible through every later step: start, consume, yield, settlement, completion, and history.</li>
+      <li>Apply the same rule to branch requests and other transfer workflows.</li>
+      <li>Backend responses must provide sufficient name data or a stable snapshot; this cannot be fixed only with a temporary frontend lookup.</li>
+      <li>When a historical master record is renamed, the audit trail must remain understandable.</li>
+    </ul>
+  </section>
+
+  <section class="req">
+    <h3>10. Remove ordinary count variance settlement</h3>
+    <p>Remove the count-variance correction from normal settlement. Variance recording remains necessary only for spoilage and expiry.</p>
+    <ul>
+      <li>Ordinary invoice quantity or pricing mistakes must be corrected through the controlled invoice-editing workflow.</li>
+      <li>Keep spoilage and expiry as explicit stock-loss events with reason, quantity, user, date, and audit record.</li>
+      <li>Do not confuse this change with kitchen receiving discrepancies; the Kitchen Manager must still report missing delivered quantities.</li>
+    </ul>
+  </section>
+
+  <section class="req">
+    <h3>11. GM-only factory expenses and employee consumption</h3>
+    <p><strong>Factory expenses:</strong> Add a dedicated section where miscellaneous factory expenses are recorded, categorized, documented, and linked to the central wallet when paid from the safe. Only the GM records and manages these expenses; the Super Manager may inspect and report on them.</p>
+    <p><strong>Employee consumption:</strong> Remove the current approval flow. Employee consumption becomes a GM-only transaction. The Inventory Manager is not an approver and should not be involved in this workflow.</p>
+  </section>
+
+  <section class="req page-break">
+    <h3>12. Use global SKU WAC; use FEFO only for expiry control</h3>
+    <p><span class="label">Confirmed costing rule:</span> Every receipt of an SKU contributes to one weighted average cost for that SKU across all suppliers and received batches.</p>
+    <p>Example: if chicken is received from one supplier at 1.00 per gram and later from another at 1.20 per gram, the system calculates one WAC using all eligible stock quantities and values. A kitchen request is valued using that current global SKU WAC—not the price of whichever physical batch is selected.</p>
+    <ul>
+      <li>Supplier and batch purchase prices remain available for traceability.</li>
+      <li>Kitchen issues, transfers, production consumption, and reports use the SKU’s current WAC according to the accounting rule.</li>
+      <li>FEFO is used only for expiration control, prioritization, and expiry alerts.</li>
+      <li>FEFO must not create a separate cost calculation from the selected supplier or batch.</li>
+      <li>Tests must cover multiple suppliers, multiple prices, partial consumption, new receipts, and the resulting WAC.</li>
+    </ul>
+  </section>
+
+  <section class="req">
+    <h3>13. Multi-SKU kitchen requests with Enter-key entry</h3>
+    <p>A kitchen request is a multi-line document, not a single-SKU operation.</p>
+    <ul>
+      <li>Allow the Kitchen Manager to add as many SKU lines as needed to one request.</li>
+      <li>Each line contains SKU name, requested quantity, unit, and any required note.</li>
+      <li>Pressing Enter after completing a line should add or focus the next line so employees do not repeatedly click “Add new.”</li>
+      <li>Prevent accidental form submission while the user is still adding lines.</li>
+      <li>Validate duplicate SKUs and either combine them clearly or require correction.</li>
+      <li>Submit, approve, dispatch, receive, print, and audit the request as one document with many lines.</li>
+    </ul>
+  </section>
+
+  <section class="req">
+    <h3>14. Kitchen Manager receipt confirmation and discrepancy reporting</h3>
+    <p>The Kitchen Manager must participate at the end of the fulfillment flow. Stock must not silently become accepted kitchen stock merely because the GM or Inventory Manager dispatched it.</p>
+    <ol>
+      <li>Kitchen Manager creates the request.</li>
+      <li>GM/Inventory Manager approves and dispatches the available items.</li>
+      <li>The request becomes <em>Dispatched — awaiting kitchen receipt</em>.</li>
+      <li>The Kitchen Manager checks each delivered line and records the actual received quantity.</li>
+      <li>The Kitchen Manager confirms full receipt or accepts a partial receipt with missing quantities and a discrepancy reason.</li>
+      <li>Only accepted quantities enter confirmed kitchen stock.</li>
+      <li>Missing quantities remain auditable and visible for follow-up; they must not be marked fulfilled.</li>
+    </ol>
+    <p>The system must preserve requested, approved, dispatched, received, and missing quantities per line.</p>
+  </section>
+
+  <section class="req">
+    <h3>15. Consolidated branch invoice with source-location audit</h3>
+    <p>This is future branch-fulfillment work and should be retained in the planned scope.</p>
+    <ul>
+      <li>A branch order may be fulfilled from main inventory, the main kitchen, and the spice kitchen.</li>
+      <li>Generate one consolidated invoice/document for the branch.</li>
+      <li>Every invoice line must identify its source location and source stock movement.</li>
+      <li>Audit and reconcile each source independently even though the branch receives one combined document.</li>
+      <li>The combined totals must equal the sum of all source-location dispatches.</li>
+    </ul>
+  </section>
+
+  <section class="req">
+    <h3>16. Production batch recipe multiplier</h3>
+    <p>When starting production, the user must be able to choose a recipe and specify how many times to produce it.</p>
+    <ul>
+      <li>Add a positive production count/multiplier, for example 10 runs of the selected recipe.</li>
+      <li>Multiply expected ingredient quantities, planned output, expected cost, and related tolerances by the count.</li>
+      <li>Create one production batch representing the complete run rather than forcing ten duplicate batches.</li>
+      <li>Keep actual consumption and actual yield editable as real measured totals.</li>
+      <li>Display the recipe name and multiplier throughout the production workflow and printout.</li>
+    </ul>
+  </section>
+
+  <section class="req">
+    <h3>17. Optional yield evidence upload</h3>
+    <p>During the yield step of production, uploading a file, image, or proof must be optional. The employee can complete the yield without an attachment. If evidence is uploaded, retain it with the production batch and audit history.</p>
+  </section>
+
+  <section class="req page-break">
+    <h3>18. Recipe Addition / recipe composition</h3>
+    <p><span class="label">Business intent:</span> Some final products are combinations of outputs that are already produced by separate recipes. The client does not want to add artificial production steps to one large batch.</p>
+    <p>Add a dedicated <strong>Recipe Addition</strong> section where existing recipe outputs can be combined into a new recipe/product.</p>
+    <p>Example:</p>
+    <ul>
+      <li>Chicken tikka output cost: 90.</li>
+      <li>Chicken tikka sauce output cost: 10.</li>
+      <li>Recipe Addition combines the required quantities of both outputs.</li>
+      <li>The resulting product is Chicken Tikka with Sauce with a base component cost of 100, before any additional configured cost.</li>
+    </ul>
+    <p><span class="label">Required behavior:</span></p>
+    <ul>
+      <li>Select two or more existing recipe outputs/SKUs as components.</li>
+      <li>Define the quantity of each component required for one unit/batch of the composed recipe.</li>
+      <li>Create a distinct output SKU and recipe name for the combined product.</li>
+      <li>Calculate cost from the actual current cost of the component outputs multiplied by their quantities, plus any valid additional cost.</li>
+      <li>Consume component stock and produce the new output through an auditable transaction.</li>
+      <li>Prevent circular composition, such as Recipe A depending on Recipe B while Recipe B depends on Recipe A.</li>
+      <li>Keep each underlying recipe independently producible and traceable.</li>
+    </ul>
+  </section>
+
+  <section class="req">
+    <h3>19. Central factory wallet (cash safe)</h3>
+    <p><span class="label">Business meaning:</span> The wallet represents the physical cash safe in the factory. It is the central source of truth for money physically available and money paid out in cash.</p>
+    <p><span class="label">Core ledger behavior:</span></p>
+    <ul>
+      <li><strong>Opening balance / deposits:</strong> money placed into the safe increases the wallet balance.</li>
+      <li><strong>Cash supplier purchase:</strong> when a supplier is paid immediately, the paid amount decreases the wallet balance and links to that invoice.</li>
+      <li><strong>Credit/due-later purchase:</strong> recording the invoice creates a supplier payable but does not decrease the wallet yet.</li>
+      <li><strong>Paying a payable later:</strong> the wallet decreases only when the payment is actually recorded, and the supplier balance decreases by the same amount.</li>
+      <li><strong>Miscellaneous factory expense:</strong> an expense paid from the safe decreases the wallet and links to its expense record.</li>
+      <li><strong>Corrections:</strong> never silently overwrite the balance; use an audited reversal or adjustment transaction with a reason.</li>
+    </ul>
+    <p><span class="label">Centralization:</span> purchasing, supplier payments, factory expenses, refunds, deposits, and any future cash use must call the same wallet ledger rather than maintain separate balances.</p>
+    <p><span class="label">Required controls:</span></p>
+    <ul>
+      <li>Current balance, total incoming, total outgoing, and pending supplier payables.</li>
+      <li>Transaction date, type, amount, direction, reference document, counterparty, user, note, and resulting balance.</li>
+      <li>No negative wallet balance unless the owner explicitly authorizes that business rule.</li>
+      <li>GM may operate permitted wallet transactions; Super Manager has full visibility, reporting, and exceptional authority.</li>
+      <li>Filtering, printing, export, reconciliation, and immutable audit history.</li>
+      <li>Transactional posting: the invoice/payment/expense and wallet movement must either both succeed or both fail.</li>
+    </ul>
+    <div class="decision"><strong>Important distinction:</strong> “money owed” is not “money paid.” Credit invoices belong in supplier payables. The wallet changes only when physical cash enters or leaves the factory safe.</div>
+  </section>
+
+  <section class="req">
+    <h3>20. Printable and signed supplier receipt</h3>
+    <p>For every supplier invoice/goods receipt, the factory must be able to print its own receipt or acknowledgment document for the supplier to sign.</p>
+    <ul>
+      <li>The document includes supplier, invoice/reference number, date, SKU names, quantities, units, prices, line tax/payment treatment, totals, and payment status.</li>
+      <li>Include signature areas for the supplier and receiving factory representative.</li>
+      <li>After signing, allow the user to upload the scanned/photo evidence back to the same invoice.</li>
+      <li>Show and download the signed evidence from invoice details.</li>
+      <li>Keep all replacements and uploads in the audit history.</li>
+    </ul>
+  </section>
+
+  <section class="req">
+    <h3>21. Supplier and employee account statements</h3>
+    <p><strong>Supplier account statement:</strong> provide a date-filtered statement showing invoices, line totals, payments, credits, adjustments, wallet payment references, outstanding amount, and running supplier balance. It must support printing and export.</p>
+    <p><strong>Employee account statement:</strong> provide a date-filtered statement of employee-related financial records, including applicable salary, advance, deduction, allowance, consumption, or adjustment entries. Show a running balance and the source document/user for every entry. Final employee transaction categories should follow the factory’s approved payroll/accounting terminology.</p>
+  </section>
+
+  <h2>4. Roles and responsibility summary</h2>
+  <table>
+    <tr><th>Persona</th><th>Primary responsibility after these changes</th></tr>
+    <tr><td>Inventory Manager</td><td>Operates stock quantities, receipts, requests, and normal invoice corrections within 24 hours; cannot see confidential valuation KPIs or manage GM-only expenses/employee consumption.</td></tr>
+    <tr><td>Kitchen Manager</td><td>Creates multi-line kitchen requests, checks deliveries, confirms actual receipt, and reports missing quantities/discrepancies.</td></tr>
+    <tr><td>General Manager</td><td>Runs factory expenses, employee consumption, operational oversight, permitted wallet activity, approvals, and normal corrections.</td></tr>
+    <tr><td>Super Manager / Owner</td><td>Owner-level visibility, financial reports, full audit access, sensitive permissions, and approval of exceptional actions such as invoice edits after 24 hours.</td></tr>
+  </table>
+
+  <h2>5. Recommended implementation order</h2>
+  <ol>
+    <li><strong>Correctness foundation:</strong> SKU/recipe names, measurement-unit model, SKU categories, supplier transaction relationship, WAC rule, and discrepancy threshold.</li>
+    <li><strong>Core operational flow:</strong> multi-SKU kitchen requests, Kitchen Manager receipt confirmation, production multiplier, and optional yield evidence.</li>
+    <li><strong>Financial controls:</strong> Super Manager role, controlled invoice editing, factory expenses, employee consumption simplification, and central wallet.</li>
+    <li><strong>Documents and reporting:</strong> universal printing, signed supplier receipts, and account statements.</li>
+    <li><strong>Recipe composition:</strong> Recipe Addition with component costing and stock posting.</li>
+    <li><strong>Future branch work:</strong> consolidated branch invoice with independently audited source locations.</li>
+  </ol>
+
+  <h2>6. Definition of done</h2>
+  <p>A requirement is complete only when the frontend, API, database migration, permissions, Arabic/English text, audit history, calculations, printing/export behavior, and automated tests agree. Staging must be seeded with realistic Arabic examples and the complete business flow must be demonstrated using each affected persona before production deployment.</p>
+
+  <p class="small">End of document — Maharaja OS client change requirements.</p>
+</body>
+</html>

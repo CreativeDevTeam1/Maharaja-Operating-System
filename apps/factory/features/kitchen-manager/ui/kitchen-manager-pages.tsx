@@ -140,7 +140,7 @@ function StatusBadge({ label, tone }: { label: string; tone: Tone }) {
 }
 
 function KitchenDeliveryView({ row }: { row: KitchenDelivery }) {
-  const { t, dir } = useFactoryTranslation();
+  const { t, dir, language } = useFactoryTranslation();
   const locations = useLocationNames();
 
   return (
@@ -159,7 +159,7 @@ function KitchenDeliveryView({ row }: { row: KitchenDelivery }) {
         <DetailsDialogItem label={t("kitchenManager.dispatched")} value={formatGrams(row.dispatchedGrams)} />
         <DetailsDialogItem label={t("kitchenManager.received")} value={formatGrams(row.receivedGrams)} />
         <DetailsDialogItem label={t("kitchenManager.variance")} value={formatGrams(row.varianceGrams)} />
-        <DetailsDialogItem label={t("Last update", "آخر تحديث")} value={formatDateTime(row.updatedAt)} />
+        <DetailsDialogItem label={t("Last update", "آخر تحديث")} value={<bdi>{formatDateTime(row.updatedAt, language)}</bdi>} />
         <DetailsDialogItem wide label={t("kitchenManager.note")} value={row.driverNote || t("Not available", "غير متاح")} />
       </DetailsDialogGrid>
       {row.lines?.length ? (
@@ -182,7 +182,7 @@ function KitchenDeliveryView({ row }: { row: KitchenDelivery }) {
 }
 
 function KitchenRequestView({ row, open, onOpenChange }: { row: KitchenRequest; open?: boolean; onOpenChange?: (open: boolean) => void }) {
-  const { t, dir } = useFactoryTranslation();
+  const { t, dir, language } = useFactoryTranslation();
   const locations = useLocationNames();
   const requestedItems: KitchenRequestItem[] = row.requestedItems?.length
     ? row.requestedItems
@@ -200,14 +200,14 @@ function KitchenRequestView({ row, open, onOpenChange }: { row: KitchenRequest; 
     >
       <DetailsDialogGrid>
         <DetailsDialogItem label={t("kitchenManager.status")} value={<StatusBadge label={t(requestStatusKey[row.status])} tone={requestTone[row.status]} />} />
-        <DetailsDialogItem label={t("kitchenManager.area")} value={locations.resolveName(row.areaLocationId)} />
+        <DetailsDialogItem label={t("kitchenManager.area")} value={row.areaLocationId ? locations.resolveName(row.areaLocationId) : t("Kitchen not recorded", "المطبخ غير مسجل")} />
         <DetailsDialogItem label={t("kitchenManager.owner")} value={backendValueLabel(row.owner, t)} />
         <DetailsDialogItem label={t("Assigned staff", "الموظف المكلّف")} value={row.assignedStaff ?? t("Not assigned", "غير مكلّف")} />
         <DetailsDialogItem label={t("kitchenManager.requested")} value={formatGrams(row.requestedGrams)} />
         <DetailsDialogItem label={t("kitchenManager.approved")} value={row.approvedGrams ? formatGrams(row.approvedGrams) : "—"} />
-        <DetailsDialogItem label={t("Created at", "تاريخ الإنشاء")} value={formatDateTime(row.createdAt)} />
-        <DetailsDialogItem label={t("Last updated", "آخر تحديث")} value={formatDateTime(row.updatedAt)} />
-        <DetailsDialogItem wide label={t("kitchenManager.neededBy")} value={formatDateTime(row.neededBy)} />
+        <DetailsDialogItem label={t("Created at", "تاريخ الإنشاء")} value={<bdi>{formatDateTime(row.createdAt, language)}</bdi>} />
+        <DetailsDialogItem label={t("Last updated", "آخر تحديث")} value={<bdi>{formatDateTime(row.updatedAt, language)}</bdi>} />
+        <DetailsDialogItem wide label={t("kitchenManager.neededBy")} value={<bdi>{formatDateTime(row.neededBy, language)}</bdi>} />
       </DetailsDialogGrid>
 
       <DetailsDialogSection title={t("Requested items", "الأصناف المطلوبة")} icon={Boxes}>
@@ -279,7 +279,7 @@ function KitchenHeader({
 }
 
 export function KitchenManagerDashboardPage() {
-  const { t } = useFactoryTranslation();
+  const { t, language } = useFactoryTranslation();
   const { can } = useSession();
   const locations = useLocationNames();
   const workspace = useKitchenManagerWorkspace();
@@ -342,7 +342,7 @@ export function KitchenManagerDashboardPage() {
     {
       id: "deliveries",
       icon: Truck,
-      label: t("kitchenManager.kpi.deliveryConfirmations"),
+      label: t("kitchenManager.kpi.confirmedDeliveries"),
       value: String(confirmedDeliveries),
       sub: t("kitchenManager.kpi.awaitingReceipt", { count: String(awaitingReceipt) }),
       tone: awaitingReceipt ? "warning" as Tone : "success" as Tone,
@@ -409,11 +409,11 @@ export function KitchenManagerDashboardPage() {
                 {allRequests.map((row) => (
                   <TableRow key={row.id} className={toneRowBg[requestTone[row.status]]}>
                     <TableCell className="ps-4 font-mono text-xs font-semibold">{shortId(row.id, "KR")}</TableCell>
-                    <TableCell>{locations.resolveName(row.areaLocationId)}</TableCell>
+                    <TableCell>{row.areaLocationId ? locations.resolveName(row.areaLocationId) : t("Kitchen not recorded", "المطبخ غير مسجل")}</TableCell>
                     <TableCell className="text-xs text-muted-foreground">{row.skuSummary}</TableCell>
                     <TableCell className="font-mono text-xs">{formatGrams(row.requestedGrams)}</TableCell>
                     <TableCell className="font-mono text-xs">{row.approvedGrams ? formatGrams(row.approvedGrams) : "-"}</TableCell>
-                    <TableCell className="text-xs">{formatDateTime(row.neededBy)}</TableCell>
+                    <TableCell className="text-xs"><bdi>{formatDateTime(row.neededBy, language)}</bdi></TableCell>
                     <TableCell><StatusBadge label={t(requestStatusKey[row.status])} tone={requestTone[row.status]} /></TableCell>
                     <TableActionCell actionCount={1}>
                       <KitchenRequestView row={row} />
@@ -747,7 +747,7 @@ export function KitchenRequestsPage() {
                       ) : null}
                     </TableCell>
                     <TableCell>{row.owner}</TableCell>
-                    <TableCell>{locations.resolveName(row.areaLocationId)}</TableCell>
+                    <TableCell>{row.areaLocationId ? locations.resolveName(row.areaLocationId) : t("Kitchen not recorded", "المطبخ غير مسجل")}</TableCell>
                     <TableCell className="text-xs text-muted-foreground">{row.skuSummary}</TableCell>
                     <TableCell className="font-mono text-xs">{formatGrams(row.requestedGrams)}</TableCell>
                     <TableCell className="font-mono text-xs">{row.approvedGrams ? formatGrams(row.approvedGrams) : "-"}</TableCell>

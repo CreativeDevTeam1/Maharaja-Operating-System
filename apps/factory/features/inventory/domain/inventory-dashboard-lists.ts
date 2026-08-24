@@ -1,7 +1,7 @@
 import type { Tone } from "../../../lib/tones";
 import { pickLanguage, type InventoryWorkspaceOverview, type LanguageCode } from "./types";
 
-export type InventoryDashboardKpiId = "urgent" | "pending" | "dispatch";
+export type InventoryDashboardKpiId = "urgent" | "pending" | "dispatch" | "stockValue";
 
 export type InventoryQueueRow = {
   id: string;
@@ -117,5 +117,6 @@ export function buildKpiLists(data: InventoryWorkspaceOverview, language: Langua
     pending: queue.filter((row) => row.sourceKey === "inventoryDashboard.source.adjustments"),
     dispatch: queue.filter((row) =>
       row.sourceKey === "inventoryDashboard.source.kitchenDispatch" || row.sourceKey === "inventoryDashboard.source.branchDistribution"),
+    stockValue: [],
   };
 }

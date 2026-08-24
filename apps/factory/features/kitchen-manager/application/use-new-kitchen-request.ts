@@ -189,7 +189,7 @@ export function useNewKitchenRequest({ enabled = true }: { enabled?: boolean } =
     setCreatedId(null);
     setError(null);
     setStatus("ready");
-  }, [skus]);
+  }, [kitchenLocations, skus]);
 
   const retryLoad = React.useCallback(() => {
     initialized.current = false;

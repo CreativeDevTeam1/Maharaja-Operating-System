@@ -50,10 +50,16 @@ async function toRequest(request: KitchenRequestResponse): Promise<KitchenReques
   const totalRequested = request.lines.reduce((sum, l) => sum + l.requestedQtyG, 0);
   const totalApproved = request.lines.reduce((sum, l) => sum + (l.approvedQtyG ?? 0), 0);
   const neededBy = request.lines.map((l) => l.needByDate).filter(Boolean).sort()[0] ?? "—";
+  const requestedItems = await Promise.all(request.lines.map(async (line) => ({
+    id: line.id,
+    name: line.itemName ?? (await skuName(line.itemId)),
+    requestedGrams: line.requestedQtyG,
+    approvedGrams: line.approvedQtyG ?? undefined,
+  })));
   return {
     id: request.id,
     areaLocationId: request.destinationLocationId ?? null,
-    skuSummary: `${request.lines.length} item${request.lines.length !== 1 ? "s" : ""}`,
+    skuSummary: requestedItems.map((item) => item.name).join(", "),
     requestedGrams: totalRequested,
     approvedGrams: totalApproved,
     status: apiStatusMap[request.status] ?? "Draft",
@@ -70,12 +76,7 @@ async function toRequest(request: KitchenRequestResponse): Promise<KitchenReques
     // Surfaced, never silently extended: a part request that has outlived its need-by date
     // is still the kitchen's problem, and hiding it would be the same as moving the date.
     overdue: isOverdue(neededBy, request.status),
-    requestedItems: await Promise.all(request.lines.map(async (line) => ({
-      id: line.id,
-      name: line.itemName ?? (await skuName(line.itemId)),
-      requestedGrams: line.requestedQtyG,
-      approvedGrams: line.approvedQtyG ?? undefined,
-    }))),
+    requestedItems,
   };
 }
 
@@ -165,7 +166,9 @@ function toDiscrepancyCase(request: KitchenRequestResponse): KitchenDiscrepancyC
  */
 async function loadConsumption(): Promise<KitchenConsumption[]> {
   const batches = await productionBatchesApi.list({ limit: 25, offset: 0 }).catch(() => [] as ProductionBatchResponse[]);
-  const withDeviations = batches.filter((batch) => batch.hasDeviation).slice(0, 10);
+  const withDeviations = batches
+    .filter((batch) => batch.hasDeviation && batch.deviationStatus !== "RESOLVED")
+    .slice(0, 10);
 
   const perBatch = await Promise.all(
     withDeviations.map(async (batch) => {
@@ -227,7 +230,7 @@ function buildAlerts(
     });
   }
 
-  for (const delivery of deliveries) {
+  for (const delivery of deliveries.filter((row) => row.status !== "Confirmed")) {
     alerts.push({
       id: `DELIVERY-${delivery.id}`,
       areaLocationId: delivery.areaLocationId,

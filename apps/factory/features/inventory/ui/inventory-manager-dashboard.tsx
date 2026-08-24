@@ -50,7 +50,7 @@ import {
 } from "@/components";
 import { formatNumber, shortId, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
 import { useInventoryWorkspace } from "../application/use-inventory-workspace";
-import { pickLanguage } from "../domain/types";
+import { pickLanguage, type InventoryWorkspaceOverview } from "../domain/types";
 import {
   buildKpiLists,
   buildQueue,
@@ -84,7 +84,7 @@ function InventoryStatusBadge({ label, tone }: { label: string; tone: Tone }) {
   );
 }
 
-function buildKpis(lists: Record<InventoryDashboardKpiId, InventoryQueueRow[]>): InventoryDashboardKpi[] {
+function buildKpis(lists: Record<InventoryDashboardKpiId, InventoryQueueRow[]>, data: InventoryWorkspaceOverview): InventoryDashboardKpi[] {
   return [
     {
       id: "urgent",
@@ -97,10 +97,18 @@ function buildKpis(lists: Record<InventoryDashboardKpiId, InventoryQueueRow[]>):
     {
       id: "pending",
       icon: ClipboardList,
-      labelKey: "inventoryDashboard.kpi.pending",
-      value: formatNumber(lists.pending.length),
-      sub: "inventoryDashboard.kpi.pendingSub",
-      tone: lists.pending.length ? "warning" : "success",
+      labelKey: "inventoryDashboard.kpi.pendingApprovalsDispatches",
+      value: formatNumber(data.pendingCount),
+      sub: "inventoryDashboard.kpi.pendingApprovalsDispatchesSub",
+      tone: data.pendingCount ? "warning" : "success",
+    },
+    {
+      id: "stockValue",
+      icon: Boxes,
+      labelKey: "inventoryDashboard.kpi.stockValue",
+      value: formatNumber(data.currentStock.reduce((sum, item) => sum + item.stockValue, 0)),
+      sub: "inventoryDashboard.kpi.stockValueSub",
+      tone: "info",
     },
     {
       id: "dispatch",
@@ -136,7 +144,7 @@ export function InventoryManagerDashboardPage() {
 
   const data = state.data;
   const kpiLists = buildKpiLists(data, language);
-  const kpis = buildKpis(kpiLists);
+  const kpis = buildKpis(kpiLists, data);
   const queue = buildQueue(data, language).slice(0, 10);
   const openKpi = kpis.find((item) => item.id === openKpiId);
   const openRows = openKpiId ? kpiLists[openKpiId] : [];

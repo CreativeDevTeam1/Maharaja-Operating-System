@@ -47,11 +47,15 @@ export function CreateKitchenRequestDialog({
   defaultOpen = false,
   onClosed,
 }: CreateKitchenRequestDialogProps) {
-  const { t, dir } = useFactoryTranslation();
+  const { t, dir, language } = useFactoryTranslation();
   const [open, setOpen] = React.useState(defaultOpen);
   const request = useNewKitchenRequest({ enabled: open });
   const busy = request.status === "loading" || request.status === "saving";
   const complete = request.status === "saved";
+  const destination = request.kitchenLocations.find((location) => location.id === request.destinationLocationId);
+  const destinationLabel = destination
+    ? `${destination.code} - ${language === "ar" ? destination.nameAr || destination.nameEn : destination.nameEn || destination.nameAr}`
+    : undefined;
 
   function changeOpen(nextOpen: boolean) {
     if (!nextOpen && request.status === "saving") return;
@@ -141,18 +145,17 @@ export function CreateKitchenRequestDialog({
             <FormGrid columns={2}>
               <FieldBlock label={t("kitchenManager.destinationKitchen")}>
                 <Select
-                  value={request.destinationLocationId || "__default__"}
+                  value={request.destinationLocationId}
                   disabled={busy || complete}
-                  onValueChange={(value) => request.setDestinationLocationId(value === "__default__" ? "" : value)}
+                  onValueChange={request.setDestinationLocationId}
                 >
                   <SelectTrigger aria-label={t("kitchenManager.destinationKitchen")}>
-                    <SelectValue />
+                    <SelectValue placeholder={destinationLabel} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="__default__">{t("kitchenManager.defaultKitchenDestination")}</SelectItem>
                     {request.kitchenLocations.map((location) => (
                       <SelectItem key={location.id} value={location.id}>
-                        {location.code} - {location.nameEn}
+                        {location.code} - {language === "ar" ? location.nameAr || location.nameEn : location.nameEn || location.nameAr}
                       </SelectItem>
                     ))}
                   </SelectContent>

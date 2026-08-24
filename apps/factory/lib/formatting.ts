@@ -26,11 +26,15 @@ export function formatDate(iso: string | null | undefined): string {
   return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: CAIRO_TZ }).format(date);
 }
 
-/** "26 Jul 2026, 10:32" */
-export function formatDateTime(iso: string | null | undefined): string {
+/** "26 Jul 2026, 10:32" (or its Arabic equivalent). */
+export function formatDateTime(iso: string | null | undefined, locale: "en" | "ar" = "en"): string {
   const date = parsed(iso);
   if (!date) return "—";
-  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: CAIRO_TZ }).format(date);
+  return new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: CAIRO_TZ,
+  }).format(date);
 }
 
 /** "10:32" — always Cairo time, regardless of the viewer's own browser timezone. */

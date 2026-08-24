@@ -49,8 +49,18 @@ export function OperationalPerformanceTrendCard({
   const gradientPrefix = React.useId().replaceAll(":", "");
   const [reportingWindow, setReportingWindow] = React.useState<ReportingWindow>("8");
   const locale = language === "ar" ? "ar-EG" : "en-EG";
-  const current = analytics.periods.at(-1);
   const operationalPeriods = analytics.periods.slice(-Number(reportingWindow));
+  const measuredPeriods = operationalPeriods.filter((period) =>
+    period.approvalSla > 0 || period.kitchenFulfillment > 0 || period.deliveryClosure > 0,
+  );
+  // ponytail: the API has no denominator/activity flags yet; treat zero as no data until it does.
+  const chartPeriods = measuredPeriods.map((period) => ({
+    ...period,
+    approvalSla: period.approvalSla || undefined,
+    kitchenFulfillment: period.kitchenFulfillment || undefined,
+    deliveryClosure: period.deliveryClosure || undefined,
+  }));
+  const current = measuredPeriods.at(-1);
 
   const formatPeriod = React.useCallback(
     (value: string) => new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" })
@@ -74,7 +84,7 @@ export function OperationalPerformanceTrendCard({
     }
   }
 
-  if (!current) {
+  if (!current || measuredPeriods.length < 2) {
     return (
       <ChartCard
         title={t("executiveMetrics.operationalTrend")}
@@ -92,7 +102,7 @@ export function OperationalPerformanceTrendCard({
     <ChartCard
       title={t("executiveMetrics.operationalTrend")}
       description={t("executiveMetrics.operationalTrendDescription")}
-      value={`${current.kitchenFulfillment}%`}
+      value={current.kitchenFulfillment > 0 ? `${current.kitchenFulfillment}%` : "—"}
       detail={t("executiveMetrics.currentKitchenFulfillment")}
       className={className}
       action={(
@@ -116,7 +126,7 @@ export function OperationalPerformanceTrendCard({
         data-testid="operational-trend-chart"
       >
         <AreaChart
-          data={operationalPeriods}
+          data={chartPeriods}
           margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
           accessibilityLayer
         >
@@ -184,12 +194,12 @@ export function OperationalPerformanceTrendCard({
       </ChartContainer>
       <ChartDataTable<GmAnalyticsPoint>
         caption={t("executiveMetrics.operationalTrendTable")}
-        rows={operationalPeriods}
+        rows={measuredPeriods}
         columns={[
           { key: "period", header: t("executiveMetrics.period"), format: (value) => formatPeriod(String(value)) },
-          { key: "approvalSla", header: t("executiveMetrics.approvalSla"), format: (value) => `${value}%` },
-          { key: "kitchenFulfillment", header: t("executiveMetrics.kitchenFulfillment"), format: (value) => `${value}%` },
-          { key: "deliveryClosure", header: t("executiveMetrics.deliveryClosure"), format: (value) => `${value}%` },
+          { key: "approvalSla", header: t("executiveMetrics.approvalSla"), format: (value) => Number(value) > 0 ? `${value}%` : t("executiveMetrics.noDataTitle") },
+          { key: "kitchenFulfillment", header: t("executiveMetrics.kitchenFulfillment"), format: (value) => Number(value) > 0 ? `${value}%` : t("executiveMetrics.noDataTitle") },
+          { key: "deliveryClosure", header: t("executiveMetrics.deliveryClosure"), format: (value) => Number(value) > 0 ? `${value}%` : t("executiveMetrics.noDataTitle") },
         ]}
       />
     </ChartCard>

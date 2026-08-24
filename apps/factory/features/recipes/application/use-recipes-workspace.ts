@@ -72,7 +72,7 @@ export type RecipeDraftErrors = {
  * is no cooking step — but needs at least two components.
  */
 export function validateRecipeDraft(
-  draft: Pick<RecipeDraft, "bomLines"> & Partial<Pick<RecipeDraft, "name" | "category" | "outputSkuId" | "expectedCookingLossFactor" | "expectedFreezingLossFactor" | "isComposed">>,
+  draft: Pick<RecipeDraft, "bomLines"> & Partial<Pick<RecipeDraft, "name" | "category" | "expectedCookingLossFactor" | "expectedFreezingLossFactor" | "isComposed">>,
 ): RecipeDraftErrors {
   const errors: RecipeDraftErrors = { bomLines: draft.bomLines.map(() => ({})) };
   if (draft.name !== undefined && !draft.name.trim()) errors.name = "Recipe name is required.";

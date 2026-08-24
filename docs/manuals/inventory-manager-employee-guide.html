@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>دليل استخدام مدير المخزون — نظام مهراجا</title>
+  <style>
+    :root{--bg:#0d1117;--panel:#161b22;--panel2:#1f2630;--text:#f0f3f6;--muted:#a9b3bf;--line:#34404d;--brand:#70b7ff;--green:#55c58b;--red:#ff7b72;--orange:#f0a84b;--yellow:#f5d76e}*{box-sizing:border-box}html{font:18px/1.85 "Noto Sans Arabic",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text)}body{max-width:1050px;margin:auto;padding:32px}h1{font-size:2.5rem;color:var(--brand);margin:0}h2{font-size:1.65rem;color:var(--brand);border-bottom:2px solid var(--line);padding-bottom:8px;margin-top:38px}h3{font-size:1.25rem;color:var(--green);margin-top:26px}p,li{max-width:90ch}li{margin:8px 0}table{width:100%;border-collapse:collapse;margin:18px 0;background:var(--panel)}th,td{border:1px solid var(--line);padding:13px;text-align:right;vertical-align:top}th{background:var(--panel2);color:var(--brand)}.cover{min-height:82vh;display:flex;flex-direction:column;justify-content:center;border-bottom:5px solid var(--brand)}.cover p{font-size:1.25rem;color:var(--muted)}.box{background:var(--panel);border:1px solid var(--line);border-right:5px solid var(--brand);padding:16px 20px;margin:18px 0;border-radius:8px}.good{border-right-color:var(--green)}.warn{border-right-color:var(--yellow)}.danger{border-right-color:var(--red)}.step{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:16px 20px;margin:12px 0}.step b:first-child{display:inline-block;background:var(--brand);color:#07111b;border-radius:50%;min-width:32px;height:32px;text-align:center;margin-left:10px}.check{line-height:2.2}.screen{color:var(--green);font-weight:bold}.avoid{color:var(--red);font-weight:bold}.en{font-family:Arial,sans-serif;direction:ltr;unicode-bidi:embed}.small{color:var(--muted)}@media(max-width:700px){html{font-size:16px}body{padding:18px}table{display:block;overflow-x:auto}.cover{min-height:auto;padding:60px 0}}@media print{@page{size:A4;margin:13mm}html,body{background:#fff;color:#111;font-size:11pt}body{padding:0}.cover{min-height:250mm;page-break-after:always}.box,.step,table{background:#fff;color:#111;break-inside:avoid}th{background:#eee;color:#111}h1,h2{color:#174e78}h3{color:#17603a}}
+  </style>
+</head>
+<body>
+  <header class="cover"><h1>دليل مدير المخزون</h1><p>شرح عملي لاستلام الموردين، الصرف للمطابخ، الدفعات، التكلفة، والتسويات</p><div class="box good"><b>هدف الدليل:</b> تسجيل كل جرام دخل أو خرج من المخزن بطريقة يمكن مراجعتها ومعرفة سببها.</div></header>
+
+  <h2>1. ما هي مسؤوليتك؟</h2>
+  <p>أنت مسؤول عن مخزون المصنع الرئيسي. تسجل البضاعة التي تصل من الموردين، تراجع الكميات والأسعار والصلاحية، تصرف الطلبات المعتمدة للمطابخ، وتقدم تسويات موثقة عند وجود تلف أو فرق جرد.</p>
+  <div class="box danger"><b>القاعدة الأهم:</b> كل حركة مخزون يجب أن يكون لها سبب ومستند وكمية حقيقية ودفعة صحيحة.</div>
+  <table><tr><th>أنت مسؤول عن</th><th>لا تنفذه من نفسك</th></tr><tr><td>الاستلام، الدفعات، الصلاحية، الصرف المعتمد، FEFO، أدلة التسوية، بيانات المورد والصنف حسب الصلاحية.</td><td>صرف طلب غير معتمد، تعديل سرقة كتلف، استخدام دفعة منتهية، أو تغيير تكلفة لإخفاء خطأ.</td></tr></table>
+
+  <h2>2. بداية الوردية</h2>
+  <div class="step"><b>1</b> سجل الدخول بحساب مدير المخزون.</div>
+  <div class="step"><b>2</b> تأكد أن الصفحة هي <span class="screen">مساحة عمل المخزون / Inventory Workspace</span>.</div>
+  <div class="step"><b>3</b> راجع استلامات الموردين المفتوحة، طلبات المطابخ المعتمدة، الحالات العاجلة، والتنبيهات.</div>
+  <div class="step"><b>4</b> راجع الدفعات القريبة من انتهاء الصلاحية قبل صرف أي دفعة جديدة.</div>
+  <div class="step"><b>5</b> استلم تسليم الوردية السابقة: الحركات المفتوحة، الأوراق الناقصة، والمشكلات.</div>
+
+  <h2>3. فهم شاشة مساحة العمل</h2>
+  <table><tr><th>القسم</th><th>ماذا يعرض؟</th><th>ماذا تفعل؟</th></tr><tr><td>استلام البضائع<br><span class="en">Goods Receiving</span></td><td>توريدات الموردين المطلوب تسجيلها أو استكمالها.</td><td>طابق المورد والفاتورة والصنف والوزن والسعر والصلاحية.</td></tr><tr><td>طابور صرف المطبخ<br><span class="en">Kitchen Dispatch Queue</span></td><td>طلبات مطبخ معتمدة وجاهزة للصرف.</td><td>راجع الكمية المعتمدة واختر الدفعات حسب FEFO.</td></tr><tr><td>عاجل</td><td>حركة قد تؤثر على الخدمة أو الصلاحية.</td><td>افتح المرجع وحدد المسؤول والوقت المطلوب.</td></tr><tr><td>إشعارات</td><td>اعتمادات، استلامات، صرف، وفروق.</td><td>راجعها في بداية ونهاية الوردية.</td></tr></table>
+
+  <h2>4. تسجيل استلام جديد من مورد</h2>
+  <p>افتح <span class="screen">المخزون ← استلام بضاعة جديد / New Goods Receipt</span>.</p>
+  <h3>أولًا: بيانات المورد والفاتورة</h3>
+  <div class="step"><b>1</b> اختر المورد المكتوب على الفاتورة وإذن التسليم.</div>
+  <div class="step"><b>2</b> اختر موقع الاستلام الصحيح، وغالبًا يكون مخزن المصنع الرئيسي.</div>
+  <div class="step"><b>3</b> اكتب تاريخ الفاتورة ونوعها وشروط الدفع كما هي في المستند.</div>
+  <div class="step"><b>4</b> ارفع صورة واضحة للفاتورة أو المستند المطلوب.</div>
+  <h3>ثانيًا: بنود الاستلام</h3>
+  <table><tr><th>الخانة</th><th>ما المطلوب؟</th><th>مثال</th></tr><tr><td>الصنف / SKU</td><td>اختر الكود المطابق تمامًا للصنف المستلم.</td><td>أرز بسمتي 1121، وليس أي أرز آخر</td></tr><tr><td>الكمية بالجرام</td><td>الوزن الفعلي المستلم بعد تطبيق سياسة وزن العبوة.</td><td>25 كجم = 25000 جرام</td></tr><tr><td>سعر الجرام</td><td>سعر الوحدة المطلوب في النظام، وليس إجمالي السطر.</td><td>إذا 25 كجم تكلف 1000 جنيه: سعر الجرام 0.04</td></tr><tr><td>تاريخ الصلاحية</td><td>إجباري للأصناف القابلة للتلف.</td><td>التاريخ المطبوع على العبوة</td></tr><tr><td>الدفعة</td><td>رقم الدفعة أو البيانات التي تميز نفس التوريد.</td><td>رقم التشغيلة الموجود على العبوة</td></tr></table>
+  <div class="step"><b>5</b> اضغط <span class="screen">التحقق من البنود / Validate lines</span>.</div>
+  <div class="step"><b>6</b> أصلح كل رسالة خطأ قبل الحفظ.</div>
+  <div class="step"><b>7</b> راجع معاينة التكلفة والمخزون ومتوسط التكلفة.</div>
+  <div class="step"><b>8</b> طابق الإجمالي مع الفاتورة ثم اضغط <span class="screen">حفظ الاستلام / Save Receipt</span> مرة واحدة.</div>
+  <div class="box danger"><b>أخطاء خطيرة:</b> كتابة الكيلو بدل الجرام، كتابة إجمالي السعر بدل سعر الجرام، اختيار مورد أو صنف مشابه، أو نسيان الصلاحية.</div>
+
+  <h2>5. فهم متوسط التكلفة WAC</h2>
+  <p>متوسط التكلفة المرجح يجمع تكلفة المخزون القديم مع التوريد الجديد. النظام يحسبه تلقائيًا حسب الكمية والسعر.</p>
+  <div class="box"><b>مثال مبسط:</b> لديك 1000 جرام بسعر 0.10 جنيه للجرام، واستلمت 1000 جرام بسعر 0.20. المتوسط الجديد يقارب 0.15 جنيه للجرام.</div>
+  <ul><li>إذا ظهر تغير كبير، راجع الكمية وسعر الجرام أولًا.</li><li>لا تغيّر الأرقام لتجعل المتوسط يبدو طبيعيًا.</li><li>إذا كانت الفاتورة نفسها خاطئة، أوقف الحفظ وارجع للمورد أو المدير.</li><li>احتفظ بالمستند الذي يثبت السعر.</li></ul>
+
+  <h2>6. صرف طلب للمطبخ</h2>
+  <p>افتح <span class="screen">طابور صرف المطبخ / Kitchen Dispatch Queue</span>.</p>
+  <div class="step"><b>1</b> تأكد أن حالة الطلب اعتماد كامل أو اعتماد جزئي.</div>
+  <div class="step"><b>2</b> راجع المطبخ، الصنف، الكمية المعتمدة، والكمية المتبقية.</div>
+  <div class="step"><b>3</b> افتح قائمة الالتقاط <span class="en">Pick List</span> التي يقترحها النظام.</div>
+  <div class="step"><b>4</b> التقط الدفعات حسب FEFO: الأقرب انتهاءً أولًا، بشرط أنها غير منتهية وصالحة.</div>
+  <div class="step"><b>5</b> طابق الكمية الفعلية مع الكمية المعتمدة.</div>
+  <div class="step"><b>6</b> سلّم للمطبخ وسجل <span class="screen">صرف / Dispatch</span>.</div>
+  <div class="step"><b>7</b> احتفظ برقم سند الصرف وإثبات التسليم.</div>
+  <div class="box warn"><b>الصرف ليس استلامًا.</b> بعد تسجيل الصرف، يجب على مدير المطبخ تأكيد ما وصل فعلًا.</div>
+
+  <h2>7. ماذا تفعل في حالات الصرف الصعبة؟</h2>
+  <table><tr><th>الحالة</th><th>التصرف الصحيح</th></tr><tr><td>المخزون غير كافٍ</td><td>لا تصرف كمية غير موجودة. استخدم المسار الجزئي المعتمد أو ارجع للمدير العام.</td></tr><tr><td>الدفعة المقترحة منتهية</td><td>لا تستخدمها. أوقف الصرف وبلّغ عن الصلاحية، ثم استخدم دفعة صالحة.</td></tr><tr><td>قائمة الالتقاط تغيرت</td><td>حدث القائمة، راجع الدفعات الجديدة، ثم أعد المحاولة.</td></tr><tr><td>الصنف الفعلي لا يطابق الطلب</td><td>أوقف الصرف. لا تستبدل صنفًا بآخر بدون اعتماد.</td></tr><tr><td>المطبخ يرفض الكمية</td><td>سجل ما حدث واترك المطبخ يؤكد الكمية الفعلية ويرفع الفرق.</td></tr><tr><td>ضغطت مرتين أو شككت في التكرار</td><td>لا تنشئ حركة عكسية. افحص السجل والمرجع ثم اتصل بمسؤول النظام.</td></tr></table>
+
+  <h2>8. التسويات المخزنية</h2>
+  <p>تستخدم لتصحيح تلف، انتهاء صلاحية، أو فرق جرد حسب السياسة. افتح <span class="screen">المخزون ← التسويات / Adjustments</span>.</p>
+  <div class="step"><b>1</b> اختر الصنف الصحيح.</div>
+  <div class="step"><b>2</b> اختر الدفعة المحددة إن أمكن.</div>
+  <div class="step"><b>3</b> اكتب الكمية بالجرام.</div>
+  <div class="step"><b>4</b> اختر السبب الحقيقي: تلف، انتهاء، فرق جرد، أو سبب مسموح.</div>
+  <div class="step"><b>5</b> ارفع صورة أو ورقة جرد أو دليلًا مناسبًا.</div>
+  <div class="step"><b>6</b> أرسل للمدير العام للاعتماد.</div>
+  <div class="box danger"><b>السرقة ليست تسوية عادية.</b> لا تسجلها تلفًا أو فرق جرد. أبلغ المدير العام فورًا واتبع سياسة الشركة.</div>
+
+  <h2>9. إدارة الموردين والأصناف</h2>
+  <h3>الموردون</h3>
+  <ul><li>تأكد من الاسم الرسمي وبيانات الاتصال وشروط الدفع.</li><li>لا تنشئ موردًا جديدًا لمجرد اختلاف بسيط في كتابة الاسم.</li><li>اربط التوريد بالمورد الصحيح حتى يمكن مراجعة الفواتير لاحقًا.</li></ul>
+  <h3>الأصناف / SKUs</h3>
+  <ul><li>راجع الكود والاسم والتصنيف والوحدة والحالة.</li><li>ابحث جيدًا قبل إنشاء صنف جديد لتجنب التكرار.</li><li>لا تغيّر كود صنف مستخدم بدون موافقة مسؤول البيانات.</li><li>عند إيقاف صنف، تأكد من عدم وجود طلبات أو وصفات نشطة تعتمد عليه.</li></ul>
+
+  <h2>10. الجرد ومراجعة الصلاحية</h2>
+  <ol><li>اطبع أو افتح قائمة الأصناف المطلوب جردها.</li><li>رتب المخزون حسب الصنف والدفعة والصلاحية.</li><li>عد أو زن كل دفعة بدون الاعتماد على رقم النظام أولًا.</li><li>قارن النتيجة بالنظام.</li><li>أعد العد عند وجود فرق.</li><li>وثق الفرق والدليل وأرسله للمراجعة.</li></ol>
+  <div class="box"><b>قاعدة FEFO:</b> ضع الأقرب انتهاءً في مكان واضح وسهل الصرف، ولا تخلط دفعة قديمة داخل دفعات جديدة.</div>
+
+  <h2>11. ماذا تفعل عند ظهور خطأ؟</h2>
+  <table><tr><th>المشكلة</th><th>الحل</th></tr><tr><td>الفاتورة لا تتطابق مع الاستلام</td><td>لا تحفظ. اعزل البضاعة حسب السياسة واتصل بالمورد والمدير.</td></tr><tr><td>الصنف غير موجود</td><td>ابحث بالكود والاسم. اطلب إنشاءه من صاحب الصلاحية بدل اختيار صنف قريب.</td></tr><tr><td>رسالة تعارض 409</td><td>حدث الصفحة والقائمة؛ قد تكون دفعة استهلكت في حركة أخرى.</td></tr><tr><td>انقطع الإنترنت أثناء الحفظ</td><td>لا تعيد الإدخال فورًا. تحقق أولًا هل تم إنشاء المرجع أم لا.</td></tr><tr><td>متوسط التكلفة غير منطقي</td><td>راجع سعر الجرام والكمية والفاتورة. لا تعدل المخزون لتصحيح تكلفة.</td></tr><tr><td>فرق مخزون غير مفهوم</td><td>أوقف الحركة، أعد الجرد، راجع آخر الاستلامات والصرف، ثم صعّد.</td></tr></table>
+
+  <h2>12. قائمة بداية ونهاية الوردية</h2>
+  <h3>بداية الوردية</h3><div class="check">☐ استلامات الموردين المفتوحة تمت مراجعتها.<br>☐ الدفعات القريبة من الصلاحية معروفة.<br>☐ طلبات المطابخ المعتمدة مرتبة حسب الوقت.<br>☐ مستندات الوردية السابقة تم استلامها.</div>
+  <h3>نهاية الوردية</h3><div class="check">☐ كل استلام محفوظ له فاتورة أو دليل.<br>☐ كل صرف له سند وتسليم واضح.<br>☐ الفروق والتالف والصلاحية تم توثيقها.<br>☐ لا توجد حركة معلقة بدون مسؤول.<br>☐ تم تسليم الملاحظات للوردية التالية بأرقام المراجع.</div>
+
+  <h2>13. أخطاء ممنوعة</h2>
+  <ul><li>إدخال الكيلو بدل الجرام.</li><li>إدخال إجمالي السطر في خانة سعر الجرام.</li><li>صرف الكمية المطلوبة بدل الكمية المعتمدة.</li><li>اختيار دفعة أسهل بدل الدفعة الأقرب انتهاءً.</li><li>صرف دفعة منتهية.</li><li>تسوية فرق بدون دليل.</li><li>إنشاء صنف مكرر.</li><li>استخدام حساب موظف آخر.</li></ul>
+
+  <h2>14. كلمات مهمة</h2>
+  <table><tr><th>الكلمة</th><th>المعنى</th></tr><tr><td><span class="en">SKU</span></td><td>كود الصنف.</td></tr><tr><td><span class="en">WAC</span></td><td>متوسط التكلفة المرجح.</td></tr><tr><td><span class="en">Batch</span></td><td>دفعة لها كمية وتكلفة وتاريخ استلام وصلاحية.</td></tr><tr><td><span class="en">FEFO</span></td><td>صرف الأقرب انتهاءً أولًا.</td></tr><tr><td><span class="en">Receipt</span></td><td>دخول بضاعة إلى المخزن.</td></tr><tr><td><span class="en">Dispatch</span></td><td>خروج مخزون معتمد إلى المطبخ.</td></tr><tr><td>تسوية</td><td>تصحيح موثق يحتاج سببًا ودليلًا واعتمادًا.</td></tr></table>
+</body>
+</html>
