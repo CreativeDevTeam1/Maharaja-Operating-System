@@ -142,7 +142,18 @@ export function BranchQueuePage() {
           }
         />
         <CardContent className="p-0">
-          <DataTableScroll divider>
+          <DataTableScroll
+            divider
+            title={t("branchDistribution.gmApprovedDirectDistributionLines")}
+            filterSummary={t(
+              `Branch: ${filters.branch === "all" ? "All" : filters.branch} · Status: ${filters.status === "all" ? "All" : filters.status}${filters.discrepancyOnly ? " · Discrepancies only" : ""}${filters.partialOnly ? " · Partial only" : ""}${filters.waitingConfirmation ? " · Awaiting confirmation" : ""}`,
+              `الفرع: ${filters.branch === "all" ? "الكل" : filters.branch} · الحالة: ${filters.status === "all" ? "الكل" : filters.status}${filters.discrepancyOnly ? " · الاختلافات فقط" : ""}${filters.partialOnly ? " · الجزئي فقط" : ""}${filters.waitingConfirmation ? " · بانتظار التأكيد" : ""}`,
+            )}
+            totals={t(
+              `${summary.total} lines · ${formatGrams(summary.totalRemaining)} remaining to dispatch`,
+              `${summary.total} صنف · ${formatGrams(summary.totalRemaining)} متبقٍ للصرف`,
+            )}
+          >
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">

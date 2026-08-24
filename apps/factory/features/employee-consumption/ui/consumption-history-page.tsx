@@ -33,7 +33,7 @@ import {
   TablePagination,
 } from "@/components";
 import { employeeConsumptionsApi, usersApi } from "@/lib/api";
-import { formatDate, formatDateTime, shortId, toneBadge, useFactoryTranslation, usePagination } from "@/lib";
+import { formatDate, formatDateTime, PAGE_SIZE, shortId, toneBadge, useFactoryTranslation, usePagination } from "@/lib";
 import { formatGrams } from "../domain/formatting";
 
 const statusFilters = ["all", "Submitted", "Approved", "Rejected"] as const;
@@ -164,7 +164,16 @@ export function ConsumptionHistoryPage() {
           }
           contentPadding="bare"
         >
-          <DataTableScroll>
+          <DataTableScroll
+            title={t("Employee Consumption History", "سجل استهلاك الموظفين")}
+            filterSummary={t(`Status: ${statusFilter === "all" ? "All" : statusLabel(statusFilter, t)}`, `الحالة: ${statusFilter === "all" ? "الكل" : statusLabel(statusFilter, t)}`)}
+            totals={t(
+              `${filtered.length} records · ${formatGrams(filtered.reduce((sum, row) => sum + row.lines.reduce((lineSum, line) => lineSum + line.quantityG, 0), 0))} total`,
+              `${filtered.length} سجل · ${formatGrams(filtered.reduce((sum, row) => sum + row.lines.reduce((lineSum, line) => lineSum + line.quantityG, 0), 0))} إجمالي`,
+            )}
+            onBeforePrint={() => pagination.setPageSize(Number.MAX_SAFE_INTEGER)}
+            onAfterPrint={() => pagination.setPageSize(PAGE_SIZE)}
+          >
             <Table dir={dir}>
               <TableHeader>
                 <TableRow>

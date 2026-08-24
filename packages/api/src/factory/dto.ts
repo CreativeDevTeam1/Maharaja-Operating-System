@@ -1241,6 +1241,8 @@ export type ProductionBatchResponse = {
   productionRunId?: string | null;
   productionRunCode?: string | null;
   multiplier: number;
+  /** Optional proof of the yield (photo, scale ticket) — never required. */
+  evidenceAttachmentId?: string | null;
 };
 
 export type ProductionBatchStageResponse = {
@@ -1286,6 +1288,8 @@ export type RecordFrozenOutputRequest = {
   frozenOutputWeightG: number;
   recordedAt?: string | null;
   notes?: string | null;
+  /** Optional proof of the yield (photo, scale ticket) — never required. */
+  evidenceAttachmentId?: string | null;
 };
 
 export type AcknowledgeDeviationsRequest = {

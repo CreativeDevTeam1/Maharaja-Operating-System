@@ -715,7 +715,18 @@ export function KitchenRequestsPage() {
               `عرض ${filteredRequests.length} من أصل ${tabTotal} طلبات.`,
             )}
           </p>
-          <DataTableScroll divider>
+          <DataTableScroll
+            divider
+            title={t("Kitchen Requests", "طلبات المطبخ")}
+            filterSummary={t(
+              `Area: ${areaFilter === "all" ? "All" : locations.resolveName(areaFilter)} · Status: ${statusFilter === "all" ? "All" : t(requestStatusKey[statusFilter])} · ${lifecycleFilter === "history" ? "History" : "Active"}`,
+              `المنطقة: ${areaFilter === "all" ? "الكل" : locations.resolveName(areaFilter)} · الحالة: ${statusFilter === "all" ? "الكل" : t(requestStatusKey[statusFilter])} · ${lifecycleFilter === "history" ? "سجل" : "نشط"}`,
+            )}
+            totals={t(
+              `${displayedRequests.length} requests · ${formatGrams(displayedRequests.reduce((sum, row) => sum + row.requestedGrams, 0))} requested`,
+              `${displayedRequests.length} طلب · ${formatGrams(displayedRequests.reduce((sum, row) => sum + row.requestedGrams, 0))} مطلوب`,
+            )}
+          >
             <Table>
               <TableHeader>
                 <TableRow>

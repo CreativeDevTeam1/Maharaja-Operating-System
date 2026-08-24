@@ -70,6 +70,7 @@ export function useProductionBatchesWorkspace() {
   const [draft, setDraft] = React.useState<ProductionDraft>(emptyDraft);
   const [consumeDrafts, setConsumeDrafts] = React.useState<Record<string, ConsumeDraft>>({});
   const [frozenOutputDrafts, setFrozenOutputDrafts] = React.useState<Record<string, string>>({});
+  const [frozenOutputEvidenceDrafts, setFrozenOutputEvidenceDrafts] = React.useState<Record<string, File | null>>({});
   const [deviationsByBatch, setDeviationsByBatch] = React.useState<Record<string, ProductionBatchDeviationResponse[]>>({});
   const [acknowledgmentDrafts, setAcknowledgmentDrafts] = React.useState<Record<string, AcknowledgmentDraft>>({});
   const [saving, setSaving] = React.useState(false);
@@ -218,9 +219,13 @@ export function useProductionBatchesWorkspace() {
     setSaving(true);
     setActionError(null);
     try {
+      const evidence = frozenOutputEvidenceDrafts[batchId];
+      const evidenceAttachmentId = evidence ? (await attachmentsApi.upload(evidence)).id : undefined;
       await repository.recordFrozenOutput(batchId, {
         frozenOutputWeightG: Number(frozenOutputDrafts[batchId]),
+        evidenceAttachmentId,
       });
+      setFrozenOutputEvidenceDrafts((current) => ({ ...current, [batchId]: null }));
       await load();
       return state.selected?.id === batchId ? selectBatch(batchId) : batch;
     } catch (cause) {
@@ -229,7 +234,7 @@ export function useProductionBatchesWorkspace() {
     } finally {
       setSaving(false);
     }
-  }, [frozenOutputDrafts, load, selectBatch, state.rows, state.selected]);
+  }, [frozenOutputDrafts, frozenOutputEvidenceDrafts, load, selectBatch, state.rows, state.selected]);
 
   const acknowledgeBatch = React.useCallback(async (batchId: string) => {
     const draft = acknowledgmentDrafts[batchId];
@@ -265,9 +270,13 @@ export function useProductionBatchesWorkspace() {
         });
       }
       if (action === "frozen-output") {
+        const evidence = frozenOutputEvidenceDrafts[state.selected.id];
+        const evidenceAttachmentId = evidence ? (await attachmentsApi.upload(evidence)).id : undefined;
         await repository.recordFrozenOutput(state.selected.id, {
           frozenOutputWeightG: Number(frozenOutputWeightG),
+          evidenceAttachmentId,
         });
+        setFrozenOutputEvidenceDrafts((current) => ({ ...current, [state.selected!.id]: null }));
       }
       if (action === "finalize") await repository.finalize(state.selected.id);
       const refreshed = await selectBatch(state.selected.id);
@@ -277,12 +286,13 @@ export function useProductionBatchesWorkspace() {
       setActionError(cause instanceof Error ? cause.message : "Production batch action failed.");
       return null;
     }
-  }, [consumeDraft, frozenOutputWeightG, load, selectBatch, state.selected]);
+  }, [consumeDraft, frozenOutputEvidenceDrafts, frozenOutputWeightG, load, selectBatch, state.selected]);
 
   const resetWorkflow = React.useCallback(() => {
     setDraft(emptyDraft);
     setConsumeDrafts({});
     setFrozenOutputDrafts({});
+    setFrozenOutputEvidenceDrafts({});
     setDeviationsByBatch({});
     setAcknowledgmentDrafts({});
     setActionError(null);
@@ -298,6 +308,7 @@ export function useProductionBatchesWorkspace() {
     consumeDrafts,
     frozenOutputWeightG,
     frozenOutputDrafts,
+    frozenOutputEvidenceDrafts,
     deviationsByBatch,
     acknowledgmentDrafts,
     saving,
@@ -336,6 +347,12 @@ export function useProductionBatchesWorkspace() {
     },
     updateBatchFrozenOutput: (batchId: string, value: string) =>
       setFrozenOutputDrafts((current) => ({ ...current, [batchId]: value })),
+    updateFrozenOutputEvidence: (evidence: File | null) => {
+      if (!state.selected) return;
+      setFrozenOutputEvidenceDrafts((current) => ({ ...current, [state.selected!.id]: evidence }));
+    },
+    updateBatchFrozenOutputEvidence: (batchId: string, evidence: File | null) =>
+      setFrozenOutputEvidenceDrafts((current) => ({ ...current, [batchId]: evidence })),
     updateBatchAcknowledgmentReason: (batchId: string, reason: string) =>
       setAcknowledgmentDrafts((current) => ({
         ...current,

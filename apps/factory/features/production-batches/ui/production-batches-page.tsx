@@ -58,7 +58,7 @@ import {
   TablePagination,
   UnsavedChangesGuard,
 } from "@/components";
-import { formatGrams, formatMoney, formatNumber, formatPercent, localizeValidationMessage, toneBadge, useFactoryTranslation, usePagination } from "@/lib";
+import { formatGrams, formatMoney, formatNumber, formatPercent, localizeValidationMessage, PAGE_SIZE, toneBadge, useFactoryTranslation, usePagination } from "@/lib";
 import { usersApi } from "@/lib/api";
 import { useProductionBatchesWorkspace } from "../application/use-production-batches-workspace";
 
@@ -801,6 +801,14 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                         {processCarrier ? (skuById.get(processCarrier.ingredientSkuId)?.nameEn ?? processCarrier.ingredientSkuId) : "-"}
                       </div>
                     </FieldBlock>
+                    <FieldBlock label={t("Yield evidence (optional)", "دليل المخرج (اختياري)")}>
+                      <Input
+                        type="file"
+                        accept="image/png,image/jpeg,application/pdf"
+                        disabled={process.frozenOutputWeightG != null}
+                        onChange={(event) => workspace.updateBatchFrozenOutputEvidence(process.id, event.target.files?.[0] ?? null)}
+                      />
+                    </FieldBlock>
                   </FormGrid>
 
                   <div className="mt-4 flex justify-end">
@@ -979,7 +987,15 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
       description={t("Review active and completed production batches, or resume an in-progress workflow.", "راجع دفعات الإنتاج النشطة والمكتملة أو استأنف سير عمل قيد التنفيذ.")}
       contentPadding="bare"
     >
-      <DataTableScroll>
+      <DataTableScroll
+        title={t("production.recentBatches")}
+        totals={t(
+          `${productionPatches.length} production runs · ${productionPatches.reduce((sum, patch) => sum + patch.batches.filter((batch) => batch.status === "FINALIZED").length, 0)} of ${productionPatches.reduce((sum, patch) => sum + patch.batches.length, 0)} recipes finalized`,
+          `${productionPatches.length} تشغيلة إنتاج · ${productionPatches.reduce((sum, patch) => sum + patch.batches.filter((batch) => batch.status === "FINALIZED").length, 0)} من ${productionPatches.reduce((sum, patch) => sum + patch.batches.length, 0)} وصفة تم إنهاؤها`,
+        )}
+        onBeforePrint={() => pagination.setPageSize(Number.MAX_SAFE_INTEGER)}
+        onAfterPrint={() => pagination.setPageSize(PAGE_SIZE)}
+      >
         <Table>
           <TableHeader>
             <TableRow>
