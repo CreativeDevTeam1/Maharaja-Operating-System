@@ -1374,6 +1374,9 @@ export type ProductionBatchDeviationResponse = {
   actualQtyG: number;
   variancePercent: number;
   tolerancePercent: number;
+  /** Actual minus expected: positive means more was consumed than planned. */
+  differenceG: number;
+  decision: "Exceeded" | "WithinTolerance";
   createdAt: string;
 };
 

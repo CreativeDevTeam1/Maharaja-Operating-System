@@ -524,8 +524,10 @@ export function ProductionExceptionsPage() {
                       <TableHead>{t("Ingredient", "المكوّن")}</TableHead>
                       <TableHead>{t("Expected", "المتوقع")}</TableHead>
                       <TableHead>{t("Actual", "الفعلي")}</TableHead>
+                      <TableHead>{t("Difference", "الفرق")}</TableHead>
                       <TableHead>{t("Allowed", "المسموح")}</TableHead>
                       <TableHead>{t("Variance", "الانحراف")}</TableHead>
+                      <TableHead>{t("Decision", "القرار")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -534,8 +536,14 @@ export function ProductionExceptionsPage() {
                         <TableCell>{language === "ar" ? row.ingredientNameAr : row.ingredientNameEn}</TableCell>
                         <TableCell>{formatGrams(row.expectedQtyG)}</TableCell>
                         <TableCell>{formatGrams(row.actualQtyG)}</TableCell>
+                        <TableCell>{row.differenceG >= 0 ? "+" : "−"}{formatGrams(Math.abs(row.differenceG))}</TableCell>
                         <TableCell>{formatPercent(row.tolerancePercent)}</TableCell>
                         <TableCell>{formatPercent(row.variancePercent)}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className={toneBadge[row.decision === "Exceeded" ? "danger" : "success"]}>
+                            {row.decision === "Exceeded" ? t("Exceeded", "تجاوز الحد") : t("Within tolerance", "ضمن الحد المسموح")}
+                          </Badge>
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

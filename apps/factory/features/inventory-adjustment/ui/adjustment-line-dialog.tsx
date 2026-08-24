@@ -21,7 +21,7 @@ import { FieldBlock, FieldError, FormGrid } from "@/components";
 import { shortId, useFactoryTranslation } from "@/lib";
 import type { AdjustmentDraftController } from "../application/use-adjustment-draft";
 import { formatGrams, formatMoney } from "../domain/formatting";
-import type { AdjustmentDraft, ReturnedReasonCode } from "../domain/types";
+import type { AdjustmentDraft, ReturnedReasonCode, SubmittableReasonCode } from "../domain/types";
 import { ADJUSTMENT_REASON_CODES, GM_ADJUSTMENT_REASON_CODES } from "../domain/types";
 import {
   getAdjustmentErrors,
@@ -205,7 +205,7 @@ export function AdjustmentLineDialog({
                 <FieldBlock label={t("inventoryAdjustment.reasonCode")} required>
                   <Select
                     value={draft.reasonCode}
-                    onValueChange={(value) => patchDraft({ reasonCode: value as ReturnedReasonCode })}
+                    onValueChange={(value) => patchDraft({ reasonCode: value as SubmittableReasonCode })}
                   >
                     <SelectTrigger
                       aria-label={t("inventoryAdjustment.reasonCode")}

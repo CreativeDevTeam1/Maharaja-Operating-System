@@ -7,7 +7,7 @@ import type {
   AdjustmentDraft,
   AdjustmentResult,
   AdjustmentSkuOption,
-  ReturnedReasonCode,
+  SubmittableReasonCode,
 } from "../domain/types";
 import { inventoryAdjustmentService } from "../infrastructure";
 
@@ -37,7 +37,7 @@ export type AdjustmentDraftController = {
   setSku(skuId: string): void;
   setBatch(batchId: string): void;
   setQuantity(value: string): void;
-  setReason(value: ReturnedReasonCode): void;
+  setReason(value: SubmittableReasonCode): void;
   setNotes(value: string): void;
   submit(): Promise<AdjustmentResult | null>;
 };
@@ -106,7 +106,7 @@ export function useAdjustmentDraft(allowTheft = false): AdjustmentDraftControlle
     setSubmitted(false);
   }, []);
 
-  const setReason = React.useCallback((value: ReturnedReasonCode) => {
+  const setReason = React.useCallback((value: SubmittableReasonCode) => {
     setDraft((current) => ({ ...current, reasonCode: value }));
     setSubmitted(false);
   }, []);
