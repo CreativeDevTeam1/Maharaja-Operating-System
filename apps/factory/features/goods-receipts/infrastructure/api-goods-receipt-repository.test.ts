@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { detailLines } from "../domain/calculations";
 import type { ReceiptLineInput, SkuOption } from "../domain/types";
 import { toGoodsReceiptLineRequest } from "./api-goods-receipt-repository";
+import { isMainInventoryClassification } from "../../skus/domain/types";
 
 const sku: SkuOption = {
   id: "sku-1",
@@ -19,6 +20,13 @@ function detail(line: ReceiptLineInput) {
 }
 
 describe("goods receipt API line contract", () => {
+  it("never offers Prepared or Finished SKUs on a receipt line", () => {
+    const visible = ["Raw", "Consumable", "Both", "Prepared", "Finished"]
+      .filter(isMainInventoryClassification);
+
+    expect(visible).toEqual(["Raw", "Consumable", "Both"]);
+  });
+
   it("sends credit terms, due date, and tax on the SKU line", () => {
     const result = toGoodsReceiptLineRequest(detail({
       id: "line-1",

@@ -5,6 +5,7 @@ import type {
   SubmitConsumptionInput,
 } from "../application/consumption-service";
 import type { ConsumptionLookups, ConsumptionResult } from "../domain/types";
+import { isMainInventoryClassification } from "../../skus/domain/types";
 
 export class ApiEmployeeConsumptionRepository implements EmployeeConsumptionRepository {
   async getLookups(): Promise<ConsumptionLookups> {
@@ -17,7 +18,7 @@ export class ApiEmployeeConsumptionRepository implements EmployeeConsumptionRepo
           name: item.skuNameEn || item.skuCode,
           // Employee consumption only draws down Raw or Consumable stock — Prepared
           // and Finished goods are production output, not staff-consumable material.
-          allowsEmployeeConsumption: item.classification === "Raw" || item.classification === "Consumable",
+          allowsEmployeeConsumption: isMainInventoryClassification(item.classification),
           availableUnexpiredGrams: item.quantityG,
           currentWac: item.currentWacPerG,
           fefoBatch: `${item.locationCode || "LOCATION"}:${item.locationId}`,

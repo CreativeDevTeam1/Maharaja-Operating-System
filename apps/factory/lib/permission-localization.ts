@@ -6,6 +6,7 @@ export const FACTORY_PERMISSION_CODES = [
   "inventory.read",
   "inventory.view",
   "inventory.post",
+  "goods_receipts.read",
   "goods_receipts.record",
   "safe.view",
   "safe.manage",

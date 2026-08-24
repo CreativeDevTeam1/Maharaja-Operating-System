@@ -35,6 +35,7 @@ type KpiCardProps = {
   stateMessage?: React.ReactNode
   accessibilityLabel?: string
   density?: "default" | "compact"
+  valueAlign?: "start" | "end" | "right"
   className?: string
 }
 
@@ -75,6 +76,7 @@ function KpiCard({
   stateMessage,
   accessibilityLabel,
   density = "default",
+  valueAlign = "start",
   className,
 }: KpiCardProps) {
   const labelId = React.useId()
@@ -140,7 +142,8 @@ function KpiCard({
 
             <p
               className={cn(
-                "mt-5 min-w-0 text-start font-mono text-3xl font-semibold leading-none tracking-tight text-foreground tabular-nums [overflow-wrap:anywhere]",
+                "mt-5 min-w-0 font-mono text-3xl font-semibold leading-none tracking-tight text-foreground tabular-nums [overflow-wrap:anywhere]",
+                valueAlign === "right" ? "text-right" : valueAlign === "end" ? "text-end" : "text-start",
                 density === "compact" && "text-2xl",
                 state === "error" && toneText.danger,
               )}

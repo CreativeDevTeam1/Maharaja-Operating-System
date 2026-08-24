@@ -5,15 +5,8 @@ import { Eye, PackageSearch } from "lucide-react";
 import { DataTableScroll, SectionCard, TableActionButton, TableActionCell, TableActionHead, TableEmptyRow, TablePagination } from "@/components";
 import { formatMoney, formatQuantity, translateKey, usePagination } from "@/lib";
 import {
-  CardHeaderFilters,
   DetailsDialogGrid,
   DetailsDialogItem,
-  DetailsDialogSection,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Table,
   TableBody,
   TableCell,
@@ -26,31 +19,23 @@ import {
   TabsTrigger,
   ViewDetailsDialog,
 } from "@maharaja/ui";
-import { useStockBatches } from "../../application/use-stock-batches";
-import { ProductionBatchCostDetails } from "./production-batch-cost-details";
 import { pickLanguage, type CurrentStockItem, type LanguageCode } from "../../domain/types";
+import { classificationLabel } from "../../../skus/domain/classifications";
+import { isMainInventoryClassification, MAIN_INVENTORY_CLASSIFICATIONS } from "../../../skus/domain/types";
 
-const ALL_LOCATIONS = "__all_locations__";
-const CLASSIFICATION_PREPARED = "Prepared";
-const CLASSIFICATION_FINISHED = "Finished";
-type ClassificationTab = "raw" | "prepared" | "finished";
+type ClassificationTab = (typeof MAIN_INVENTORY_CLASSIFICATIONS)[number];
 
 export function filterCurrentStockRows(
   rows: CurrentStockItem[],
   language: LanguageCode,
-  locationId: string,
   search: string,
-  classification: ClassificationTab = "raw",
+  classification?: ClassificationTab,
 ) {
-  const classificationRows = rows.filter((row) => {
-    if (classification === "prepared") return row.classification === CLASSIFICATION_PREPARED;
-    if (classification === "finished") return row.classification === CLASSIFICATION_FINISHED;
-    return row.classification !== CLASSIFICATION_PREPARED && row.classification !== CLASSIFICATION_FINISHED;
-  });
+  const classificationRows = rows.filter((row) =>
+    isMainInventoryClassification(row.classification) && (!classification || row.classification === classification));
   const query = search.trim().toLowerCase();
-  const locationRows = locationId === ALL_LOCATIONS ? classificationRows : classificationRows.filter((row) => row.locationId === locationId);
-  if (!query) return locationRows;
-  return locationRows.filter((row) => {
+  if (!query) return classificationRows;
+  return classificationRows.filter((row) => {
     const name = pickLanguage(row.skuName, language).toLowerCase();
     return row.skuCode.toLowerCase().includes(query)
       || name.includes(query)
@@ -61,71 +46,34 @@ export function filterCurrentStockRows(
 export function CurrentStockSection({
   rows,
   language,
-  selectedLocationId,
-  onLocationChange,
 }: {
   rows: CurrentStockItem[];
   language: LanguageCode;
-  selectedLocationId?: string;
-  onLocationChange?: (locationId: string) => void;
 }) {
   const isRtl = language === "ar";
   const t = (key: string, params?: Record<string, string | number>) => translateKey(isRtl ? "ar" : "en", key, params);
-  const [internalLocationId, setInternalLocationId] = React.useState(ALL_LOCATIONS);
-  const [activeClassification, setActiveClassification] = React.useState<ClassificationTab>("raw");
-  const activeLocationId = selectedLocationId ?? internalLocationId;
-  // Table search was retired; the location filter is the only narrowing control.
+  const [activeClassification, setActiveClassification] = React.useState<ClassificationTab>("Raw");
   const search = "";
-  const locationOptions = React.useMemo(
-    () =>
-      [...new Map(rows.map((row) => [row.locationId, { id: row.locationId, code: row.locationCode }])).values()].sort((a, b) =>
-        a.code.localeCompare(b.code),
-      ),
-    [rows],
-  );
   const visibleRows = React.useMemo(
-    () => filterCurrentStockRows(rows, language, activeLocationId, search, activeClassification),
-    [activeClassification, activeLocationId, language, rows, search],
+    () => filterCurrentStockRows(rows, language, search, activeClassification),
+    [activeClassification, language, rows, search],
   );
   const pagination = usePagination(visibleRows);
-
-  function handleLocationChange(value: string) {
-    if (onLocationChange) {
-      onLocationChange(value);
-      return;
-    }
-    setInternalLocationId(value);
-  }
 
   return (
     <SectionCard
       icon={PackageSearch}
       title={t("inventory.currentStock")}
       description={t("inventory.currentStockDescription")}
-      headerActions={
-        <CardHeaderFilters aria-label={t("inventory.currentStockDescription")}>
-          <Select value={activeLocationId} onValueChange={handleLocationChange}>
-            <SelectTrigger className="h-9 bg-background" aria-label={t("inventory.currentStockLocationFilter")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL_LOCATIONS}>{t("inventory.allLocations")}</SelectItem>
-              {locationOptions.map((location) => (
-                <SelectItem key={location.id} value={location.id}>
-                  {location.code}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </CardHeaderFilters>
-      }
       contentPadding="bare"
     >
       <Tabs value={activeClassification} onValueChange={(value) => setActiveClassification(value as ClassificationTab)}>
         <TabsList className="mx-4 mt-3">
-          <TabsTrigger value="raw">{t("inventory.rawMaterials")}</TabsTrigger>
-          <TabsTrigger value="prepared">{t("inventory.preparedIngredients")}</TabsTrigger>
-          <TabsTrigger value="finished">{t("inventory.finishedProducts")}</TabsTrigger>
+          {MAIN_INVENTORY_CLASSIFICATIONS.map((classification) => (
+            <TabsTrigger key={classification} value={classification}>
+              {classificationLabel(classification, language)}
+            </TabsTrigger>
+          ))}
         </TabsList>
         <TabsContent value={activeClassification}>
           <DataTableScroll className="border-t border-border">
@@ -143,7 +91,7 @@ export function CurrentStockSection({
               </TableHeader>
               <TableBody>
                 {visibleRows.length === 0 ? (
-                  <TableEmptyRow colSpan={7} message={search || activeLocationId !== ALL_LOCATIONS ? t("inventory.noCurrentStockMatches") : t("inventory.noCurrentStock")} />
+                  <TableEmptyRow colSpan={7} message={t("inventory.noCurrentStock")} />
                 ) : null}
                 {pagination.pageItems.map((row) => (
                   <CurrentStockRow
@@ -152,7 +100,6 @@ export function CurrentStockSection({
                     language={language}
                     isRtl={isRtl}
                     t={t}
-                    showCostBreakdown={activeClassification === "finished"}
                   />
                 ))}
               </TableBody>
@@ -170,20 +117,13 @@ function CurrentStockRow({
   language,
   isRtl,
   t,
-  showCostBreakdown,
 }: {
   row: CurrentStockItem;
   language: LanguageCode;
   isRtl: boolean;
   t: (key: string, params?: Record<string, string | number>) => string;
-  showCostBreakdown: boolean;
 }) {
   const [open, setOpen] = React.useState(false);
-  const [expandedBatchId, setExpandedBatchId] = React.useState<string | null>(null);
-  const batchesState = useStockBatches(
-    showCostBreakdown && open ? row.skuId : undefined,
-    showCostBreakdown && open ? row.locationId : undefined,
-  );
 
   return (
     <TableRow>
@@ -247,75 +187,6 @@ function CurrentStockRow({
             />
           </DetailsDialogGrid>
 
-          {showCostBreakdown ? (
-            <DetailsDialogSection title={t("inventory.costBreakdown")} description={t("inventory.costBreakdownDescription")}>
-              {batchesState.status === "loading" ? (
-                <p className="text-xs text-muted-foreground">{t("inventory.costBreakdownLoading")}</p>
-              ) : null}
-              {batchesState.status === "error" ? (
-                <p className="text-xs text-danger-foreground">{batchesState.error}</p>
-              ) : null}
-              {batchesState.status === "ready" && batchesState.batches.length === 0 ? (
-                <p className="text-xs text-muted-foreground">{t("inventory.costBreakdownEmpty")}</p>
-              ) : null}
-              {batchesState.status === "ready" && batchesState.batches.length > 0 ? (
-                // inline-table: dialog detail section, not a card table
-                <Table layout="content">
-                  <TableHeader>
-                    <TableRow className="border-0 hover:bg-transparent">
-                      <TableHead className="text-xs">{t("inventory.receivedAt")}</TableHead>
-                      <TableHead className="text-end text-xs">{t("inventory.quantity")}</TableHead>
-                      <TableHead className="text-end text-xs">{isRtl ? "تكلفة الوحدة" : "Unit price"}</TableHead>
-                      <TableHead className="text-end text-xs">{t("inventory.remainingValue")}</TableHead>
-                      <TableHead className="text-end text-xs">{t("inventory.action")}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {batchesState.batches.map((batch) => {
-                      const isProductionBatch = batch.sourceDocumentType === "ProductionBatch";
-                      const isExpanded = expandedBatchId === batch.id;
-                      return (
-                        <React.Fragment key={batch.id}>
-                          <TableRow>
-                            <TableCell className="font-mono text-xs text-muted-foreground">
-                              {new Date(batch.receivedAt).toLocaleDateString(isRtl ? "ar-EG" : "en-US", { timeZone: "Africa/Cairo" })}
-                            </TableCell>
-                            <TableCell className="text-end font-mono text-xs tabular-nums">
-                              <span dir="ltr">{formatQuantity(batch.remainingQtyG, row.unitOfMeasure, language)}</span>
-                            </TableCell>
-                            <TableCell className="text-end font-mono text-xs tabular-nums">
-                              <span dir="ltr">{formatMoney(batch.unitPricePerG, "EGP", 4)}</span>
-                            </TableCell>
-                            <TableCell className="text-end font-mono text-xs tabular-nums">
-                              <span dir="ltr">{formatMoney(batch.remainingValue)}</span>
-                            </TableCell>
-                            <TableCell className="text-end">
-                              {isProductionBatch ? (
-                                <button
-                                  type="button"
-                                  className="text-xs font-medium text-primary underline underline-offset-2"
-                                  onClick={() => setExpandedBatchId(isExpanded ? null : batch.id)}
-                                >
-                                  {isExpanded ? t("inventory.hideProductionDetails") : t("inventory.viewProductionDetails")}
-                                </button>
-                              ) : null}
-                            </TableCell>
-                          </TableRow>
-                          {isExpanded ? (
-                            <TableRow>
-                              <TableCell colSpan={5} className="bg-muted/20">
-                                <ProductionBatchCostDetails productionBatchId={batch.sourceDocumentId} t={t} />
-                              </TableCell>
-                            </TableRow>
-                          ) : null}
-                        </React.Fragment>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              ) : null}
-            </DetailsDialogSection>
-          ) : null}
         </ViewDetailsDialog>
       </TableActionCell>
     </TableRow>

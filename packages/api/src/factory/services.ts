@@ -43,6 +43,7 @@ import type {
   GoodsReceiptDetailResponse,
   GoodsReceiptRequest,
   GoodsReceiptResponse,
+  UpdateGoodsReceiptRequest,
   InventoryAdjustmentRequest,
   InventoryAdjustmentResponse,
   KitchenAvailabilityResponse,
@@ -681,6 +682,8 @@ export function goodsReceiptsApi(client: ApiClient) {
       client.get<GoodsReceiptDetailResponse>(`/api/factory/goods-receipts/${id}`),
     record: (body: GoodsReceiptRequest, opts?: RequestOptions) =>
       client.post<GoodsReceiptResponse>("/api/factory/goods-receipts", body, opts),
+    update: (id: string, body: UpdateGoodsReceiptRequest, opts?: RequestOptions) =>
+      client.put<GoodsReceiptDetailResponse>(`/api/factory/goods-receipts/${id}`, body, opts),
     void: (id: string, opts?: RequestOptions) =>
       client.post<GoodsReceiptDetailResponse>(`/api/factory/goods-receipts/${id}/void`, {}, opts),
     attachSignedReceipt: (id: string, attachmentId: string, opts?: RequestOptions) =>

@@ -38,7 +38,6 @@ export type RecipeDraft = RecipeLossExpectations & {
   nameAr: string;
   category: string;
   isPublic: boolean;
-  outputSkuId: string;
   bomLines: RecipeDraftLine[];
   /** "Recipe Addition": combine other recipes' outputs instead of cooking raw ingredients —
    * no cook/freeze loss, so no carrier line and no loss-factor fields apply. */
@@ -50,7 +49,6 @@ const createEmptyDraft = (): RecipeDraft => ({
   nameAr: "",
   category: "",
   isPublic: false,
-  outputSkuId: "",
   bomLines: [emptyLine()],
   isComposed: false,
   ...emptyExpectations(),
@@ -59,7 +57,6 @@ const createEmptyDraft = (): RecipeDraft => ({
 export type RecipeDraftErrors = {
   name?: string;
   category?: string;
-  outputSkuId?: string;
   bomLines: Array<{ ingredientItemId?: string; quantityPerUnit?: string }>;
   carrier?: string;
   expectedCookingLossFactor?: string;
@@ -80,7 +77,6 @@ export function validateRecipeDraft(
   const errors: RecipeDraftErrors = { bomLines: draft.bomLines.map(() => ({})) };
   if (draft.name !== undefined && !draft.name.trim()) errors.name = "Recipe name is required.";
   if (draft.category !== undefined && !draft.category.trim()) errors.category = "Category is required.";
-  if (draft.outputSkuId !== undefined && !draft.outputSkuId) errors.outputSkuId = "Choose the finished-goods SKU this recipe produces.";
   draft.bomLines.forEach((line, index) => {
     if (!line.ingredientItemId) errors.bomLines[index].ingredientItemId = "Choose an ingredient SKU.";
     if (!(Number(line.quantityPerUnit) > 0)) errors.bomLines[index].quantityPerUnit = "Quantity per unit must be greater than zero.";
@@ -105,7 +101,6 @@ export function hasRecipeDraftErrors(errors: RecipeDraftErrors): boolean {
   return Boolean(
     errors.name ||
     errors.category ||
-    errors.outputSkuId ||
     errors.carrier ||
     errors.componentCount ||
     errors.expectedCookingLossFactor ||
@@ -143,7 +138,6 @@ function toCreateRequest(draft: RecipeDraft): RecipeCreateRequest {
     nameAr: draft.nameAr.trim() || null,
     category: draft.category.trim(),
     isPublic: draft.isPublic,
-    outputSkuId: draft.outputSkuId,
     bomLines: draft.bomLines
       .filter((line) => line.ingredientItemId && Number(line.quantityPerUnit) > 0)
       .map(toBomLineRequest),

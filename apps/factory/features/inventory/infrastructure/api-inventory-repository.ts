@@ -3,6 +3,7 @@ import type {
   LocationResponse,
   Sku,
 } from "@maharaja/api/factory";
+import { isApiError } from "@maharaja/api/errors";
 import {
   branchRequestsApi,
   deadLettersApi,
@@ -18,6 +19,7 @@ import {
 import { shortId } from "../../../lib/formatting";
 import { translateKey } from "../../../lib/i18n";
 import { localizedCodeLabel, localizedName } from "../../../lib/localized-name";
+import { isMainInventoryClassification } from "../../skus/domain/types";
 import type { FactoryInventoryRepository } from "../application/inventory-service";
 import type { Bilingual, CurrentStockItem, InventoryWorkspaceOverview, LowStockItem } from "../domain/types";
 
@@ -143,20 +145,71 @@ export function mapCurrentStock(row: CurrentStockResponse): CurrentStockItem {
     currentWacPerG: row.currentWacPerG,
     currentWacPerUnit,
     stockValue: row.stockValue,
+    earliestExpiry: row.earliestExpiry ?? null,
   };
 }
 
-function stockToLowStock(items: CurrentStockItem[]): LowStockItem[] {
-  return [...items]
-    .sort((a, b) => a.quantity - b.quantity)
-    .slice(0, 5)
-    .map((item) => ({
+export function stockToLowStock(items: CurrentStockItem[], skus: Map<string, Sku>): LowStockItem[] {
+  return items
+    .flatMap((item) => {
+      const sku = skus.get(item.skuId);
+      const threshold = sku?.lowStockThresholdG;
+      return sku?.isActive !== false && threshold != null && item.quantityG <= threshold ? [{ item, threshold }] : [];
+    })
+    .sort((a, b) => (a.item.quantityG / Math.max(a.threshold, 1)) - (b.item.quantityG / Math.max(b.threshold, 1)))
+    .map(({ item, threshold }) => ({
       name: bilingual(
         `${item.skuName.en} · ${item.locationCode}`,
         `${item.skuName.ar} · ${item.locationCode}`,
       ),
-      value: formatQuantityG(item.quantity, item.unitOfMeasure),
-      reorder: item.quantity <= 0 ? translateKey("en", "inventory.review") : formatQuantityG(item.quantity * 2, item.unitOfMeasure),
+      value: formatQuantityG(item.quantityG),
+      reorder: formatQuantityG(threshold),
+    }));
+}
+
+export async function fetchAllPages<T>(
+  load: (params: { limit: number; offset: number }) => Promise<T[]>,
+  limit = 500,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (let offset = 0; ; offset += limit) {
+    const page = await load({ limit, offset });
+    rows.push(...page);
+    if (page.length < limit) return rows;
+  }
+}
+
+export async function allowForbidden<T>(load: Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await load;
+  } catch (error) {
+    if (isApiError(error) && error.status === 403) return fallback;
+    throw error;
+  }
+}
+
+export function stockToExpiry(
+  items: CurrentStockItem[],
+  today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date()),
+) {
+  const dayMs = 86_400_000;
+
+  return items
+    .flatMap((item) => {
+      if (!item.earliestExpiry) return [];
+      const days = Math.round((Date.parse(`${item.earliestExpiry}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / dayMs);
+      return days <= 7 ? [{ item, days }] : [];
+    })
+    .sort((a, b) => a.days - b.days)
+    .map(({ item, days }) => ({
+      name: item.skuName,
+      remaining: days < 0
+        ? catalog("inventory.expired")
+        : days === 0
+          ? bilingual("Expires today", "تنتهي اليوم")
+          : catalog("duration.days", { count: days }),
+      tone: days <= 0 ? "danger" as const : "warning" as const,
+      units: formatQuantityG(item.quantityG),
     }));
 }
 
@@ -210,23 +263,24 @@ export class ApiFactoryInventoryRepository implements FactoryInventoryRepository
       // ponytail: not every role that loads this overview has permission for every
       // slice (e.g. kitchen managers can't see goods receipts/branch requests/adjustments) -
       // degrade those to empty instead of failing the whole workspace on one 403.
-      goodsReceiptsApi.list({ limit: 100, offset: 0 }).catch(() => []),
-      kitchenRequestsApi.list({ limit: 100, offset: 0 }).catch(() => []),
-      branchRequestsApi.list({ limit: 100, offset: 0 }).catch(() => []),
-      employeeConsumptionsApi.list({ limit: 100, offset: 0 }).catch(() => []),
-      inventoryAdjustmentsApi.list({ limit: 100, offset: 0 }).catch(() => []),
-      deadLettersApi.list({ destination: "Financial", limit: 100 }).catch(() => []),
+      fetchAllPages((params) => goodsReceiptsApi.list(params)).catch(() => []),
+      allowForbidden(fetchAllPages((params) => kitchenRequestsApi.list(params)), []),
+      allowForbidden(fetchAllPages((params) => branchRequestsApi.list(params)), []),
+      fetchAllPages((params) => employeeConsumptionsApi.list(params)).catch(() => []),
+      allowForbidden(fetchAllPages((params) => inventoryAdjustmentsApi.list(params)), []),
+      deadLettersApi.list({ destination: "Financial", limit: 500 }).catch(() => []),
       factoryAdminApi.dashboard().catch(() => null),
       locationsApi.list({ isActive: true }),
       skusApi.list({ includeInactive: true }),
     ]);
 
     const currentStock = stockRows
-      .filter((row) => row.locationCode === "FACTORY-MAIN" && row.classification === "Raw")
+      .filter((row) => row.locationCode === "FACTORY-MAIN" && isMainInventoryClassification(row.classification))
       .map(mapCurrentStock);
-    const lowStock = stockToLowStock(currentStock);
     const locationsById = new Map(locations.map((row) => [row.id, row]));
     const skusById = new Map(skus.map((row) => [row.id, row]));
+    const lowStock = stockToLowStock(currentStock, skusById);
+    const expiry = stockToExpiry(currentStock);
     const failedFinancialIds = new Set(deadLetters.map((row: { recordId: string }) => row.recordId));
 
     const wacSpikes = receiptRows
@@ -251,10 +305,9 @@ export class ApiFactoryInventoryRepository implements FactoryInventoryRepository
       .map(({ rawDelta: _rawDelta, ...row }) => row);
 
     const deliveryExceptions = [
-      ...kitchenRows.filter((row) => row.status.toLowerCase().includes("discrep") || row.status.toLowerCase().includes("partial")),
-      ...branchRows.filter((row) => row.status.toLowerCase().includes("discrep") || row.status.toLowerCase().includes("partial")),
+      ...kitchenRows.filter((row) => row.status.toUpperCase() === "DISCREPANCY_REVIEW"),
+      ...branchRows.filter((row) => row.status.toUpperCase() === "DISCREPANCY_REVIEW"),
     ]
-      .slice(0, 5)
       .map((row) => ({
         ref: shortRef("branchLocationId" in row ? "BR" : "KR", row.id),
         party: "branchLocationId" in row ? locationLabel(locationsById, row.branchLocationId, "inventory.branch") : catalog("inventory.kitchen"),
@@ -312,7 +365,7 @@ export class ApiFactoryInventoryRepository implements FactoryInventoryRepository
         total: quantitySummary(row.lines, skusById, (line) => line.itemId, (line) => line.requestedQtyG),
         missing: statusPair(row.status),
       })),
-      pending: kitchenRows.filter((row) => row.approvedAt && !row.dispatchedAt).slice(0, 4).map((row) => ({
+      pending: kitchenRows.filter((row) => ["APPROVED_FULL", "APPROVED_PARTIAL"].includes(row.status.toUpperCase()) && !row.dispatchedAt).map((row) => ({
         ref: shortRef("KR", row.id),
         station: firstLineLabel(skusById, row),
         lines: row.lines.length,
@@ -327,7 +380,7 @@ export class ApiFactoryInventoryRepository implements FactoryInventoryRepository
     };
 
     const branchDistribution = {
-      gmApproved: branchRows.filter((row) => row.approvedAt).slice(0, 5).map((row) => ({
+      gmApproved: branchRows.filter((row) => ["APPROVED_FULL", "APPROVED_PARTIAL"].includes(row.status.toUpperCase()) && !row.dispatchedAt).map((row) => ({
         ref: row.externalRequestNumber ?? shortRef("BR", row.id),
         branch: locationLabel(locationsById, row.branchLocationId, "inventory.branch"),
         lines: row.lines.length,
@@ -382,7 +435,7 @@ export class ApiFactoryInventoryRepository implements FactoryInventoryRepository
     };
 
     const inventoryAdjustments = {
-      pending: adjustmentRows.filter((row) => row.status.toLowerCase().includes("pending")).slice(0, 9).map((row) => ({
+      pending: adjustmentRows.filter((row) => row.status.toUpperCase() === "SUBMITTED").map((row) => ({
         ref: row.adjustmentNumber,
         type: reasonPair(row.reasonCode),
         description: notePair(row.notes, row.status),
@@ -450,11 +503,8 @@ export class ApiFactoryInventoryRepository implements FactoryInventoryRepository
     };
 
     const overview: InventoryWorkspaceOverview = {
-      urgentCount: lowStock.length + deliveryExceptions.length + financeFailures.length,
-      pendingCount:
-        (dashboard?.pendingApprovalCount ?? 0) +
-        kitchenRows.filter((row) => row.status.toLowerCase().includes("pending")).length +
-        branchRows.filter((row) => row.status.toLowerCase().includes("pending")).length,
+      urgentCount: lowStock.length + expiry.length + deliveryExceptions.length,
+      pendingCount: inventoryAdjustments.pending.length,
       goodsReceiving,
       kitchenDispatch,
       branchDistribution,
@@ -463,7 +513,7 @@ export class ApiFactoryInventoryRepository implements FactoryInventoryRepository
       currentStock,
       alerts: {
         lowStock,
-        expiry: [],
+        expiry,
         wacSpikes,
         deliveryExceptions,
         financeFailures,

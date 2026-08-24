@@ -6,12 +6,12 @@ export type {
   UnitOfMeasureDefinition,
 } from "@maharaja/api/factory";
 
-export type SupplierOption = {
-  id: string;
-  name: string;
-};
+export const MAIN_INVENTORY_CLASSIFICATIONS = ["Raw", "Consumable", "Both"] as const;
+export const CREATE_SKU_CLASSIFICATIONS = MAIN_INVENTORY_CLASSIFICATIONS;
 
-export const CREATE_SKU_CLASSIFICATIONS = ["Raw", "Consumable"] as const;
+export function isMainInventoryClassification(value: string): boolean {
+  return MAIN_INVENTORY_CLASSIFICATIONS.some((classification) => classification === value);
+}
 
 export const EMPTY_SKU_FORM = {
   code: "",

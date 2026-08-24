@@ -1,7 +1,7 @@
-import { skusApi, suppliersApi } from "../../../lib/api";
+import { skusApi } from "../../../lib/api";
 import type { SkuLookupsRepository, SkuRepository } from "../application/sku-service";
 import { DEFAULT_CLASSIFICATIONS } from "../domain/types";
-import type { ListSkusParams, Sku, SkuCreate, SkuUpdate, SupplierOption } from "../domain/types";
+import type { ListSkusParams, Sku, SkuCreate, SkuUpdate } from "../domain/types";
 
 export class ApiSkuRepository implements SkuRepository {
   async list(params?: ListSkusParams): Promise<Sku[]> {
@@ -45,12 +45,4 @@ export class ApiSkuLookupsRepository implements SkuLookupsRepository {
     }
   }
 
-  async getActiveSuppliers(): Promise<SupplierOption[]> {
-    try {
-      const suppliers = await suppliersApi.list({ includeInactive: false });
-      return suppliers.map((s) => ({ id: s.id, name: s.name }));
-    } catch {
-      return [];
-    }
-  }
 }

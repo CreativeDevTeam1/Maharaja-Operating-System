@@ -9,6 +9,7 @@ export const demoSavedReceipt: SavedReceiptDetail = {
   signedReceiptAttachmentId: null,
   purchaseInvoiceId: "PI-2026-DEMO",
   invoiceDate: "2026-06-18T00:00:00.000Z",
+  notes: null,
   receivedDate: "2026-06-20T09:30:00.000Z",
   backdatedDays: 2,
   financialPushStatus: "Pushed",

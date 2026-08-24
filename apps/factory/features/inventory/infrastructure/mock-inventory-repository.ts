@@ -143,6 +143,7 @@ export const mockInventoryWorkspaceOverview: InventoryWorkspaceOverview = {
       currentWacPerG: 0.024,
       currentWacPerUnit: 0.024,
       stockValue: 192,
+      earliestExpiry: null,
     },
     {
       skuId: "mock-olive-oil",
@@ -157,6 +158,7 @@ export const mockInventoryWorkspaceOverview: InventoryWorkspaceOverview = {
       currentWacPerG: 0.075,
       currentWacPerUnit: 0.075,
       stockValue: 225,
+      earliestExpiry: null,
     },
   ],
   alerts: {

@@ -72,6 +72,10 @@ export type Sku = TimestampedEntity &
     unitOfMeasure: string;
     supplierId: string | null;
     supplierName: string | null;
+    currentStockG?: number;
+    currentWacPerG?: number;
+    lowStockThresholdG?: number | null;
+    wacSpikeThresholdPercent?: number | null;
     deviationTolerancePercent: number;
     isActive: boolean;
   };
@@ -1121,8 +1125,6 @@ export type RecipeCreateRequest = {
   nameAr?: string | null;
   category: string;
   isPublic: boolean;
-  /** The finished-goods SKU this recipe produces. Every batch started from it books here. */
-  outputSkuId: string;
   bomLines: RecipeBomLineRequest[];
   /** A plan, not a price: measured against what the stages actually weigh. */
   expectedCookingLossFactor: number;
@@ -1429,6 +1431,12 @@ export type GoodsReceiptDetailResponse = GoodsReceiptResponse & {
   notes: string | null;
   attachmentId: string | null;
   signedReceiptAttachmentId: string | null;
+};
+
+export type UpdateGoodsReceiptRequest = {
+  invoiceNumber: string;
+  invoiceDate: string;
+  notes?: string | null;
 };
 
 export type GoodsReceiptLineResponse = {

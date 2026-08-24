@@ -31,6 +31,14 @@ import {
   type AdjustmentErrorKey,
 } from "../domain/validation";
 
+const reasonTranslationKeys: Record<ReturnedReasonCode, string> = {
+  SPOILAGE: "reasonCode.spoilage",
+  COUNT_VARIANCE: "reasonCode.countVariance",
+  EXPIRY: "reasonCode.expiry",
+  OTHER: "reasonCode.other",
+  THEFT: "reasonCode.theft",
+};
+
 export type AdjustmentLineDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -208,7 +216,7 @@ export function AdjustmentLineDialog({
                     <SelectContent>
                       {reasonCodes.map((reason) => (
                         <SelectItem key={reason} value={reason}>
-                          {reason}
+                          {t(reasonTranslationKeys[reason])}
                         </SelectItem>
                       ))}
                     </SelectContent>

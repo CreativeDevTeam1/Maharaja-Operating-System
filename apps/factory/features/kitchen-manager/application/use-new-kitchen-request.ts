@@ -3,6 +3,7 @@
 import * as React from "react";
 import type { CurrentStockResponse, LocationResponse, Sku } from "@maharaja/api/factory";
 import { inventoryApi, kitchenRequestsApi, locationsApi, skusApi } from "@/lib/api";
+import { isMainInventoryClassification } from "../../skus/domain/types";
 
 const MAIN_INVENTORY_CODE = "FACTORY-MAIN";
 const DRAFT_KEY = "factory.kitchen.new-request.draft";
@@ -66,18 +67,19 @@ export function useNewKitchenRequest({ enabled = true }: { enabled?: boolean } =
       locationsApi.list({ type: "Kitchen", isActive: true }).catch(() => [] as LocationResponse[]),
     ])
       .then(([skuRows, locationRows]) => {
-        setSkus(skuRows);
+        const mainInventorySkus = skuRows.filter((sku) => isMainInventoryClassification(sku.classification));
+        setSkus(mainInventorySkus);
         setKitchenLocations(locationRows);
         if (draft) {
           setDestinationLocationId(draft.destinationLocationId ?? "");
           setNeedByDate(draft.needByDate ?? "");
           const draftLines = draft.lines?.length
             ? draft.lines.map((line) => ({ id: newLineId(), itemId: line.itemId, requestedQtyG: line.requestedQtyG }))
-            : [newLine(skuRows[0]?.id ?? "")];
+            : [newLine(mainInventorySkus[0]?.id ?? "")];
           setLines(draftLines);
           setDraftRestored(true);
         } else {
-          setLines([newLine(skuRows[0]?.id ?? "")]);
+          setLines([newLine(mainInventorySkus[0]?.id ?? "")]);
         }
         setStatus("ready");
       })

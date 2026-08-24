@@ -112,7 +112,7 @@ export function KitchenPrepPage() {
       .currentStock({ locationId })
       .then((rows) => {
         if (!active) return;
-        setStock(rows.filter((row) => row.locationId === locationId && row.quantityG > 0 && row.classification === "Raw"));
+        setStock(rows.filter((row) => row.locationId === locationId && row.quantityG > 0 && ["Raw", "Both"].includes(row.classification)));
         setSkuId("");
         setRawInput("");
         setWeightOut("");
