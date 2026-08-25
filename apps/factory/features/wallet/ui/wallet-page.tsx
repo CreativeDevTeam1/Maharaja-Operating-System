@@ -153,7 +153,15 @@ export function WalletPage() {
             </MiniKpiGrid>
 
             <SectionCard icon={HandCoins} title={t("Outstanding supplier dues", "مستحقات الموردين القائمة")} description={t("Each credit SKU line is paid separately and may be settled in parts.", "كل بند صنف آجل يُدفع بصورة مستقلة ويمكن تسويته على دفعات.")}>
-              <DataTableScroll>
+              <DataTableScroll
+                printable
+                title={t("Safe movement ledger", "سجل حركة الخزنة")}
+                filterSummary={t(
+                  `Movement: ${transactionType} · Search: ${search || "All"}`,
+                  `الحركة: ${transactionType} · البحث: ${search || "الكل"}`,
+                )}
+                totals={`${t("Current Safe balance", "رصيد الخزنة الحالي")}: ${money(data.balance)}`}
+              >
                 <Table className="min-w-[70rem]" scrollLabel={t("Supplier dues", "مستحقات الموردين")}>
                   <TableHeader><TableRow>
                     <TableHead>{t("Supplier", "المورد")}</TableHead><TableHead>{t("Invoice", "الفاتورة")}</TableHead>

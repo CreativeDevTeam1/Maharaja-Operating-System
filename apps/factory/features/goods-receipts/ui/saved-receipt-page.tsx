@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import {
   Boxes,
@@ -46,6 +45,7 @@ import {
   MetricGrid,
   PageContainer,
   PageHeader,
+  PrintDocumentHeader,
   SectionCard,
   StatusBanner,
 } from "@/components";
@@ -281,20 +281,11 @@ export function SavedReceiptPage() {
       />
 
       <div className="receipt-print-root space-y-5">
-        <header className="receipt-print-header receipt-print-only hidden border-b-2 border-foreground pb-4">
-          <div className="flex items-start justify-between gap-6">
-            <div className="flex items-center gap-3">
-              <Image src="/Responsive-logo-light-mode.svg" alt="Maharaja" width={64} height={64} priority className="size-16 object-contain" />
-              <div>
-                <p className="text-xl font-bold">{t("Goods receipt", "استلام بضاعة")}</p>
-              </div>
-            </div>
-            <div className="text-end">
-              <p className="font-mono text-base font-bold" dir="ltr">{receipt.invoiceNumber}</p>
-              <p className="mt-1 text-xs">{formatDateTime(receipt.receivedDate)}</p>
-            </div>
-          </div>
-        </header>
+        <PrintDocumentHeader
+          title={t("Goods receipt", "استلام بضاعة")}
+          reference={<span className="font-mono" dir="ltr">{receipt.invoiceNumber}</span>}
+          meta={formatDateTime(receipt.receivedDate)}
+        />
 
         {error ? <StatusBanner tone="danger" title={t("goodsReceipts.receiptLoadFailed")} description={error} /> : null}
         {editNotice ? <StatusBanner tone="success" title={t("Invoice edit", "تعديل الفاتورة")} description={editNotice} /> : null}

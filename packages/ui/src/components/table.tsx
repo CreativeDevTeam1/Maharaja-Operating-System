@@ -32,7 +32,7 @@ type TableProps = React.ComponentProps<"table"> & {
   containerClassName?: string
   /** Accessible name for the keyboard-scrollable viewport. */
   scrollLabel?: string
-  /** Tables are printable by default; disable only for non-record layout tables. */
+  /** Enable only for business records deliberately designed for printing. */
   printable?: boolean
 }
 
@@ -41,7 +41,7 @@ function Table({
   containerClassName,
   dir,
   layout = "fixed",
-  printable = true,
+  printable = false,
   scrollLabel,
   ...props
 }: TableProps) {

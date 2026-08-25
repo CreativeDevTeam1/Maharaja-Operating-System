@@ -717,6 +717,7 @@ export function KitchenRequestsPage() {
           </p>
           <DataTableScroll
             divider
+            printable
             title={t("Kitchen Requests", "طلبات المطبخ")}
             filterSummary={t(
               `Area: ${areaFilter === "all" ? "All" : locations.resolveName(areaFilter)} · Status: ${statusFilter === "all" ? "All" : t(requestStatusKey[statusFilter])} · ${lifecycleFilter === "history" ? "History" : "Active"}`,

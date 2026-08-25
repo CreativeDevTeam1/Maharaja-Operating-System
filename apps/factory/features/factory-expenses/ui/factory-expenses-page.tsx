@@ -142,7 +142,15 @@ export function FactoryExpensesPage() {
               <Input aria-label={t("From date", "من تاريخ")} type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
               <Input aria-label={t("To date", "إلى تاريخ")} type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
             </div>
-            <DataTableScroll>
+            <DataTableScroll
+              printable
+              title={t("Factory expense register", "سجل مصروفات المصنع")}
+              filterSummary={t(
+                `Category: ${category} · Status: ${status} · From: ${dateFrom || "All"} · To: ${dateTo || "All"}`,
+                `الفئة: ${category} · الحالة: ${status} · من: ${dateFrom || "الكل"} · إلى: ${dateTo || "الكل"}`,
+              )}
+              totals={`${t("Total", "الإجمالي")}: ${money(filtered.reduce((sum, row) => sum + (row.status === "Recorded" ? row.amount : 0), 0))}`}
+            >
               <Table className="min-w-[72rem]" scrollLabel={t("Factory expense register", "سجل مصروفات المصنع")}><TableHeader><TableRow>
                 <TableHead>{t("Expense number", "رقم المصروف")}</TableHead><TableHead>{t("Date", "التاريخ")}</TableHead><TableHead>{t("Category", "الفئة")}</TableHead>
                 <TableHead>{t("Description", "البيان")}</TableHead><TableHead>{t("Payee", "المستفيد")}</TableHead><TableHead>{t("Recorded by", "سجله")}</TableHead>
