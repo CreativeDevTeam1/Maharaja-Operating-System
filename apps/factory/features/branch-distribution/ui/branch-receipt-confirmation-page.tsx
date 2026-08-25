@@ -130,7 +130,7 @@ export function BranchReceiptConfirmationPage() {
                               return (
                                 <TableRow key={line.id}>
                                   <TableCell className="font-mono text-xs">{shortId(line.id)}</TableCell>
-                                  <TableCell className="font-mono text-xs">{shortId(line.skuId, "SKU")}</TableCell>
+                                  <TableCell className="text-xs">{line.skuName ?? shortId(line.skuId, "SKU")}</TableCell>
                                   <TableCell className="font-mono text-xs">{formatGrams(dispatched)}</TableCell>
                                   <TableCell>
                                     <Input

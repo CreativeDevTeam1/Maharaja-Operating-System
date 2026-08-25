@@ -1,4 +1,4 @@
-// Inventory Adjustments beyond THEFT: SPOILAGE, COUNT_VARIANCE, EXPIRY, OTHER.
+// Inventory write-offs: SPOILAGE and EXPIRY. THEFT remains GM-only.
 // Unlike THEFT, none of these require a written explanation and all four are
 // visible to an Inventory Manager in the UI. But approval is GM-only for every
 // reason code (IM has submit rights, never approve rights) — and, same as THEFT,
@@ -130,11 +130,11 @@ try {
   banner("PHASE 2 PASSED — approved, 200 g deducted, transfer voucher generated.");
 
   // ─────────────── PHASE 3 — IM cannot approve even their OWN submission (API) ───────────────
-  banner("PHASE 3 — Inventory Manager tries to approve their own COUNT_VARIANCE submission directly (API).\nIM has zero approve rights for ANY reason code, so this isn't even a self-approval test — it's a flat permission gate.");
+  banner("PHASE 3 — Inventory Manager tries to approve their own EXPIRY submission directly (API).\nIM has zero approve rights for ANY reason code, so this isn't even a self-approval test — it's a flat permission gate.");
   const created3 = await api("/api/factory/inventory-adjustments", {
     token: inventory.token, method: "POST", expected: 201,
     body: {
-      reasonCode: "COUNT_VARIANCE",
+      reasonCode: "EXPIRY",
       sourceLocationId: factoryMain.id,
       notes: null,
       lines: [{ skuId: submittedSkuId, quantityG: 50, notes: null }],
@@ -142,16 +142,16 @@ try {
   });
   const blockedSelfApprove = await api(`/api/factory/inventory-adjustments/${created3.data.id}/approve`, { token: inventory.token, method: "POST" });
   if (blockedSelfApprove.status !== 403) throw new Error(`Expected 403 for IM approving their own submission, got ${blockedSelfApprove.status}`);
-  banner("PHASE 3 PASSED — Inventory Manager blocked (403) from approving their own COUNT_VARIANCE adjustment.");
+  banner("PHASE 3 PASSED — Inventory Manager blocked (403) from approving their own EXPIRY adjustment.");
 
   // ─────────────── PHASE 4 — GM submits AND approves their own non-theft adjustment ───────────────
-  banner("PHASE 4 — GM submits an OTHER-reason adjustment and approves it themselves (API).\nNo self-approval guard exists for this entity at all — testing whether it actually goes through, same asymmetry found earlier with Employee Consumption.");
+  banner("PHASE 4 — GM submits an EXPIRY adjustment and approves it themselves (API).\nTesting whether GM self-approval goes through, same asymmetry found earlier with Employee Consumption.");
   const created4 = await api("/api/factory/inventory-adjustments", {
     token: gm.token, method: "POST", expected: 201,
     body: {
-      reasonCode: "OTHER",
+      reasonCode: "EXPIRY",
       sourceLocationId: factoryMain.id,
-      notes: "Miscellaneous correction.",
+      notes: "Expired stock write-off.",
       lines: [{ skuId: submittedSkuId, quantityG: 25, notes: null }],
     },
   });

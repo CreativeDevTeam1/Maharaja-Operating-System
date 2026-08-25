@@ -44,6 +44,12 @@ describe("validateSkuForm", () => {
     expect(errors).toEqual({});
   });
 
+  it("rejects system-generated and retired classifications", () => {
+    for (const classification of ["Prepared", "Finished", "Packaging"])
+      expect(validateSkuForm({ ...EMPTY_SKU_FORM, classification }).classification)
+        .toBe("Classification must be Raw, Consumable, or Both.");
+  });
+
   it("rejects units outside grams, milliliters, and pieces", () => {
     const errors = validateSkuForm({
       ...EMPTY_SKU_FORM,

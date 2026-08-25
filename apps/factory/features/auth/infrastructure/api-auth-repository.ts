@@ -5,7 +5,6 @@ import { authApi, currentUserApi } from "../../../lib/api";
 
 const roleMap: Record<string, AuthRole> = {
   GeneralManager: "general_manager",
-  SuperManager: "super_manager",
   KitchenManager: "kitchen_manager",
   InventoryManager: "inventory_manager",
   FactoryAdmin: "factory_admin",

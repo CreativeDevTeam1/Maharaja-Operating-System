@@ -111,6 +111,14 @@ export type SavedReceiptDetail = {
   lines: SavedReceiptLine[];
 };
 
+export type ReceiptEditInput = {
+  invoiceNumber: string;
+  invoiceDate: string;
+  notes: string | null;
+  reason?: string | null;
+  lines: Array<{ inventoryBatchId: string; quantityReceived: number; unitCost: number }>;
+};
+
 export type SavedReceiptSummary = {
   purchaseInvoiceId: string;
   invoiceNumber: string;

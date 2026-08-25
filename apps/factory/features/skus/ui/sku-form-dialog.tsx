@@ -35,7 +35,6 @@ export type SkuFormDialogProps = {
   onOpenChange(open: boolean): void;
   mode: DialogMode;
   target: Sku | null;
-  classifications: string[];
   unitsOfMeasure: UnitOfMeasureDefinition[];
   language: LanguageCode;
   canSetDeviationStandards: boolean;
@@ -63,7 +62,6 @@ function initialFormFor(mode: DialogMode, target: Sku | null): SkuCreate {
       nameAr: target.nameAr,
       classification: target.classification,
       unitOfMeasure: target.unitOfMeasure,
-      supplierId: null,
       deviationTolerancePercent: target.deviationTolerancePercent,
     };
   }
@@ -73,7 +71,6 @@ function initialFormFor(mode: DialogMode, target: Sku | null): SkuCreate {
 function SkuFormBody({
   mode,
   target,
-  classifications,
   unitsOfMeasure,
   language,
   canSetDeviationStandards,
@@ -83,7 +80,6 @@ function SkuFormBody({
   t,
 }: SkuFormDialogProps & { onClose(): void }) {
   const [form, setForm] = React.useState<SkuCreate>(() => initialFormFor(mode, target));
-  const classificationOptions = mode === "create" ? CREATE_SKU_CLASSIFICATIONS : classifications;
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   // Per-field, not a single banner: a save blocked on three empty fields has to
@@ -101,7 +97,11 @@ function SkuFormBody({
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const errors = validateSkuForm(form, unitsOfMeasure.map((unit) => unit.code));
+    const errors = validateSkuForm(
+      form,
+      unitsOfMeasure.map((unit) => unit.code),
+      mode === "create" ? CREATE_SKU_CLASSIFICATIONS : [],
+    );
     setFieldErrors(errors);
     if (Object.keys(errors).length) {
       setError(null);
@@ -113,7 +113,6 @@ function SkuFormBody({
       if (mode === "create") {
         await onCreate({
           ...form,
-          supplierId: null,
           deviationTolerancePercent: canSetDeviationStandards
             ? form.deviationTolerancePercent
             : undefined,
@@ -124,7 +123,6 @@ function SkuFormBody({
           nameAr: form.nameAr,
           classification: form.classification,
           unitOfMeasure: form.unitOfMeasure,
-          supplierId: null,
           deviationTolerancePercent: canSetDeviationStandards
             ? form.deviationTolerancePercent
             : undefined,
@@ -230,7 +228,7 @@ function SkuFormBody({
           <section className="grid grid-cols-1 gap-5 border-t pt-5 sm:grid-cols-2">
             <div className="space-y-2">
               <Label id="sku-class-label">
-                {t("skus.classification")} <span className="text-destructive">*</span>
+                {t("skus.classification")} {mode === "create" ? <span className="text-destructive">*</span> : null}
               </Label>
               {mode === "create" ? (
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" role="group" aria-labelledby="sku-class-label">
@@ -255,16 +253,9 @@ function SkuFormBody({
                   })}
                 </div>
               ) : (
-                <Select value={form.classification} onValueChange={(value) => setField("classification", value)}>
-                  <SelectTrigger id="sku-class" aria-invalid={Boolean(fieldErrors.classification)}>
-                    <SelectValue placeholder={t("skus.selectClassification")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {classificationOptions.map((cls) => (
-                      <SelectItem key={cls} value={cls}>{classificationLabel(cls, language)}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <div className="rounded-lg border bg-muted/30 px-3 py-2 text-sm" aria-labelledby="sku-class-label">
+                  {classificationLabel(form.classification, language)}
+                </div>
               )}
               {fieldErrors.classification ? <FieldError message={fieldErrors.classification} /> : null}
             </div>

@@ -55,7 +55,7 @@ export function SkusPage() {
     includeInactive: status !== "active",
     classification: undefined,
   });
-  const { classifications, unitsOfMeasure } = useSkuLookups();
+  const { unitsOfMeasure } = useSkuLookups();
 
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [dialogMode, setDialogMode] = React.useState<"create" | "edit">("create");
@@ -70,8 +70,7 @@ export function SkusPage() {
       return (
         s.code.toLowerCase().includes(q) ||
         s.nameEn.toLowerCase().includes(q) ||
-        s.nameAr.includes(q) ||
-        (s.supplierName ?? "").toLowerCase().includes(q)
+        s.nameAr.includes(q)
       );
     });
   }, [list.items, search, status]);
@@ -242,7 +241,6 @@ export function SkusPage() {
         onOpenChange={setDialogOpen}
         mode={dialogMode}
         target={editTarget}
-        classifications={classifications}
         unitsOfMeasure={unitsOfMeasure}
         language={language}
         canSetDeviationStandards={user?.role === "general_manager"}

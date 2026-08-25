@@ -202,6 +202,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
         ),
       ]
     : [];
+  const skuById = new Map(workspace.skus.map((sku) => [sku.id, sku]));
   /** One weigh-in row per ingredient: what the recipe expects beside what the scale said. */
   const consumeRowsFor = (batch: ProductionBatchResponse) => batch.ingredients.map((ingredient) => {
     const entered = String(
@@ -211,14 +212,20 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
     );
     const actual = Number(entered);
     const valid = entered.trim() !== "" && Number.isFinite(actual) && actual > 0;
+    const sku = skuById.get(ingredient.ingredientSkuId);
+    const variancePercent = valid && ingredient.plannedQuantityG > 0
+      ? ((actual - ingredient.plannedQuantityG) / ingredient.plannedQuantityG) * 100
+      : null;
     return {
       ingredient,
+      sku,
       entered,
       valid,
-      variancePercent:
-        valid && ingredient.plannedQuantityG > 0
-          ? ((actual - ingredient.plannedQuantityG) / ingredient.plannedQuantityG) * 100
-          : null,
+      variancePercent,
+      differenceQtyG: valid ? actual - ingredient.plannedQuantityG : null,
+      exceedsTolerance: variancePercent == null || sku == null
+        ? null
+        : Math.abs(variancePercent) > sku.deviationTolerancePercent,
     };
   });
   const consumeRows = selected ? consumeRowsFor(selected) : [];
@@ -242,7 +249,6 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
   const recipeByVersionId = new Map(
     workspace.recipes.filter((recipe) => recipe.currentVersionId).map((recipe) => [recipe.currentVersionId as string, recipe]),
   );
-  const skuById = new Map(workspace.skus.map((sku) => [sku.id, sku]));
   const recipeLineDetails = workspace.draft.lines.map((line) => {
     const recipe = recipeByVersionId.get(line.recipeVersionId);
     const outputSku = recipe?.outputSkuId ? skuById.get(recipe.outputSkuId) : undefined;
@@ -549,14 +555,16 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                           <TableHead>{t("Ingredient", "المكوّن")}</TableHead>
                           <TableHead>{t("Recipe expects", "تتوقع الوصفة")}</TableHead>
                           <TableHead>{t("Actual weight (g)", "الوزن الفعلي (جم)")}</TableHead>
+                          <TableHead>{t("Difference", "الفرق")}</TableHead>
                           <TableHead>{t("Variance", "الانحراف")}</TableHead>
+                          <TableHead>{t("Allowed", "المسموح")}</TableHead>
+                          <TableHead>{t("Decision", "القرار")}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {processRows.map(({ ingredient, entered, valid, variancePercent }) => {
+                        {processRows.map(({ ingredient, sku, entered, valid, differenceQtyG, variancePercent, exceedsTolerance }) => {
                           const errorId = `consume-qty-${process.id}-${ingredient.ingredientSkuId}`;
                           const showRowError = showError(errorId, valid ? undefined : consumeRowError);
-                          const sku = skuById.get(ingredient.ingredientSkuId);
                           return (
                             <TableRow key={ingredient.id}>
                               <TableCell>{sku ? `${sku.code} - ${sku.nameEn}` : t("Unknown SKU", "صنف غير معروف")}</TableCell>
@@ -581,9 +589,20 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                                 <FieldError id={`${errorId}-error`} message={showRowError} />
                               </TableCell>
                               <TableCell className="font-mono text-xs">
-                                {variancePercent === null ? "-" : (
-                                  <Badge variant="outline" className={toneBadge[Math.abs(variancePercent) > 10 ? "warning" : "success"]}>
-                                    {formatPercent(variancePercent)}
+                                {differenceQtyG == null ? "-" : formatGrams(differenceQtyG)}
+                              </TableCell>
+                              <TableCell className="font-mono text-xs">
+                                {variancePercent === null ? "-" : formatPercent(variancePercent)}
+                              </TableCell>
+                              <TableCell className="font-mono text-xs">
+                                {sku ? formatPercent(sku.deviationTolerancePercent) : "-"}
+                              </TableCell>
+                              <TableCell>
+                                {exceedsTolerance === null ? "-" : (
+                                  <Badge variant="outline" className={toneBadge[exceedsTolerance ? "warning" : "success"]}>
+                                    {exceedsTolerance
+                                      ? t("Explanation required", "يتطلب تفسيرًا")
+                                      : t("Within tolerance", "ضمن الحد")}
                                   </Badge>
                                 )}
                               </TableCell>
@@ -798,7 +817,9 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                     </FieldBlock>
                     <FieldBlock label={t("Carrier ingredient", "المكوّن الحامل")}>
                       <div className="flex h-9 items-center rounded-md border border-border/60 px-3 text-sm text-foreground">
-                        {processCarrier ? (skuById.get(processCarrier.ingredientSkuId)?.nameEn ?? processCarrier.ingredientSkuId) : "-"}
+                        {processCarrier
+                          ? (processCarrier.ingredientSkuName ?? skuById.get(processCarrier.ingredientSkuId)?.nameEn ?? processCarrier.ingredientSkuId)
+                          : "-"}
                       </div>
                     </FieldBlock>
                     <FieldBlock label={t("Yield evidence (optional)", "دليل المخرج (اختياري)")}>

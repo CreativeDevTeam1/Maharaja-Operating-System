@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { isConflict } from "@maharaja/api/errors";
-import type { SavedReceiptDetail } from "../domain/types";
+import type { ReceiptEditInput, SavedReceiptDetail } from "../domain/types";
 import { goodsReceiptService } from "../infrastructure";
 
 /** Null when nothing was saved this session and no id was supplied. */
@@ -84,9 +84,10 @@ export function useSavedReceiptDetail(id?: string | null) {
     await reload();
   }, [id, reload]);
 
-  const updateReceipt = React.useCallback(async (invoiceNumber: string, invoiceDate: string, notes: string | null) => {
+  const updateReceipt = React.useCallback(async (input: ReceiptEditInput, requestApproval: boolean) => {
     if (!id) throw new Error("Receipt id is missing.");
-    await goodsReceiptService.updateSaved(id, invoiceNumber, invoiceDate, notes);
+    if (requestApproval) await goodsReceiptService.requestLateEdit(id, input);
+    else await goodsReceiptService.updateSaved(id, input);
     await reload();
   }, [id, reload]);
 

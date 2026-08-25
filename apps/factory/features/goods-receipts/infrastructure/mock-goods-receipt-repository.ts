@@ -2,7 +2,7 @@ import type { Sku, Supplier } from "@maharaja/api/factory";
 import { skusApi, suppliersApi } from "../../../lib/api";
 import type { GoodsReceiptRepository, SaveReceiptInput } from "../application/goods-receipt-service";
 import { isMainInventoryClassification } from "../../skus/domain/types";
-import type { ReceiptLookups, ReceivingLocationOption, SavedReceiptDetail, SavedReceiptSummary, SkuOption, SupplierOption } from "../domain/types";
+import type { ReceiptEditInput, ReceiptLookups, ReceivingLocationOption, SavedReceiptDetail, SavedReceiptSummary, SkuOption, SupplierOption } from "../domain/types";
 
 const STORAGE_KEY = "maharaja_last_goods_receipt";
 
@@ -174,13 +174,22 @@ export class MockGoodsReceiptRepository implements GoodsReceiptRepository {
     return lastSaved?.purchaseInvoiceId === id ? lastSaved : null;
   }
 
-  async updateSaved(id: string, invoiceNumber: string, invoiceDate: string, notes: string | null): Promise<SavedReceiptDetail> {
+  async updateSaved(id: string, input: ReceiptEditInput): Promise<SavedReceiptDetail> {
     const lastSaved = this.loadLastSaved();
     if (!lastSaved || lastSaved.purchaseInvoiceId !== id) throw new Error("Receipt not found");
-    const updated = { ...lastSaved, invoiceNumber, invoiceDate: `${invoiceDate}T00:00:00.000Z`, notes };
+    const lines = lastSaved.lines.map((line) => {
+      const edit = input.lines.find((item) => item.inventoryBatchId === line.generatedBatchId);
+      if (!edit) return line;
+      const lineSubtotal = edit.quantityReceived * edit.unitCost;
+      const taxAmount = lineSubtotal * (line.taxRate ?? 0) / 100;
+      return { ...line, quantityGrams: edit.quantityReceived, unitPricePerGram: edit.unitCost, lineSubtotal, taxAmount, lineTotal: lineSubtotal + taxAmount };
+    });
+    const updated = { ...lastSaved, invoiceNumber: input.invoiceNumber, invoiceDate: `${input.invoiceDate}T00:00:00.000Z`, notes: input.notes, lines };
     if (typeof window !== "undefined") sessionStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
     return updated;
   }
+
+  async requestLateEdit(): Promise<void> {}
 
   async voidSaved(id: string): Promise<SavedReceiptDetail> {
     const lastSaved = this.loadLastSaved();

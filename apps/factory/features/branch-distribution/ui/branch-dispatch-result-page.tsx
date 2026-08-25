@@ -120,7 +120,7 @@ export function BranchDispatchResultPage({ requestId }: { requestId?: string }) 
                       <React.Fragment key={line.lineId}>
                         <TableRow>
                           <TableCell className="ps-4 font-mono text-xs">{shortId(line.lineId)}</TableCell>
-                          <TableCell className="font-mono text-xs">{shortId(line.skuId, "SKU")}</TableCell>
+                          <TableCell className="text-xs">{line.skuName ?? shortId(line.skuId, "SKU")}</TableCell>
                           <TableCell className="font-mono text-xs">{resolveLocation(line.sourceLocationId)}</TableCell>
                           <TableCell className="font-mono text-xs tabular-nums">{formatGrams(line.approvedQtyG)}</TableCell>
                           <TableCell className="font-mono text-xs tabular-nums">{formatGrams(pickedQty)}</TableCell>
@@ -133,7 +133,7 @@ export function BranchDispatchResultPage({ requestId }: { requestId?: string }) 
                             <TableCell className="font-mono text-xs">{formatDate(batch.expiryDate)}</TableCell>
                             <TableCell className="font-mono text-xs tabular-nums">{formatGrams(batch.availableQtyG)}</TableCell>
                             <TableCell className="font-mono text-xs tabular-nums">
-                              {formatGrams(batch.pickedQtyG)} / {batch.unitCostPerG.toFixed(4)}
+                              {formatGrams(batch.pickedQtyG)} / {t("WAC", "متوسط التكلفة المرجّح")} {batch.unitCostPerG.toFixed(4)}
                             </TableCell>
                           </TableRow>
                         ))}

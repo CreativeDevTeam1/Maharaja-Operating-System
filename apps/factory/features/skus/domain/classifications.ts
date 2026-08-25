@@ -1,7 +1,7 @@
 export const CLASSIFICATION_LABELS: Record<string, { en: string; ar: string }> = {
   Raw: { en: "Raw", ar: "خام" },
-  Consumable: { en: "Consumable", ar: "قابل للاستخدام" },
-  Both: { en: "Both", ar: "خام وقابل للاستخدام" },
+  Consumable: { en: "Consumable", ar: "استهلاكي" },
+  Both: { en: "Both", ar: "خام واستهلاكي" },
   Distribution: { en: "Distribution", ar: "توزيع" },
   Production: { en: "Production", ar: "إنتاج" },
   DistributionProduction: { en: "Distribution + Production", ar: "توزيع + إنتاج" },

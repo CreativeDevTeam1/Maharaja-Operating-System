@@ -18,7 +18,7 @@ export const generalManagerWorkspace: GeneralManagerWorkspace = {
   ],
   approvals: [
     { id: "KR-2037", type: "Kitchen Request", requester: "Spices Kitchen Manager", department: "Spices", summary: "Saffron Strands for urgent spice batch", amountImpact: 12600, quantityGrams: 4200, risk: "Critical", status: "Pending", age: "48 min" },
-    { id: "ADJ-0118", type: "Inventory Adjustment", requester: "Inventory Manager", department: "Inventory", summary: "Cold storage cycle-count variance", amountImpact: 3948, quantityGrams: 42000, risk: "High", status: "Pending", age: "1 h 20 min" },
+    { id: "ADJ-0118", type: "Inventory Adjustment", requester: "Inventory Manager", department: "Inventory", summary: "Cold storage expiry write-off", amountImpact: 3948, quantityGrams: 42000, risk: "High", status: "Pending", age: "1 h 20 min" },
     { id: "EC-20260531", type: "Employee Consumption", requester: "Inventory Manager", department: "Warehouse", summary: "Daily pantry consumption record", amountImpact: 412, quantityGrams: 6800, risk: "Medium", status: "Pending", age: "2 h" },
     { id: "BR-1817", type: "Branch Distribution", requester: "Branch Operations", department: "Inventory", summary: "Direct distribution to Riyadh branch", amountImpact: 7280, quantityGrams: 52000, risk: "High", status: "Escalated", age: "3 h" },
     { id: "TH-004", type: "Spoilage / Theft", requester: "Warehouse Staff", department: "Warehouse", summary: "Missing premium nuts after shift close", amountImpact: 1840, quantityGrams: 9000, risk: "Critical", status: "Pending", age: "35 min" },

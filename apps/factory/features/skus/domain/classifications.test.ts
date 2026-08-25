@@ -9,8 +9,8 @@ describe("SKU creation classifications", () => {
 
   it("shows the required Arabic labels", () => {
     expect(classificationLabel("Raw", "ar")).toBe("خام");
-    expect(classificationLabel("Consumable", "ar")).toBe("قابل للاستخدام");
-    expect(classificationLabel("Both", "ar")).toBe("خام وقابل للاستخدام");
+    expect(classificationLabel("Consumable", "ar")).toBe("استهلاكي");
+    expect(classificationLabel("Both", "ar")).toBe("خام واستهلاكي");
   });
 
   it("excludes kitchen and production classifications from Main Inventory", () => {

@@ -8,6 +8,7 @@ const validationMessagesAr: Record<string, string> = {
   "Choose an ingredient SKU.": "اختر صنف المكوّن.",
   "Choose the ingredient that carries the batch's cook-and-freeze loss.": "اختر المكوّن الذي يحمل فقد الطهي والتجميد للدفعة.",
   "Classification is required.": "التصنيف مطلوب.",
+  "Classification must be Raw, Consumable, or Both.": "يجب أن يكون التصنيف خامًا أو استهلاكيًا أو كليهما.",
   "Code is required.": "الكود مطلوب.",
   "Deviation tolerance must be between 0% and 100%.": "يجب أن يكون حد الانحراف بين 0% و100%.",
   "English name is required.": "الاسم الإنجليزي مطلوب.",

@@ -4,7 +4,6 @@ export type AuthRole =
   | "inventory_manager"
   | "kitchen_manager"
   | "general_manager"
-  | "super_manager"
   | "factory_operator"
   | "finance_reviewer";
 
