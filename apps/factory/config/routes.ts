@@ -22,6 +22,8 @@ export const factoryRoutes = {
   recipes: "/dashboard/production/recipes",
   recipeCompose: "/dashboard/production/recipes/compose",
   suppliers: "/dashboard/suppliers",
+  supplierStatement: "/dashboard/suppliers/statement",
+  employeeStatement: "/dashboard/general-manager/employee-statement",
   skus: "/dashboard/skus",
   notifications: "/dashboard/notifications",
   financeDocuments: "/dashboard/inventory/documents-finance-status",

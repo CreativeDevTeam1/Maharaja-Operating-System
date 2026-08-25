@@ -28,8 +28,11 @@ import type {
   DeadLetterSummary,
   EmployeeConsumptionRequest,
   EmployeeConsumptionResponse,
+  EmployeeLedgerEntryResponse,
   EmployeeRequest,
   EmployeeResponse,
+  EmployeeStatementResponse,
+  RecordEmployeeLedgerEntryRequest,
   FactoryLoginRequest,
   FactoryLoginResponse,
   FactoryCurrentUserResponse,
@@ -120,6 +123,7 @@ import type {
   UnitOfMeasureDefinition,
   Supplier,
   SupplierCreate,
+  SupplierStatementResponse,
   SupplierStatusUpdate,
   SupplierUpdate,
   SetDefaultReceivingLocationRequest,
@@ -177,6 +181,8 @@ export function suppliersApi(client: ApiClient) {
       client.put<Supplier>(`/api/factory/suppliers/${id}/status`, { isActive: false }, opts),
     delete: (id: string, opts?: RequestOptions) =>
       client.delete<void>(`/api/factory/suppliers/${id}`, opts),
+    statement: (id: string, params: { from?: string; to?: string } = {}) =>
+      client.get<SupplierStatementResponse>(`/api/factory/suppliers/${id}/statement${qs(params)}`),
   };
 }
 
@@ -519,6 +525,10 @@ export function employeesApi(client: ApiClient) {
       client.post<EmployeeResponse>(`/api/factory/admin/employees/${id}/deactivate`, {}, opts),
     reactivate: (id: string, opts?: RequestOptions) =>
       client.post<EmployeeResponse>(`/api/factory/admin/employees/${id}/reactivate`, {}, opts),
+    recordLedgerEntry: (id: string, body: RecordEmployeeLedgerEntryRequest, opts?: RequestOptions) =>
+      client.post<EmployeeLedgerEntryResponse>(`/api/factory/employees/${id}/ledger`, body, opts),
+    statement: (id: string, params: { from?: string; to?: string } = {}) =>
+      client.get<EmployeeStatementResponse>(`/api/factory/employees/${id}/statement${qs(params)}`),
   };
 }
 

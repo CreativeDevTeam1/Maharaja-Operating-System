@@ -1251,6 +1251,8 @@ export type ProductionBatchResponse = {
   productionRunId?: string | null;
   productionRunCode?: string | null;
   multiplier: number;
+  /** Optional proof of the yield (photo, scale ticket) — never required. */
+  evidenceAttachmentId?: string | null;
 };
 
 export type ProductionBatchStageResponse = {
@@ -1296,6 +1298,8 @@ export type RecordFrozenOutputRequest = {
   frozenOutputWeightG: number;
   recordedAt?: string | null;
   notes?: string | null;
+  /** Optional proof of the yield (photo, scale ticket) — never required. */
+  evidenceAttachmentId?: string | null;
 };
 
 export type AcknowledgeDeviationsRequest = {
@@ -1380,6 +1384,9 @@ export type ProductionBatchDeviationResponse = {
   actualQtyG: number;
   variancePercent: number;
   tolerancePercent: number;
+  /** Actual minus expected: positive means more was consumed than planned. */
+  differenceG: number;
+  decision: "Exceeded" | "WithinTolerance";
   createdAt: string;
 };
 
@@ -1553,6 +1560,62 @@ export type WalletResponse = {
 };
 
 export type WalletAmountRequest = { amount: number; note?: string | null };
+
+// ─── Supplier statement ─────────────────────────────────────────────────────
+
+export type SupplierStatementRow = {
+  date: string;
+  type: string;
+  invoiceNumber: string | null;
+  description: string | null;
+  amount: number;
+  runningBalance: number;
+  createdByName: string;
+};
+
+export type SupplierStatementResponse = {
+  supplierId: string;
+  supplierName: string;
+  from: string | null;
+  to: string | null;
+  openingBalance: number;
+  closingBalance: number;
+  rows: SupplierStatementRow[];
+};
+
+// ─── Employee ledger / statement ────────────────────────────────────────────
+
+export type EmployeeLedgerEntryType = "Salary" | "Advance" | "Deduction" | "Allowance" | "Adjustment";
+
+export type RecordEmployeeLedgerEntryRequest = {
+  type: EmployeeLedgerEntryType;
+  amount: number;
+  entryDate: string;
+  note?: string | null;
+};
+
+export type EmployeeLedgerEntryResponse = {
+  id: string;
+  employeeId: string;
+  type: string;
+  amount: number;
+  balanceEffect: number;
+  runningBalance: number;
+  entryDate: string;
+  note: string | null;
+  createdByName: string;
+  createdAtUtc: string;
+};
+
+export type EmployeeStatementResponse = {
+  employeeId: string;
+  employeeName: string;
+  from: string | null;
+  to: string | null;
+  openingBalance: number;
+  closingBalance: number;
+  rows: EmployeeLedgerEntryResponse[];
+};
 
 // ─── Factory Expenses ───────────────────────────────────────────────────────
 

@@ -3,6 +3,101 @@
 
 @media print {
   @page {
+    size: landscape;
+    margin: 12mm;
+  }
+
+  body.printing-data-table {
+    background: white !important;
+  }
+
+  body.printing-data-table * {
+    visibility: hidden !important;
+  }
+
+  body.printing-data-table [data-print-table-target],
+  body.printing-data-table [data-print-table-target] * {
+    visibility: visible !important;
+  }
+
+  body.printing-data-table .print\:hidden {
+    display: block !important;
+  }
+
+  body.printing-data-table [data-print-table-target] {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    border: 0 !important;
+    background: white !important;
+    color: black !important;
+  }
+
+  body.printing-data-table [data-print-table-target]::before {
+    display: block;
+    margin-bottom: 4px;
+    color: black;
+    content: attr(data-print-title);
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  body.printing-data-table [data-print-table-target] [data-print-header] {
+    display: block !important;
+    margin-bottom: 12px;
+    border-bottom: 1px solid #999;
+    padding-bottom: 8px;
+  }
+
+  body.printing-data-table [data-print-table-target] [data-print-header] p {
+    margin: 2px 0;
+    color: #333 !important;
+    font-size: 11px;
+  }
+
+  body.printing-data-table [data-print-table-target] [data-print-totals] {
+    display: block !important;
+    margin-top: 12px;
+    border-top: 2px solid #999;
+    padding-top: 8px;
+    color: black !important;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  body.printing-data-table [data-print-table-toolbar],
+  body.printing-data-table [data-print-table-target] [data-slot="table-action-head"],
+  body.printing-data-table [data-print-table-target] [data-slot="table-action-cell"] {
+    display: none !important;
+  }
+
+  body.printing-data-table [data-print-table-target] [data-slot="table-container"] {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  body.printing-data-table [data-print-table-target] [data-slot="table-header"] {
+    position: static !important;
+  }
+
+  body.printing-data-table [data-print-table-target] table {
+    width: 100% !important;
+    color: black !important;
+  }
+
+  body.printing-data-table [data-print-table-target] th,
+  body.printing-data-table [data-print-table-target] td {
+    border-color: #bbb !important;
+    background: white !important;
+    color: black !important;
+    white-space: normal !important;
+  }
+}
+
+@media print {
+  @page {
     size: A4 landscape;
     margin: 0;
   }

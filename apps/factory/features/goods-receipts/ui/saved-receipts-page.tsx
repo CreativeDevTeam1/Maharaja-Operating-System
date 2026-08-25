@@ -32,7 +32,7 @@ import {
   TableActionHead,
   TablePagination,
 } from "@/components";
-import { backendValueLabel, useFactoryTranslation, usePagination } from "../../../lib";
+import { backendValueLabel, PAGE_SIZE, useFactoryTranslation, usePagination } from "../../../lib";
 import { formatMoney } from "../domain/formatting";
 import { useSavedReceipts } from "../application/use-saved-receipts";
 
@@ -136,7 +136,15 @@ export function SavedReceiptsPage() {
         headerActionsLabel={t("Receipt filters", "تصفية الاستلامات")}
         contentPadding="bare"
       >
-          <DataTableScroll>
+          <DataTableScroll
+            title={t("goodsReceipts.savedReceipts")}
+            filterSummary={`${t("goodsReceipts.receiptStatus")}: ${statusFilter === "all" ? t("All receipt statuses", "كل حالات الاستلام") : backendValueLabel(statusFilter, t)}`}
+            totals={state.status === "ready"
+              ? `${t("goodsReceipts.totalReceiptValue")}: ${formatMoney(state.receipts.reduce((sum, receipt) => sum + receipt.totalValue, 0))} (${state.receipts.length} ${t("goodsReceipts.savedReceipts")})`
+              : undefined}
+            onBeforePrint={() => pagination.setPageSize(Number.MAX_SAFE_INTEGER)}
+            onAfterPrint={() => pagination.setPageSize(PAGE_SIZE)}
+          >
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
