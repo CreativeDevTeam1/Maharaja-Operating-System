@@ -10,6 +10,7 @@
 
 export * from "./layout";
 export * from "./page-header";
+export * from "./print-document-header";
 export * from "./feedback";
 export * from "./cards";
 export * from "./data-display";

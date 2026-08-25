@@ -137,6 +137,7 @@ export function SavedReceiptsPage() {
         contentPadding="bare"
       >
           <DataTableScroll
+            printable
             title={t("goodsReceipts.savedReceipts")}
             filterSummary={`${t("goodsReceipts.receiptStatus")}: ${statusFilter === "all" ? t("All receipt statuses", "كل حالات الاستلام") : backendValueLabel(statusFilter, t)}`}
             totals={state.status === "ready"

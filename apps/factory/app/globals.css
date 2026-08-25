@@ -34,32 +34,15 @@
     color: black !important;
   }
 
-  body.printing-data-table [data-print-table-target]::before {
-    display: block;
-    margin-bottom: 4px;
-    color: black;
-    content: attr(data-print-title);
-    font-size: 18px;
-    font-weight: 700;
-  }
-
   body.printing-data-table [data-print-table-target] [data-print-header] {
     display: block !important;
     margin-bottom: 12px;
-    border-bottom: 1px solid #999;
-    padding-bottom: 8px;
-  }
-
-  body.printing-data-table [data-print-table-target] [data-print-header] p {
-    margin: 2px 0;
-    color: #333 !important;
-    font-size: 11px;
   }
 
   body.printing-data-table [data-print-table-target] [data-print-totals] {
     display: block !important;
     margin-top: 12px;
-    border-top: 2px solid #999;
+    border-top: 2px solid #f15b2a;
     padding-top: 8px;
     color: black !important;
     font-size: 13px;
@@ -84,15 +67,6 @@
 
   body.printing-data-table [data-print-table-target] table {
     width: 100% !important;
-    color: black !important;
-  }
-
-  body.printing-data-table [data-print-table-target] th,
-  body.printing-data-table [data-print-table-target] td {
-    border-color: #bbb !important;
-    background: white !important;
-    color: black !important;
-    white-space: normal !important;
   }
 }
 

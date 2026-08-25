@@ -165,6 +165,7 @@ export function ConsumptionHistoryPage() {
           contentPadding="bare"
         >
           <DataTableScroll
+            printable
             title={t("Employee Consumption History", "سجل استهلاك الموظفين")}
             filterSummary={t(`Status: ${statusFilter === "all" ? "All" : statusLabel(statusFilter, t)}`, `الحالة: ${statusFilter === "all" ? "الكل" : statusLabel(statusFilter, t)}`)}
             totals={t(

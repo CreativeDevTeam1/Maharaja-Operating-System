@@ -21,6 +21,7 @@ import {
   PageContainer,
   PageHeader,
   PageLoading,
+  PrintDocumentHeader,
   SectionCard,
   StatusBanner,
   TableEmptyRow,
@@ -133,17 +134,11 @@ export function SupplierStatementPage({ initialSupplierId = "" }: { initialSuppl
 
         {statement ? (
           <div className="receipt-print-root space-y-5">
-            <header className="receipt-print-header receipt-print-only hidden border-b-2 border-foreground pb-4">
-              <div className="flex items-start justify-between gap-6">
-                <p className="text-xl font-bold">{t("Supplier Statement", "كشف حساب المورد")}</p>
-                <div className="text-end">
-                  <p className="text-base font-bold">{statement.supplierName}</p>
-                  <p className="mt-1 text-xs">
-                    {statement.from ?? t("Beginning", "البداية")} — {statement.to ?? t("Today", "اليوم")}
-                  </p>
-                </div>
-              </div>
-            </header>
+            <PrintDocumentHeader
+              title={t("Supplier Statement", "كشف حساب المورد")}
+              reference={statement.supplierName}
+              meta={<>{statement.from ?? t("Beginning", "البداية")} — {statement.to ?? t("Today", "اليوم")}</>}
+            />
 
             <SectionCard icon={ScrollText} title={statement.supplierName} description={t("Positive balance = amount owed to the supplier.", "الرصيد الموجب = مبلغ مستحق للمورد.")}>
               <MetricGrid columns={2} className="p-3">

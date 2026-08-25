@@ -144,6 +144,7 @@ export function BranchQueuePage() {
         <CardContent className="p-0">
           <DataTableScroll
             divider
+            printable
             title={t("branchDistribution.gmApprovedDirectDistributionLines")}
             filterSummary={t(
               `Branch: ${filters.branch === "all" ? "All" : filters.branch} · Status: ${filters.status === "all" ? "All" : filters.status}${filters.discrepancyOnly ? " · Discrepancies only" : ""}${filters.partialOnly ? " · Partial only" : ""}${filters.waitingConfirmation ? " · Awaiting confirmation" : ""}`,

@@ -1009,6 +1009,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
       contentPadding="bare"
     >
       <DataTableScroll
+        printable
         title={t("production.recentBatches")}
         totals={t(
           `${productionPatches.length} production runs · ${productionPatches.reduce((sum, patch) => sum + patch.batches.filter((batch) => batch.status === "FINALIZED").length, 0)} of ${productionPatches.reduce((sum, patch) => sum + patch.batches.length, 0)} recipes finalized`,
