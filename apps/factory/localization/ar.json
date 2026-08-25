@@ -507,6 +507,7 @@
   "alertsMonitoring.whyThisAlertFiredAndWhat": "سبب إصدار هذا التنبيه والكيان الذي يشير إليه.",
   "backendError.acknowledgeReasonTooLong": "لا يمكن أن يتجاوز سبب الإقرار 1000 حرف.",
   "backendError.actionRequired": "الإجراء مطلوب.",
+  "backendError.networkError": "لا يوجد اتصال بالخادم. تحقق من اتصالك بالإنترنت وحاول مرة أخرى — ما تم تحميله بالفعل ما زال معروضًا أدناه.",
   "backendError.adjustmentLineRequired": "مطلوب صنف واحد على الأقل في التسوية.",
   "backendError.adjustmentNeedsLine": "يجب أن تحتوي التسوية على صنف واحد على الأقل.",
   "backendError.adjustmentNumberRequired": "رقم التسوية مطلوب.",

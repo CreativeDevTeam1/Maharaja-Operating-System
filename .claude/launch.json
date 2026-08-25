@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "factory-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev:factory"],
+      "port": 3000
+    }
+  ]
+}

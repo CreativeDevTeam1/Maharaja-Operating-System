@@ -14,6 +14,9 @@ import { translateKey, type FactoryLocale } from "./i18n";
  * backend rule degrades to English rather than to a blank or a raw slug.
  */
 export const backendErrorKeys: Record<string, string> = {
+  // Thrown client-side by ApiClient.fetchOrThrow when `fetch` itself rejects
+  // (offline, DNS failure, dropped connection) — never a code the backend sends.
+  NETWORK_ERROR: "backendError.networkError",
   ADJUSTMENT_MUST_HAVE_AT_LEAST_ONE_LINE: "backendError.adjustmentNeedsLine",
   AT_LEAST_ONE_ADJUSTMENT_LINE_IS_REQUIRED: "backendError.adjustmentLineRequired",
   AT_LEAST_ONE_BOM_LINE_IS_REQUIRED: "backendError.bomLineRequired",

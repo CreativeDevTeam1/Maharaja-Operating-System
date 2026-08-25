@@ -52,6 +52,7 @@ import {
 } from "@maharaja/ui";
 import { useSession } from "@maharaja/auth";
 import { roleLabel, useFactoryTranslation } from "@/lib";
+import { OfflineIndicator } from "../feedback/offline-indicator";
 import { factoryNavGroups } from "../../config/navigation";
 import { useShellNotifications } from "../../features/notifications/application/use-shell-notifications";
 
@@ -319,6 +320,8 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
           </Breadcrumb>
 
           <div className="flex-1" />
+
+          <OfflineIndicator />
 
           <div className="flex items-center gap-1">
             <DropdownMenu>

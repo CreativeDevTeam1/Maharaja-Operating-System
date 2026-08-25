@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Banknote, CircleDollarSign, HandCoins, Landmark, Plus, Search, TriangleAlert } from "lucide-react";
 import type { WalletPayableResponse, WalletResponse, WalletTransactionResponse } from "@maharaja/api/factory";
 import {
@@ -40,7 +41,7 @@ import {
   TableEmptyRow,
 } from "@/components";
 import { walletApi } from "@/lib/api";
-import { useFactoryTranslation } from "@/lib";
+import { useFactoryTranslation, useOnline } from "@/lib";
 
 type TransactionType = WalletTransactionResponse["type"] | "all";
 
@@ -48,8 +49,16 @@ export function WalletPage() {
   const { t, dir, language } = useFactoryTranslation();
   const { can } = useSession();
   const canManage = can({ allOf: ["safe.manage"] });
-  const [data, setData] = React.useState<WalletResponse | null>(null);
-  const [error, setError] = React.useState<string | null>(null);
+  const online = useOnline();
+  const queryClient = useQueryClient();
+  // A page reload while offline restores this from the persisted cache
+  // instantly (`data` populated, no spinner) instead of trying the network
+  // first — see providers/query-provider.tsx for the persistence setup.
+  const { data, error: queryError } = useQuery({
+    queryKey: ["wallet"],
+    queryFn: () => walletApi.get(),
+  });
+  const error = queryError instanceof Error ? queryError.message : queryError ? t("Could not load the Safe.", "تعذر تحميل الخزنة.") : null;
   const [search, setSearch] = React.useState("");
   const [transactionType, setTransactionType] = React.useState<TransactionType>("all");
   const [depositOpen, setDepositOpen] = React.useState(false);
@@ -71,17 +80,6 @@ export function WalletPage() {
     dateStyle: "medium",
     timeZone: "Africa/Cairo",
   }).format(new Date(`${value}T12:00:00Z`)) : "—", [language]);
-
-  const load = React.useCallback(async () => {
-    try {
-      setError(null);
-      setData(await walletApi.get());
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t("Could not load the Safe.", "تعذر تحميل الخزنة."));
-    }
-  }, [t]);
-
-  React.useEffect(() => { void load(); }, [load]);
 
   const filteredTransactions = React.useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -120,7 +118,7 @@ export function WalletPage() {
         notify.success(t("Cash deposited into the Safe.", "تم إيداع المبلغ في الخزنة."));
         setDepositOpen(false);
       }
-      await load();
+      await queryClient.invalidateQueries({ queryKey: ["wallet"] });
     } catch (cause) {
       notify.error(cause instanceof Error ? cause.message : t("The transaction could not be recorded.", "تعذر تسجيل الحركة."));
     } finally {
@@ -138,7 +136,11 @@ export function WalletPage() {
           iconTone="success"
           title={t("Factory Safe", "خزنة المصنع")}
           description={t("Actual factory cash, supplier dues, and every recorded movement.", "النقد الفعلي بالمصنع ومستحقات الموردين وجميع حركات الخزنة.")}
-          actions={canManage ? <Button size="sm" onClick={openDeposit}><Plus className="size-4" />{t("Deposit cash", "إيداع مبلغ")}</Button> : null}
+          actions={canManage ? (
+            <Button size="sm" onClick={openDeposit} disabled={!online} title={online ? undefined : t("Unavailable while offline.", "غير متاح أثناء عدم الاتصال.")}>
+              <Plus className="size-4" />{t("Deposit cash", "إيداع مبلغ")}
+            </Button>
+          ) : null}
         />
 
         {error ? <StatusBanner tone="danger" title={t("Could not load the Safe", "تعذر تحميل الخزنة")} description={error} /> : null}
@@ -178,7 +180,7 @@ export function WalletPage() {
                       <TableCell className="font-mono">{money(row.originalAmount)}</TableCell><TableCell className="font-mono">{money(row.paidAmount)}</TableCell>
                       <TableCell className="font-mono font-semibold">{money(row.outstandingAmount)}</TableCell>
                       <TableCell><span className={row.isOverdue ? "text-destructive" : "text-amber-600 dark:text-amber-400"}>{row.isOverdue ? t("Overdue", "متأخر") : t("Due", "مستحق")}</span></TableCell>
-                      <TableCell>{canManage ? <Button size="sm" variant="outline" onClick={() => openSettlement(row)} disabled={data.balance <= 0}>{t("Pay", "دفع")}</Button> : "—"}</TableCell>
+                      <TableCell>{canManage ? <Button size="sm" variant="outline" onClick={() => openSettlement(row)} disabled={data.balance <= 0 || !online} title={online ? undefined : t("Unavailable while offline.", "غير متاح أثناء عدم الاتصال.")}>{t("Pay", "دفع")}</Button> : "—"}</TableCell>
                     </TableRow>)}
                     {!data.payables.length ? <TableEmptyRow colSpan={9} message={t("No outstanding supplier dues.", "لا توجد مستحقات موردين قائمة.")} /> : null}
                   </TableBody>
@@ -221,7 +223,7 @@ export function WalletPage() {
               <div className="space-y-1.5"><Label htmlFor="safe-note">{t("Statement / note", "البيان / الملاحظة")}</Label><Textarea id="safe-note" value={note} onChange={(event) => setNote(event.target.value)} placeholder={t("Optional explanation", "شرح اختياري")} /></div>
               {selectedPayable && Number(amount) > (data?.balance ?? 0) ? <p className="text-xs text-destructive">{t("The Safe does not contain enough cash.", "رصيد الخزنة لا يكفي لهذا الدفع.")}</p> : null}
               {selectedPayable && Number(amount) > selectedPayable.outstandingAmount ? <p className="text-xs text-destructive">{t("The payment exceeds the remaining supplier due.", "الدفعة أكبر من المبلغ المتبقي للمورد.")}</p> : null}
-            </div><DialogFooter><Button variant="outline" onClick={() => { setDepositOpen(false); setSelectedPayable(null); }}>{t("Cancel", "إلغاء")}</Button><Button onClick={() => void submitMoney()} disabled={saving || Number(amount) <= 0 || (selectedPayable ? Number(amount) > Math.min(selectedPayable.outstandingAmount, data?.balance ?? 0) : false)}>{saving ? t("Saving…", "جارٍ الحفظ…") : selectedPayable ? t("Record payment", "تسجيل الدفع") : t("Record deposit", "تسجيل الإيداع")}</Button></DialogFooter>
+            </div><DialogFooter><Button variant="outline" onClick={() => { setDepositOpen(false); setSelectedPayable(null); }}>{t("Cancel", "إلغاء")}</Button><Button onClick={() => void submitMoney()} disabled={saving || !online || Number(amount) <= 0 || (selectedPayable ? Number(amount) > Math.min(selectedPayable.outstandingAmount, data?.balance ?? 0) : false)}>{saving ? t("Saving…", "جارٍ الحفظ…") : selectedPayable ? t("Record payment", "تسجيل الدفع") : t("Record deposit", "تسجيل الإيداع")}</Button></DialogFooter>
           </DialogContent>
         </Dialog>
       </PageContainer>

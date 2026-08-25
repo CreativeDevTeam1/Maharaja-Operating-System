@@ -1,6 +1,7 @@
 import {
   ApiError,
   ConflictError,
+  NetworkError,
   UnauthorizedError,
   ValidationError,
 } from "../errors";
@@ -112,6 +113,28 @@ export class ApiClient {
     return headers;
   }
 
+  /**
+   * `fetch` rejects (rather than resolving with a bad status) when the request
+   * never reached a server at all — offline, DNS failure, a dropped connection
+   * mid-request. Left unwrapped, that's a raw `TypeError: Failed to fetch` —
+   * accurate to a browser engineer, meaningless and alarming to everyone else.
+   * Every call site below goes through this instead of calling `fetcher`
+   * directly, so the whole app gets one clear "can't reach the server"
+   * message instead of each page inventing (or forgetting to invent) its own.
+   */
+  private async fetchOrThrow(url: string, init: RequestInit): Promise<Response> {
+    const fetcher = this.config.fetchImpl ?? fetch;
+    try {
+      return await fetcher(url, init);
+    } catch (cause) {
+      if (cause instanceof ApiError) throw cause;
+      const error = new NetworkError(
+        "Could not reach the server. Check your connection and try again.",
+      );
+      throw this.config.localizeError?.(error) ?? error;
+    }
+  }
+
   private async parseError(res: Response): Promise<never> {
     let body: {
       message?: string;
@@ -163,10 +186,9 @@ export class ApiClient {
     path: string,
     init?: { body?: unknown } & RequestOptions,
   ): Promise<T> {
-    const fetcher = this.config.fetchImpl ?? fetch;
     const body = init?.body;
 
-    const res = await fetcher(`${this.config.baseUrl}${path}`, {
+    const res = await this.fetchOrThrow(`${this.config.baseUrl}${path}`, {
       method,
       headers: this.headers(method, body, init),
       body:
@@ -192,8 +214,7 @@ export class ApiClient {
   }
 
   async blob(path: string, opts?: RequestOptions) {
-    const fetcher = this.config.fetchImpl ?? fetch;
-    const res = await fetcher(`${this.config.baseUrl}${path}`, {
+    const res = await this.fetchOrThrow(`${this.config.baseUrl}${path}`, {
       method: "GET",
       headers: this.headers("GET", undefined, opts),
       signal: opts?.signal,
@@ -208,8 +229,7 @@ export class ApiClient {
    * download keeps its original name and extension instead of an invented one.
    */
   async blobWithName(path: string, opts?: RequestOptions) {
-    const fetcher = this.config.fetchImpl ?? fetch;
-    const res = await fetcher(`${this.config.baseUrl}${path}`, {
+    const res = await this.fetchOrThrow(`${this.config.baseUrl}${path}`, {
       method: "GET",
       headers: this.headers("GET", undefined, opts),
       signal: opts?.signal,
@@ -227,8 +247,7 @@ export class ApiClient {
   }
 
   async postBlob(path: string, body: unknown, opts?: RequestOptions) {
-    const fetcher = this.config.fetchImpl ?? fetch;
-    const res = await fetcher(`${this.config.baseUrl}${path}`, {
+    const res = await this.fetchOrThrow(`${this.config.baseUrl}${path}`, {
       method: "POST",
       headers: this.headers("POST", body, opts),
       body: JSON.stringify(body),

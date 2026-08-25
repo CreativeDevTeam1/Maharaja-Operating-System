@@ -51,8 +51,26 @@ export class ConflictError extends ApiError {
   }
 }
 
+/**
+ * Thrown when `fetch` itself rejects — no connection, DNS failure, CORS
+ * block — before any HTTP response exists to build an `ApiError` from.
+ * Status 0 (no real HTTP status applies) is the signal callers can check
+ * alongside `isNetworkError` to tell "server said no" from "never reached
+ * the server."
+ */
+export class NetworkError extends ApiError {
+  constructor(message = "Network error", code = "NETWORK_ERROR") {
+    super(message, 0, code);
+    this.name = "NetworkError";
+  }
+}
+
 export function isApiError(value: unknown): value is ApiError {
   return value instanceof ApiError;
+}
+
+export function isNetworkError(value: unknown): value is NetworkError {
+  return value instanceof NetworkError;
 }
 
 export function isUnauthorized(value: unknown): value is UnauthorizedError {
