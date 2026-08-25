@@ -1,6 +1,6 @@
 import type { Tone } from "@/lib";
 
-export type GmApprovalType = "Kitchen Request" | "Inventory Adjustment" | "Employee Consumption" | "Branch Distribution" | "Spoilage / Theft" | "Goods Receipt Edit";
+export type GmApprovalType = "Kitchen Request" | "Inventory Adjustment" | "Branch Distribution" | "Spoilage / Theft" | "Goods Receipt Edit";
 export type GmApprovalStatus = "Pending" | "Approved" | "Rejected" | "Escalated";
 export type GmRisk = "Critical" | "High" | "Medium" | "Low";
 export type GmKpiIconKey =

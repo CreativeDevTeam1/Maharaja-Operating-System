@@ -3,7 +3,6 @@ import type {
   AttendanceRecordResponse,
   BranchRequestResponse,
   CurrentStockResponse,
-  EmployeeConsumptionResponse,
   GoodsReceiptEditRequestResponse,
   InventoryAdjustmentResponse,
   KitchenDiscrepancyDisposition,
@@ -15,7 +14,6 @@ import {
   attendanceApi,
   branchRequestsApi,
   deadLettersApi,
-  employeeConsumptionsApi,
   factoryAdminApi,
   factoryApiClient,
   goodsReceiptsApi,
@@ -35,7 +33,6 @@ function typeFromBackend(value: string): GmApprovalType {
   if (value === "goods_receipt_edit") return "Goods Receipt Edit";
   if (value === "KitchenRequest" || value === "kitchen_request") return "Kitchen Request";
   if (value === "InventoryAdjustment" || value === "inventory_adjustment") return "Inventory Adjustment";
-  if (value === "EmployeeConsumption" || value === "employee_consumption" || value === "consumption") return "Employee Consumption";
   if (value === "BranchRequest" || value === "branch_request") return "Branch Distribution";
   if (value === "Theft" || value === "Spoilage") return "Spoilage / Theft";
   return "Inventory Adjustment";
@@ -211,16 +208,11 @@ function todayIsoDate() {
 
 async function toApproval(
   item: ApprovalQueueItem,
-  detail?: EmployeeConsumptionResponse | InventoryAdjustmentResponse,
+  detail?: InventoryAdjustmentResponse,
   currentStock: CurrentStockResponse[] = [],
 ): Promise<GmApproval> {
   const quantityGrams = detail ? sumQuantity(detail.lines) : 0;
-  const reference =
-    detail && "consumptionNumber" in detail
-      ? detail.consumptionNumber
-      : detail && "adjustmentNumber" in detail
-        ? detail.adjustmentNumber
-        : undefined;
+  const reference = detail?.adjustmentNumber;
   const sourceLocationId = detail?.sourceLocationId ?? null;
   const lines = detail?.lines.map((line) => {
     const stock = currentStock.find((row) => row.skuId === line.skuId && row.locationId === sourceLocationId);
@@ -235,7 +227,7 @@ async function toApproval(
     const stock = currentStock.find((row) => row.skuId === line.skuId && row.locationId === sourceLocationId);
     return total + line.quantityGrams * (stock?.currentWacPerG ?? 0);
   }, 0);
-  const adjustmentType = detail && "adjustmentNumber" in detail
+  const adjustmentType = detail
     && (detail.reasonCode === "THEFT" || detail.reasonCode === "SPOILAGE")
     ? "Spoilage / Theft"
     : typeFromBackend(item.requestType);
@@ -261,7 +253,7 @@ async function toApproval(
   };
 }
 
-function decisionReasonFor(detail?: EmployeeConsumptionResponse | InventoryAdjustmentResponse) {
+function decisionReasonFor(detail?: InventoryAdjustmentResponse) {
   if (!detail) return null;
   return detail.rejectionReason ?? null;
 }
@@ -277,20 +269,6 @@ function adjustmentQueueItem(row: InventoryAdjustmentResponse): ApprovalQueueIte
     detailPath: `/api/factory/inventory-adjustments/${row.id}`,
     approvePath: `/api/factory/inventory-adjustments/${row.id}/approve`,
     rejectPath: `/api/factory/inventory-adjustments/${row.id}/reject`,
-  };
-}
-
-function consumptionQueueItem(row: EmployeeConsumptionResponse): ApprovalQueueItem {
-  return {
-    requestId: row.id,
-    requestType: "EmployeeConsumption",
-    status: row.status,
-    submittedByUserId: "Inventory Manager",
-    submittedAt: row.consumptionDate,
-    summary: `Employee consumption ${row.consumptionNumber}`,
-    detailPath: `/api/factory/employee-consumptions/${row.id}`,
-    approvePath: `/api/factory/employee-consumptions/${row.id}/approve`,
-    rejectPath: `/api/factory/employee-consumptions/${row.id}/reject`,
   };
 }
 
@@ -452,10 +430,9 @@ function buildSignals(
 
 export class ApiGeneralManagerRepository implements GeneralManagerRepository {
   async getWorkspace(): Promise<GeneralManagerWorkspace> {
-    const [queue, employeeConsumptions, inventoryAdjustments, kitchenRequests, branchRequests, kitchenDiscrepancyItems, branchDiscrepancyItems, currentStock, skus, productionBatches, attendanceRows, financialDeadLetters, dashboard] =
+    const [queue, inventoryAdjustments, kitchenRequests, branchRequests, kitchenDiscrepancyItems, branchDiscrepancyItems, currentStock, skus, productionBatches, attendanceRows, financialDeadLetters, dashboard] =
       await Promise.all([
         factoryAdminApi.approvalQueue({ limit: 100 }).catch(() => ({ totalCount: 0, items: [] })),
-        safeList(() => employeeConsumptionsApi.list({ status: "Submitted", limit: 100 })),
         safeList(() => inventoryAdjustmentsApi.list({ status: "Submitted", limit: 100 })),
         safeList(() => kitchenRequestsApi.list({ status: "SUBMITTED", limit: 100 })),
         safeList(() => branchRequestsApi.list({ status: "SUBMITTED", limit: 100 })),
@@ -480,7 +457,6 @@ export class ApiGeneralManagerRepository implements GeneralManagerRepository {
         })),
       ]);
 
-    const employeeById = new Map(employeeConsumptions.map((item) => [item.id, item]));
     const adjustmentById = new Map(inventoryAdjustments.map((item) => [item.id, item]));
     const kitchenById = new Map(kitchenRequests.map((item) => [item.id, item]));
     const branchById = new Map(branchRequests.map((item) => [item.id, item]));
@@ -488,16 +464,15 @@ export class ApiGeneralManagerRepository implements GeneralManagerRepository {
     const queuedIds = new Set(queue.items.map((item) => item.requestId));
     const fallbackItems = [
       ...inventoryAdjustments.filter((item) => !queuedIds.has(item.id)).map(adjustmentQueueItem),
-      ...employeeConsumptions.filter((item) => !queuedIds.has(item.id)).map(consumptionQueueItem),
     ];
-    const queueItems = [...queue.items, ...fallbackItems];
+    const queueItems = [...queue.items.filter((item) => !["EmployeeConsumption", "employee_consumption", "consumption"].includes(item.requestType)), ...fallbackItems];
     const approvals = await Promise.all(queueItems.map((item) => {
       if (item.requestType === "goods_receipt_edit") return toGoodsReceiptEditApproval(item);
       const kitchenDetail = kitchenById.get(item.requestId);
       if (kitchenDetail) return toKitchenApproval(item, kitchenDetail, currentStock, skuById);
       const branchDetail = branchById.get(item.requestId);
       if (branchDetail) return toBranchApproval(item, branchDetail, currentStock, skuById);
-      return toApproval(item, employeeById.get(item.requestId) ?? adjustmentById.get(item.requestId), currentStock);
+      return toApproval(item, adjustmentById.get(item.requestId), currentStock);
     }));
 
     const discrepancies: GmDiscrepancy[] = [

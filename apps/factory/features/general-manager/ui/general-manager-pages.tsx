@@ -113,7 +113,6 @@ const riskKey: Record<GmRisk, string> = {
 const typeKey: Record<GmApprovalType, string> = {
   "Kitchen Request": "generalManager.type.kitchenRequest",
   "Inventory Adjustment": "generalManager.type.inventoryAdjustment",
-  "Employee Consumption": "generalManager.type.employeeConsumption",
   "Branch Distribution": "generalManager.type.branchDistribution",
   "Spoilage / Theft": "generalManager.type.spoilageTheft",
   "Goods Receipt Edit": "Late invoice edit",

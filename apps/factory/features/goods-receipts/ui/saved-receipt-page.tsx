@@ -8,6 +8,9 @@ import {
   CalendarDays,
   CheckCircle2,
   CircleDollarSign,
+  Download,
+  Eye,
+  FileUp,
   Hash,
   History,
   Pencil,
@@ -20,7 +23,6 @@ import {
 import {
   Badge,
   Button,
-  ButtonGroup,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -55,10 +57,10 @@ import { formatMoney, formatQuantity } from "../domain/formatting";
 type AttachmentPreview = {
   status: "none" | "loading" | "ready" | "error";
   url: string | null;
-  contentType: string | null;
+  fileName: string | null;
 };
 
-const EMPTY_PREVIEW: AttachmentPreview = { status: "none", url: null, contentType: null };
+const EMPTY_PREVIEW: AttachmentPreview = { status: "none", url: null, fileName: null };
 const ACTION_BUTTON_CLASS = "hover:shadow-sm";
 
 function formatDate(value?: string) {
@@ -78,22 +80,12 @@ function formatDateTime(value?: string) {
   }).format(new Date(value));
 }
 
-function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, (character) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;",
-  })[character] ?? character);
-}
-
 export function SavedReceiptPage() {
   const { t, language } = useFactoryTranslation();
   const searchParams = useSearchParams();
   const receiptId = searchParams.get("id");
-  const { user } = useSession();
-  const { receipt, error, voidReceipt, updateReceipt } = useSavedReceiptDetail(receiptId);
+  const { user, can } = useSession();
+  const { receipt, error, voidReceipt, attachSignedReceipt, updateReceipt } = useSavedReceiptDetail(receiptId);
   const [voidOpen, setVoidOpen] = React.useState(false);
   const [editOpen, setEditOpen] = React.useState(false);
   const [invoiceNumber, setInvoiceNumber] = React.useState("");
@@ -104,46 +96,51 @@ export function SavedReceiptPage() {
   const [editNotice, setEditNotice] = React.useState<string | null>(null);
   const [savingEdit, setSavingEdit] = React.useState(false);
   const [editError, setEditError] = React.useState<string | null>(null);
-  const [attachmentPreview, setAttachmentPreview] = React.useState<AttachmentPreview>(EMPTY_PREVIEW);
+  const [signedReceiptPreview, setSignedReceiptPreview] = React.useState<AttachmentPreview>(EMPTY_PREVIEW);
+  const [signedReceiptError, setSignedReceiptError] = React.useState<string | null>(null);
+  const [signedReceiptNotice, setSignedReceiptNotice] = React.useState<string | null>(null);
+  const [uploadingSignedReceipt, setUploadingSignedReceipt] = React.useState(false);
+  const signedReceiptInputRef = React.useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
-    const attachmentId = receipt?.attachmentId;
+    const attachmentId = receipt?.signedReceiptAttachmentId;
     if (!attachmentId) {
-      setAttachmentPreview(EMPTY_PREVIEW);
+      queueMicrotask(() => setSignedReceiptPreview(EMPTY_PREVIEW));
       return;
     }
 
     let active = true;
     let objectUrl: string | null = null;
-    setAttachmentPreview({ status: "loading", url: null, contentType: null });
+    setSignedReceiptPreview({ status: "loading", url: null, fileName: null });
 
     attachmentsApi
       .downloadWithName(attachmentId)
-      .then(({ blob }) => {
+      .then(({ blob, fileName }) => {
         objectUrl = URL.createObjectURL(blob);
         if (!active) {
           URL.revokeObjectURL(objectUrl);
           return;
         }
-        setAttachmentPreview({
+        setSignedReceiptPreview({
           status: "ready",
           url: objectUrl,
-          contentType: blob.type,
+          fileName,
         });
       })
       .catch(() => {
-        if (active) setAttachmentPreview({ status: "error", url: null, contentType: null });
+        if (active) setSignedReceiptPreview({ status: "error", url: null, fileName: null });
       });
 
     return () => {
       active = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [receipt?.attachmentId]);
+  }, [receipt?.signedReceiptAttachmentId]);
 
   const normalizedReceiptStatus = receipt?.receiptStatus.toLowerCase() ?? "";
   const isVoided = normalizedReceiptStatus === "voided" || normalizedReceiptStatus === "cancelled" || normalizedReceiptStatus === "canceled";
   const canVoid = Boolean(receiptId) && !isVoided && Boolean(user?.permissions.includes("goods_receipts.record"));
+  const canAttachSignedReceipt = Boolean(receiptId) && !isVoided && can({ allOf: ["goods_receipts.record"] });
   const withinEditWindow = receipt ? Date.now() < new Date(receipt.receivedDate).getTime() + 24 * 60 * 60 * 1000 : false;
   const canEdit = !isVoided && (user?.role === "general_manager" || user?.role === "inventory_manager");
   const requiresOwnerApproval = !withinEditWindow;
@@ -198,37 +195,6 @@ export function SavedReceiptPage() {
     }
   }
 
-  function handlePrintSupplierReceipt() {
-    if (!attachmentPreview.url || !receipt) return;
-    const printWindow = window.open("", "_blank");
-    if (!printWindow) return;
-
-    const attachment = attachmentPreview.contentType?.startsWith("image/")
-      ? `<img class="receipt" src="${attachmentPreview.url}" alt="" />`
-      : `<embed class="receipt" src="${attachmentPreview.url}" type="application/pdf" />`;
-
-    printWindow.document.write(`<!doctype html>
-      <html><head><title>${t("Supplier receipt", "وصل المورد")}</title><style>
-        @page { size: A4; margin: 12mm; }
-        * { box-sizing: border-box; }
-        body { margin: 0; color: #231f20; font-family: Arial, sans-serif; }
-        header { display: flex; align-items: center; justify-content: space-between; gap: 24px; border-bottom: 2px solid #f15b2a; padding-bottom: 10px; margin-bottom: 12px; }
-        .logo { width: 64px; height: 64px; object-fit: contain; }
-        .meta { text-align: end; }
-        .meta strong { display: block; font-size: 18px; }
-        .meta span { display: block; margin-top: 4px; font-size: 12px; color: #666; }
-        .receipt { display: block; width: 100%; height: calc(100vh - 110px); object-fit: contain; border: 0; }
-      </style></head><body>
-        <header>
-          <img class="logo" src="${window.location.origin}/Responsive-logo-light-mode.svg" alt="Maharaja" />
-          <div class="meta"><strong>${t("Supplier receipt", "وصل المورد")}</strong><span>${escapeHtml(receipt.invoiceNumber)}</span></div>
-        </header>
-        ${attachment}
-        <script>window.addEventListener("load",function(){setTimeout(function(){window.print()},750)})</script>
-      </body></html>`);
-    printWindow.document.close();
-  }
-
   function handlePrintReceiptResult() {
     if (!receipt) return;
     const previousTitle = document.title;
@@ -240,6 +206,31 @@ export function SavedReceiptPage() {
     } finally {
       document.title = previousTitle;
     }
+  }
+
+  async function handleSignedReceiptUpload(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setUploadingSignedReceipt(true);
+    setSignedReceiptError(null);
+    setSignedReceiptNotice(null);
+    try {
+      await attachSignedReceipt(file);
+      setSignedReceiptNotice(t("Signed supplier receipt attached.", "تم إرفاق وصل المورد الموقّع."));
+    } catch (cause) {
+      setSignedReceiptError(cause instanceof Error ? cause.message : t("Could not attach the signed receipt.", "تعذر إرفاق الوصل الموقّع."));
+    } finally {
+      setUploadingSignedReceipt(false);
+    }
+  }
+
+  function downloadSignedReceipt() {
+    if (!signedReceiptPreview.url) return;
+    const link = document.createElement("a");
+    link.href = signedReceiptPreview.url;
+    link.download = signedReceiptPreview.fileName ?? `signed-receipt-${receipt?.invoiceNumber ?? "receipt"}`;
+    link.click();
   }
 
   if (!receipt) {
@@ -269,24 +260,10 @@ export function SavedReceiptPage() {
         description={t("A clear summary of the receipt, stock and invoice.", "ملخص واضح للاستلام والمخزون والفاتورة.")}
         actions={
           <>
-            <ButtonGroup aria-label={t("Print actions", "إجراءات الطباعة")}>
-              <Button variant="outline" size="sm" className={ACTION_BUTTON_CLASS} onClick={handlePrintReceiptResult}>
-                <Printer data-icon="inline-start" />
-                {t("Print result", "طباعة النتيجة")}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className={ACTION_BUTTON_CLASS}
-                loading={attachmentPreview.status === "loading"}
-                loadingText={t("Loading", "تحميل")}
-                disabled={attachmentPreview.status !== "ready"}
-                onClick={handlePrintSupplierReceipt}
-              >
-                <ReceiptText data-icon="inline-start" />
-                {t("Supplier receipt", "وصل المورد")}
-              </Button>
-            </ButtonGroup>
+            <Button variant="outline" size="sm" className={ACTION_BUTTON_CLASS} onClick={handlePrintReceiptResult}>
+              <Printer data-icon="inline-start" />
+              {t("Print supplier receipt", "طباعة وصل المورد")}
+            </Button>
             {canEdit ? (
               <Button variant="outline" size="sm" className={ACTION_BUTTON_CLASS} onClick={openEdit}>
                 <Pencil data-icon="inline-start" />
@@ -476,7 +453,47 @@ export function SavedReceiptPage() {
           </div>
         </SectionCard>
 
+        <section className="receipt-print-section grid grid-cols-2 gap-12 border-t pt-10 text-sm">
+          <div className="pt-10 text-center">
+            <div className="border-t border-foreground pt-2">{t("Supplier name and signature", "اسم وتوقيع المورد")}</div>
+          </div>
+          <div className="pt-10 text-center">
+            <div className="border-t border-foreground pt-2">{t("Factory representative name and signature", "اسم وتوقيع ممثل المصنع")}</div>
+          </div>
+        </section>
+
       </div>
+
+      <SectionCard
+        className="receipt-print-hidden mt-5"
+        icon={FileUp}
+        title={t("Signed supplier receipt", "وصل المورد الموقّع")}
+        description={t("Upload the signed scan or photo and keep it attached to this invoice.", "ارفع صورة أو نسخة الوصل الموقّع للاحتفاظ بها مع هذه الفاتورة.")}
+      >
+        <input ref={signedReceiptInputRef} className="hidden" type="file" accept="image/png,image/jpeg,application/pdf" onChange={(event) => void handleSignedReceiptUpload(event)} />
+        <div className="flex flex-wrap gap-2">
+          {canAttachSignedReceipt ? (
+            <Button type="button" size="sm" onClick={() => signedReceiptInputRef.current?.click()} loading={uploadingSignedReceipt} loadingText={t("Uploading", "جارٍ الرفع")}>
+              <FileUp data-icon="inline-start" />
+              {receipt.signedReceiptAttachmentId ? t("Replace signed copy", "استبدال النسخة الموقّعة") : t("Upload signed copy", "رفع النسخة الموقّعة")}
+            </Button>
+          ) : null}
+          {signedReceiptPreview.url ? (
+            <>
+              <Button type="button" size="sm" variant="outline" onClick={() => window.open(signedReceiptPreview.url!, "_blank")}>
+                <Eye data-icon="inline-start" />{t("View", "عرض")}
+              </Button>
+              <Button type="button" size="sm" variant="outline" onClick={downloadSignedReceipt}>
+                <Download data-icon="inline-start" />{t("Download", "تنزيل")}
+              </Button>
+            </>
+          ) : null}
+        </div>
+        {signedReceiptNotice ? <StatusBanner tone="success" title={t("Signed receipt saved", "تم حفظ الوصل الموقّع")} description={signedReceiptNotice} /> : null}
+        {signedReceiptError || signedReceiptPreview.status === "error" ? <StatusBanner tone="danger" title={t("Signed receipt unavailable", "النسخة الموقّعة غير متاحة")} description={signedReceiptError ?? t("Could not load the attached signed receipt.", "تعذر تحميل الوصل الموقّع المرفق.")} /> : null}
+        {signedReceiptPreview.status === "loading" ? <p className="text-sm text-muted-foreground">{t("Loading signed receipt…", "جارٍ تحميل الوصل الموقّع…")}</p> : null}
+        {signedReceiptPreview.url ? <iframe className="h-72 w-full rounded-lg border" src={signedReceiptPreview.url} title={t("Signed supplier receipt preview", "معاينة وصل المورد الموقّع")} /> : null}
+      </SectionCard>
 
       <ConfirmDialog
         open={voidOpen}

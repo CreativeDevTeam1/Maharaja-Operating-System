@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Ban, CalendarDays, CircleDollarSign, Plus, ReceiptText, Search, WalletCards } from "lucide-react";
 import type { FactoryExpenseCategory, FactoryExpenseResponse } from "@maharaja/api/factory";
-import { ProtectedRoute } from "@maharaja/auth";
+import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
   Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
   Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -24,6 +24,8 @@ const blankDraft = (): Draft => ({ category: "Maintenance", description: "", pay
 
 export function FactoryExpensesPage() {
   const { t, dir, language } = useFactoryTranslation();
+  const { can } = useSession();
+  const canManage = can({ allOf: ["factory_expenses.manage"] });
   const [rows, setRows] = React.useState<FactoryExpenseResponse[] | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [search, setSearch] = React.useState("");
@@ -121,7 +123,7 @@ export function FactoryExpensesPage() {
           iconTone="warning"
           title={t("Factory Expenses", "مصروفات المصنع")}
           description={t("Record miscellaneous factory costs. Every recorded expense is paid immediately from the Safe.", "سجّل المصروفات المتنوعة للمصنع. كل مصروف مسجل يُخصم فورًا من الخزنة.")}
-          actions={<Button size="sm" onClick={() => { setDraft(blankDraft()); setRecordOpen(true); }}><Plus className="size-4" />{t("Record expense", "تسجيل مصروف")}</Button>}
+          actions={canManage ? <Button size="sm" onClick={() => { setDraft(blankDraft()); setRecordOpen(true); }}><Plus className="size-4" />{t("Record expense", "تسجيل مصروف")}</Button> : null}
         />
         {error ? <StatusBanner tone="danger" title={t("Could not load factory expenses", "تعذر تحميل مصروفات المصنع")} description={error} /> : null}
         {rows ? <>
@@ -151,7 +153,7 @@ export function FactoryExpensesPage() {
                   <TableCell className="max-w-72"><div>{row.description}</div>{row.cancellationReason ? <div className="text-xs text-destructive">{t("Cancellation reason", "سبب الإلغاء")}: {row.cancellationReason}</div> : null}</TableCell>
                   <TableCell>{row.payee ?? "—"}</TableCell><TableCell>{row.createdByName}</TableCell><TableCell className="font-mono font-semibold">{money(row.amount)}</TableCell>
                   <TableCell><span className={row.status === "Recorded" ? "text-emerald-600" : "text-muted-foreground"}>{row.status === "Recorded" ? t("Recorded", "مسجل") : t("Cancelled", "ملغى")}</span></TableCell>
-                  <TableCell>{row.status === "Recorded" ? <Button size="sm" variant="outline" onClick={() => { setCancelTarget(row); setCancelReason(""); }}>{t("Cancel", "إلغاء")}</Button> : "—"}</TableCell>
+                  <TableCell>{canManage && row.status === "Recorded" ? <Button size="sm" variant="outline" onClick={() => { setCancelTarget(row); setCancelReason(""); }}>{t("Cancel", "إلغاء")}</Button> : "—"}</TableCell>
                 </TableRow>)}
                 {!filtered.length ? <TableEmptyRow colSpan={9} message={t("No expenses match the current filters.", "لا توجد مصروفات مطابقة للتصفية الحالية.")} /> : null}
               </TableBody></Table>

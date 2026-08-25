@@ -27,7 +27,7 @@ import {
   Textarea,
   notify,
 } from "@maharaja/ui";
-import { ProtectedRoute } from "@maharaja/auth";
+import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
   DataTableScroll,
   MiniKpi,
@@ -46,6 +46,8 @@ type TransactionType = WalletTransactionResponse["type"] | "all";
 
 export function WalletPage() {
   const { t, dir, language } = useFactoryTranslation();
+  const { can } = useSession();
+  const canManage = can({ allOf: ["safe.manage"] });
   const [data, setData] = React.useState<WalletResponse | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [search, setSearch] = React.useState("");
@@ -136,7 +138,7 @@ export function WalletPage() {
           iconTone="success"
           title={t("Factory Safe", "خزنة المصنع")}
           description={t("Actual factory cash, supplier dues, and every recorded movement.", "النقد الفعلي بالمصنع ومستحقات الموردين وجميع حركات الخزنة.")}
-          actions={<Button size="sm" onClick={openDeposit}><Plus className="size-4" />{t("Deposit cash", "إيداع مبلغ")}</Button>}
+          actions={canManage ? <Button size="sm" onClick={openDeposit}><Plus className="size-4" />{t("Deposit cash", "إيداع مبلغ")}</Button> : null}
         />
 
         {error ? <StatusBanner tone="danger" title={t("Could not load the Safe", "تعذر تحميل الخزنة")} description={error} /> : null}
@@ -168,7 +170,7 @@ export function WalletPage() {
                       <TableCell className="font-mono">{money(row.originalAmount)}</TableCell><TableCell className="font-mono">{money(row.paidAmount)}</TableCell>
                       <TableCell className="font-mono font-semibold">{money(row.outstandingAmount)}</TableCell>
                       <TableCell><span className={row.isOverdue ? "text-destructive" : "text-amber-600 dark:text-amber-400"}>{row.isOverdue ? t("Overdue", "متأخر") : t("Due", "مستحق")}</span></TableCell>
-                      <TableCell><Button size="sm" variant="outline" onClick={() => openSettlement(row)} disabled={data.balance <= 0}>{t("Pay", "دفع")}</Button></TableCell>
+                      <TableCell>{canManage ? <Button size="sm" variant="outline" onClick={() => openSettlement(row)} disabled={data.balance <= 0}>{t("Pay", "دفع")}</Button> : "—"}</TableCell>
                     </TableRow>)}
                     {!data.payables.length ? <TableEmptyRow colSpan={9} message={t("No outstanding supplier dues.", "لا توجد مستحقات موردين قائمة.")} /> : null}
                   </TableBody>
