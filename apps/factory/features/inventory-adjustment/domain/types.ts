@@ -5,6 +5,15 @@ export type SubmittableReasonCode = AdjustmentReasonCode | "THEFT";
 /** Historical records may still carry the retired "COUNT_VARIANCE" reason — kept readable here,
  * just no longer offered when creating a new adjustment. */
 export type ReturnedReasonCode = SubmittableReasonCode | "COUNT_VARIANCE";
+export type AdjustmentReasonCode = "SPOILAGE" | "EXPIRY";
+export type ReturnedReasonCode = AdjustmentReasonCode | "COUNT_VARIANCE" | "OTHER" | "THEFT";
+/** Selectable when submitting a new adjustment. "Count variance" was retired — an ordinary
+ * counting or pricing mistake goes through invoice editing now, not a stock-loss adjustment. */
+export type AdjustmentReasonCode = "SPOILAGE" | "EXPIRY" | "OTHER";
+export type SubmittableReasonCode = AdjustmentReasonCode | "THEFT";
+/** Historical records may still carry the retired "COUNT_VARIANCE" reason — kept readable here,
+ * just no longer offered when creating a new adjustment. */
+export type ReturnedReasonCode = SubmittableReasonCode | "COUNT_VARIANCE";
 
 export type AdjustmentStatus = "Pending GM Approval" | "Approved" | "Rejected";
 
@@ -58,5 +67,9 @@ export type AdjustmentResult = {
   auditLogId: string | null;
 };
 
+export const ADJUSTMENT_REASON_CODES: AdjustmentReasonCode[] = ["SPOILAGE", "EXPIRY"];
+export const GM_ADJUSTMENT_REASON_CODES: ReturnedReasonCode[] = [...ADJUSTMENT_REASON_CODES, "THEFT"];
+export const ADJUSTMENT_REASON_CODES: AdjustmentReasonCode[] = ["SPOILAGE", "EXPIRY", "OTHER"];
+export const GM_ADJUSTMENT_REASON_CODES: SubmittableReasonCode[] = [...ADJUSTMENT_REASON_CODES, "THEFT"];
 export const ADJUSTMENT_REASON_CODES: AdjustmentReasonCode[] = ["SPOILAGE", "EXPIRY", "OTHER"];
 export const GM_ADJUSTMENT_REASON_CODES: SubmittableReasonCode[] = [...ADJUSTMENT_REASON_CODES, "THEFT"];
