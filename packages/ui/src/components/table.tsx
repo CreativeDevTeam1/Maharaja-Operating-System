@@ -2,7 +2,7 @@
 
 import * as React from "react"
 
-import { EllipsisVerticalIcon } from "lucide-react"
+import { EllipsisVerticalIcon, PrinterIcon } from "lucide-react"
 
 import { cn } from "#lib/utils"
 import { useAccessibilityMessages } from "#providers/app-preferences-provider"
@@ -32,6 +32,8 @@ type TableProps = React.ComponentProps<"table"> & {
   containerClassName?: string
   /** Accessible name for the keyboard-scrollable viewport. */
   scrollLabel?: string
+  /** Tables are printable by default; disable only for non-record layout tables. */
+  printable?: boolean
 }
 
 function Table({
@@ -39,31 +41,67 @@ function Table({
   containerClassName,
   dir,
   layout = "fixed",
+  printable = true,
   scrollLabel,
   ...props
 }: TableProps) {
   const messages = useAccessibilityMessages()
 
+  function printTable(event: React.MouseEvent<HTMLButtonElement>) {
+    const tableFrame = event.currentTarget.closest<HTMLElement>("[data-print-table]")
+    if (!tableFrame) return
+
+    document.querySelectorAll("[data-print-table-target]").forEach((element) => {
+      element.removeAttribute("data-print-table-target")
+    })
+    const title = tableFrame.closest("[data-slot='card'], [role='region']")?.querySelector("h2, h3")?.textContent?.trim() || messages.printTable
+    tableFrame.dataset.printTitle = title
+    tableFrame.setAttribute("data-print-table-target", "")
+    document.body.classList.add("printing-data-table")
+
+    const cleanup = () => {
+      document.body.classList.remove("printing-data-table")
+      tableFrame.removeAttribute("data-print-table-target")
+      window.removeEventListener("afterprint", cleanup)
+    }
+    window.addEventListener("afterprint", cleanup, { once: true })
+    try {
+      window.print()
+    } catch {
+      cleanup()
+    }
+  }
+
   return (
-    <div
-      data-slot="table-container"
-      data-layout={layout}
-      className={cn(
-        "relative w-full min-w-0 max-w-full overflow-auto [scrollbar-gutter:stable] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50",
-        layout === "fixed" && "h-[var(--table-card-viewport-height)]",
-        containerClassName,
-      )}
-      dir={dir}
-      tabIndex={0}
-      role="region"
-      aria-label={scrollLabel ?? messages.scrollableDataTable}
-    >
-      <table
-        data-slot="table"
-        className={cn("w-full caption-bottom text-sm", className)}
+    <div data-slot="table-frame" data-print-table="" className="min-w-0 max-w-full">
+      {printable ? (
+        <div data-print-table-toolbar="" className="flex justify-end border-b border-border px-3 py-2 print:hidden">
+          <Button type="button" variant="outline" size="sm" onClick={printTable}>
+            <PrinterIcon aria-hidden="true" className="size-3.5" />
+            {messages.printTable}
+          </Button>
+        </div>
+      ) : null}
+      <div
+        data-slot="table-container"
+        data-layout={layout}
+        className={cn(
+          "relative w-full min-w-0 max-w-full overflow-auto [scrollbar-gutter:stable] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50",
+          layout === "fixed" && "h-[var(--table-card-viewport-height)]",
+          containerClassName,
+        )}
         dir={dir}
-        {...props}
-      />
+        tabIndex={0}
+        role="region"
+        aria-label={scrollLabel ?? messages.scrollableDataTable}
+      >
+        <table
+          data-slot="table"
+          className={cn("w-full caption-bottom text-sm", className)}
+          dir={dir}
+          {...props}
+        />
+      </div>
     </div>
   )
 }

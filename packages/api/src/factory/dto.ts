@@ -70,8 +70,6 @@ export type Sku = TimestampedEntity &
     code: string;
     classification: string;
     unitOfMeasure: string;
-    supplierId: string | null;
-    supplierName: string | null;
     currentStockG?: number;
     currentWacPerG?: number;
     lowStockThresholdG?: number | null;
@@ -84,14 +82,12 @@ export type SkuCreate = BilingualName & {
   code: string;
   classification: string;
   unitOfMeasure: string;
-  supplierId: string | null;
   deviationTolerancePercent?: number;
 };
 
 export type SkuUpdate = BilingualName & {
   classification: string;
   unitOfMeasure: string;
-  supplierId: string | null;
   deviationTolerancePercent?: number;
 };
 
@@ -322,6 +318,7 @@ export type PartialApprovalRequest = {
 
 export type KitchenAvailabilityResponse = {
   skuId: string;
+  skuName?: string | null;
   onHandG: number;
   requestedG: number;
   sufficient: boolean;
@@ -399,6 +396,8 @@ export type PrepBatchResponse = {
   ratePerGBefore: number;
   ratePerGAfter: number;
   retainedValue: number;
+  rawSkuName: string;
+  preparedSkuName: string;
 };
 
 export type KitchenTransferResponse = {
@@ -407,6 +406,14 @@ export type KitchenTransferResponse = {
   fromLocationId: string;
   toLocationId: string;
   createdByUserId: string;
+  lines: KitchenTransferLineResponse[];
+};
+
+export type KitchenTransferLineResponse = {
+  skuId: string;
+  skuName: string;
+  batchId: string;
+  quantityG: number;
 };
 
 export type ListKitchenRequestsParams = {
@@ -510,6 +517,7 @@ export type BranchAvailabilityResponse = {
   requestedQtyG: number;
   onHandQtyG: number;
   isAvailable: boolean;
+  skuName?: string | null;
 };
 
 export type BranchCostReportResponse = {
@@ -526,6 +534,7 @@ export type BranchCostReportLineResponse = {
   receivedQtyG: number;
   unitCostAtMovement: number;
   totalCost: number;
+  skuName?: string | null;
 };
 
 export type BranchCostReportSummaryResponse = {
@@ -541,6 +550,7 @@ export type BranchCostReportSummaryLineResponse = {
   totalQuantityG: number;
   totalCost: number;
   requestCount: number;
+  skuName?: string | null;
 };
 
 export type BranchCostReportSummaryParams = {
@@ -1437,6 +1447,30 @@ export type UpdateGoodsReceiptRequest = {
   invoiceNumber: string;
   invoiceDate: string;
   notes?: string | null;
+  lines?: UpdateGoodsReceiptLineRequest[];
+  reason?: string | null;
+};
+
+export type UpdateGoodsReceiptLineRequest = {
+  inventoryBatchId: string;
+  quantityReceived: number;
+  unitCost: number;
+};
+
+export type GoodsReceiptEditRequestResponse = {
+  id: string;
+  purchaseInvoiceId: string;
+  status: string;
+  reason: string;
+  submittedByUserId: string;
+  submittedAt: string;
+  approvedByUserId: string | null;
+  approvedAt: string | null;
+  rejectionReason: string | null;
+  proposedInvoiceNumber: string;
+  proposedInvoiceDate: string;
+  proposedNotes: string | null;
+  lines: UpdateGoodsReceiptLineRequest[];
 };
 
 export type GoodsReceiptLineResponse = {

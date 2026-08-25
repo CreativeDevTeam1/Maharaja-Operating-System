@@ -1,7 +1,7 @@
 import type { CurrentStockResponse, GoodsReceiptDetailResponse, GoodsReceiptLineRequest, GoodsReceiptResponse, LocationResponse, Sku, Supplier } from "@maharaja/api/factory";
 import { attachmentsApi, goodsReceiptsApi, inventoryApi, locationsApi, skusApi, suppliersApi } from "../../../lib/api";
 import type { GoodsReceiptRepository, SaveReceiptInput } from "../application/goods-receipt-service";
-import type { ReceiptLookups, SavedReceiptDetail, SavedReceiptSummary, SkuOption, SupplierOption } from "../domain/types";
+import type { ReceiptEditInput, ReceiptLookups, SavedReceiptDetail, SavedReceiptSummary, SkuOption, SupplierOption } from "../domain/types";
 import type { LineDetail } from "../domain/calculations";
 import { isMainInventoryClassification } from "../../skus/domain/types";
 
@@ -260,12 +260,18 @@ export class ApiGoodsReceiptRepository implements GoodsReceiptRepository {
     }
   }
 
-  async updateSaved(id: string, invoiceNumber: string, invoiceDate: string, notes: string | null): Promise<SavedReceiptDetail> {
+  async updateSaved(id: string, input: ReceiptEditInput): Promise<SavedReceiptDetail> {
     return toSavedDetail(await goodsReceiptsApi.update(id, {
-      invoiceNumber,
-      invoiceDate: `${invoiceDate}T00:00:00.000Z`,
-      notes,
+      ...input,
+      invoiceDate: `${input.invoiceDate}T00:00:00.000Z`,
     }));
+  }
+
+  async requestLateEdit(id: string, input: ReceiptEditInput): Promise<void> {
+    await goodsReceiptsApi.requestLateEdit(id, {
+      ...input,
+      invoiceDate: `${input.invoiceDate}T00:00:00.000Z`,
+    });
   }
 
   async voidSaved(id: string): Promise<SavedReceiptDetail> {

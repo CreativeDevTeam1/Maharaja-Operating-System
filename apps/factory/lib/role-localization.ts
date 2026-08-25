@@ -2,7 +2,7 @@ import type { FactoryTranslator } from "./use-factory-translation";
 
 const roleLabels: Record<string, [string, string]> = {
   general_manager: ["General Manager", "المدير العام"],
-  super_manager: ["Super Manager", "المدير الأعلى"],
+  super_admin: ["Super Admin", "المالك"],
   kitchen_manager: ["Kitchen Manager", "مدير المطبخ"],
   inventory_manager: ["Inventory Manager", "مدير المخزون"],
   factory_admin: ["Factory Admin", "مسؤول النظام"],

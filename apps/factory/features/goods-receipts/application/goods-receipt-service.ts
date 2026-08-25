@@ -1,6 +1,7 @@
 import type { LineDetail } from "../domain/calculations";
 import type {
   ReceiptDraft,
+  ReceiptEditInput,
   ReceiptLookups,
   SavedReceiptDetail,
   SavedReceiptSummary,
@@ -21,7 +22,8 @@ export interface GoodsReceiptRepository {
   save(input: SaveReceiptInput): Promise<SavedReceiptDetail>;
   listSaved(status?: string): Promise<SavedReceiptSummary[]>;
   getSaved(id: string): Promise<SavedReceiptDetail | null>;
-  updateSaved(id: string, invoiceNumber: string, invoiceDate: string, notes: string | null): Promise<SavedReceiptDetail>;
+  updateSaved(id: string, input: ReceiptEditInput): Promise<SavedReceiptDetail>;
+  requestLateEdit(id: string, input: ReceiptEditInput): Promise<void>;
   voidSaved(id: string): Promise<SavedReceiptDetail>;
   attachSignedReceipt(id: string, file: File): Promise<void>;
   loadLastSaved(): SavedReceiptDetail | null;
@@ -46,8 +48,12 @@ export class GoodsReceiptService {
     return this.repository.getSaved(id);
   }
 
-  updateSaved(id: string, invoiceNumber: string, invoiceDate: string, notes: string | null) {
-    return this.repository.updateSaved(id, invoiceNumber, invoiceDate, notes);
+  updateSaved(id: string, input: ReceiptEditInput) {
+    return this.repository.updateSaved(id, input);
+  }
+
+  requestLateEdit(id: string, input: ReceiptEditInput) {
+    return this.repository.requestLateEdit(id, input);
   }
 
   voidSaved(id: string) {

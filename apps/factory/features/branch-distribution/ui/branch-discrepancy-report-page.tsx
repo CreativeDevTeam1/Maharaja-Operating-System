@@ -138,7 +138,7 @@ export function BranchDiscrepancyReportPage() {
                       <span className="font-mono text-xs tabular-nums bg-muted text-muted-foreground px-1.5 py-0.5 rounded">
                         {sku?.code ?? shortId(row.skuId, "SKU")}
                       </span>
-                      {sku ? <span className="ms-2">{sku.nameEn}</span> : null}
+                      <span className="ms-2">{row.skuName ?? sku?.nameEn ?? ""}</span>
                     </TableCell>
                     <TableCell className="text-end font-mono text-xs tabular-nums">
                       <span dir="ltr">{formatGrams(row.dispatchedQtyG)}</span>

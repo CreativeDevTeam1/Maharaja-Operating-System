@@ -99,6 +99,9 @@ export function SavedReceiptPage() {
   const [invoiceNumber, setInvoiceNumber] = React.useState("");
   const [invoiceDate, setInvoiceDate] = React.useState("");
   const [notes, setNotes] = React.useState("");
+  const [editReason, setEditReason] = React.useState("");
+  const [editLines, setEditLines] = React.useState<Record<string, { quantity: string; unitCost: string }>>({});
+  const [editNotice, setEditNotice] = React.useState<string | null>(null);
   const [savingEdit, setSavingEdit] = React.useState(false);
   const [editError, setEditError] = React.useState<string | null>(null);
   const [attachmentPreview, setAttachmentPreview] = React.useState<AttachmentPreview>(EMPTY_PREVIEW);
@@ -142,8 +145,8 @@ export function SavedReceiptPage() {
   const isVoided = normalizedReceiptStatus === "voided" || normalizedReceiptStatus === "cancelled" || normalizedReceiptStatus === "canceled";
   const canVoid = Boolean(receiptId) && !isVoided && Boolean(user?.permissions.includes("goods_receipts.record"));
   const withinEditWindow = receipt ? Date.now() < new Date(receipt.receivedDate).getTime() + 24 * 60 * 60 * 1000 : false;
-  const canEdit = !isVoided && (user?.role === "super_manager"
-    || (withinEditWindow && (user?.role === "general_manager" || user?.role === "inventory_manager")));
+  const canEdit = !isVoided && (user?.role === "general_manager" || user?.role === "inventory_manager");
+  const requiresOwnerApproval = !withinEditWindow;
   const hasWacSpike = receipt?.lines.some((line) => line.wacPriceSpike) ?? false;
   const subtotal = receipt?.lines.reduce((sum, line) => sum + line.lineSubtotal, 0) ?? 0;
   const taxTotal = receipt?.lines.reduce((sum, line) => sum + line.taxAmount, 0) ?? 0;
@@ -153,17 +156,41 @@ export function SavedReceiptPage() {
     setInvoiceNumber(receipt.invoiceNumber);
     setInvoiceDate(receipt.invoiceDate.slice(0, 10));
     setNotes(receipt.notes ?? "");
+    setEditReason("");
+    setEditLines(Object.fromEntries(receipt.lines.map((line) => [line.generatedBatchId, {
+      quantity: String(line.quantityGrams),
+      unitCost: String(line.unitPricePerGram),
+    }])));
     setEditError(null);
     setEditOpen(true);
   }
 
   async function saveEdit(event: React.FormEvent) {
     event.preventDefault();
+    if (!receipt) return;
     setSavingEdit(true);
     setEditError(null);
     try {
-      await updateReceipt(invoiceNumber, invoiceDate, notes.trim() || null);
+      const lines = receipt.lines.map((line) => ({
+        inventoryBatchId: line.generatedBatchId,
+        quantityReceived: Number(editLines[line.generatedBatchId]?.quantity),
+        unitCost: Number(editLines[line.generatedBatchId]?.unitCost),
+      }));
+      if (lines.some((line) => !Number.isFinite(line.quantityReceived) || line.quantityReceived <= 0 || !Number.isFinite(line.unitCost) || line.unitCost < 0))
+        throw new Error(t("Quantity must be positive and unit cost cannot be negative.", "يجب أن تكون الكمية أكبر من صفر ولا يجوز أن يكون السعر سالبًا."));
+      if (requiresOwnerApproval && !editReason.trim())
+        throw new Error(t("A reason is required for a late edit request.", "سبب طلب التعديل المتأخر مطلوب."));
+      await updateReceipt({
+        invoiceNumber,
+        invoiceDate,
+        notes: notes.trim() || null,
+        reason: requiresOwnerApproval ? editReason.trim() : null,
+        lines,
+      }, requiresOwnerApproval);
       setEditOpen(false);
+      setEditNotice(requiresOwnerApproval
+        ? t("Late edit request sent to the Super Admin.", "تم إرسال طلب التعديل المتأخر إلى المالك.")
+        : t("Invoice updated successfully.", "تم تعديل الفاتورة بنجاح."));
     } catch (cause) {
       setEditError(cause instanceof Error ? cause.message : t("Unable to update invoice", "تعذر تعديل الفاتورة"));
     } finally {
@@ -263,7 +290,7 @@ export function SavedReceiptPage() {
             {canEdit ? (
               <Button variant="outline" size="sm" className={ACTION_BUTTON_CLASS} onClick={openEdit}>
                 <Pencil data-icon="inline-start" />
-                {t("Edit invoice", "تعديل الفاتورة")}
+                {requiresOwnerApproval ? t("Request invoice edit", "طلب تعديل الفاتورة") : t("Edit invoice", "تعديل الفاتورة")}
               </Button>
             ) : null}
             {canVoid ? (
@@ -293,6 +320,7 @@ export function SavedReceiptPage() {
         </header>
 
         {error ? <StatusBanner tone="danger" title={t("goodsReceipts.receiptLoadFailed")} description={error} /> : null}
+        {editNotice ? <StatusBanner tone="success" title={t("Invoice edit", "تعديل الفاتورة")} description={editNotice} /> : null}
 
         {isVoided ? (
           <StatusBanner
@@ -464,9 +492,11 @@ export function SavedReceiptPage() {
         <DialogContent className="sm:max-w-lg" dir={language === "ar" ? "rtl" : "ltr"}>
           <form onSubmit={saveEdit} className="space-y-4">
             <DialogHeader className="text-start">
-              <DialogTitle>{t("Edit invoice", "تعديل الفاتورة")}</DialogTitle>
+              <DialogTitle>{requiresOwnerApproval ? t("Request invoice edit", "طلب تعديل الفاتورة") : t("Edit invoice", "تعديل الفاتورة")}</DialogTitle>
               <DialogDescription>
-                {t("Items, quantities and costs stay unchanged to protect stock balances.", "الأصناف والكميات والتكلفة تظل كما هي لحماية أرصدة المخزون.")}
+                {requiresOwnerApproval
+                  ? t("The 24-hour window has closed. Changes will be sent to the Super Admin for approval.", "انتهت مهلة 24 ساعة. سيتم إرسال التغييرات إلى المالك للموافقة.")
+                  : t("You can correct invoice details, quantities and unit costs during the first 24 hours.", "يمكنك تصحيح بيانات الفاتورة والكميات والأسعار خلال أول 24 ساعة.")}
               </DialogDescription>
             </DialogHeader>
             <label className="grid gap-2 text-sm font-medium">
@@ -481,10 +511,31 @@ export function SavedReceiptPage() {
               {t("Notes", "ملاحظات")}
               <Textarea value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={1000} rows={4} />
             </label>
+            <div className="space-y-3 border-t pt-4">
+              {receipt.lines.map((line) => (
+                <div key={line.generatedBatchId} className="grid gap-3 rounded-lg border p-3 sm:grid-cols-2">
+                  <p className="sm:col-span-2 text-sm font-semibold">{line.skuCode} · {line.skuName}</p>
+                  <label className="grid gap-2 text-sm font-medium">
+                    {t("goodsReceipts.quantity")}
+                    <Input type="number" min="0.0001" step="0.0001" value={editLines[line.generatedBatchId]?.quantity ?? ""} onChange={(event) => setEditLines((current) => ({ ...current, [line.generatedBatchId]: { quantity: event.target.value, unitCost: current[line.generatedBatchId]?.unitCost ?? "" } }))} required />
+                  </label>
+                  <label className="grid gap-2 text-sm font-medium">
+                    {t("goodsReceipts.unitPrice")}
+                    <Input type="number" min="0" step="0.0001" value={editLines[line.generatedBatchId]?.unitCost ?? ""} onChange={(event) => setEditLines((current) => ({ ...current, [line.generatedBatchId]: { quantity: current[line.generatedBatchId]?.quantity ?? "", unitCost: event.target.value } }))} required />
+                  </label>
+                </div>
+              ))}
+            </div>
+            {requiresOwnerApproval ? (
+              <label className="grid gap-2 text-sm font-medium">
+                {t("Reason for late edit", "سبب التعديل المتأخر")}
+                <Textarea value={editReason} onChange={(event) => setEditReason(event.target.value)} maxLength={1000} rows={3} required />
+              </label>
+            ) : null}
             {editError ? <p role="alert" className="text-sm text-destructive">{editError}</p> : null}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setEditOpen(false)} disabled={savingEdit}>{t("Cancel", "إلغاء")}</Button>
-              <Button type="submit" loading={savingEdit} loadingText={t("Saving", "جارٍ الحفظ")}>{t("Save changes", "حفظ التعديلات")}</Button>
+              <Button type="submit" loading={savingEdit} loadingText={t("Saving", "جارٍ الحفظ")}>{requiresOwnerApproval ? t("Send for approval", "إرسال للموافقة") : t("Save changes", "حفظ التعديلات")}</Button>
             </DialogFooter>
           </form>
         </DialogContent>

@@ -109,24 +109,24 @@ export const mockInventoryWorkspaceOverview: InventoryWorkspaceOverview = {
   },
   inventoryAdjustments: {
     pending: [
-      { ref: "ADJ-0118", type: { en: "Count Variance", ar: "انحراف جرد" }, description: { en: "Cold storage cycle count", ar: "جرد الثلاجة" }, qty: "-42 units", tone: "warning" },
+      { ref: "ADJ-0118", type: { en: "Expiry", ar: "انتهاء صلاحية" }, description: { en: "Cold storage expiry", ar: "صلاحية مخزون الثلاجة" }, qty: "-42 units", tone: "warning" },
       { ref: "ADJ-0117", type: { en: "Spoilage", ar: "تلف" }, description: { en: "Cream Cheese 2kg × 4", ar: "كريم تشيز 2kg × 4" }, qty: "-4 units", tone: "warning" },
       { ref: "ADJ-0116", type: { en: "Expiry Write-off", ar: "شطب صلاحية" }, description: { en: "Heavy Cream batch B-3398", ar: "كريمة دفعة B-3398" }, qty: "-8 units", tone: "danger" },
       { ref: "ADJ-0115", type: { en: "Spoilage", ar: "تلف" }, description: { en: "Mozzarella 5kg × 2", ar: "موزاريلا 5kg × 2" }, qty: "-2 units", tone: "warning" },
       { ref: "ADJ-0114", type: { en: "Other", ar: "أخرى" }, description: { en: "Recount — dry storage", ar: "إعادة جرد المستودع" }, qty: "+6 units", tone: "info" },
       { ref: "ADJ-0113", type: { en: "Expiry Write-off", ar: "شطب صلاحية" }, description: { en: "Cream Cheese batch B-3318", ar: "كريم تشيز دفعة B-3318" }, qty: "-12 units", tone: "danger" },
-      { ref: "ADJ-0112", type: { en: "Count Variance", ar: "انحراف جرد" }, description: { en: "Dry goods monthly count", ar: "جرد الجاف الشهري" }, qty: "-3 units", tone: "warning" },
+      { ref: "ADJ-0112", type: { en: "Spoilage", ar: "تلف" }, description: { en: "Damaged dry goods", ar: "تلف منتجات جافة" }, qty: "-3 units", tone: "warning" },
       { ref: "ADJ-0111", type: { en: "Other", ar: "أخرى" }, description: { en: "Transfer correction", ar: "تصحيح تحويل" }, qty: "+2 units", tone: "info" },
       { ref: "ADJ-0110", type: { en: "Spoilage", ar: "تلف" }, description: { en: "Butter 500g × 6", ar: "زبدة 500g × 6" }, qty: "-6 units", tone: "warning" },
     ],
     approvedWeek: [
       { ref: "ADJ-0109", type: { en: "Spoilage", ar: "تلف" }, description: { en: "Vanilla Pods × 3", ar: "فانيلا × 3" }, qty: "-3 units", approvedBy: "GM" },
-      { ref: "ADJ-0108", type: { en: "Count Variance", ar: "انحراف جرد" }, description: { en: "Cold storage Mon count", ar: "جرد الثلاجة الاثنين" }, qty: "-8 units", approvedBy: "GM" },
+      { ref: "ADJ-0108", type: { en: "Expiry", ar: "انتهاء صلاحية" }, description: { en: "Cold storage expiry", ar: "صلاحية مخزون الثلاجة" }, qty: "-8 units", approvedBy: "GM" },
       { ref: "ADJ-0107", type: { en: "Expiry", ar: "صلاحية" }, description: { en: "Heavy Cream batch B-3390", ar: "كريمة B-3390" }, qty: "-4 units", approvedBy: "GM" },
     ],
     rejectedWeek: [
       { ref: "ADJ-0106", type: { en: "Spoilage", ar: "تلف" }, description: { en: "Cream Cheese × 10", ar: "كريم تشيز × 10" }, qty: "-10 units", reason: { en: "Insufficient documentation", ar: "توثيق غير كافٍ" } },
-      { ref: "ADJ-0105", type: { en: "Count Variance", ar: "انحراف جرد" }, description: { en: "Dry goods", ar: "منتجات جافة" }, qty: "-5 units", reason: { en: "Recount required", ar: "يستلزم إعادة جرد" } },
+      { ref: "ADJ-0105", type: { en: "Spoilage", ar: "تلف" }, description: { en: "Dry goods", ar: "منتجات جافة" }, qty: "-5 units", reason: { en: "Packaging damage", ar: "تلف العبوة" } },
     ],
   },
   currentStock: [

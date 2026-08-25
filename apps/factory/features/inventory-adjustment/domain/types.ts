@@ -1,5 +1,5 @@
-export type AdjustmentReasonCode = "SPOILAGE" | "COUNT_VARIANCE" | "EXPIRY" | "OTHER";
-export type ReturnedReasonCode = AdjustmentReasonCode | "THEFT";
+export type AdjustmentReasonCode = "SPOILAGE" | "EXPIRY";
+export type ReturnedReasonCode = AdjustmentReasonCode | "COUNT_VARIANCE" | "OTHER" | "THEFT";
 
 export type AdjustmentStatus = "Pending GM Approval" | "Approved" | "Rejected";
 
@@ -53,5 +53,5 @@ export type AdjustmentResult = {
   auditLogId: string | null;
 };
 
-export const ADJUSTMENT_REASON_CODES: AdjustmentReasonCode[] = ["SPOILAGE", "COUNT_VARIANCE", "EXPIRY", "OTHER"];
+export const ADJUSTMENT_REASON_CODES: AdjustmentReasonCode[] = ["SPOILAGE", "EXPIRY"];
 export const GM_ADJUSTMENT_REASON_CODES: ReturnedReasonCode[] = [...ADJUSTMENT_REASON_CODES, "THEFT"];

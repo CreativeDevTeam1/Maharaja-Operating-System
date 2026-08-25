@@ -9,7 +9,6 @@ export interface SkuRepository {
 }
 
 export interface SkuLookupsRepository {
-  getClassifications(): Promise<string[]>;
   getUnitsOfMeasure(): Promise<UnitOfMeasureDefinition[]>;
 }
 
@@ -39,10 +38,6 @@ export class SkuService {
 
 export class SkuLookupsService {
   constructor(private readonly repository: SkuLookupsRepository) {}
-
-  getClassifications() {
-    return this.repository.getClassifications();
-  }
 
   getUnitsOfMeasure() {
     return this.repository.getUnitsOfMeasure();

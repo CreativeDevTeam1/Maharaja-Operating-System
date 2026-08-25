@@ -41,6 +41,7 @@ import type {
   FingerprintDeviceRequest,
   FingerprintDeviceResponse,
   GoodsReceiptDetailResponse,
+  GoodsReceiptEditRequestResponse,
   GoodsReceiptRequest,
   GoodsReceiptResponse,
   UpdateGoodsReceiptRequest,
@@ -684,6 +685,10 @@ export function goodsReceiptsApi(client: ApiClient) {
       client.post<GoodsReceiptResponse>("/api/factory/goods-receipts", body, opts),
     update: (id: string, body: UpdateGoodsReceiptRequest, opts?: RequestOptions) =>
       client.put<GoodsReceiptDetailResponse>(`/api/factory/goods-receipts/${id}`, body, opts),
+    requestLateEdit: (id: string, body: UpdateGoodsReceiptRequest, opts?: RequestOptions) =>
+      client.post<GoodsReceiptEditRequestResponse>(`/api/factory/goods-receipts/${id}/edit-requests`, body, opts),
+    getEditRequest: (id: string) =>
+      client.get<GoodsReceiptEditRequestResponse>(`/api/factory/goods-receipts/edit-requests/${id}`),
     void: (id: string, opts?: RequestOptions) =>
       client.post<GoodsReceiptDetailResponse>(`/api/factory/goods-receipts/${id}/void`, {}, opts),
     attachSignedReceipt: (id: string, attachmentId: string, opts?: RequestOptions) =>

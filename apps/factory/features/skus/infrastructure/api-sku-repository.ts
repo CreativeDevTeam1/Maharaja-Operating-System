@@ -1,6 +1,5 @@
 import { skusApi } from "../../../lib/api";
 import type { SkuLookupsRepository, SkuRepository } from "../application/sku-service";
-import { DEFAULT_CLASSIFICATIONS } from "../domain/types";
 import type { ListSkusParams, Sku, SkuCreate, SkuUpdate } from "../domain/types";
 
 export class ApiSkuRepository implements SkuRepository {
@@ -29,14 +28,6 @@ export class ApiSkuRepository implements SkuRepository {
 }
 
 export class ApiSkuLookupsRepository implements SkuLookupsRepository {
-  async getClassifications(): Promise<string[]> {
-    try {
-      return await skusApi.classifications();
-    } catch {
-      return [...DEFAULT_CLASSIFICATIONS];
-    }
-  }
-
   async getUnitsOfMeasure() {
     try {
       return await skusApi.unitsOfMeasure();

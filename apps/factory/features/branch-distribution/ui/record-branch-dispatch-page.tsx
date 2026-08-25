@@ -167,7 +167,7 @@ export function RecordBranchDispatchPage({ initialRequestId = "" }: { initialReq
                       <React.Fragment key={line.lineId}>
                         <TableRow>
                           <TableCell className="ps-4 font-mono text-xs">{shortId(line.lineId)}</TableCell>
-                          <TableCell className="font-mono text-xs">{shortId(line.skuId, "SKU")}</TableCell>
+                          <TableCell className="text-xs">{line.skuName ?? shortId(line.skuId, "SKU")}</TableCell>
                           <TableCell className="font-mono text-xs">{resolveLocation(line.sourceLocationId)}</TableCell>
                           <TableCell className="font-mono text-xs tabular-nums">{formatGrams(line.requestedQtyG)}</TableCell>
                           <TableCell className="font-mono text-xs tabular-nums">{formatGrams(line.approvedQtyG)}</TableCell>
@@ -187,7 +187,7 @@ export function RecordBranchDispatchPage({ initialRequestId = "" }: { initialReq
                                       <TableHead className="min-w-28">{t("branchDistribution.expiryDate")}</TableHead>
                                       <TableHead className="min-w-32">{t("Available quantity", "الكمية المتاحة")}</TableHead>
                                       <TableHead className="min-w-32">{t("Picked quantity", "الكمية المختارة")}</TableHead>
-                                      <TableHead className="min-w-28">{t("Unit cost", "تكلفة الوحدة")}</TableHead>
+                                      <TableHead className="min-w-28">{t("WAC / g", "متوسط التكلفة المرجّح / جم")}</TableHead>
                                       <TableHead className="min-w-40">{t("Received at", "وقت الاستلام")}</TableHead>
                                     </TableRow>
                                   </TableHeader>

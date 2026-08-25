@@ -116,6 +116,7 @@ const typeKey: Record<GmApprovalType, string> = {
   "Employee Consumption": "generalManager.type.employeeConsumption",
   "Branch Distribution": "generalManager.type.branchDistribution",
   "Spoilage / Theft": "generalManager.type.spoilageTheft",
+  "Goods Receipt Edit": "Late invoice edit",
 };
 
 const kpiCardHref: Record<string, string> = {
@@ -130,6 +131,7 @@ const approvalPermissionByType: Partial<Record<GmApprovalType, string>> = {
   "Inventory Adjustment": "adjustments.approve",
   "Kitchen Request": "kitchen_requests.approve",
   "Branch Distribution": "branch_requests.approve",
+  "Goods Receipt Edit": "goods_receipts.late_edits.approve",
 };
 
 function canDecideApproval(

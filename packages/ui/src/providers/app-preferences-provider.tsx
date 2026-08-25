@@ -19,6 +19,7 @@ type AccessibilityMessages = {
   dismiss: string;
   pagination: string;
   scrollableDataTable: string;
+  printTable: string;
   rowActions: string;
   chartLegend: string;
   loadingChart: string;
@@ -68,6 +69,7 @@ const ACCESSIBILITY_MESSAGES: Record<Language, AccessibilityMessages> = {
     dismiss: "Dismiss",
     pagination: "Pagination",
     scrollableDataTable: "Scrollable data table",
+    printTable: "Print table",
     rowActions: "Row actions",
     chartLegend: "Chart legend",
     loadingChart: "Loading chart",
@@ -112,6 +114,7 @@ const ACCESSIBILITY_MESSAGES: Record<Language, AccessibilityMessages> = {
     dismiss: "تجاهل",
     pagination: "ترقيم الصفحات",
     scrollableDataTable: "جدول بيانات قابل للتمرير",
+    printTable: "طباعة الجدول",
     rowActions: "إجراءات الصف",
     chartLegend: "مفتاح الرسم البياني",
     loadingChart: "جارٍ تحميل الرسم البياني",

@@ -4,6 +4,7 @@ import type {
   BranchRequestResponse,
   CurrentStockResponse,
   EmployeeConsumptionResponse,
+  GoodsReceiptEditRequestResponse,
   InventoryAdjustmentResponse,
   KitchenDiscrepancyDisposition,
   KitchenRequestResponse,
@@ -17,6 +18,7 @@ import {
   employeeConsumptionsApi,
   factoryAdminApi,
   factoryApiClient,
+  goodsReceiptsApi,
   inventoryAdjustmentsApi,
   inventoryApi,
   kitchenRequestsApi,
@@ -30,12 +32,50 @@ import type { GeneralManagerRepository } from "../application/general-manager-se
 import type { GeneralManagerWorkspace, GmApproval, GmApprovalType, GmDiscrepancy, GmOperationalSignal, GmRisk } from "../domain/types";
 
 function typeFromBackend(value: string): GmApprovalType {
+  if (value === "goods_receipt_edit") return "Goods Receipt Edit";
   if (value === "KitchenRequest" || value === "kitchen_request") return "Kitchen Request";
   if (value === "InventoryAdjustment" || value === "inventory_adjustment") return "Inventory Adjustment";
   if (value === "EmployeeConsumption" || value === "employee_consumption" || value === "consumption") return "Employee Consumption";
   if (value === "BranchRequest" || value === "branch_request") return "Branch Distribution";
   if (value === "Theft" || value === "Spoilage") return "Spoilage / Theft";
   return "Inventory Adjustment";
+}
+
+async function toGoodsReceiptEditApproval(item: ApprovalQueueItem): Promise<GmApproval> {
+  const detail: GoodsReceiptEditRequestResponse = await goodsReceiptsApi.getEditRequest(item.requestId);
+  const receipt = await goodsReceiptsApi.get(detail.purchaseInvoiceId);
+  const oldByBatch = new Map(receipt.lines.map((line) => [line.inventoryBatchId, line]));
+  const oldTotal = receipt.lines.reduce((sum, line) => sum + line.totalAmount, 0);
+  const newTotal = detail.lines.reduce((sum, line) => {
+    const old = oldByBatch.get(line.inventoryBatchId);
+    return sum + line.quantityReceived * line.unitCost * (1 + (old?.taxRate ?? 0) / 100);
+  }, 0);
+  return {
+    id: item.requestId,
+    type: "Goods Receipt Edit",
+    requester: await userName(item.submittedByUserId),
+    department: "Inventory",
+    summary: `${receipt.invoiceNumber} → ${detail.proposedInvoiceNumber}`,
+    amountImpact: Math.abs(newTotal - oldTotal),
+    quantityGrams: detail.lines.reduce((sum, line) => sum + line.quantityReceived, 0),
+    risk: "High",
+    status: "Pending",
+    ageMinutes: ageSince(item.submittedAt),
+    notes: detail.reason,
+    evidenceStatus: "Not applicable",
+    lines: detail.lines.map((line) => {
+      const old = oldByBatch.get(line.inventoryBatchId);
+      return {
+        lineId: line.inventoryBatchId,
+        skuId: old?.skuId ?? line.inventoryBatchId,
+        skuCode: old?.skuCode ?? line.inventoryBatchId,
+        quantityGrams: line.quantityReceived,
+        availableStockGrams: old?.quantityReceived ?? 0,
+      };
+    }),
+    approvePath: item.approvePath,
+    rejectPath: item.rejectPath,
+  };
 }
 
 function riskFor(item: ApprovalQueueItem): GmRisk {
@@ -452,6 +492,7 @@ export class ApiGeneralManagerRepository implements GeneralManagerRepository {
     ];
     const queueItems = [...queue.items, ...fallbackItems];
     const approvals = await Promise.all(queueItems.map((item) => {
+      if (item.requestType === "goods_receipt_edit") return toGoodsReceiptEditApproval(item);
       const kitchenDetail = kitchenById.get(item.requestId);
       if (kitchenDetail) return toKitchenApproval(item, kitchenDetail, currentStock, skuById);
       const branchDetail = branchById.get(item.requestId);

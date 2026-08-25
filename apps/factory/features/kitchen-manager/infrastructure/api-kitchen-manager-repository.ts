@@ -335,9 +335,7 @@ export class ApiKitchenManagerRepository implements KitchenManagerRepository {
           // still renders rather than collapsing every row onto an undefined key.
           lineId: row.lineId ?? `line-${index}`,
           itemId: row.skuId,
-          // The endpoint returns only the Guid. Resolved through the session-cached
-          // catalogue, the same way every other screen turns a SKU id into a name.
-          itemName: await skuName(row.skuId),
+          itemName: row.skuName ?? (await skuName(row.skuId)),
           requestedG: row.requestedG,
           availableG: available,
           shortfallG: row.shortfallG ?? Math.max(0, row.requestedG - available),
