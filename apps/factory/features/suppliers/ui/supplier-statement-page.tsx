@@ -7,11 +7,6 @@ import { ProtectedRoute } from "@maharaja/auth";
 import {
   Button,
   Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Table,
   TableBody,
   TableCell,
@@ -30,6 +25,7 @@ import {
   StatusBanner,
   TableEmptyRow,
 } from "@/components";
+import { SearchableIdCombobox } from "@/features/goods-receipts/ui/searchable-id-combobox";
 import { suppliersApi } from "@/lib/api";
 import { useFactoryTranslation } from "@/lib";
 
@@ -42,7 +38,7 @@ const ACTION_BUTTON_CLASS = "hover:shadow-sm";
  * pulls up repeatedly against an existing supplier, not part of managing the supplier record.
  */
 export function SupplierStatementPage({ initialSupplierId = "" }: { initialSupplierId?: string }) {
-  const { t, dir, language } = useFactoryTranslation();
+  const { t, language } = useFactoryTranslation();
 
   const [suppliers, setSuppliers] = React.useState<Supplier[]>([]);
   const [loadError, setLoadError] = React.useState<string | null>(null);
@@ -110,18 +106,14 @@ export function SupplierStatementPage({ initialSupplierId = "" }: { initialSuppl
 
         <SectionCard icon={Landmark} title={t("Filters", "التصفية")} description={t("Choose a supplier and, optionally, a date range.", "اختر موردًا واختياريًا نطاق تاريخ.")} className="receipt-print-hidden">
           <div className="grid gap-2 p-3 sm:grid-cols-3">
-            <Select
+            <SearchableIdCombobox
               value={supplierId}
+              options={suppliers.map((supplier) => ({ value: supplier.id, label: supplier.name }))}
               onValueChange={(value) => { setSupplierId(value); loadStatement(value, from, to); }}
-              dir={dir}
-            >
-              <SelectTrigger aria-label={t("Supplier", "المورد")}><SelectValue placeholder={t("Select a supplier", "اختر موردًا")} /></SelectTrigger>
-              <SelectContent>
-                {suppliers.map((supplier) => (
-                  <SelectItem key={supplier.id} value={supplier.id}>{supplier.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              placeholder={t("Select a supplier", "اختر موردًا")}
+              ariaLabel={t("Supplier", "المورد")}
+              emptyLabel={t("No suppliers match.", "لا يوجد موردون مطابقون.")}
+            />
             <Input
               aria-label={t("From date", "من تاريخ")}
               type="date"

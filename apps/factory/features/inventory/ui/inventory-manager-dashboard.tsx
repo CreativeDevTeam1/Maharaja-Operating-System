@@ -15,7 +15,7 @@ import {
   Truck,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { ProtectedRoute } from "@maharaja/auth";
+import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
   Badge,
   Button,
@@ -84,7 +84,11 @@ function InventoryStatusBadge({ label, tone }: { label: string; tone: Tone }) {
   );
 }
 
-function buildKpis(lists: Record<InventoryDashboardKpiId, InventoryQueueRow[]>, data: InventoryWorkspaceOverview): InventoryDashboardKpi[] {
+function buildKpis(
+  lists: Record<InventoryDashboardKpiId, InventoryQueueRow[]>,
+  data: InventoryWorkspaceOverview,
+  showValueKpis: boolean,
+): InventoryDashboardKpi[] {
   return [
     {
       id: "urgent",
@@ -102,14 +106,20 @@ function buildKpis(lists: Record<InventoryDashboardKpiId, InventoryQueueRow[]>, 
       sub: "inventoryDashboard.kpi.pendingApprovalsDispatchesSub",
       tone: data.pendingCount ? "warning" : "success",
     },
-    {
-      id: "stockValue",
-      icon: Boxes,
-      labelKey: "inventoryDashboard.kpi.stockValue",
-      value: formatNumber(data.currentStock.reduce((sum, item) => sum + item.stockValue, 0)),
-      sub: "inventoryDashboard.kpi.stockValueSub",
-      tone: "info",
-    },
+    // Cost/value figures stay GM-and-above only (client item #1) — the Inventory
+    // Manager sees quantities and operational status, not the money behind them.
+    ...(showValueKpis
+      ? [
+          {
+            id: "stockValue" as const,
+            icon: Boxes,
+            labelKey: "inventoryDashboard.kpi.stockValue",
+            value: formatNumber(data.currentStock.reduce((sum, item) => sum + item.stockValue, 0)),
+            sub: "inventoryDashboard.kpi.stockValueSub",
+            tone: "info" as const,
+          },
+        ]
+      : []),
     {
       id: "dispatch",
       icon: Send,
@@ -123,6 +133,8 @@ function buildKpis(lists: Record<InventoryDashboardKpiId, InventoryQueueRow[]>, 
 
 export function InventoryManagerDashboardPage() {
   const { t, language } = useFactoryTranslation();
+  const { user } = useSession();
+  const showValueKpis = user?.role === "general_manager" || user?.role === "super_admin";
   const state = useInventoryWorkspace();
   const [openKpiId, setOpenKpiId] = React.useState<InventoryDashboardKpiId | null>(null);
 
@@ -144,7 +156,7 @@ export function InventoryManagerDashboardPage() {
 
   const data = state.data;
   const kpiLists = buildKpiLists(data, language);
-  const kpis = buildKpis(kpiLists, data);
+  const kpis = buildKpis(kpiLists, data, showValueKpis);
   const queue = buildQueue(data, language).slice(0, 10);
   const openKpi = kpis.find((item) => item.id === openKpiId);
   const openRows = openKpiId ? kpiLists[openKpiId] : [];

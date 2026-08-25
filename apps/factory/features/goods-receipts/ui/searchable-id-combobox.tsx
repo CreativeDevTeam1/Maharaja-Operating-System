@@ -70,7 +70,10 @@ export function SearchableIdCombobox({
         placeholder={placeholder}
         aria-label={ariaLabel}
       />
-      <ComboboxContent portalContainer={detectedPortalContainer}>
+      {/* Portal defaults to document.body when this combobox isn't inside a dialog — only
+          override it once a dialog ancestor is actually found, so the popup keeps rendering
+          on plain pages instead of being told to portal into a null container. */}
+      <ComboboxContent portalContainer={detectedPortalContainer ?? undefined}>
         <ComboboxList>
           {filteredOptions.length === 0 ? (
             <div role="status" className="w-full py-2 text-center text-sm text-muted-foreground">
