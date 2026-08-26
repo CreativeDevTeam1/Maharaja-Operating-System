@@ -2,21 +2,23 @@
 
 import * as React from "react";
 import { Eye, PackageSearch } from "lucide-react";
-import { DataTableScroll, SectionCard, TableActionButton, TableActionCell, TableActionHead, TableEmptyRow, TablePagination } from "@/components";
+import { DataTableScroll, FilterField, SectionCard, TableActionButton, TableActionCell, TableActionHead, TableEmptyRow, TablePagination } from "@/components";
 import { formatMoney, formatQuantity, translateKey, usePagination } from "@/lib";
 import {
   DetailsDialogGrid,
   DetailsDialogItem,
+  CardHeaderFilters,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
   ViewDetailsDialog,
 } from "@maharaja/ui";
 import { pickLanguage, type CurrentStockItem, type LanguageCode } from "../../domain/types";
@@ -53,10 +55,13 @@ export function CurrentStockSection({
   const isRtl = language === "ar";
   const t = (key: string, params?: Record<string, string | number>) => translateKey(isRtl ? "ar" : "en", key, params);
   const [activeClassification, setActiveClassification] = React.useState<ClassificationTab>("Raw");
+  const [location, setLocation] = React.useState("all");
   const search = "";
+  const locations = React.useMemo(() => [...new Set(rows.map((row) => row.locationCode))].sort(), [rows]);
   const visibleRows = React.useMemo(
-    () => filterCurrentStockRows(rows, language, search, activeClassification),
-    [activeClassification, language, rows, search],
+    () => filterCurrentStockRows(rows, language, search, activeClassification)
+      .filter((row) => location === "all" || row.locationCode === location),
+    [activeClassification, language, location, rows, search],
   );
   const pagination = usePagination(visibleRows);
 
@@ -65,17 +70,32 @@ export function CurrentStockSection({
       icon={PackageSearch}
       title={t("inventory.currentStock")}
       description={t("inventory.currentStockDescription")}
+      headerActionsLabel={isRtl ? "عوامل تصفية المخزون" : "Stock filters"}
+      headerActions={(
+        <CardHeaderFilters columns={2}>
+          <FilterField label={isRtl ? "التصنيف" : "Classification"} width="md">
+            <Select value={activeClassification} onValueChange={(value) => setActiveClassification(value as ClassificationTab)}>
+              <SelectTrigger aria-label={isRtl ? "تصفية التصنيف" : "Classification filter"}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {MAIN_INVENTORY_CLASSIFICATIONS.map((classification) => (
+                  <SelectItem key={classification} value={classification}>{classificationLabel(classification, language)}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FilterField>
+          <FilterField label={t("inventory.location")} width="md">
+            <Select value={location} onValueChange={setLocation}>
+              <SelectTrigger aria-label={isRtl ? "تصفية الموقع" : "Location filter"}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{isRtl ? "كل المواقع" : "All locations"}</SelectItem>
+                {locations.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </FilterField>
+        </CardHeaderFilters>
+      )}
       contentPadding="bare"
     >
-      <Tabs value={activeClassification} onValueChange={(value) => setActiveClassification(value as ClassificationTab)}>
-        <TabsList className="mx-4 mt-3">
-          {MAIN_INVENTORY_CLASSIFICATIONS.map((classification) => (
-            <TabsTrigger key={classification} value={classification}>
-              {classificationLabel(classification, language)}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        <TabsContent value={activeClassification}>
           <DataTableScroll className="border-t border-border">
             <Table>
               <TableHeader>
@@ -106,8 +126,6 @@ export function CurrentStockSection({
             </Table>
           </DataTableScroll>
           <TablePagination page={pagination.page} totalPages={pagination.totalPages} totalItems={pagination.totalItems} pageSize={pagination.pageSize} onPageChange={pagination.setPage} onPageSizeChange={pagination.setPageSize} />
-        </TabsContent>
-      </Tabs>
     </SectionCard>
   );
 }

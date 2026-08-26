@@ -12,29 +12,32 @@ type QueueState =
 export function useDispatchQueue() {
   const [state, setState] = React.useState<QueueState>({ status: "loading", rows: [], dispatchedRows: [], error: null });
 
+  const load = React.useCallback(async () => {
+    try {
+      const [rows, dispatchedRows] = await Promise.all([
+        kitchenRequestDispatchService.listQueue(),
+        kitchenRequestDispatchService.listDispatchedAwaitingConfirmation(),
+      ]);
+      setState({ status: "ready", rows, dispatchedRows, error: null });
+    } catch (cause) {
+      setState({ status: "error", rows: [], dispatchedRows: [], error: cause instanceof Error ? cause.message : "Failed to load queue" });
+    }
+  }, []);
+
   React.useEffect(() => {
     let cancelled = false;
     Promise.all([
       kitchenRequestDispatchService.listQueue(),
       kitchenRequestDispatchService.listDispatchedAwaitingConfirmation(),
-    ])
-      .then(([rows, dispatchedRows]) => {
-        if (cancelled) return;
-        setState({ status: "ready", rows, dispatchedRows, error: null });
-      })
-      .catch((cause) => {
-        if (cancelled) return;
-        setState({
-          status: "error",
-          rows: [],
-          dispatchedRows: [],
-          error: cause instanceof Error ? cause.message : "Failed to load queue",
-        });
-      });
+    ]).then(([rows, dispatchedRows]) => {
+      if (!cancelled) setState({ status: "ready", rows, dispatchedRows, error: null });
+    }).catch((cause) => {
+      if (!cancelled) setState({ status: "error", rows: [], dispatchedRows: [], error: cause instanceof Error ? cause.message : "Failed to load queue" });
+    });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  return state;
+  return { ...state, reload: load };
 }

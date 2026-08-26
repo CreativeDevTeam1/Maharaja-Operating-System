@@ -1,13 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { Edit, MapPin, Plus, Save, Star } from "lucide-react";
+import { Edit, MapPin, Plus, Power, PowerOff, Save, Star, X } from "lucide-react";
 import type { LocationCreate, LocationResponse, LocationUpdate } from "@maharaja/api/factory";
 import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
   Badge,
   Button,
   CardHeaderFilters,
+  DestructiveActionDialog,
   Dialog,
   DialogClose,
   DialogContent,
@@ -22,7 +23,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Switch,
   Table,
   TableBody,
   TableCell,
@@ -137,6 +137,8 @@ export function AdminLocationsPage() {
   const [formError, setFormError] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
   const [settingDefault, setSettingDefault] = React.useState<string | null>(null);
+  const [updatingStatus, setUpdatingStatus] = React.useState<string | null>(null);
+  const [deactivationTarget, setDeactivationTarget] = React.useState<LocationResponse | null>(null);
 
   const load = React.useCallback(async () => {
     try {
@@ -243,6 +245,22 @@ export function AdminLocationsPage() {
     }
   }
 
+  async function updateLocationStatus(location: LocationResponse, isActive: boolean) {
+    if (!canManage || (FLOW_CRITICAL_CODES.has(location.code) && !isActive)) return;
+    setUpdatingStatus(location.id);
+    setActionError(null);
+    try {
+      await locationsApi.update(location.id, { isActive });
+      await load();
+    } catch (cause) {
+      const message = mutationErrorMessage(cause);
+      setActionError(message);
+      throw new Error(message);
+    } finally {
+      setUpdatingStatus(null);
+    }
+  }
+
   if (state.status === "loading") {
     return (
       <ProtectedRoute check={{ allOf: ["locations.manage"] }}>
@@ -263,8 +281,6 @@ export function AdminLocationsPage() {
   const totalLocations = rows.length;
   const activeCount = rows.filter((r) => r.isActive).length;
   const branchCount = rows.filter((r) => r.type === "Branch").length;
-  const selectedIsFlowCritical = target ? FLOW_CRITICAL_CODES.has(target.code) : false;
-
   return (
     <ProtectedRoute check={{ allOf: ["locations.manage"] }}>
       <PageContainer>
@@ -343,7 +359,7 @@ export function AdminLocationsPage() {
                   <TableHead>{t("adminLocations.address")}</TableHead>
                   <TableHead>{t("adminLocations.default")}</TableHead>
                   <TableHead>{t("adminLocations.status")}</TableHead>
-                  {canManage ? <TableActionHead actionCount={2}>{t("adminLocations.actions")}</TableActionHead> : null}
+                  {canManage ? <TableActionHead actionCount={3}>{t("adminLocations.actions")}</TableActionHead> : null}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -371,7 +387,7 @@ export function AdminLocationsPage() {
                       </Badge>
                     </TableCell>
                     {canManage ? (
-                      <TableActionCell actionCount={2}>
+                      <TableActionCell actionCount={3}>
                         <TableActionButton label={t("adminLocations.edit")} asChild>
                           <button type="button" onClick={() => openEdit(row)}>
                             <Edit className="size-3" />
@@ -384,6 +400,15 @@ export function AdminLocationsPage() {
                           onClick={() => void setDefaultLocation(row)}
                         >
                           <Star className="size-3" />
+                        </TableActionButton>
+                        <TableActionButton
+                          variant={row.isActive ? "destructive" : "default"}
+                          label={row.isActive ? t("Deactivate location", "إلغاء تنشيط الموقع") : t("Activate location", "تنشيط الموقع")}
+                          disabled={row.isActive && FLOW_CRITICAL_CODES.has(row.code)}
+                          loading={updatingStatus === row.id}
+                          onClick={() => row.isActive ? setDeactivationTarget(row) : void updateLocationStatus(row, true)}
+                        >
+                          {row.isActive ? <PowerOff className="size-3" /> : <Power className="size-3" />}
                         </TableActionButton>
                       </TableActionCell>
                     ) : null}
@@ -399,6 +424,11 @@ export function AdminLocationsPage() {
 
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogContent className="sm:max-w-xl">
+            <DialogClose asChild>
+              <Button type="button" variant="ghost" size="icon-sm" className="absolute end-3 top-3" aria-label={t("Close", "إغلاق")}>
+                <X aria-hidden="true" />
+              </Button>
+            </DialogClose>
             <DialogHeader>
               <DialogTitle>{dialogMode === "create" ? t("adminLocations.newLocation") : t("adminLocations.editLocation")}</DialogTitle>
               <DialogDescription>{t("adminLocations.description")}</DialogDescription>
@@ -453,26 +483,6 @@ export function AdminLocationsPage() {
                 <Textarea id="location-address" value={form.address} onChange={(event) => setField("address", event.target.value)} className="min-h-20 resize-none" />
               </div>
 
-              {dialogMode === "edit" ? (
-                <div className="rounded-md border border-border/60 p-3">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium">{form.isActive ? t("adminLocations.active") : t("adminLocations.inactive")}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {selectedIsFlowCritical
-                          ? t("adminLocations.flowCriticalCannotDeactivate")
-                          : t("adminLocations.deactivateWording")}
-                      </p>
-                    </div>
-                    <Switch
-                      checked={form.isActive}
-                      disabled={selectedIsFlowCritical && form.isActive}
-                      aria-label={t("adminLocations.active")}
-                      onCheckedChange={(checked) => setField("isActive", checked)}
-                    />
-                  </div>
-                </div>
-              ) : null}
             </div>
 
             <DialogFooter>
@@ -486,6 +496,26 @@ export function AdminLocationsPage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        <DestructiveActionDialog
+          open={deactivationTarget !== null}
+          onOpenChange={(open) => { if (!open) setDeactivationTarget(null); }}
+          title={t("Deactivate location", "إلغاء تنشيط الموقع")}
+          description={t(
+            `Deactivate ${deactivationTarget?.nameEn ?? "this location"}?`,
+            `هل تريد إلغاء تنشيط ${deactivationTarget?.nameAr ?? "هذا الموقع"}؟`,
+          )}
+          consequence={t("New operations will no longer be assigned to this location.", "لن تُسند عمليات جديدة إلى هذا الموقع.")}
+          cancelLabel={t("adminLocations.cancel")}
+          confirmLabel={t("Deactivate", "إلغاء التنشيط")}
+          pendingLabel={t("Deactivating…", "جارٍ إلغاء التنشيط…")}
+          fallbackErrorMessage={t("Could not deactivate location.", "تعذر إلغاء تنشيط الموقع.")}
+          onConfirm={async () => {
+            if (!deactivationTarget) return;
+            await updateLocationStatus(deactivationTarget, false);
+            setDeactivationTarget(null);
+          }}
+        />
       </PageContainer>
     </ProtectedRoute>
   );

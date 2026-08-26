@@ -12,6 +12,7 @@ import { ProtectedRoute } from "@maharaja/auth";
 import {
   Button,
   Input,
+  notify,
   Select,
   SelectContent,
   SelectItem,
@@ -289,6 +290,8 @@ export function KitchenPrepPage() {
                                   `لا يمكن أن يتجاوز المخرج المجهز ${formatGrams(rawInputWeightG)} من الخام الداخل.`,
                                 )
                               : null;
+                    const rawInputInvalid = rejection === "bad-input" || rejection === "too-much-raw";
+                    const preparedOutputInvalid = rejection === "not-positive" || rejection === "too-large";
                     return (
                       <TableRow key={selectedSku.skuId}>
                         <TableCell className="font-mono text-xs">{formatGrams(selectedSku.quantityG)}</TableCell>
@@ -306,8 +309,10 @@ export function KitchenPrepPage() {
                             step="0.0001"
                             className="max-w-32"
                             aria-label={t("Raw input", "الخام الداخل")}
+                            aria-invalid={rawInputInvalid}
                             value={rawInput}
                             onChange={(event) => setRawInput(event.target.value)}
+                            onBlur={() => { if (rawInputInvalid && rejectionMessage) notify.error(rejectionMessage); }}
                           />
                         </TableCell>
                         <TableCell>
@@ -317,20 +322,11 @@ export function KitchenPrepPage() {
                             step="0.0001"
                             className="max-w-32"
                             aria-label={t("Prepared output", "المجهز الخارج")}
-                            aria-invalid={rejectionMessage !== null}
-                            aria-describedby={rejectionMessage ? "weight-out-error" : undefined}
+                            aria-invalid={preparedOutputInvalid}
                             value={weightOut}
                             onChange={(event) => setWeightOut(event.target.value)}
+                            onBlur={() => { if (preparedOutputInvalid && rejectionMessage) notify.error(rejectionMessage); }}
                           />
-                          {rejectionMessage ? (
-                            <p
-                              id="weight-out-error"
-                              role="alert"
-                              className="mt-1 max-w-56 text-xs font-medium whitespace-normal text-destructive"
-                            >
-                              {rejectionMessage}
-                            </p>
-                          ) : null}
                         </TableCell>
                         <TableCell className="font-mono text-xs">
                           {rateAfter === null ? "-" : `${formatNumber(rateAfter, 4)} EGP/g`}

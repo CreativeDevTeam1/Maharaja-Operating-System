@@ -141,6 +141,7 @@ function KpiCard({
             </div>
 
             <p
+              data-slot="kpi-card-value"
               className={cn(
                 "mt-5 min-w-0 font-mono text-3xl font-semibold leading-none tracking-tight text-foreground tabular-nums [overflow-wrap:anywhere]",
                 valueAlign === "right" ? "text-right" : valueAlign === "end" ? "text-end" : "text-start",

@@ -32,7 +32,7 @@ const performanceConfig = {
   deliveryClosure: { label: "Delivery closure", color: chartColorPreset.semantic.success },
 } satisfies ChartConfig;
 
-type ReportingWindow = "4" | "8" | "12";
+type ReportingWindow = "4" | "8" | "12" | "custom";
 
 type OperationalPerformanceTrendCardProps = {
   analytics: GmAnalytics;
@@ -48,8 +48,11 @@ export function OperationalPerformanceTrendCard({
   const motion = useChartMotion();
   const gradientPrefix = React.useId().replaceAll(":", "");
   const [reportingWindow, setReportingWindow] = React.useState<ReportingWindow>("8");
+  const [customRange, setCustomRange] = React.useState({ from: analytics.periods[0]?.period ?? "", to: analytics.periods.at(-1)?.period ?? "" });
   const locale = language === "ar" ? "ar-EG" : "en-EG";
-  const operationalPeriods = analytics.periods.slice(-Number(reportingWindow));
+  const operationalPeriods = reportingWindow === "custom"
+    ? analytics.periods.filter((period) => (!customRange.from || period.period >= customRange.from) && (!customRange.to || period.period <= customRange.to))
+    : analytics.periods.slice(-Number(reportingWindow));
   const measuredPeriods = operationalPeriods.filter((period) =>
     period.approvalSla > 0 || period.kitchenFulfillment > 0 || period.deliveryClosure > 0,
   );
@@ -71,6 +74,7 @@ export function OperationalPerformanceTrendCard({
     { value: "4", label: t("executiveMetrics.lastWeeks", { count: 4 }) },
     { value: "8", label: t("executiveMetrics.lastWeeks", { count: 8 }) },
     { value: "12", label: t("executiveMetrics.lastWeeks", { count: 12 }) },
+    { value: "custom", label: t("Custom", "مخصص") },
   ]), [t]);
   const performanceChartConfig = React.useMemo(() => ({
     approvalSla: { ...performanceConfig.approvalSla, label: t("executiveMetrics.approvalSla") },
@@ -79,7 +83,7 @@ export function OperationalPerformanceTrendCard({
   } satisfies ChartConfig), [t]);
 
   function updateReportingWindow(value: string) {
-    if (value === "4" || value === "8" || value === "12") {
+    if (value === "4" || value === "8" || value === "12" || value === "custom") {
       setReportingWindow(value);
     }
   }
@@ -114,6 +118,14 @@ export function OperationalPerformanceTrendCard({
             chart: t("executiveMetrics.operationalTrend"),
           })}
           testId="operational-reporting-window"
+          customRange={{
+            value: "custom",
+            ...customRange,
+            fromLabel: t("From date", "من تاريخ"),
+            toLabel: t("To date", "إلى تاريخ"),
+            onFromChange: (from) => setCustomRange((current) => ({ ...current, from })),
+            onToChange: (to) => setCustomRange((current) => ({ ...current, to })),
+          }}
         />
       )}
       footer={t("executiveMetrics.trendGuidance")}

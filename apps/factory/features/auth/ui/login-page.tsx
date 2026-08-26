@@ -112,17 +112,14 @@ export function LoginPage() {
   }, []);
 
   const form = useLoginForm({
-    onSuccess: (role) => {
+    onSuccess: () => {
       // If redirected here from a protected page, honour the next param.
-      // Otherwise send each role to their natural home page.
+      // Otherwise every persona enters through the main dashboard.
       if (nextPath?.startsWith("/")) {
         router.replace(nextPath);
         return;
       }
-      const home =
-        role === "kitchen_manager" ? "/dashboard/kitchen"
-        : "/dashboard";
-      router.replace(home);
+      router.replace("/dashboard");
     },
   });
 

@@ -84,7 +84,7 @@ const analyticsChartIds = [
 ] as const;
 
 type AnalyticsChartId = (typeof analyticsChartIds)[number];
-type ReportingWindow = "4" | "8" | "12";
+type ReportingWindow = "4" | "8" | "12" | "custom";
 
 const defaultReportingWindows = Object.fromEntries(
   analyticsChartIds.map((chartId) => [chartId, "8"]),
@@ -115,6 +115,9 @@ export function ExecutiveMetricsDashboard({ analytics, generatedAt }: ExecutiveM
   const { reversed, yAxisOrientation } = useChartDirection();
   const motion = useChartMotion();
   const [reportingWindows, setReportingWindows] = React.useState(defaultReportingWindows);
+  const [customRanges, setCustomRanges] = React.useState<Record<AnalyticsChartId, { from: string; to: string }>>(() => Object.fromEntries(
+    analyticsChartIds.map((chartId) => [chartId, { from: analytics.periods[0]?.period ?? "", to: analytics.periods.at(-1)?.period ?? "" }]),
+  ) as Record<AnalyticsChartId, { from: string; to: string }>);
   const current = analytics.periods.at(-1);
   const previous = analytics.periods.at(-2) ?? current;
   const locale = language === "ar" ? "ar-EG" : "en-EG";
@@ -134,13 +137,16 @@ export function ExecutiveMetricsDashboard({ analytics, generatedAt }: ExecutiveM
     { value: "4", label: t("executiveMetrics.lastWeeks", { count: 4 }) },
     { value: "8", label: t("executiveMetrics.lastWeeks", { count: 8 }) },
     { value: "12", label: t("executiveMetrics.lastWeeks", { count: 12 }) },
+    { value: "custom", label: t("Custom", "مخصص") },
   ]), [t]);
   const periodsFor = React.useCallback(
-    (chartId: AnalyticsChartId) => analytics.periods.slice(-Number(reportingWindows[chartId])),
-    [analytics.periods, reportingWindows],
+    (chartId: AnalyticsChartId) => reportingWindows[chartId] === "custom"
+      ? analytics.periods.filter((period) => (!customRanges[chartId].from || period.period >= customRanges[chartId].from) && (!customRanges[chartId].to || period.period <= customRanges[chartId].to))
+      : analytics.periods.slice(-Number(reportingWindows[chartId])),
+    [analytics.periods, customRanges, reportingWindows],
   );
   const updateReportingWindow = React.useCallback((chartId: AnalyticsChartId, value: string) => {
-    if (value !== "4" && value !== "8" && value !== "12") return;
+    if (value !== "4" && value !== "8" && value !== "12" && value !== "custom") return;
     setReportingWindows((currentWindows) => ({ ...currentWindows, [chartId]: value }));
   }, []);
   const reportingWindowSelect = React.useCallback((chartId: AnalyticsChartId, chartTitle: string) => (
@@ -150,8 +156,16 @@ export function ExecutiveMetricsDashboard({ analytics, generatedAt }: ExecutiveM
       options={reportingWindowOptions}
       ariaLabel={t("executiveMetrics.reportingWindowFor", { chart: chartTitle })}
       testId={`${chartId}-reporting-window`}
+      customRange={{
+        value: "custom",
+        ...customRanges[chartId],
+        fromLabel: t("From date", "من تاريخ"),
+        toLabel: t("To date", "إلى تاريخ"),
+        onFromChange: (from) => setCustomRanges((current) => ({ ...current, [chartId]: { ...current[chartId], from } })),
+        onToChange: (to) => setCustomRanges((current) => ({ ...current, [chartId]: { ...current[chartId], to } })),
+      }}
     />
-  ), [reportingWindowOptions, reportingWindows, t, updateReportingWindow]);
+  ), [customRanges, reportingWindowOptions, reportingWindows, t, updateReportingWindow]);
   const productionChartConfig = React.useMemo(() => ({
     productionActualKg: { ...productionConfig.productionActualKg, label: t("executiveMetrics.actual") },
     productionPlanKg: { ...productionConfig.productionPlanKg, label: t("executiveMetrics.target") },

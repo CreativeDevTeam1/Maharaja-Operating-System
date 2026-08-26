@@ -1,8 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
-import { AlertCircle, CheckCircle2, Pencil, Plus, Save, Send, Trash2, UserMinus } from "lucide-react";
+import { AlertCircle, CheckCircle2, Pencil, Plus, Save, Send, Trash2, UserMinus, X } from "lucide-react";
 import {
   Badge,
   Button,
@@ -10,6 +9,13 @@ import {
   CardContent,
   CardHeaderLayout,
   DestructiveActionDialog,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
   EmptyState,
   Spinner,
   Table,
@@ -35,17 +41,17 @@ import {
 import { toneBadge, useFactoryTranslation, usePagination } from "../../../lib";
 import { useConsumptionRecord } from "../application/use-consumption-record";
 import { formatGrams, formatMoney } from "../domain/formatting";
-import type { ConsumptionLine, LineErrorKey } from "../domain/types";
+import type { ConsumptionLine, ConsumptionResult, LineErrorKey } from "../domain/types";
 import { ConsumptionLineDialog } from "./consumption-line-dialog";
 
 export function EmployeeConsumptionPage() {
   const { t, dir } = useFactoryTranslation();
-  const router = useRouter();
   const controller = useConsumptionRecord();
 
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [editingLine, setEditingLine] = React.useState<ConsumptionLine | null>(null);
   const [deleteTarget, setDeleteTarget] = React.useState<ConsumptionLine | null>(null);
+  const [submitResult, setSubmitResult] = React.useState<ConsumptionResult | null>(null);
   // Bumped on every open so the dialog remounts with freshly seeded lines.
   const [dialogSession, setDialogSession] = React.useState(0);
   const dialogTriggerRef = React.useRef<HTMLElement | null>(null);
@@ -83,9 +89,7 @@ export function EmployeeConsumptionPage() {
 
   async function handleSubmit() {
     const result = await controller.submit();
-    if (result) {
-      router.replace(`/dashboard/general-manager/employee-consumption/history?recorded=${encodeURIComponent(result.recordId)}`);
-    }
+    if (result) setSubmitResult(result);
   }
 
   if (controller.loading) {
@@ -185,7 +189,7 @@ export function EmployeeConsumptionPage() {
                   <Button
                     size="sm"
                     className="gap-1.5"
-                    disabled={controller.hasErrors || controller.submitting}
+                    disabled={controller.hasErrors || controller.submitting || controller.submitted}
                     onClick={handleSubmit}
                   >
                     {controller.submitting ? (
@@ -293,6 +297,23 @@ export function EmployeeConsumptionPage() {
             setDeleteTarget(null);
           }}
         />
+
+        <Dialog open={submitResult !== null} onOpenChange={(open) => { if (!open) setSubmitResult(null); }}>
+          <DialogContent size="sm" dir={dir}>
+            <DialogClose asChild>
+              <Button type="button" variant="ghost" size="icon-sm" className="absolute end-3 top-3" aria-label={t("Close", "إغلاق")}><X aria-hidden="true" /></Button>
+            </DialogClose>
+            <DialogHeader>
+              <DialogTitle>{t("Consumption recorded", "تم تسجيل الاستهلاك")}</DialogTitle>
+              <DialogDescription>{t("Stock was deducted and the record is available in history.", "تم خصم المخزون والسجل متاح في التاريخ.")}</DialogDescription>
+            </DialogHeader>
+            <p className="rounded-md bg-muted px-3 py-2 font-mono text-sm">{submitResult?.recordId}</p>
+            <DialogFooter>
+              <DialogClose asChild><Button type="button" variant="outline">{t("Close", "إغلاق")}</Button></DialogClose>
+              <Button asChild><a href={`/dashboard/general-manager/employee-consumption/history?recorded=${encodeURIComponent(submitResult?.recordId ?? "")}`}>{t("View history", "عرض السجل")}</a></Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </PageContainer>
     </ProtectedRoute>
   );

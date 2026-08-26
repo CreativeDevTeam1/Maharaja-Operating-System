@@ -59,7 +59,7 @@ export function WalletPage() {
   const [saving, setSaving] = React.useState(false);
 
   const money = React.useCallback((value: number) => {
-    const formatted = new Intl.NumberFormat(language === "ar" ? "ar-EG" : "en-US", { maximumFractionDigits: 2 }).format(value);
+    const formatted = new Intl.NumberFormat(language === "ar" ? "ar-EG-u-nu-latn" : "en-US", { maximumFractionDigits: 2, useGrouping: true }).format(value);
     return language === "ar" ? `${formatted} ج.م` : `EGP ${formatted}`;
   }, [language]);
   const dateTime = React.useCallback((value: string) => new Intl.DateTimeFormat(language === "ar" ? "ar-EG" : "en-GB", {
@@ -144,7 +144,7 @@ export function WalletPage() {
         {error ? <StatusBanner tone="danger" title={t("Could not load the Safe", "تعذر تحميل الخزنة")} description={error} /> : null}
         {data ? (
           <>
-            <MiniKpiGrid>
+            <MiniKpiGrid className="lg:[&>[data-slot=kpi-card]]:basis-[calc(33.333%_-_0.75rem)] xl:[&>[data-slot=kpi-card]]:basis-[calc(25%_-_0.75rem)] [&_[data-slot=kpi-card-value]]:whitespace-nowrap [&_[data-slot=kpi-card-value]]:text-[clamp(1rem,1.7vw,1.5rem)] [&_[data-slot=kpi-card-value]]:[overflow-wrap:normal]">
               <MiniKpi icon={Landmark} tone="success" label={t("Safe balance", "رصيد الخزنة")} value={money(data.balance)} sub={t("Cash physically available", "النقد الموجود فعليًا")} />
               <MiniKpi icon={HandCoins} tone="warning" label={t("Supplier dues", "مستحقات الموردين")} value={money(data.totalOutstandingPayables)} sub={t("Not deducted until paid", "لا تُخصم إلا عند الدفع")} />
               <MiniKpi icon={TriangleAlert} tone={data.overduePayablesCount ? "danger" : "success"} label={t("Overdue dues", "المستحقات المتأخرة")} value={String(data.overduePayablesCount)} sub={t("Supplier lines past due", "بنود موردين تجاوزت موعدها")} />

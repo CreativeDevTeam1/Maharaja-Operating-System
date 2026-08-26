@@ -121,7 +121,7 @@ export function AlertsMonitoringPage() {
         )}
         headerActionsLabel={t("alertsMonitoring.filters")}
         headerActions={
-          <CardHeaderFilters columns={2} aria-label={t("alertsMonitoring.filters")}>
+          <CardHeaderFilters className="sm:grid-cols-1" aria-label={t("alertsMonitoring.filters")}>
             <FilterField label={t("alertsMonitoring.location")} width="md">
               <Select value={filters.location} onValueChange={(value) => patch("location", value)}>
                 <SelectTrigger aria-label={t("alertsMonitoring.locationFilter")}>

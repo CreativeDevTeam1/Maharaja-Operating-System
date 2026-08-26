@@ -7,13 +7,15 @@ export function SummaryItem({
   label,
   value,
   tone = "default",
+  wide = false,
 }: {
   label: string;
   value: React.ReactNode;
   tone?: SummaryItemTone;
+  wide?: boolean;
 }) {
   return (
-    <div className="min-w-0 rounded-md border border-border/60 p-2.5 sm:p-3">
+    <div className={cn("min-w-0 rounded-md border border-border/60 p-2.5 sm:p-3", wide && "sm:col-span-2 lg:col-span-full")}>
       <p className="text-[11px] text-muted-foreground sm:text-xs">{label}</p>
       <div
         className={cn(
