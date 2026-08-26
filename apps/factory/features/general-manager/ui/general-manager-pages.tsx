@@ -665,7 +665,7 @@ export function GeneralManagerDashboardPage() {
               <SummaryItem label={t("generalManager.slaAge")} value={selectedApproval.age ?? formatDuration(selectedApproval.ageMinutes ?? 0, t)} tone={selectedApproval.risk === "Critical" || selectedApproval.risk === "High" ? "warning" : "info"} />
               <SummaryItem label={t("generalManager.costImpact")} value={formatMoney(selectedApproval.amountImpact)} />
               <SummaryItem label={t("generalManager.evidence")} value={selectedApproval.evidenceStatus ?? t("generalManager.notAvailable")} tone={selectedApproval.evidenceStatus === "Not provided" ? "warning" : "info"} />
-              <SummaryItem label={t("generalManager.notes")} value={selectedApproval.notes ?? t("generalManager.noNotes")} />
+              <SummaryItem wide label={t("generalManager.notes")} value={selectedApproval.notes ?? t("generalManager.noNotes")} />
               <SummaryItem label={t("generalManager.risk")} value={t(riskKey[selectedApproval.risk])} tone={selectedApproval.risk === "Critical" || selectedApproval.risk === "High" ? "warning" : "info"} />
               <SummaryItem label={t("generalManager.status")} value={t(approvalStatusKey[selectedApproval.status])} tone={selectedApproval.status === "Approved" ? "success" : selectedApproval.status === "Pending" ? "warning" : "info"} />
             </SummaryGrid>

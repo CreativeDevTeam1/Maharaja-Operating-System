@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CalendarClock, FingerprintPattern, RefreshCw, UserMinus, UserPlus, Users } from "lucide-react";
+import { CalendarClock, FingerprintPattern, RefreshCw, UserMinus, UserPlus, Users, X } from "lucide-react";
 import { ProtectedRoute } from "@maharaja/auth";
 import type { EmployeeResponse, ShiftRequest } from "@maharaja/api/factory";
 import {
@@ -19,6 +19,7 @@ import {
   Button,
   Input,
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -392,6 +393,11 @@ export function HrAdminPage() {
                     employeeNameRef.current?.focus();
                   }}
                 >
+                  <DialogClose asChild>
+                    <Button type="button" variant="ghost" size="icon-sm" className="absolute end-3 top-3" aria-label={t("Close", "إغلاق")}>
+                      <X aria-hidden="true" />
+                    </Button>
+                  </DialogClose>
                   <DialogHeader className="shrink-0 flex-col items-start text-start">
                     <DialogTitle>{t("admin.createNewEmployee")}</DialogTitle>
                     <DialogDescription>{t("admin.createNewEmployeeDescription")}</DialogDescription>

@@ -10,6 +10,8 @@ import {
   DetailsDialogGrid,
   DetailsDialogItem,
   Input,
+  MegaFilter,
+  MegaFilterSection,
   Select,
   SelectContent,
   SelectItem,
@@ -178,8 +180,9 @@ export function AdminAuditPage() {
   const [area, setArea] = React.useState("all");
   const [from, setFrom] = React.useState("");
   const [to, setTo] = React.useState("");
+  const [draftAdvanced, setDraftAdvanced] = React.useState({ query: "", eventType: "business" as EventType, from: "", to: "" });
 
-  const rows = admin.audit?.items ?? [];
+  const rows = React.useMemo(() => admin.audit?.items ?? [], [admin.audit?.items]);
   const areas = React.useMemo(() => [...new Set(rows.map((row) => row.area))].sort(), [rows]);
   const filtered = React.useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -219,20 +222,7 @@ export function AdminAuditPage() {
           description={t("admin.auditLogDescription", { count: admin.audit?.totalCount ?? 0 })}
           headerActionsLabel={t("admin.auditFilters")}
           headerActions={
-            <CardHeaderFilters columns={3} aria-label={t("admin.auditFilters")} dir={dir}>
-              <FilterField label={t("admin.auditSearch")} width="lg">
-                <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("admin.auditSearchPlaceholder")} />
-              </FilterField>
-              <FilterField label={t("admin.auditEventType")} width="md">
-                <Select value={eventType} onValueChange={(value) => setEventType(value as EventType)}>
-                  <SelectTrigger aria-label={t("admin.auditEventType")}><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="business">{t("admin.auditBusiness")}</SelectItem>
-                    <SelectItem value="security">{t("admin.auditSecurity")}</SelectItem>
-                    <SelectItem value="all">{t("admin.auditAllEvents")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </FilterField>
+            <CardHeaderFilters columns={2} aria-label={t("admin.auditFilters")} dir={dir}>
               <FilterField label={t("admin.area")} width="md">
                 <Select value={area} onValueChange={setArea}>
                   <SelectTrigger aria-label={t("admin.area")}><SelectValue /></SelectTrigger>
@@ -242,11 +232,51 @@ export function AdminAuditPage() {
                   </SelectContent>
                 </Select>
               </FilterField>
-              <FilterField label={t("admin.auditFrom")} width="md">
-                <Input type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
-              </FilterField>
-              <FilterField label={t("admin.auditTo")} width="md">
-                <Input type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} />
+              <FilterField label={t("More filters", "المزيد من عوامل التصفية")} width="md">
+                <MegaFilter
+                  label={t("More filters", "المزيد من عوامل التصفية")}
+                  activeCount={(query ? 1 : 0) + (eventType !== "business" ? 1 : 0) + (from || to ? 1 : 0)}
+                  applyLabel={t("Apply filters", "تطبيق عوامل التصفية")}
+                  resetLabel={t("Reset filters", "إعادة ضبط عوامل التصفية")}
+                  onOpenChange={(open) => { if (open) setDraftAdvanced({ query, eventType, from, to }); }}
+                  onApply={() => {
+                    setQuery(draftAdvanced.query);
+                    setEventType(draftAdvanced.eventType);
+                    setFrom(draftAdvanced.from);
+                    setTo(draftAdvanced.to);
+                  }}
+                  onReset={() => {
+                    const neutral = { query: "", eventType: "business" as EventType, from: "", to: "" };
+                    setDraftAdvanced(neutral);
+                    setQuery("");
+                    setEventType("business");
+                    setFrom("");
+                    setTo("");
+                  }}
+                >
+                  <MegaFilterSection title={t("admin.auditSearch")} columns={1}>
+                    <Input
+                      value={draftAdvanced.query}
+                      onChange={(event) => setDraftAdvanced((current) => ({ ...current, query: event.target.value }))}
+                      placeholder={t("admin.auditSearchPlaceholder")}
+                      aria-label={t("admin.auditSearch")}
+                    />
+                  </MegaFilterSection>
+                  <MegaFilterSection title={t("admin.auditEventType")} columns={1}>
+                    <Select value={draftAdvanced.eventType} onValueChange={(value) => setDraftAdvanced((current) => ({ ...current, eventType: value as EventType }))}>
+                      <SelectTrigger aria-label={t("admin.auditEventType")}><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="business">{t("admin.auditBusiness")}</SelectItem>
+                        <SelectItem value="security">{t("admin.auditSecurity")}</SelectItem>
+                        <SelectItem value="all">{t("admin.auditAllEvents")}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </MegaFilterSection>
+                  <MegaFilterSection title={t("Date range", "النطاق الزمني")} columns={2}>
+                    <Input type="date" aria-label={t("admin.auditFrom")} value={draftAdvanced.from} onChange={(event) => setDraftAdvanced((current) => ({ ...current, from: event.target.value }))} />
+                    <Input type="date" aria-label={t("admin.auditTo")} value={draftAdvanced.to} min={draftAdvanced.from || undefined} onChange={(event) => setDraftAdvanced((current) => ({ ...current, to: event.target.value }))} />
+                  </MegaFilterSection>
+                </MegaFilter>
               </FilterField>
             </CardHeaderFilters>
           }

@@ -1,16 +1,15 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import {
   BookOpen,
   Clock,
   Eye,
-  FileWarning,
   PackageSearch,
   ReceiptText,
   Send,
   Truck,
+  X,
 } from "lucide-react";
 import {
   Badge,
@@ -20,6 +19,14 @@ import {
   CardHeaderLayout,
   DetailsDialogGrid,
   DetailsDialogItem,
+  Button,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  notify,
   Select,
   SelectContent,
   SelectItem,
@@ -58,6 +65,7 @@ import {
 } from "../domain/types";
 import { kitchenLabel, statusClass, statusLabel } from "./labels";
 import { DispatchMegaFilter, type DispatchAdvancedFilters, type DispatchQueueView } from "./dispatch-mega-filter";
+import { RecordDispatchPage } from "./record-dispatch-page";
 
 function fulfillmentPercent(approved: number, dispatched: number) {
   if (approved <= 0) return 0;
@@ -128,6 +136,7 @@ export function DispatchQueuePage() {
   const queue = useDispatchQueue();
   // Which of the two request sets the single table renders.
   const [view, setView] = React.useState<DispatchQueueView>("approved");
+  const [dispatchRow, setDispatchRow] = React.useState<DispatchQueueRow | null>(null);
 
   const [filters, setFilters] = React.useState<DispatchQueueFilters>({
     kitchen: "all",
@@ -281,14 +290,8 @@ export function DispatchQueuePage() {
                       </TableCell>
                       <TableActionCell actionCount={5}>
                         <DispatchRecordView row={row} kind="request" />
-                        <TableActionButton label={t("kitchenDispatch.recordDispatch")} variant="default" disabled={!canDispatch} asChild={canDispatch}>
-                          {canDispatch ? (
-                            <Link href={`/dashboard/inventory/kitchen-dispatch-queue/record-dispatch?requestId=${encodeURIComponent(row.requestId)}`}>
-                              <Truck className="size-3" />
-                            </Link>
-                          ) : (
-                            <Truck className="size-3" />
-                          )}
+                        <TableActionButton label={t("kitchenDispatch.recordDispatch")} variant="default" disabled={!canDispatch} onClick={() => setDispatchRow(row)}>
+                          <Truck className="size-3" />
                         </TableActionButton>
                         <DispatchRecordView row={row} kind="ledger" />
                         <DispatchRecordView row={row} kind="voucher" />
@@ -350,6 +353,32 @@ export function DispatchQueuePage() {
           )}
         </CardContent>
       </Card>
+
+      <Dialog open={dispatchRow !== null} onOpenChange={(open) => { if (!open) setDispatchRow(null); }}>
+        <DialogContent size="xl" className="grid max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden p-0 sm:p-0">
+          <DialogClose asChild>
+            <Button type="button" variant="ghost" size="icon-sm" className="absolute end-3 top-3 z-10" aria-label={t("Close", "إغلاق")}><X aria-hidden="true" /></Button>
+          </DialogClose>
+          <DialogHeader className="border-b border-border bg-muted/20 px-4 py-3.5 pe-14 sm:px-5">
+            <DialogTitle>{t("kitchenDispatch.recordKitchenDispatch")}</DialogTitle>
+            <DialogDescription>{dispatchRow ? shortId(dispatchRow.requestId, "KR") : ""}</DialogDescription>
+          </DialogHeader>
+          <div className="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5">
+            {dispatchRow ? (
+              <RecordDispatchPage
+                embedded
+                initialRequestId={dispatchRow.requestId}
+                lastUpdateTime={dispatchRow.lastUpdateTime}
+                onCompleted={() => {
+                  notify.success(t("Dispatch recorded", "تم تسجيل الصرف"));
+                  setDispatchRow(null);
+                  void queue.reload();
+                }}
+              />
+            ) : null}
+          </div>
+        </DialogContent>
+      </Dialog>
     </PageContainer>
     </ProtectedRoute>
   );

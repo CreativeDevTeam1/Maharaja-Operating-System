@@ -4,7 +4,7 @@ import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ClipboardCheck, Scale } from "lucide-react";
 import { ProtectedRoute } from "@maharaja/auth";
-import { Badge, Input, Textarea } from "@maharaja/ui";
+import { Badge, Input, notify, Textarea } from "@maharaja/ui";
 import {
   ConfirmDialog,
   FieldBlock,
@@ -49,8 +49,10 @@ export function GmApprovalQueuePage() {
     router.replace(next.size ? `${pathname}?${next.toString()}` : pathname, { scroll: false });
   }
 
-  function approve(row: GmApproval) {
-    if (row.approvePath) void workspace.approve(row.approvePath, row.id);
+  async function approve(row: GmApproval) {
+    if (!row.approvePath) return;
+    const result = await workspace.approve(row.approvePath, row.id);
+    if (result.ok) notify.success(t("generalManager.approvedNotification", { id: row.id }));
   }
 
   function openReject(row: GmApproval) {
@@ -70,19 +72,23 @@ export function GmApprovalQueuePage() {
   async function reject() {
     const value = reason.trim();
     if (!rejectTarget?.rejectPath || !value) throw new Error(t("A rejection reason is required.", "سبب الرفض مطلوب."));
-    await workspace.reject(rejectTarget.rejectPath, rejectTarget.id, value);
+    const result = await workspace.reject(rejectTarget.rejectPath, rejectTarget.id, value);
+    if (!result.ok) throw new Error(result.error);
+    notify.success(t("generalManager.rejectedNotification", { id: rejectTarget.id }));
     setRejectTarget(null);
   }
 
   async function approvePartial() {
     const value = reason.trim();
     if (!partialTarget?.partialApprovePath || !value) throw new Error(t("A partial approval reason is required.", "سبب الاعتماد الجزئي مطلوب."));
-    await workspace.approvePartial(
+    const result = await workspace.approvePartial(
       partialTarget.partialApprovePath,
       partialTarget.id,
       Object.fromEntries(Object.entries(quantities).map(([id, quantity]) => [id, Math.max(0, Number(quantity) || 0)])),
       value,
     );
+    if (!result.ok) throw new Error(result.error);
+    notify.success(t("generalManager.partiallyApprovedNotification", { id: partialTarget.id }));
     setPartialTarget(null);
   }
 

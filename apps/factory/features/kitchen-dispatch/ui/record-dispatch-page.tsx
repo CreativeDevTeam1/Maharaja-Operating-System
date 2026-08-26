@@ -38,7 +38,17 @@ import { formatDate, formatDateTime, shortId, useFactoryTranslation } from "../.
 import { formatGrams } from "../domain/formatting";
 import { useKitchenDispatch } from "../application/use-kitchen-dispatch";
 
-export function RecordDispatchPage({ initialRequestId = "" }: { initialRequestId?: string }) {
+export function RecordDispatchPage({
+  initialRequestId = "",
+  embedded = false,
+  lastUpdateTime,
+  onCompleted,
+}: {
+  initialRequestId?: string;
+  embedded?: boolean;
+  lastUpdateTime?: string;
+  onCompleted?: () => void;
+}) {
   const { t } = useFactoryTranslation();
   const router = useRouter();
   const controller = useKitchenDispatch(initialRequestId);
@@ -64,7 +74,8 @@ export function RecordDispatchPage({ initialRequestId = "" }: { initialRequestId
   async function handleDispatch() {
     const result = await controller.dispatch();
     if (result) {
-      router.push(`/dashboard/inventory/kitchen-dispatch-queue/dispatch-result?requestId=${encodeURIComponent(controller.requestId)}`);
+      if (embedded) onCompleted?.();
+      else router.push(`/dashboard/inventory/kitchen-dispatch-queue/dispatch-result?requestId=${encodeURIComponent(controller.requestId)}`);
     }
   }
 
@@ -74,11 +85,15 @@ export function RecordDispatchPage({ initialRequestId = "" }: { initialRequestId
     (sum, line) => sum + line.batches.reduce((batchSum, batch) => batchSum + batch.pickedQtyG, 0),
     0,
   ) ?? 0;
+  const earliestExpiry = controller.pickList?.lines
+    .flatMap((line) => line.batches.map((batch) => batch.expiryDate))
+    .filter(Boolean)
+    .sort()[0];
 
   return (
     <ProtectedRoute check={{ allOf: ["kitchen_requests.dispatch"] }}>
-    <PageContainer>
-      <PageHeader
+    <PageContainer padded={!embedded}>
+      {!embedded ? <PageHeader
         icon={Truck}
         iconTone="info"
         title={t("kitchenDispatch.recordKitchenDispatch")}
@@ -91,7 +106,7 @@ export function RecordDispatchPage({ initialRequestId = "" }: { initialRequestId
             </Link>
           </Button>
         }
-      />
+      /> : null}
 
       {controller.error ? (
         <StatusBanner
@@ -101,7 +116,7 @@ export function RecordDispatchPage({ initialRequestId = "" }: { initialRequestId
         />
       ) : null}
 
-      <SectionCard
+      {!embedded ? <SectionCard
         icon={Search}
         title={t("kitchenDispatch.loadRequest")}
         description={t("kitchenDispatch.enterTheRequestIdToFetchTheFefoPickList")}
@@ -124,7 +139,7 @@ export function RecordDispatchPage({ initialRequestId = "" }: { initialRequestId
             {t("kitchenDispatch.loadPickList")}
           </Button>
         </div>
-      </SectionCard>
+      </SectionCard> : null}
 
       {controller.pickList ? (
         <>
@@ -139,6 +154,8 @@ export function RecordDispatchPage({ initialRequestId = "" }: { initialRequestId
               <SummaryItem label={t("kitchenDispatch.approvedQuantity")} value={formatGrams(totalApproved)} />
               <SummaryItem label={t("kitchenDispatch.totalRequestedQuantity")} value={formatGrams(totalRequested)} />
               <SummaryItem label={t("kitchenDispatch.totalPickedQuantity")} value={formatGrams(totalPicked)} />
+              <SummaryItem label={t("kitchenDispatch.lastUpdateTime")} value={lastUpdateTime ? formatDateTime(lastUpdateTime) : "—"} />
+              <SummaryItem label={t("kitchenDispatch.earliestExpiry")} value={earliestExpiry ? formatDate(earliestExpiry) : "—"} />
               <SummaryItem label={t("kitchenDispatch.dispatchVoucherId")} value={controller.result?.dispatchVoucherId ?? t("kitchenDispatch.notGeneratedYet")} />
             </SummaryGrid>
           </SectionCard>
@@ -228,12 +245,12 @@ export function RecordDispatchPage({ initialRequestId = "" }: { initialRequestId
                 {controller.dispatching ? <Loader2 className="size-3.5 animate-spin" /> : <Send className="size-3.5" />}
                 {t("kitchenDispatch.confirmDispatch")}
               </Button>
-              <Button variant="outline" asChild>
+              {!embedded ? <Button variant="outline" asChild>
                 <Link href="/dashboard/inventory/kitchen-dispatch-queue/dispatch-result">
                   <ReceiptText className="size-3.5" />
                   {t("kitchenDispatch.openLatestDispatchResult")}
                 </Link>
-              </Button>
+              </Button> : null}
             </div>
             <Separator />
             <p className="text-xs text-muted-foreground">{t("kitchenDispatch.dispatchEndpointCreatesOneRequestRecord")}</p>

@@ -14,7 +14,7 @@ test("records a partial supplier payment from the factory Safe", async ({ page, 
     expiresAt,
   };
   const payableId = "22222222-2222-4222-8222-222222222222";
-  let balance = 50_000;
+  let balance = 9_876_543_210.5;
   let outstanding = 8_000;
   let settlementBody: { amount: number; note?: string } | null = null;
 
@@ -82,6 +82,19 @@ test("records a partial supplier payment from the factory Safe", async ({ page, 
   await page.goto("/dashboard/general-manager/wallet");
   await expect(page.getByRole("heading", { name: "Factory Safe" })).toBeVisible();
   await expect(page.getByText("Delta Fresh Poultry")).toBeVisible();
+
+  for (const viewport of [{ width: 360, height: 800 }, { width: 768, height: 900 }, { width: 1024, height: 900 }, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(viewport);
+    const layout = await page.locator('[data-slot="kpi-card-value"]').evaluateAll((values) => values.map((value) => ({
+      cardWidth: value.clientWidth,
+      contentWidth: value.scrollWidth,
+      lines: Math.round(value.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(value).lineHeight)),
+    })));
+    expect(layout).toHaveLength(5);
+    expect(layout.every(({ cardWidth, contentWidth, lines }) => contentWidth <= cardWidth + 1 && lines === 1)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
+  }
+
   await page.getByRole("button", { name: "Pay", exact: true }).click();
   await page.getByLabel("Amount").fill("3000");
   await page.getByLabel("Statement / note").fill("First part payment");

@@ -30,20 +30,24 @@ import {
   DialogHeader,
   DialogTitle,
   Input,
+  CardHeaderFilters,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-  Tabs,
-  TabsList,
-  TabsTrigger,
   Textarea,
 } from "@maharaja/ui";
 import {
   DataTableScroll,
   FieldBlock,
+  FilterField,
   Metric,
   MetricGrid,
   PageContainer,
@@ -315,9 +319,6 @@ export function ProductionExceptionsPage() {
     return <ProtectedRoute check={{ allOf: ["production_batches.exceptions.view"] }}><PageError title={t("Could not load exceptions", "تعذر تحميل الاستثناءات")} message={error} /></ProtectedRoute>;
   }
 
-  const awaitingExplanation = rows?.filter((row) => ["AWAITING_EXPLANATION", "NEEDS_INFORMATION"].includes(row.exceptionStatus)).length ?? 0;
-  const awaitingReview = rows?.filter((row) => row.exceptionStatus === "AWAITING_GM_REVIEW").length ?? 0;
-
   return (
     <ProtectedRoute check={{ allOf: ["production_batches.exceptions.view"] }}>
       <PageContainer>
@@ -333,22 +334,25 @@ export function ProductionExceptionsPage() {
 
         {error ? <StatusBanner tone="danger" title={t("Action failed", "فشل الإجراء")} description={error} /> : null}
 
-        <MetricGrid columns={3}>
-          <Metric icon={FileQuestion} label={t("Awaiting Kitchen Manager", "بانتظار مدير المطبخ")} value={String(awaitingExplanation)} tone={awaitingExplanation ? "warning" : "success"} />
-          <Metric icon={SearchCheck} label={t("Awaiting GM review", "بانتظار مراجعة المدير العام")} value={String(awaitingReview)} tone={awaitingReview ? "warning" : "success"} />
-          <Metric icon={CheckCircle2} label={t("Resolved", "تم الحل")} value={String(rows?.filter((row) => row.exceptionStatus === "RESOLVED").length ?? 0)} tone="success" />
-        </MetricGrid>
-
-        <SectionCard icon={AlertTriangle} title={t("Exception queue", "قائمة الاستثناءات")}>
-          <Tabs value={filter} onValueChange={(value) => setFilter(value as typeof filter)}>
-            <TabsList className="mb-4 flex h-auto flex-wrap justify-start">
-              {filters.map((value) => (
-                <TabsTrigger key={value} value={value}>
-                  {value === "OPEN" ? t("Open", "المفتوحة") : statusLabel(value, t)}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-            <div className="mb-4 max-w-xs">
+        <SectionCard
+          icon={AlertTriangle}
+          title={t("Exception queue", "قائمة الاستثناءات")}
+          headerActionsLabel={t("Filters", "عوامل التصفية")}
+          headerActions={(
+            <CardHeaderFilters columns={2} aria-label={t("Filters", "عوامل التصفية")}>
+              <FilterField label={t("Status", "الحالة")} width="md">
+                <Select value={filter} onValueChange={(value) => setFilter(value as typeof filter)}>
+                  <SelectTrigger aria-label={t("Status filter", "تصفية الحالة")}><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {filters.map((value) => (
+                      <SelectItem key={value} value={value}>
+                        {value === "OPEN" ? t("Open", "المفتوحة") : statusLabel(value, t)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </FilterField>
+              <FilterField label={t("Search", "البحث")} width="lg">
               <Input
                 type="search"
                 inputMode="search"
@@ -357,9 +361,12 @@ export function ProductionExceptionsPage() {
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
               />
-            </div>
-          </Tabs>
-          <DataTableScroll>
+              </FilterField>
+            </CardHeaderFilters>
+          )}
+          contentPadding="bare"
+        >
+          <DataTableScroll divider>
             <Table>
               <TableHeader>
                 <TableRow>

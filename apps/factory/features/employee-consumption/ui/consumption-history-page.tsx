@@ -9,14 +9,18 @@ import {
   Badge,
   DetailsDialogGrid,
   DetailsDialogItem,
-  ResponsiveTabsList,
+  CardHeaderFilters,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-  Tabs,
   ViewDetailsDialog,
 } from "@maharaja/ui";
 import { ProtectedRoute } from "@maharaja/auth";
@@ -36,8 +40,7 @@ import { employeeConsumptionsApi, usersApi } from "@/lib/api";
 import { formatDate, formatDateTime, PAGE_SIZE, shortId, toneBadge, useFactoryTranslation, usePagination } from "@/lib";
 import { formatGrams } from "../domain/formatting";
 
-const statusFilters = ["all", "Submitted", "Approved", "Rejected"] as const;
-type StatusFilter = (typeof statusFilters)[number];
+type StatusFilter = "all" | "Submitted" | "Approved" | "Rejected";
 
 function statusLabel(status: string, t: (en: string, ar: string) => string) {
   if (status === "Approved") return t("Recorded", "مسجل");
@@ -143,24 +146,22 @@ export function ConsumptionHistoryPage() {
           />
         ) : null}
 
-        <Tabs value={statusFilter} onValueChange={(value) => setStatusFilter(value as StatusFilter)} dir={dir} className="min-w-0">
         <SectionCard
           icon={UserMinus}
           title={t("Consumption records", "سجلات الاستهلاك")}
           description={t("Filter recorded entries or review old closed records.", "صفِّ السجلات المسجلة أو راجع السجلات القديمة المغلقة.")}
           headerActions={
-            <ResponsiveTabsList
-              ariaLabel={t("Status filter", "تصفية الحالة")}
-              value={statusFilter}
-              onValueChange={(value) => setStatusFilter(value as StatusFilter)}
-              size="sm"
-              tabs={[
-                { value: "all", label: t("All", "الكل"), count: counts.all },
-                { value: "Approved", label: t("Recorded", "مسجل"), count: counts.Approved },
-                { value: "Rejected", label: t("Legacy closed", "قديم مغلق"), count: counts.Rejected },
-                { value: "Submitted", label: t("Legacy pending", "قديم معلق"), count: counts.Submitted },
-              ]}
-            />
+            <CardHeaderFilters className="sm:grid-cols-1" aria-label={t("Status filter", "تصفية الحالة")}>
+              <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as StatusFilter)}>
+                <SelectTrigger className="min-w-44 bg-background" aria-label={t("Status filter", "تصفية الحالة")}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t(`All (${counts.all})`, `الكل (${counts.all})`)}</SelectItem>
+                  <SelectItem value="Approved">{t(`Recorded (${counts.Approved})`, `مسجل (${counts.Approved})`)}</SelectItem>
+                  <SelectItem value="Rejected">{t(`Legacy closed (${counts.Rejected})`, `قديم مغلق (${counts.Rejected})`)}</SelectItem>
+                  <SelectItem value="Submitted">{t(`Legacy pending (${counts.Submitted})`, `قديم معلق (${counts.Submitted})`)}</SelectItem>
+                </SelectContent>
+              </Select>
+            </CardHeaderFilters>
           }
           contentPadding="bare"
         >
@@ -253,7 +254,6 @@ export function ConsumptionHistoryPage() {
             onPageSizeChange={pagination.setPageSize}
           />
         </SectionCard>
-        </Tabs>
       </PageContainer>
     </ProtectedRoute>
   );

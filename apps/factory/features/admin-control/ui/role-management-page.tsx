@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { KeyRound, RotateCcw, Save, ShieldCheck, SlidersHorizontal, UserCheck, UserPlus, Users, UserX } from "lucide-react";
+import { KeyRound, RotateCcw, Save, ShieldCheck, SlidersHorizontal, UserCheck, UserPlus, Users, UserX, X } from "lucide-react";
 import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
   Avatar,
@@ -15,6 +15,7 @@ import {
   PermissionChecklist,
   PermissionMatrix,
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -346,6 +347,11 @@ export function RoleManagementPage() {
                 // the pinned close button out of view.
                 className="grid max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)] gap-4 overflow-hidden"
               >
+                <DialogClose asChild>
+                  <Button type="button" variant="ghost" size="icon-sm" className="absolute end-3 top-3" aria-label={t("Close", "إغلاق")}>
+                    <X aria-hidden="true" />
+                  </Button>
+                </DialogClose>
                 <DialogHeader className="shrink-0 flex-col items-start text-start">
                   <DialogTitle>{t("admin.createNewUser")}</DialogTitle>
                   <DialogDescription>{t("admin.createUserDescription")}</DialogDescription>
@@ -501,6 +507,11 @@ export function RoleManagementPage() {
                           dir={isRtl ? "rtl" : "ltr"}
                           className="flex max-h-[calc(100dvh-2rem)] flex-col gap-4 overflow-hidden"
                         >
+                          <DialogClose asChild>
+                            <Button type="button" variant="ghost" size="icon-sm" className="absolute end-3 top-3" aria-label={t("Close", "إغلاق")}>
+                              <X aria-hidden="true" />
+                            </Button>
+                          </DialogClose>
                           <DialogHeader className="shrink-0 flex-col items-start text-start">
                             <DialogTitle>{t("admin.permissionsForUser", { name: row.fullName })}</DialogTitle>
                             <DialogDescription>{t("admin.permissionOverridesDescription")}</DialogDescription>

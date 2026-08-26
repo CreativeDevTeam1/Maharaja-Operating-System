@@ -241,6 +241,7 @@ export function useReceiptDraft(): ReceiptDraftController {
           financeWarning,
         });
         setSaveResult(result);
+        setBaseline(draftSignature(draft));
         return result;
       } catch (error) {
         setSaveError(error instanceof Error ? error.message : "Unable to save receipt.");

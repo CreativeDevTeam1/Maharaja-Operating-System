@@ -77,14 +77,6 @@ export const factoryNavGroups: FactoryNavGroup[] = [
     href: factoryRoutes.inventory,
     items: [
       {
-        label: "Dashboard",
-        labelKey: "nav.dashboard",
-        href: factoryRoutes.dashboard,
-        exact: true,
-        icon: LayoutDashboard,
-        check: { allOf: ["inventory.view"] },
-      },
-      {
         label: "Inventory",
         labelKey: "nav.inventory",
         href: factoryRoutes.inventory,

@@ -1,15 +1,8 @@
 "use client";
 
 import * as React from "react";
-import type { AuthRole, PermissionCheck } from "../domain/types";
+import type { PermissionCheck } from "../domain/types";
 import { useSession } from "../session/auth-session-provider";
-
-// ponytail: role home routes are duplicated from features/auth/ui/login-page.tsx;
-// promote to a shared lookup if a third consumer needs it.
-function homeRouteForRole(role?: AuthRole): string {
-  if (role === "kitchen_manager") return "/dashboard/kitchen";
-  return "/dashboard";
-}
 
 export function ProtectedRoute({
   children,
@@ -22,7 +15,7 @@ export function ProtectedRoute({
   fallback?: React.ReactNode;
   loginPath?: string;
 }) {
-  const { status, can, user } = useSession();
+  const { status, can } = useSession();
   const authorized = status === "authenticated" && can(check);
   const denied = status === "authenticated" && !authorized;
 
@@ -46,7 +39,7 @@ export function ProtectedRoute({
           </p>
           <a
             className="mt-4 inline-flex text-sm font-medium text-primary underline-offset-4 hover:underline"
-            href={homeRouteForRole(user?.role)}
+            href="/dashboard"
           >
             Return to your dashboard
           </a>

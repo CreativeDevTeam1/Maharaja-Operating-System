@@ -1,8 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
-import { PackageCheck, PackagePlus, Pencil, Plus, Save, Trash2 } from "lucide-react";
+import { PackageCheck, PackagePlus, Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import {
   Badge,
   Button,
@@ -10,6 +9,13 @@ import {
   CardContent,
   CardHeaderLayout,
   DestructiveActionDialog,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
   EmptyState,
   Spinner,
   Table,
@@ -40,12 +46,12 @@ import { ReceiptLineDialog } from "./receipt-line-dialog";
 
 export function NewGoodsReceiptPage() {
   const { t, dir, isRtl, language } = useFactoryTranslation();
-  const router = useRouter();
   const controller = useReceiptDraft();
 
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [editingLine, setEditingLine] = React.useState<ReceiptLineInput | null>(null);
   const [deleteTarget, setDeleteTarget] = React.useState<ReceiptLineInput | null>(null);
+  const [resultOpen, setResultOpen] = React.useState(false);
   // Bumped on every open so the dialog remounts with freshly seeded lines.
   const [dialogSession, setDialogSession] = React.useState(0);
   const dialogTriggerRef = React.useRef<HTMLElement | null>(null);
@@ -101,9 +107,7 @@ export function NewGoodsReceiptPage() {
 
   async function submitReceipt() {
     const result = await controller.save();
-    if (result) {
-      router.push(`/dashboard/inventory/goods-receipts?highlight=${encodeURIComponent(result.purchaseInvoiceId)}`);
-    }
+    if (result) setResultOpen(true);
   }
 
   return (
@@ -298,6 +302,23 @@ export function NewGoodsReceiptPage() {
           setDeleteTarget(null);
         }}
       />
+
+      <Dialog open={resultOpen} onOpenChange={setResultOpen}>
+        <DialogContent size="sm" dir={dir}>
+          <DialogClose asChild>
+            <Button type="button" variant="ghost" size="icon-sm" className="absolute end-3 top-3" aria-label={t("Close", "إغلاق")}><X aria-hidden="true" /></Button>
+          </DialogClose>
+          <DialogHeader>
+            <DialogTitle>{t("Receipt saved", "تم حفظ الاستلام")}</DialogTitle>
+            <DialogDescription>{t("Inventory was updated and the receipt is available in saved receipts.", "تم تحديث المخزون والاستلام متاح في الاستلامات المحفوظة.")}</DialogDescription>
+          </DialogHeader>
+          <p className="rounded-md bg-muted px-3 py-2 font-mono text-sm">{controller.saveResult?.purchaseInvoiceId}</p>
+          <DialogFooter>
+            <DialogClose asChild><Button type="button" variant="outline">{t("Close", "إغلاق")}</Button></DialogClose>
+            <Button asChild><a href={`/dashboard/inventory/goods-receipts?highlight=${encodeURIComponent(controller.saveResult?.purchaseInvoiceId ?? "")}`}>{t("View saved receipt", "عرض الاستلام المحفوظ")}</a></Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <UnsavedChangesGuard
         dirty={controller.isDirty && !controller.saving}
