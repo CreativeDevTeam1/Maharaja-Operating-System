@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useQuery } from "@tanstack/react-query";
 import { detailConsumptionLines, summarizeConsumption, type ConsumptionLineDetail } from "../domain/calculations";
 import { formatDateValue } from "../domain/formatting";
 import type { ConsumptionLine, ConsumptionLookups, ConsumptionResult, ConsumptionSkuOption } from "../domain/types";
@@ -57,8 +58,6 @@ export type ConsumptionRecordController = {
 };
 
 export function useConsumptionRecord(): ConsumptionRecordController {
-  const [loading, setLoading] = React.useState(true);
-  const [lookups, setLookups] = React.useState<ConsumptionLookups>(INITIAL_LOOKUPS);
   const [date, setDate] = React.useState(formatDateValue(new Date()));
   const [lines, setLines] = React.useState<ConsumptionLine[]>([]);
   const [submitted, setSubmitted] = React.useState(false);
@@ -66,26 +65,19 @@ export function useConsumptionRecord(): ConsumptionRecordController {
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
+  const lookupsQuery = useQuery({
+    queryKey: ["employee-consumption-lookups"],
+    queryFn: () => employeeConsumptionService.getLookups(),
+  });
+
+  const loading = lookupsQuery.isLoading;
+  const lookups = lookupsQuery.data ? uniqueLookupOptions(lookupsQuery.data) : INITIAL_LOOKUPS;
+
   React.useEffect(() => {
-    let cancelled = false;
-    employeeConsumptionService
-      .getLookups()
-      .then((next) => {
-        if (cancelled) return;
-        setLookups(uniqueLookupOptions(next));
-        // The workflow starts empty; lines are added through the dialog.
-        setLines([]);
-        setLoading(false);
-      })
-      .catch((cause) => {
-        if (cancelled) return;
-        setError(cause instanceof Error ? cause.message : "Failed to load employee consumption lookups.");
-        setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    if (lookupsQuery.isError) {
+      setError(lookupsQuery.error instanceof Error ? lookupsQuery.error.message : "Failed to load employee consumption lookups.");
+    }
+  }, [lookupsQuery.isError, lookupsQuery.error]);
 
   const details = React.useMemo(() => detailConsumptionLines(lines, lookups.skus), [lines, lookups.skus]);
   const summary = React.useMemo(() => summarizeConsumption(details), [details]);

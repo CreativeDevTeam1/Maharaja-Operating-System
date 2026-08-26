@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   AttendanceRecordResponse,
   AuditLogResponse,
@@ -27,37 +28,41 @@ import {
   usersApi,
 } from "@/lib/api";
 
+type RoleManagementData = {
+  rows: UserResponse[];
+  roles: RoleResponse[];
+  permissions: PermissionResponse[];
+};
+
+const roleManagementKey = ["admin-users"] as const;
+
 export function useRoleManagement() {
-  const [rows, setRows] = React.useState<UserResponse[]>([]);
-  const [roles, setRoles] = React.useState<RoleResponse[]>([]);
-  const [permissions, setPermissions] = React.useState<PermissionResponse[]>([]);
-  const [status, setStatus] = React.useState<"loading" | "ready" | "error">("loading");
-  const [error, setError] = React.useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: roleManagementKey,
+    queryFn: async (): Promise<RoleManagementData> => {
+      const [rows, roles, permissions] = await Promise.all([
+        usersApi.list(),
+        usersApi.roles(),
+        usersApi.permissions(),
+      ]);
+      return { rows, roles, permissions };
+    },
+  });
 
-  const load = React.useCallback(async () => {
-    setStatus("loading");
-    setError(null);
-    try {
-      const [userRows, roleRows, permissionRows] = await Promise.all([usersApi.list(), usersApi.roles(), usersApi.permissions()]);
-      setRows(userRows);
-      setRoles(roleRows);
-      setPermissions(permissionRows);
-      setStatus("ready");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Failed to load users.");
-      setStatus("error");
-    }
-  }, []);
+  const rows = query.data?.rows ?? [];
+  const roles = query.data?.roles ?? [];
+  const permissions = query.data?.permissions ?? [];
+  const status = query.isLoading ? "loading" : query.isError ? "error" : "ready";
+  const error = query.isError
+    ? query.error instanceof Error
+      ? query.error.message
+      : "Failed to load users."
+    : null;
 
-  React.useEffect(() => {
-    let active = true;
-    queueMicrotask(() => {
-      if (active) void load();
-    });
-    return () => {
-      active = false;
-    };
-  }, [load]);
+  const reload = React.useCallback(async () => {
+    await query.refetch();
+  }, [query]);
 
   return {
     rows,
@@ -65,191 +70,180 @@ export function useRoleManagement() {
     permissions,
     status,
     error,
-    reload: load,
+    reload,
     create: async (body: Parameters<typeof usersApi.create>[0]) => {
       await usersApi.create(body);
-      await load();
+      await reload();
     },
     updateRole: async (id: string, roleId: string) => {
       await usersApi.updateRole(id, { roleId });
-      await load();
+      await reload();
     },
     updateStatus: async (id: string, isActive: boolean) => {
-      const previousUser = rows.find((row) => row.id === id);
-      setRows((current) => current.map((row) => row.id === id ? { ...row, isActive } : row));
+      const previous = query.data;
+      queryClient.setQueryData<RoleManagementData>(roleManagementKey, (current) =>
+        current
+          ? { ...current, rows: current.rows.map((row) => (row.id === id ? { ...row, isActive } : row)) }
+          : current,
+      );
       try {
         const updated = await usersApi.updateStatus(id, { isActive });
-        setRows((current) => current.map((row) => row.id === id ? updated : row));
+        queryClient.setQueryData<RoleManagementData>(roleManagementKey, (current) =>
+          current ? { ...current, rows: current.rows.map((row) => (row.id === id ? updated : row)) } : current,
+        );
       } catch (cause) {
-        if (previousUser) {
-          setRows((current) => current.map((row) => row.id === id ? previousUser : row));
-        }
+        if (previous) queryClient.setQueryData(roleManagementKey, previous);
         throw cause;
       }
     },
-    updatePermissions: async (id: string, permissions: string[]) => {
-      await usersApi.updatePermissions(id, { permissions });
-      await load();
+    updatePermissions: async (id: string, permissionIds: string[]) => {
+      await usersApi.updatePermissions(id, { permissions: permissionIds });
+      await reload();
     },
-    updateRolePermissions: async (id: string, permissions: string[]) => {
-      await usersApi.updateRolePermissions(id, { permissions });
-      await load();
+    updateRolePermissions: async (id: string, permissionIds: string[]) => {
+      await usersApi.updateRolePermissions(id, { permissions: permissionIds });
+      await reload();
     },
   };
 }
 
+const adminAuditKey = ["admin-audit"] as const;
+
 export function useAdminAudit() {
-  const [audit, setAudit] = React.useState<AuditLogResponse | null>(null);
-  const [status, setStatus] = React.useState<"loading" | "ready" | "error">("loading");
-  const [error, setError] = React.useState<string | null>(null);
+  const query = useQuery({
+    queryKey: adminAuditKey,
+    queryFn: () => factoryAdminApi.audit({ limit: 500 }),
+  });
 
-  const load = React.useCallback(async () => {
-    setStatus("loading");
-    setError(null);
-    try {
-      setAudit(await factoryAdminApi.audit({ limit: 500 }));
-      setStatus("ready");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Failed to load the audit log.");
-      setStatus("error");
-    }
-  }, []);
+  const status = query.isLoading ? "loading" : query.isError ? "error" : "ready";
+  const error = query.isError
+    ? query.error instanceof Error
+      ? query.error.message
+      : "Failed to load the audit log."
+    : null;
 
-  React.useEffect(() => {
-    let active = true;
-    queueMicrotask(() => {
-      if (active) void load();
-    });
-    return () => {
-      active = false;
-    };
-  }, [load]);
-
-  return { audit, status, error, reload: load };
+  return {
+    audit: query.data ?? null,
+    status,
+    error,
+    reload: async () => {
+      await query.refetch();
+    },
+  };
 }
 
+const deadLettersKey = ["dead-letters"] as const;
+
 export function useDeadLettersAdmin() {
-  const [rows, setRows] = React.useState<DeadLetterSummary[]>([]);
-  const [selected, setSelected] = React.useState<DeadLetterDetail | null>(null);
-  const [selectionStatus, setSelectionStatus] = React.useState<"idle" | "loading" | "ready" | "error">("idle");
-  const [selectionError, setSelectionError] = React.useState<string | null>(null);
-  const [status, setStatus] = React.useState<"loading" | "ready" | "error">("loading");
-  const [error, setError] = React.useState<string | null>(null);
-  const selectionRequest = React.useRef(0);
+  const queryClient = useQueryClient();
+  const [selectedId, setSelectedId] = React.useState<string | null>(null);
 
-  const load = React.useCallback(async () => {
-    setStatus("loading");
-    setError(null);
-    try {
-      setRows(await deadLettersApi.list({ limit: 100 }));
-      setStatus("ready");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Failed to load dead letters.");
-      setStatus("error");
-    }
-  }, []);
+  const query = useQuery({
+    queryKey: deadLettersKey,
+    queryFn: () => deadLettersApi.list({ limit: 100 }),
+  });
 
-  React.useEffect(() => {
-    let active = true;
-    queueMicrotask(() => {
-      if (active) void load();
-    });
-    return () => {
-      active = false;
-    };
-  }, [load]);
+  const detailQuery = useQuery({
+    queryKey: ["dead-letter-detail", selectedId],
+    queryFn: () => deadLettersApi.get(selectedId as string),
+    enabled: selectedId !== null,
+  });
+
+  const status = query.isLoading ? "loading" : query.isError ? "error" : "ready";
+  const error = query.isError
+    ? query.error instanceof Error
+      ? query.error.message
+      : "Failed to load dead letters."
+    : null;
+
+  const selectionStatus = selectedId === null
+    ? "idle"
+    : detailQuery.isLoading
+      ? "loading"
+      : detailQuery.isError
+        ? "error"
+        : "ready";
+  const selectionError = detailQuery.isError
+    ? detailQuery.error instanceof Error
+      ? detailQuery.error.message
+      : "Failed to load dead-letter details."
+    : null;
 
   const clearSelection = React.useCallback(() => {
-    selectionRequest.current += 1;
-    setSelected(null);
-    setSelectionStatus("idle");
-    setSelectionError(null);
+    setSelectedId(null);
   }, []);
 
   const select = React.useCallback(async (id: string) => {
-    const request = selectionRequest.current + 1;
-    selectionRequest.current = request;
-    setSelected(null);
-    setSelectionStatus("loading");
-    setSelectionError(null);
-
-    try {
-      const detail = await deadLettersApi.get(id);
-      if (selectionRequest.current !== request) return;
-      setSelected(detail);
-      setSelectionStatus("ready");
-    } catch (cause) {
-      if (selectionRequest.current !== request) return;
-      setSelectionError(cause instanceof Error ? cause.message : "Failed to load dead-letter details.");
-      setSelectionStatus("error");
-    }
+    setSelectedId(id);
   }, []);
 
+  const reload = React.useCallback(async () => {
+    await query.refetch();
+  }, [query]);
+
   return {
-    rows,
-    selected,
+    rows: query.data ?? [],
+    selected: (detailQuery.data ?? null) as DeadLetterDetail | null,
     selectionStatus,
     selectionError,
     status,
     error,
-    reload: load,
+    reload,
     select,
     clearSelection,
     retry: async (id: string) => {
       await deadLettersApi.retry(id);
-      await load();
+      await reload();
       clearSelection();
     },
   };
 }
 
-export function useHrAdmin() {
-  const [employees, setEmployees] = React.useState<EmployeeResponse[]>([]);
-  const [shifts, setShifts] = React.useState<ShiftResponse[]>([]);
-  const [assignments, setAssignments] = React.useState<ShiftAssignmentResponse[]>([]);
-  const [fingerprintDevices, setFingerprintDevices] = React.useState<FingerprintDeviceResponse[]>([]);
-  const [status, setStatus] = React.useState<"loading" | "ready" | "error">("loading");
-  const [error, setError] = React.useState<string | null>(null);
+type HrAdminData = {
+  employees: EmployeeResponse[];
+  shifts: ShiftResponse[];
+  assignments: ShiftAssignmentResponse[];
+  fingerprintDevices: FingerprintDeviceResponse[];
+};
 
-  const load = React.useCallback(async () => {
-    setStatus("loading");
-    setError(null);
-    try {
-      const [employeeRows, shiftRows, assignmentRows, deviceRows] = await Promise.all([
+const hrAdminKey = ["hr-admin"] as const;
+
+export function useHrAdmin() {
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: hrAdminKey,
+    queryFn: async (): Promise<HrAdminData> => {
+      const [employees, shifts, assignments, fingerprintDevices] = await Promise.all([
         employeesApi.list(),
         shiftsApi.list(),
         shiftAssignmentsApi.list(),
         fingerprintDevicesApi.list(),
       ]);
-      setEmployees(employeeRows);
-      setShifts(shiftRows);
-      setAssignments(assignmentRows);
-      setFingerprintDevices(deviceRows);
-      setStatus("ready");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Failed to load HR data.");
-      setStatus("error");
-    }
-  }, []);
+      return { employees, shifts, assignments, fingerprintDevices };
+    },
+  });
 
-  React.useEffect(() => {
-    let active = true;
-    queueMicrotask(() => {
-      if (active) void load();
-    });
-    return () => {
-      active = false;
-    };
-  }, [load]);
+  const status = query.isLoading ? "loading" : query.isError ? "error" : "ready";
+  const error = query.isError
+    ? query.error instanceof Error
+      ? query.error.message
+      : "Failed to load HR data."
+    : null;
+
+  const reload = React.useCallback(async () => {
+    await query.refetch();
+  }, [query]);
+
+  const employees = query.data?.employees ?? [];
 
   return {
     employees,
-    shifts,
-    assignments,
-    fingerprintDevices,
+    shifts: query.data?.shifts ?? [],
+    assignments: query.data?.assignments ?? [],
+    fingerprintDevices: query.data?.fingerprintDevices ?? [],
     status,
     error,
-    reload: load,
+    reload,
     createEmployeeWithShift: async ({
       employee,
       shift,
@@ -271,42 +265,65 @@ export function useHrAdmin() {
         effectiveTo: effectiveTo || null,
       });
 
-      setEmployees((current) => [...current, createdEmployee]);
-      if (createdShift) {
-        setShifts((current) => [...current, createdShift]);
-      }
-      setAssignments((current) => [...current, createdAssignment]);
+      queryClient.setQueryData<HrAdminData>(hrAdminKey, (current) =>
+        current
+          ? {
+              ...current,
+              employees: [...current.employees, createdEmployee],
+              shifts: createdShift ? [...current.shifts, createdShift] : current.shifts,
+              assignments: [...current.assignments, createdAssignment],
+            }
+          : current,
+      );
       return createdEmployee;
     },
     deactivateEmployee: async (id: string) => {
-      const previousEmployee = employees.find((employee) => employee.id === id);
-      setEmployees((current) => current.map((employee) => employee.id === id
-        ? { ...employee, status: "INACTIVE" }
-        : employee));
+      const previous = query.data;
+      queryClient.setQueryData<HrAdminData>(hrAdminKey, (current) =>
+        current
+          ? {
+              ...current,
+              employees: current.employees.map((employee) =>
+                employee.id === id ? { ...employee, status: "INACTIVE" } : employee,
+              ),
+            }
+          : current,
+      );
       try {
         const updatedEmployee = await employeesApi.deactivate(id);
-        setEmployees((current) => current.map((employee) => employee.id === id ? updatedEmployee : employee));
+        queryClient.setQueryData<HrAdminData>(hrAdminKey, (current) =>
+          current
+            ? { ...current, employees: current.employees.map((employee) => (employee.id === id ? updatedEmployee : employee)) }
+            : current,
+        );
         return updatedEmployee;
       } catch (cause) {
-        if (previousEmployee) {
-          setEmployees((current) => current.map((employee) => employee.id === id ? previousEmployee : employee));
-        }
+        if (previous) queryClient.setQueryData(hrAdminKey, previous);
         throw cause;
       }
     },
     reactivateEmployee: async (id: string) => {
-      const previousEmployee = employees.find((employee) => employee.id === id);
-      setEmployees((current) => current.map((employee) => employee.id === id
-        ? { ...employee, status: "ACTIVE" }
-        : employee));
+      const previous = query.data;
+      queryClient.setQueryData<HrAdminData>(hrAdminKey, (current) =>
+        current
+          ? {
+              ...current,
+              employees: current.employees.map((employee) =>
+                employee.id === id ? { ...employee, status: "ACTIVE" } : employee,
+              ),
+            }
+          : current,
+      );
       try {
         const updatedEmployee = await employeesApi.reactivate(id);
-        setEmployees((current) => current.map((employee) => employee.id === id ? updatedEmployee : employee));
+        queryClient.setQueryData<HrAdminData>(hrAdminKey, (current) =>
+          current
+            ? { ...current, employees: current.employees.map((employee) => (employee.id === id ? updatedEmployee : employee)) }
+            : current,
+        );
         return updatedEmployee;
       } catch (cause) {
-        if (previousEmployee) {
-          setEmployees((current) => current.map((employee) => employee.id === id ? previousEmployee : employee));
-        }
+        if (previous) queryClient.setQueryData(hrAdminKey, previous);
         throw cause;
       }
     },
@@ -314,47 +331,39 @@ export function useHrAdmin() {
 }
 
 export function useAttendance(workDate: string) {
-  const [records, setRecords] = React.useState<AttendanceRecordResponse[]>([]);
-  const [status, setStatus] = React.useState<"loading" | "ready" | "error">("loading");
-  const [error, setError] = React.useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const queryKey = React.useMemo(() => ["attendance", { workDate }] as const, [workDate]);
   const [processing, setProcessing] = React.useState(false);
 
-  const load = React.useCallback(async () => {
-    setStatus("loading");
-    setError(null);
-    try {
-      setRecords(await attendanceApi.list({ workDate }));
-      setStatus("ready");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Failed to load attendance.");
-      setStatus("error");
-    }
-  }, [workDate]);
+  const query = useQuery({
+    queryKey,
+    queryFn: () => attendanceApi.list({ workDate }),
+  });
 
-  React.useEffect(() => {
-    let active = true;
-    queueMicrotask(() => {
-      if (active) void load();
-    });
-    return () => {
-      active = false;
-    };
-  }, [load]);
+  const status = query.isLoading ? "loading" : query.isError ? "error" : "ready";
+  const error = query.isError
+    ? query.error instanceof Error
+      ? query.error.message
+      : "Failed to load attendance."
+    : null;
+
+  const reload = React.useCallback(async () => {
+    await query.refetch();
+  }, [query]);
 
   return {
-    records,
+    records: query.data ?? [],
     status,
     error,
     processing,
-    reload: load,
+    reload,
     process: async () => {
       setProcessing(true);
-      setError(null);
       try {
-        setRecords(await attendanceApi.process({ workDate }));
+        const records = await attendanceApi.process({ workDate });
+        queryClient.setQueryData<AttendanceRecordResponse[]>(queryKey, records);
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : "Failed to process attendance.");
-        throw cause;
+        throw cause instanceof Error ? cause : new Error("Failed to process attendance.");
       } finally {
         setProcessing(false);
       }
@@ -363,47 +372,39 @@ export function useAttendance(workDate: string) {
 }
 
 export function useAttendanceSummary(fromDate: string, toDate: string) {
-  const [records, setRecords] = React.useState<AttendanceRecordResponse[]>([]);
-  const [status, setStatus] = React.useState<"loading" | "ready" | "error">("loading");
-  const [error, setError] = React.useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const queryKey = React.useMemo(() => ["attendance-summary", { fromDate, toDate }] as const, [fromDate, toDate]);
   const [processing, setProcessing] = React.useState(false);
 
-  const load = React.useCallback(async () => {
-    setStatus("loading");
-    setError(null);
-    try {
-      setRecords(await attendanceApi.list({ fromDate, toDate }));
-      setStatus("ready");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Failed to load attendance.");
-      setStatus("error");
-    }
-  }, [fromDate, toDate]);
+  const query = useQuery({
+    queryKey,
+    queryFn: () => attendanceApi.list({ fromDate, toDate }),
+  });
 
-  React.useEffect(() => {
-    let active = true;
-    queueMicrotask(() => {
-      if (active) void load();
-    });
-    return () => {
-      active = false;
-    };
-  }, [load]);
+  const status = query.isLoading ? "loading" : query.isError ? "error" : "ready";
+  const error = query.isError
+    ? query.error instanceof Error
+      ? query.error.message
+      : "Failed to load attendance."
+    : null;
+
+  const reload = React.useCallback(async () => {
+    await query.refetch();
+  }, [query]);
 
   return {
-    records,
+    records: query.data ?? [],
     status,
     error,
     processing,
-    reload: load,
+    reload,
     processRange: async () => {
       setProcessing(true);
-      setError(null);
       try {
-        setRecords(await attendanceApi.processRange({ fromDate, toDate }));
+        const records = await attendanceApi.processRange({ fromDate, toDate });
+        queryClient.setQueryData<AttendanceRecordResponse[]>(queryKey, records);
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : "Failed to process attendance.");
-        throw cause;
+        throw cause instanceof Error ? cause : new Error("Failed to process attendance.");
       } finally {
         setProcessing(false);
       }

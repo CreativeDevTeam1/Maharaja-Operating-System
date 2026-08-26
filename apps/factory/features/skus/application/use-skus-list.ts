@@ -1,16 +1,12 @@
 "use client";
 
 import * as React from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Sku, SkuCreate, SkuUpdate } from "../domain/types";
 import { SkuService } from "./sku-service";
 import { ApiSkuRepository } from "../infrastructure/api-sku-repository";
 
 const skuService = new SkuService(new ApiSkuRepository());
-
-type SkusListState =
-  | { status: "loading"; items: Sku[]; error: null }
-  | { status: "ready"; items: Sku[]; error: null }
-  | { status: "error"; items: Sku[]; error: string };
 
 export function useSkusList({
   includeInactive,
@@ -19,59 +15,66 @@ export function useSkusList({
   includeInactive: boolean;
   classification: string | undefined;
 }) {
-  const [state, setState] = React.useState<SkusListState>({ status: "loading", items: [], error: null });
+  const queryClient = useQueryClient();
+  const queryKey = React.useMemo(
+    () => ["skus", { includeInactive, classification }] as const,
+    [includeInactive, classification],
+  );
 
-  React.useEffect(() => {
-    let cancelled = false;
+  const query = useQuery({
+    queryKey,
+    queryFn: () => skuService.list({ includeInactive, classification }),
+  });
 
-    skuService
-      .list({ includeInactive, classification })
-      .then((items) => {
-        if (cancelled) return;
-        setState({ status: "ready", items, error: null });
-      })
-      .catch((cause) => {
-        if (cancelled) return;
-        const message = cause instanceof Error ? cause.message : "Failed to load SKUs";
-        setState((current) => ({ status: "error", items: current.items, error: message }));
-      });
+  const items = query.data ?? [];
+  const status = query.isLoading ? "loading" : query.isError ? "error" : "ready";
+  const error = query.isError
+    ? query.error instanceof Error
+      ? query.error.message
+      : "Failed to load SKUs"
+    : null;
 
-    return () => {
-      cancelled = true;
-    };
-  }, [includeInactive, classification]);
+  const create = React.useCallback(
+    async (data: SkuCreate) => {
+      const created = await skuService.create(data);
+      queryClient.setQueryData<Sku[]>(queryKey, (current) => [created, ...(current ?? [])]);
+      return created;
+    },
+    [queryClient, queryKey],
+  );
 
-  const create = React.useCallback(async (data: SkuCreate) => {
-    const created = await skuService.create(data);
-    setState((current) => ({ ...current, items: [created, ...current.items] }));
-    return created;
-  }, []);
+  const update = React.useCallback(
+    async (id: string, data: SkuUpdate) => {
+      const updated = await skuService.update(id, data);
+      queryClient.setQueryData<Sku[]>(queryKey, (current) =>
+        (current ?? []).map((s) => (s.id === id ? updated : s)),
+      );
+      return updated;
+    },
+    [queryClient, queryKey],
+  );
 
-  const update = React.useCallback(async (id: string, data: SkuUpdate) => {
-    const updated = await skuService.update(id, data);
-    setState((current) => ({ ...current, items: current.items.map((s) => (s.id === id ? updated : s)) }));
-    return updated;
-  }, []);
-
-  const setStatus = React.useCallback(async (id: string, isActive: boolean) => {
-    const updated = await skuService.updateStatus(id, isActive);
-    setState((current) => ({
-      ...current,
-      items: includeInactive || updated.isActive
-        ? current.items.map((s) => (s.id === id ? updated : s))
-        : current.items.filter((s) => s.id !== id),
-    }));
-    return updated;
-  }, [includeInactive]);
+  const setStatus = React.useCallback(
+    async (id: string, isActive: boolean) => {
+      const updated = await skuService.updateStatus(id, isActive);
+      queryClient.setQueryData<Sku[]>(queryKey, (current) =>
+        includeInactive || updated.isActive
+          ? (current ?? []).map((s) => (s.id === id ? updated : s))
+          : (current ?? []).filter((s) => s.id !== id),
+      );
+      return updated;
+    },
+    [queryClient, queryKey, includeInactive],
+  );
 
   const activate = React.useCallback((id: string) => setStatus(id, true), [setStatus]);
 
   const deactivate = React.useCallback((id: string) => setStatus(id, false), [setStatus]);
 
   return {
-    items: state.items,
-    status: state.status,
-    error: state.error,
+    items,
+    status,
+    error,
     create,
     update,
     activate,

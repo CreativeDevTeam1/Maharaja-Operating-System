@@ -1,46 +1,24 @@
 "use client";
 
-import * as React from "react";
-import type { InventoryWorkspaceOverview } from "../domain/types";
+import { useQuery } from "@tanstack/react-query";
 import { FactoryInventoryService } from "./inventory-service";
 import { ApiFactoryInventoryRepository } from "../infrastructure/api-inventory-repository";
 
 const inventoryService = new FactoryInventoryService(new ApiFactoryInventoryRepository());
 
-type InventoryWorkspaceState =
-  | { status: "loading"; data: null; error: null }
-  | { status: "error"; data: null; error: string }
-  | { status: "success"; data: InventoryWorkspaceOverview; error: null };
-
 export function useInventoryWorkspace() {
-  const [state, setState] = React.useState<InventoryWorkspaceState>({
-    status: "loading",
-    data: null,
-    error: null,
+  const query = useQuery({
+    queryKey: ["inventory-workspace"],
+    queryFn: () => inventoryService.getWorkspaceOverview(),
   });
 
-  React.useEffect(() => {
-    let active = true;
-
-    inventoryService
-      .getWorkspaceOverview()
-      .then((data) => {
-        if (active) setState({ status: "success", data, error: null });
-      })
-      .catch((error) => {
-        if (active) {
-          setState({
-            status: "error",
-            data: null,
-            error: error instanceof Error ? error.message : "Unable to load inventory workspace.",
-          });
-        }
-      });
-
-    return () => {
-      active = false;
+  if (query.isLoading) return { status: "loading" as const, data: null, error: null };
+  if (query.isError) {
+    return {
+      status: "error" as const,
+      data: null,
+      error: query.error instanceof Error ? query.error.message : "Unable to load inventory workspace.",
     };
-  }, []);
-
-  return state;
+  }
+  return { status: "success" as const, data: query.data!, error: null };
 }

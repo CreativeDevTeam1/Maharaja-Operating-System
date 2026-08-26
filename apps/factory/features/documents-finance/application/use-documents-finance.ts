@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useQuery } from "@tanstack/react-query";
 import type {
   AdminDocument,
   BranchRequestResponse,
@@ -593,10 +594,9 @@ export function useDocumentsFinance(): DocumentsFinanceState {
   const deadLetterIdByRecordId = React.useRef(new Map<string, string>());
   const deadLetterIdByLogId = React.useRef(new Map<string, string>());
 
-  const load = React.useCallback(async () => {
-    setStatus("loading");
-    setError(null);
-    try {
+  const query = useQuery({
+    queryKey: ["documents-finance"],
+    queryFn: async (): Promise<DocumentsFinanceData> => {
       const [receipts, branchRequests, kitchenRequests, adjustments, consumptions, deadLetters, locations, skus, documentsResponse] = await Promise.all([
         goodsReceiptsApi.list({ limit: 100, offset: 0 }).catch(() => [] as GoodsReceiptDetailResponse[]),
         branchRequestsApi.list({ limit: 100, offset: 0 }).catch(() => [] as BranchRequestResponse[]),
@@ -638,30 +638,34 @@ export function useDocumentsFinance(): DocumentsFinanceState {
       const financialPushLogs = buildFinanceLogs(invoices, vouchers, deadLetters);
       deadLetterIdByLogId.current = new Map(financialPushLogs.filter((row) => row.deadLetterId).map((row) => [row.logId, row.deadLetterId as string]));
 
-      setData({
+      return {
         purchaseInvoices: invoices,
         transferVouchers: vouchers,
         stockMovements: movements,
         deliveryLedgers: ledgers,
         financialPushLogs,
-      });
-      setStatus("ready");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Failed to load document and finance data.");
-      setStatus("error");
-      setData(EMPTY_DATA);
-    }
-  }, []);
+      };
+    },
+  });
 
   React.useEffect(() => {
-    let active = true;
-    queueMicrotask(() => {
-      if (active) void load();
-    });
-    return () => {
-      active = false;
-    };
-  }, [load]);
+    if (query.isLoading) return;
+    if (query.isError) {
+      setError(query.error instanceof Error ? query.error.message : "Failed to load document and finance data.");
+      setStatus("error");
+      setData(EMPTY_DATA);
+      return;
+    }
+    if (query.data) {
+      setData(query.data);
+      setStatus("ready");
+      setError(null);
+    }
+  }, [query.isLoading, query.isError, query.data, query.error]);
+
+  const load = React.useCallback(async () => {
+    await query.refetch();
+  }, [query]);
 
   React.useEffect(() => {
     if (typeof window === "undefined") return;

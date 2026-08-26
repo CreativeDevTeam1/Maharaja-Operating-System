@@ -1,57 +1,54 @@
 "use client";
 
 import * as React from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { BranchLine } from "../domain/types";
 import { filterDirectDistribution } from "../domain/filters";
 import { branchRequestDispatchService } from "../infrastructure";
 import { useFactoryTranslation } from "../../../lib";
 
-type QueueState =
-  | { status: "loading"; rows: BranchLine[]; error: null }
-  | { status: "ready"; rows: BranchLine[]; error: null }
-  | { status: "error"; rows: BranchLine[]; error: string };
-
 export function useBranchQueue() {
   const { language } = useFactoryTranslation();
-  const [state, setState] = React.useState<QueueState>({ status: "loading", rows: [], error: null });
+  const queryClient = useQueryClient();
   const [closingDiscrepancy, setClosingDiscrepancy] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
+  const queryKey = React.useMemo(() => ["branch-queue", language] as const, [language]);
 
-  const load = React.useCallback((options?: { keepRows?: boolean }) => {
-    if (!options?.keepRows) setState({ status: "loading", rows: [], error: null });
-    branchRequestDispatchService
-      .listQueue(language)
-      .then((rows) => {
-        setState({ status: "ready", rows: filterDirectDistribution(rows), error: null });
-      })
-      .catch((cause) => {
-        setState({ status: "error", rows: [], error: cause instanceof Error ? cause.message : "Failed to load branch queue" });
-      });
-    // Branch labels are localized while mapping, so a language switch reloads.
-  }, [language]);
+  const query = useQuery({
+    queryKey,
+    queryFn: async () => filterDirectDistribution(await branchRequestDispatchService.listQueue(language)),
+  });
 
-  React.useEffect(() => {
-    let active = true;
-    queueMicrotask(() => {
-      if (active) load();
-    });
-    return () => {
-      active = false;
-    };
-  }, [load]);
+  const rows = query.data ?? [];
+  const status = query.isLoading ? "loading" : query.isError ? "error" : "ready";
+  const error = query.isError
+    ? query.error instanceof Error
+      ? query.error.message
+      : "Failed to load branch queue"
+    : null;
 
-  const closeDiscrepancy = React.useCallback(async (requestId: string, resolutionNote: string) => {
-    setClosingDiscrepancy(requestId);
-    setActionError(null);
-    try {
-      await branchRequestDispatchService.closeDiscrepancy(requestId, resolutionNote);
-      load({ keepRows: true });
-    } catch (cause) {
-      setActionError(cause instanceof Error ? cause.message : "Failed to close discrepancy.");
-    } finally {
-      setClosingDiscrepancy(null);
-    }
-  }, [load]);
+  const reload = React.useCallback(
+    async (_options?: { keepRows?: boolean }) => {
+      await query.refetch();
+    },
+    [query],
+  );
 
-  return { ...state, closingDiscrepancy, actionError, closeDiscrepancy, reload: load };
+  const closeDiscrepancy = React.useCallback(
+    async (requestId: string, resolutionNote: string) => {
+      setClosingDiscrepancy(requestId);
+      setActionError(null);
+      try {
+        await branchRequestDispatchService.closeDiscrepancy(requestId, resolutionNote);
+        await queryClient.invalidateQueries({ queryKey });
+      } catch (cause) {
+        setActionError(cause instanceof Error ? cause.message : "Failed to close discrepancy.");
+      } finally {
+        setClosingDiscrepancy(null);
+      }
+    },
+    [queryClient, queryKey],
+  );
+
+  return { status, rows, error, closingDiscrepancy, actionError, closeDiscrepancy, reload };
 }

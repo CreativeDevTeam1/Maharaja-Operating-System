@@ -1,40 +1,28 @@
 "use client";
 
-import * as React from "react";
-import type { DispatchQueueRow } from "../domain/types";
+import { useQuery } from "@tanstack/react-query";
 import { kitchenRequestDispatchService } from "../infrastructure";
 
-type QueueState =
-  | { status: "loading"; rows: DispatchQueueRow[]; dispatchedRows: DispatchQueueRow[]; error: null }
-  | { status: "ready"; rows: DispatchQueueRow[]; dispatchedRows: DispatchQueueRow[]; error: null }
-  | { status: "error"; rows: DispatchQueueRow[]; dispatchedRows: DispatchQueueRow[]; error: string };
-
 export function useDispatchQueue() {
-  const [state, setState] = React.useState<QueueState>({ status: "loading", rows: [], dispatchedRows: [], error: null });
+  const query = useQuery({
+    queryKey: ["kitchen-dispatch-queue"],
+    queryFn: async () => {
+      const [rows, dispatchedRows] = await Promise.all([
+        kitchenRequestDispatchService.listQueue(),
+        kitchenRequestDispatchService.listDispatchedAwaitingConfirmation(),
+      ]);
+      return { rows, dispatchedRows };
+    },
+  });
 
-  React.useEffect(() => {
-    let cancelled = false;
-    Promise.all([
-      kitchenRequestDispatchService.listQueue(),
-      kitchenRequestDispatchService.listDispatchedAwaitingConfirmation(),
-    ])
-      .then(([rows, dispatchedRows]) => {
-        if (cancelled) return;
-        setState({ status: "ready", rows, dispatchedRows, error: null });
-      })
-      .catch((cause) => {
-        if (cancelled) return;
-        setState({
-          status: "error",
-          rows: [],
-          dispatchedRows: [],
-          error: cause instanceof Error ? cause.message : "Failed to load queue",
-        });
-      });
-    return () => {
-      cancelled = true;
+  if (query.isLoading) return { status: "loading" as const, rows: [], dispatchedRows: [], error: null };
+  if (query.isError) {
+    return {
+      status: "error" as const,
+      rows: [],
+      dispatchedRows: [],
+      error: query.error instanceof Error ? query.error.message : "Failed to load queue",
     };
-  }, []);
-
-  return state;
+  }
+  return { status: "ready" as const, rows: query.data?.rows ?? [], dispatchedRows: query.data?.dispatchedRows ?? [], error: null };
 }

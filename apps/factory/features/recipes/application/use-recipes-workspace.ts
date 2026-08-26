@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useQuery } from "@tanstack/react-query";
 import type { RecipeCreateRequest, RecipeResponse, RecipeSummaryResponse, RecipeVersionResponse, Sku } from "@maharaja/api/factory";
 import { skusApi } from "@/lib/api";
 import { ApiRecipesRepository } from "../infrastructure/api-recipes-repository";
@@ -156,27 +157,31 @@ export function useRecipesWorkspace() {
   const [actionError, setActionError] = React.useState<string | null>(null);
   const [actionMessage, setActionMessage] = React.useState<string | null>(null);
 
-  const load = React.useCallback(async () => {
-    try {
+  const query = useQuery({
+    queryKey: ["recipes-workspace"],
+    queryFn: async () => {
       const [rows, skus] = await Promise.all([
         repository.list(),
         skusApi.list({ includeInactive: false }).catch(() => [] as Sku[]),
       ]);
-      setState((current) => ({ status: "ready", rows, selected: current.selected, skus, error: null }));
-    } catch (cause) {
-      setState({ status: "error", rows: [], selected: null, skus: [], error: cause instanceof Error ? cause.message : "Failed to load recipes." });
-    }
-  }, []);
+      return { rows, skus };
+    },
+  });
 
   React.useEffect(() => {
-    let active = true;
-    queueMicrotask(() => {
-      if (active) void load();
-    });
-    return () => {
-      active = false;
-    };
-  }, [load]);
+    if (query.isLoading) return;
+    if (query.isError) {
+      setState({ status: "error", rows: [], selected: null, skus: [], error: query.error instanceof Error ? query.error.message : "Failed to load recipes." });
+      return;
+    }
+    if (query.data) {
+      setState((current) => ({ status: "ready", rows: query.data.rows, selected: current.selected, skus: query.data.skus, error: null }));
+    }
+  }, [query.isLoading, query.isError, query.data, query.error]);
+
+  const load = React.useCallback(async () => {
+    await query.refetch();
+  }, [query]);
 
   const selectRecipe = React.useCallback(async (id: string) => {
     setActionError(null);

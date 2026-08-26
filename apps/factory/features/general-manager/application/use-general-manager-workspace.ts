@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useQuery } from "@tanstack/react-query";
 import type { KitchenDiscrepancyDisposition } from "@maharaja/api/factory";
 import type { GeneralManagerWorkspace } from "../domain/types";
 import { generalManagerService } from "../infrastructure";
@@ -27,57 +28,22 @@ export type GeneralManagerWorkspaceController = GeneralManagerWorkspaceState & {
   reload(): Promise<void>;
 };
 
+const queryKey = ["general-manager-workspace"] as const;
+
 export function useGeneralManagerWorkspace(): GeneralManagerWorkspaceController {
-  const [state, setState] = React.useState<GeneralManagerWorkspaceState>({
-    status: "loading",
-    data: null,
-    error: null,
-  });
   const [deciding, setDeciding] = React.useState<string | null>(null);
   const [decideError, setDecideError] = React.useState<string | null>(null);
 
-  const load = React.useCallback(async () => {
-    setState((current) => (current.status === "ready" ? current : { status: "loading", data: null, error: null }));
-    try {
-      const data = await generalManagerService.getWorkspace();
-      setState({ status: "ready", data, error: null });
-    } catch (cause) {
-      setState({
-        status: "error",
-        data: null,
-        error: cause instanceof Error ? cause.message : "Failed to load general manager workspace",
-      });
-    }
-  }, []);
-
-  React.useEffect(() => {
-    let cancelled = false;
-    generalManagerService
-      .getWorkspace()
-      .then((data) => {
-        if (cancelled) return;
-        setState({ status: "ready", data, error: null });
-      })
-      .catch((cause) => {
-        if (cancelled) return;
-        setState({
-          status: "error",
-          data: null,
-          error: cause instanceof Error ? cause.message : "Failed to load general manager workspace",
-        });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  React.useEffect(() => {
+  const query = useQuery({
+    queryKey,
+    queryFn: () => generalManagerService.getWorkspace(),
     // Refresh operational metrics periodically until the backend exposes a push channel.
-    const interval = window.setInterval(() => {
-      void load();
-    }, 30_000);
-    return () => window.clearInterval(interval);
-  }, [load]);
+    refetchInterval: 30_000,
+  });
+
+  const load = React.useCallback(async () => {
+    await query.refetch();
+  }, [query]);
 
   const runDecision = React.useCallback(async (
     requestId: string,
@@ -125,6 +91,12 @@ export function useGeneralManagerWorkspace(): GeneralManagerWorkspaceController 
       setDeciding(null);
     }
   }, [load]);
+
+  const state: GeneralManagerWorkspaceState = query.isLoading
+    ? { status: "loading", data: null, error: null }
+    : query.isError
+      ? { status: "error", data: null, error: query.error instanceof Error ? query.error.message : "Failed to load general manager workspace" }
+      : { status: "ready", data: query.data!, error: null };
 
   return { ...state, deciding, decideError, approve, approvePartial, reject, closeDiscrepancy, reload: load };
 }

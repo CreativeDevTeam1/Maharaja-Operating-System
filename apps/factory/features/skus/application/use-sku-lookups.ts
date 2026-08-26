@@ -1,29 +1,16 @@
 "use client";
 
-import * as React from "react";
-import type { UnitOfMeasureDefinition } from "../domain/types";
+import { useQuery } from "@tanstack/react-query";
 import { SkuLookupsService } from "./sku-service";
 import { ApiSkuLookupsRepository } from "../infrastructure/api-sku-repository";
 
 const lookupsService = new SkuLookupsService(new ApiSkuLookupsRepository());
 
 export function useSkuLookups() {
-  const [unitsOfMeasure, setUnitsOfMeasure] = React.useState<UnitOfMeasureDefinition[]>([]);
+  const query = useQuery({
+    queryKey: ["sku-units-of-measure"],
+    queryFn: () => lookupsService.getUnitsOfMeasure(),
+  });
 
-  React.useEffect(() => {
-    let cancelled = false;
-
-    lookupsService.getUnitsOfMeasure().then(
-      (units) => {
-        if (cancelled) return;
-        setUnitsOfMeasure(units);
-      },
-    );
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  return { unitsOfMeasure };
+  return { unitsOfMeasure: query.data ?? [] };
 }

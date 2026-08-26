@@ -1,30 +1,28 @@
 "use client";
 
-import * as React from "react";
-import type { KitchenDiscrepancyReportLineResponse } from "@maharaja/api/factory";
+import { useQuery } from "@tanstack/react-query";
 import { kitchenRequestsApi } from "@/lib/api";
 
-type ReportState =
-  | { status: "loading"; rows: KitchenDiscrepancyReportLineResponse[]; error: null }
-  | { status: "ready"; rows: KitchenDiscrepancyReportLineResponse[]; error: null }
-  | { status: "error"; rows: KitchenDiscrepancyReportLineResponse[]; error: string };
-
 export function useKitchenDiscrepancyReport() {
-  const [state, setState] = React.useState<ReportState>({ status: "loading", rows: [], error: null });
+  const query = useQuery({
+    queryKey: ["kitchen-discrepancy-report"],
+    queryFn: () => kitchenRequestsApi.discrepancyHistory(),
+  });
 
-  const load = React.useCallback(() => {
-    setState((current) => ({ status: "loading", rows: current.rows, error: null }));
-    kitchenRequestsApi
-      .discrepancyHistory()
-      .then((rows) => setState({ status: "ready", rows, error: null }))
-      .catch((cause) => {
-        setState({ status: "error", rows: [], error: cause instanceof Error ? cause.message : "Failed to load discrepancy report." });
-      });
-  }, []);
+  const rows = query.data ?? [];
+  const status = query.isLoading ? "loading" : query.isError ? "error" : "ready";
+  const error = query.isError
+    ? query.error instanceof Error
+      ? query.error.message
+      : "Failed to load discrepancy report."
+    : null;
 
-  React.useEffect(() => {
-    load();
-  }, [load]);
-
-  return { ...state, reload: load };
+  return {
+    status,
+    rows,
+    error,
+    reload: async () => {
+      await query.refetch();
+    },
+  };
 }

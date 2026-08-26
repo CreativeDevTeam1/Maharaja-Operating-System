@@ -1,68 +1,58 @@
 "use client";
 
 import * as React from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Notification } from "../domain/types";
 import { notificationService } from "../infrastructure";
 import { notificationsApi } from "../../../lib/api";
 
-type FeedState =
-  | { status: "loading"; rows: Notification[]; error: null }
-  | { status: "ready"; rows: Notification[]; error: null }
-  | { status: "error"; rows: Notification[]; error: string };
+const queryKey = ["notifications-feed"] as const;
 
 export function useNotificationsFeed() {
-  const [state, setState] = React.useState<FeedState>({ status: "loading", rows: [], error: null });
-  const [reloadKey, setReloadKey] = React.useState(0);
+  const queryClient = useQueryClient();
 
-  React.useEffect(() => {
-    let cancelled = false;
+  const query = useQuery({
+    queryKey,
+    queryFn: () => notificationService.list(),
+  });
 
-    notificationService
-      .list()
-      .then((rows) => {
-        if (cancelled) return;
-        setState({ status: "ready", rows, error: null });
-      })
-      .catch((cause) => {
-        if (cancelled) return;
-        const message = cause instanceof Error ? cause.message : "Failed to load notifications";
-        setState({ status: "error", rows: [], error: message });
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [reloadKey]);
+  const rows = query.data ?? [];
+  const status = query.isLoading ? "loading" as const : query.isError ? "error" as const : "ready" as const;
+  const error = query.isError
+    ? query.error instanceof Error
+      ? query.error.message
+      : "Failed to load notifications"
+    : null;
 
   const retry = React.useCallback(() => {
-    setState({ status: "loading", rows: [], error: null });
-    setReloadKey((current) => current + 1);
-  }, []);
+    void query.refetch();
+  }, [query]);
 
-  const markAsRead = React.useCallback((id: string) => {
-    setState((current) => ({
-      ...current,
-      rows: current.rows.map((row) => (row.id === id ? { ...row, unread: false } : row)),
-    }));
-    void notificationsApi.markRead(id).catch(() => {
-      /* optimistic — keep the row marked read even if the sync fails */
-    });
-  }, []);
+  const markAsRead = React.useCallback(
+    (id: string) => {
+      queryClient.setQueryData<Notification[]>(queryKey, (current) =>
+        (current ?? []).map((row) => (row.id === id ? { ...row, unread: false } : row)),
+      );
+      void notificationsApi.markRead(id).catch(() => {
+        /* optimistic — keep the row marked read even if the sync fails */
+      });
+    },
+    [queryClient],
+  );
 
   const markAllRead = React.useCallback(() => {
-    setState((current) => ({
-      ...current,
-      rows: current.rows.map((row) => ({ ...row, unread: false })),
-    }));
+    queryClient.setQueryData<Notification[]>(queryKey, (current) =>
+      (current ?? []).map((row) => ({ ...row, unread: false })),
+    );
     void notificationsApi.markAllRead().catch(() => {
       /* optimistic */
     });
-  }, []);
+  }, [queryClient]);
 
   return {
-    status: state.status,
-    rows: state.rows,
-    error: state.error,
+    status,
+    rows,
+    error,
     markAsRead,
     markAllRead,
     retry,

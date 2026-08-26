@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useQuery } from "@tanstack/react-query";
 import type {
   LocationResponse,
   ProductionBatchCostResponse,
@@ -78,8 +79,9 @@ export function useProductionBatchesWorkspace() {
   const [actionMessage, setActionMessage] = React.useState<string | null>(null);
   const [runQueue, setRunQueue] = React.useState<string[]>([]);
 
-  const load = React.useCallback(async () => {
-    try {
+  const query = useQuery({
+    queryKey: ["production-batches-workspace"],
+    queryFn: async () => {
       // Batch output goes to a kitchen location (PRD data model); factory
       // locations stay available for ingredient consumption sourcing.
       const [rows, recipes, skus, kitchenLocations, factoryLocations] = await Promise.all([
@@ -90,15 +92,24 @@ export function useProductionBatchesWorkspace() {
         locationsApi.list({ type: "Factory", isActive: true }).catch(() => [] as LocationResponse[]),
       ]);
       const locations = [...kitchenLocations, ...factoryLocations];
-      setState((current) => ({ ...current, status: "ready", rows, recipes, skus, locations, error: null }));
-    } catch (cause) {
-      setState((current) => ({ ...current, status: "error", error: cause instanceof Error ? cause.message : "Failed to load production batches." }));
-    }
-  }, []);
+      return { rows, recipes, skus, locations };
+    },
+  });
 
   React.useEffect(() => {
-    void load();
-  }, [load]);
+    if (query.isLoading) return;
+    if (query.isError) {
+      setState((current) => ({ ...current, status: "error", error: query.error instanceof Error ? query.error.message : "Failed to load production batches." }));
+      return;
+    }
+    if (query.data) {
+      setState((current) => ({ ...current, status: "ready", ...query.data, error: null }));
+    }
+  }, [query.isLoading, query.isError, query.data, query.error]);
+
+  const load = React.useCallback(async () => {
+    await query.refetch();
+  }, [query]);
 
   const selectBatch = React.useCallback(async (id: string) => {
     setActionError(null);

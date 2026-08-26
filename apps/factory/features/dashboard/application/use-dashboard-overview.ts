@@ -1,62 +1,41 @@
 "use client";
 
 import * as React from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useSession } from "@maharaja/auth";
 import type { FactoryDashboardOverview } from "../domain/types";
 import { createEmptyDashboardOverview, dashboardService } from "../infrastructure";
 
-type DashboardState =
-  | { status: "loading"; data: null; error: null }
-  | { status: "error"; data: null; error: string }
-  | { status: "success"; data: FactoryDashboardOverview; error: null };
-
 export function useDashboardOverview() {
-  const { status, user } = useSession();
+  const { status: sessionStatus, user } = useSession();
   const emptyOverview = React.useMemo(() => createEmptyDashboardOverview(), []);
-  const [state, setState] = React.useState<DashboardState>({
-    status: "loading",
-    data: null,
-    error: null,
+  const isGeneralManager = sessionStatus === "authenticated" && user?.role === "general_manager";
+
+  const query = useQuery({
+    queryKey: ["dashboard-overview"],
+    queryFn: () => dashboardService.getOverview(),
+    enabled: isGeneralManager,
   });
 
-  React.useEffect(() => {
-    let active = true;
-
-    if (status === "loading") {
-      return () => {
-        active = false;
-      };
-    }
-
-    if (status !== "authenticated" || !user || user.role !== "general_manager") {
-      return () => {
-        active = false;
-      };
-    }
-
-    dashboardService
-      .getOverview()
-      .then((data) => {
-        if (active) setState({ status: "success", data, error: null });
-      })
-      .catch((error) => {
-        if (active) {
-          setState({
-            status: "error",
-            data: null,
-            error: error instanceof Error ? error.message : "Unable to load dashboard.",
-          });
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [status, user]);
-
-  if (status === "authenticated" && user && user.role !== "general_manager") {
-    return { status: "success", data: emptyOverview, error: null } satisfies DashboardState;
+  if (sessionStatus === "authenticated" && user && user.role !== "general_manager") {
+    return { status: "success" as const, data: emptyOverview, error: null };
   }
 
-  return state;
+  if (sessionStatus === "loading" || !isGeneralManager) {
+    return { status: "loading" as const, data: null, error: null };
+  }
+
+  if (query.isError) {
+    return {
+      status: "error" as const,
+      data: null,
+      error: query.error instanceof Error ? query.error.message : "Unable to load dashboard.",
+    };
+  }
+
+  if (!query.data) {
+    return { status: "loading" as const, data: null, error: null };
+  }
+
+  return { status: "success" as const, data: query.data, error: null };
 }

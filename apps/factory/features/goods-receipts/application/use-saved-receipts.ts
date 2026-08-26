@@ -1,43 +1,21 @@
 "use client";
 
-import * as React from "react";
-import type { SavedReceiptSummary } from "../domain/types";
+import { useQuery } from "@tanstack/react-query";
 import { goodsReceiptService } from "../infrastructure";
 
-type SavedReceiptsState =
-  | { status: "loading"; receipts: SavedReceiptSummary[]; error: null }
-  | { status: "ready"; receipts: SavedReceiptSummary[]; error: null }
-  | { status: "error"; receipts: SavedReceiptSummary[]; error: string };
-
-export function useSavedReceipts(status?: string): SavedReceiptsState {
-  const [state, setState] = React.useState<SavedReceiptsState>({
-    status: "loading",
-    receipts: [],
-    error: null,
+export function useSavedReceipts(status?: string) {
+  const query = useQuery({
+    queryKey: ["saved-receipts", { status }],
+    queryFn: () => goodsReceiptService.listSaved(status),
   });
 
-  React.useEffect(() => {
-    let cancelled = false;
-
-    goodsReceiptService
-      .listSaved(status)
-      .then((receipts) => {
-        if (cancelled) return;
-        setState({ status: "ready", receipts, error: null });
-      })
-      .catch((error) => {
-        if (cancelled) return;
-        setState({
-          status: "error",
-          receipts: [],
-          error: error instanceof Error ? error.message : "Unable to load saved receipts.",
-        });
-      });
-
-    return () => {
-      cancelled = true;
+  if (query.isLoading) return { status: "loading" as const, receipts: [], error: null };
+  if (query.isError) {
+    return {
+      status: "error" as const,
+      receipts: [],
+      error: query.error instanceof Error ? query.error.message : "Unable to load saved receipts.",
     };
-  }, [status]);
-
-  return state;
+  }
+  return { status: "ready" as const, receipts: query.data ?? [], error: null };
 }

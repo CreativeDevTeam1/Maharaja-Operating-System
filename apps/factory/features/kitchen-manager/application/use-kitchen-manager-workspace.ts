@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useQuery } from "@tanstack/react-query";
 import type { DiscrepancyNoteInput, KitchenManagerWorkspace } from "../domain/types";
 import { kitchenManagerService } from "../infrastructure";
 
@@ -21,80 +22,45 @@ export type KitchenManagerWorkspaceController = KitchenManagerWorkspaceState & {
   reload(): Promise<void>;
 };
 
+const queryKey = ["kitchen-manager-workspace"] as const;
+
 export function useKitchenManagerWorkspace(): KitchenManagerWorkspaceController {
-  const [state, setState] = React.useState<KitchenManagerWorkspaceState>({
-    status: "loading",
-    data: null,
-    error: null,
-  });
   const [confirming, setConfirming] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
   const [receivedQtyByLineId, setReceivedQtyByLineId] = React.useState<Record<string, string>>({});
 
-  const syncReceivedDefaults = React.useCallback((data: KitchenManagerWorkspace) => {
+  const query = useQuery({
+    queryKey,
+    queryFn: () => kitchenManagerService.getWorkspace(),
+    // ponytail: poll until a real push channel exists; swap to SignalR when the backend supports it.
+    // A workspace load is now 7 API calls (requests, locations, SKUs, batches, exceptions), so this
+    // only has to catch *other* users' changes — every local mutation invalidates the query directly.
+    refetchInterval: 15000,
+  });
+
+  React.useEffect(() => {
+    if (!query.data) return;
     setReceivedQtyByLineId((current) => {
       const next = { ...current };
-      for (const delivery of data.deliveries) {
+      for (const delivery of query.data.deliveries) {
         for (const line of delivery.lines ?? []) {
           if (next[line.id] === undefined) next[line.id] = String(line.approvedQtyG);
         }
       }
       return next;
     });
-  }, []);
+  }, [query.data]);
 
   const load = React.useCallback(async () => {
-    try {
-      const data = await kitchenManagerService.getWorkspace();
-      setState({ status: "ready", data, error: null });
-      syncReceivedDefaults(data);
-    } catch (cause) {
-      setState({
-        status: "error",
-        data: null,
-        error: cause instanceof Error ? cause.message : "Failed to load kitchen workspace",
-      });
-    }
-  }, [syncReceivedDefaults]);
-
-  React.useEffect(() => {
-    let cancelled = false;
-    kitchenManagerService
-      .getWorkspace()
-      .then((data) => {
-        if (cancelled) return;
-        setState({ status: "ready", data, error: null });
-        syncReceivedDefaults(data);
-      })
-      .catch((cause) => {
-        if (cancelled) return;
-        setState({
-          status: "error",
-          data: null,
-          error: cause instanceof Error ? cause.message : "Failed to load kitchen workspace",
-        });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [syncReceivedDefaults]);
-
-  React.useEffect(() => {
-    // ponytail: poll until a real push channel exists; swap to SignalR when the backend supports it.
-    // A workspace load is now 7 API calls (requests, locations, SKUs, batches, exceptions), so this
-    // only has to catch *other* users' changes — every local mutation calls load() directly.
-    const interval = window.setInterval(() => {
-      void load();
-    }, 15000);
-    return () => window.clearInterval(interval);
-  }, [load]);
+    await query.refetch();
+  }, [query]);
 
   const updateReceivedQty = React.useCallback((lineId: string, value: string) => {
     setReceivedQtyByLineId((current) => ({ ...current, [lineId]: value }));
   }, []);
 
   const confirmDelivery = React.useCallback(async (requestId: string, discrepancyNote?: DiscrepancyNoteInput) => {
-    const delivery = state.status === "ready" ? state.data.deliveries.find((item) => item.requestId === requestId) : undefined;
+    const delivery = query.data?.deliveries.find((item) => item.requestId === requestId);
     const lines = delivery?.lines ?? [];
     setConfirming(requestId);
     setActionError(null);
@@ -112,7 +78,7 @@ export function useKitchenManagerWorkspace(): KitchenManagerWorkspaceController 
     } finally {
       setConfirming(null);
     }
-  }, [load, receivedQtyByLineId, state]);
+  }, [load, receivedQtyByLineId, query.data]);
 
   const approveRequest = React.useCallback(async (requestId: string) => {
     setConfirming(requestId);
@@ -154,6 +120,12 @@ export function useKitchenManagerWorkspace(): KitchenManagerWorkspaceController 
       setConfirming(null);
     }
   }, [load]);
+
+  const state: KitchenManagerWorkspaceState = query.isLoading
+    ? { status: "loading", data: null, error: null }
+    : query.isError
+      ? { status: "error", data: null, error: query.error instanceof Error ? query.error.message : "Failed to load kitchen workspace" }
+      : { status: "ready", data: query.data!, error: null };
 
   return { ...state, confirming, actionError, receivedQtyByLineId, updateReceivedQty, confirmDelivery, approveRequest, rejectRequest, submitDiscrepancyReport, reload: load };
 }
