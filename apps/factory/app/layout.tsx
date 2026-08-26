@@ -35,7 +35,7 @@ export default async function RootLayout({
   const langCookie = store.get("maharaja-language")?.value;
 
   const theme = themeCookie === "dark" ? "dark" : "light";
-  const lang = langCookie === "ar" ? "ar" : "en";
+  const lang = langCookie === "en" ? "en" : "ar";
   const dir = lang === "ar" ? "rtl" : "ltr";
 
   return (
