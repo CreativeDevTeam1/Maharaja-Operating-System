@@ -17,6 +17,7 @@ export const backendErrorKeys: Record<string, string> = {
   // Thrown client-side by ApiClient.fetchOrThrow when `fetch` itself rejects
   // (offline, DNS failure, dropped connection) — never a code the backend sends.
   NETWORK_ERROR: "backendError.networkError",
+  PASSWORD_MUST_BE_AT_LEAST_8_CHARACTERS: "backendError.passwordMinLength",
   ADJUSTMENT_MUST_HAVE_AT_LEAST_ONE_LINE: "backendError.adjustmentNeedsLine",
   AT_LEAST_ONE_ADJUSTMENT_LINE_IS_REQUIRED: "backendError.adjustmentLineRequired",
   AT_LEAST_ONE_BOM_LINE_IS_REQUIRED: "backendError.bomLineRequired",

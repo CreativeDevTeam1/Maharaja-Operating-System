@@ -168,7 +168,7 @@ export function RoleManagementPage() {
   const missingUserFields = [
     draft.fullName.trim() ? null : t("admin.fullName"),
     draft.username.trim() ? null : t("admin.username"),
-    draft.password ? null : t("admin.password"),
+    draft.password && draft.password.length >= 8 ? null : t("admin.password"),
     effectiveRoleId ? null : t("admin.role"),
   ].filter((label): label is string => label !== null);
   const canCreate = missingUserFields.length === 0;
@@ -369,9 +369,18 @@ export function RoleManagementPage() {
                     </FieldBlock>
                     <FieldBlock label={t("admin.username")} required>
                       <Input required autoComplete="username" value={draft.username} onChange={(event) => setDraft((current) => ({ ...current, username: event.target.value }))} />
+                      <p className="text-xs text-muted-foreground">
+                        {t(
+                          `Sign-in email will be "${draft.username.trim().toLowerCase() || "username"}@maharaja.local". Use English letters, numbers, dots, or hyphens only.`,
+                          `سيكون بريد الدخول "${draft.username.trim().toLowerCase() || "اسم المستخدم"}@maharaja.local". استخدم حروفاً إنجليزية وأرقاماً ونقاطاً أو شرطات فقط.`,
+                        )}
+                      </p>
                     </FieldBlock>
                     <FieldBlock label={t("admin.password")} required>
-                      <Input required type="password" autoComplete="new-password" value={draft.password} onChange={(event) => setDraft((current) => ({ ...current, password: event.target.value }))} />
+                      <Input required type="password" autoComplete="new-password" minLength={8} value={draft.password} onChange={(event) => setDraft((current) => ({ ...current, password: event.target.value }))} />
+                      <p className="text-xs text-muted-foreground">
+                        {t("Must be at least 8 characters — this is checked again at sign-in.", "8 أحرف على الأقل — يُتحقق من ذلك أيضاً عند تسجيل الدخول.")}
+                      </p>
                     </FieldBlock>
                   </FormGrid>
                   {createError ? <FieldError message={createError} /> : null}

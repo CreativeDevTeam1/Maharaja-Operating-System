@@ -504,6 +504,7 @@
   "backendError.acknowledgeReasonTooLong": "The acknowledgment reason cannot exceed 1000 characters.",
   "backendError.actionRequired": "Action is required.",
   "backendError.networkError": "No connection to the server. Check your internet connection and try again — anything already loaded is still shown below.",
+  "backendError.passwordMinLength": "Password must be at least 8 characters.",
   "backendError.adjustmentLineRequired": "At least one adjustment line is required.",
   "backendError.adjustmentNeedsLine": "Adjustment must have at least one line.",
   "backendError.adjustmentNumberRequired": "Adjustment number is required.",
