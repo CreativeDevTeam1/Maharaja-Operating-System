@@ -57,6 +57,19 @@ export function CreateKitchenRequestDialog({
     ? `${destination.code} - ${language === "ar" ? destination.nameAr || destination.nameEn : destination.nameEn || destination.nameAr}`
     : undefined;
 
+  // Whichever way a line gets added — the Add SKU button, or Enter from the SKU
+  // or quantity field — focus should land on the new line's SKU field so a fast
+  // multi-SKU entry never has to reach for the mouse mid-flow.
+  const linesContainerRef = React.useRef<HTMLDivElement>(null);
+  const previousLineCountRef = React.useRef(request.lines.length);
+  React.useEffect(() => {
+    if (request.lines.length > previousLineCountRef.current) {
+      const inputs = linesContainerRef.current?.querySelectorAll<HTMLInputElement>('input[aria-label="' + t("kitchenManager.sku") + '"]');
+      inputs?.[inputs.length - 1]?.focus();
+    }
+    previousLineCountRef.current = request.lines.length;
+  }, [request.lines.length, t]);
+
   function changeOpen(nextOpen: boolean) {
     if (!nextOpen && request.status === "saving") return;
     setOpen(nextOpen);
@@ -184,6 +197,7 @@ export function CreateKitchenRequestDialog({
                 </Button>
               </div>
 
+              <div ref={linesContainerRef} className="space-y-2">
               {request.lines.map((line, index) => {
                 const stock = request.stockByItemId[line.itemId];
                 const stockStatus = request.stockStatusByItemId[line.itemId];
@@ -267,6 +281,7 @@ export function CreateKitchenRequestDialog({
                   </div>
                 );
               })}
+              </div>
             </div>
           </div>
 
