@@ -65,6 +65,7 @@ function ComboboxInput({
     <InputGroup className={cn("w-auto", className)}>
       <ComboboxPrimitive.Input
         render={<InputGroupInput disabled={disabled} />}
+        onKeyDown={onKeyDown}
         {...props}
       />
       <InputGroupAddon align="inline-end">

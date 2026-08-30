@@ -199,6 +199,16 @@ export function CreateKitchenRequestDialog({
                           placeholder={t("Search or select an SKU", "ابحث عن صنف أو اختره")}
                           ariaLabel={t("kitchenManager.sku")}
                           emptyLabel={t("No SKUs found.", "لا توجد أصناف.")}
+                          // Enter adds the next line, matching the quantity field's shortcut
+                          // below — but only once the dropdown is closed and this line already
+                          // has a SKU selected, so it never steals the Enter keystroke a user
+                          // needs to confirm a highlighted suggestion from an open dropdown.
+                          onKeyDown={(event) => {
+                            if (event.key !== "Enter" || !line.itemId) return;
+                            if (event.currentTarget.getAttribute("aria-expanded") === "true") return;
+                            event.preventDefault();
+                            if (!busy && !complete) request.addLine();
+                          }}
                         />
                       </FieldBlock>
 

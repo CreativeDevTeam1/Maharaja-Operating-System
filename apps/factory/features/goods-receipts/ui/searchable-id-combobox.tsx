@@ -28,6 +28,7 @@ export function SearchableIdCombobox({
   ariaLabel,
   emptyLabel,
   className,
+  onKeyDown,
 }: {
   value: string;
   options: SearchableOption[];
@@ -36,6 +37,7 @@ export function SearchableIdCombobox({
   ariaLabel: string;
   emptyLabel: string;
   className?: string;
+  onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>;
 }) {
   const [query, setQuery] = React.useState("");
   const [detectedPortalContainer, setDetectedPortalContainer] = React.useState<HTMLElement | null>(null);
@@ -69,6 +71,7 @@ export function SearchableIdCombobox({
         className={className}
         placeholder={placeholder}
         aria-label={ariaLabel}
+        onKeyDown={onKeyDown}
       />
       {/* Portal defaults to document.body when this combobox isn't inside a dialog — only
           override it once a dialog ancestor is actually found, so the popup keeps rendering
