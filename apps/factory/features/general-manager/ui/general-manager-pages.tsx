@@ -20,6 +20,7 @@ import {
   XCircle,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { cn } from "@maharaja/ui/lib/utils";
 import { ProtectedRoute, useSession } from "@maharaja/auth";
 import type { PermissionCheck } from "@maharaja/auth";
 import {
@@ -295,20 +296,36 @@ export function ApprovalsTable({
                     {row.lines?.length ? (
                       <DetailsDialogSection title={t("Line details", "تفاصيل البنود")} icon={Boxes}>
                         <div className="space-y-2">
-                          {row.lines.map((line) => (
-                            <div key={line.lineId ?? line.skuId} className="rounded-lg border border-border bg-muted/20 p-3 text-xs">
-                              <div className="flex items-center justify-between gap-3">
-                                <span className="flex min-w-0 items-baseline gap-1.5 font-medium text-foreground">
-                                  <span className="truncate">{line.skuName ?? line.skuCode}</span>
-                                  {line.skuName ? <span dir="ltr" className="shrink-0 font-mono text-xs text-muted-foreground">{line.skuCode}</span> : null}
-                                </span>
-                                <span className={line.availableStockGrams >= line.quantityGrams ? "text-success-foreground" : "text-danger-foreground"}>
-                                  {line.availableStockGrams >= line.quantityGrams ? t("generalManager.available") : t("generalManager.deficient")}
-                                </span>
+                          {row.lines.map((line) => {
+                            const sufficient = line.availableStockGrams >= line.quantityGrams;
+                            return (
+                              <div key={line.lineId ?? line.skuId} className="rounded-lg border border-border bg-muted/20 p-3 text-xs">
+                                <div className="flex items-start justify-between gap-3">
+                                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                                    <span className="font-medium text-foreground">{line.skuName ?? line.skuCode}</span>
+                                    {line.skuName ? (
+                                      <Badge variant="outline" dir="ltr" className="shrink-0 font-mono text-[10px] text-muted-foreground">
+                                        {line.skuCode}
+                                      </Badge>
+                                    ) : null}
+                                  </div>
+                                  <Badge variant="outline" className={cn("shrink-0", toneBadge[sufficient ? "success" : "danger"])}>
+                                    {sufficient ? t("generalManager.available") : t("generalManager.deficient")}
+                                  </Badge>
+                                </div>
+                                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+                                  <span className="text-muted-foreground">
+                                    {t("Requested", "المطلوب")}:{" "}
+                                    <span dir="ltr" className="font-mono text-foreground">{formatGrams(line.quantityGrams)}</span>
+                                  </span>
+                                  <span className="text-muted-foreground">
+                                    {t("Available", "المتاح")}:{" "}
+                                    <span dir="ltr" className="font-mono text-foreground">{formatGrams(line.availableStockGrams)}</span>
+                                  </span>
+                                </div>
                               </div>
-                              <p className="mt-1 text-muted-foreground">{formatGrams(line.quantityGrams)} / {formatGrams(line.availableStockGrams)}</p>
-                            </div>
-                          ))}
+                            );
+                          })}
                         </div>
                       </DetailsDialogSection>
                     ) : null}
