@@ -170,7 +170,7 @@ export function RoleManagementPage() {
   );
 
   const canManageUsers = can({ allOf: ["users.manage"] });
-  const canManageAccess = user?.role === "general_manager";
+  const canManageAccess = user?.role === "general_manager" || user?.role === "super_admin";
   const canManageRoles = canManageAccess;
   const generalManagerRoleId = access.roles.find((role) => role.name === "GeneralManager")?.id;
   const effectiveRoleId = draft.roleId || access.roles[0]?.id || "";
