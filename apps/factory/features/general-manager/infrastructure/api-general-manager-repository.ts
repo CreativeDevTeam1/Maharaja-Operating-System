@@ -113,6 +113,7 @@ async function toKitchenApproval(
       lineId: line.id,
       skuId: line.itemId,
       skuCode: stock?.skuCode ?? skuById.get(line.itemId)?.code ?? line.itemId,
+      skuName: skuById.get(line.itemId)?.nameEn,
       quantityGrams: line.requestedQtyG,
       availableStockGrams: stock?.quantityG ?? 0,
       earliestExpiry: stock?.earliestExpiry ?? null,
@@ -159,6 +160,7 @@ async function toBranchApproval(
       lineId: line.id,
       skuId: line.skuId,
       skuCode: stock?.skuCode ?? skuById.get(line.skuId)?.code ?? line.skuId,
+      skuName: skuById.get(line.skuId)?.nameEn,
       quantityGrams: line.requestedQtyG,
       availableStockGrams: stock?.quantityG ?? 0,
       earliestExpiry: stock?.earliestExpiry ?? null,
@@ -208,8 +210,9 @@ function todayIsoDate() {
 
 async function toApproval(
   item: ApprovalQueueItem,
-  detail?: InventoryAdjustmentResponse,
-  currentStock: CurrentStockResponse[] = [],
+  detail: InventoryAdjustmentResponse | undefined,
+  currentStock: CurrentStockResponse[],
+  skuById: Map<string, Sku>,
 ): Promise<GmApproval> {
   const quantityGrams = detail ? sumQuantity(detail.lines) : 0;
   const reference = detail?.adjustmentNumber;
@@ -218,7 +221,8 @@ async function toApproval(
     const stock = currentStock.find((row) => row.skuId === line.skuId && row.locationId === sourceLocationId);
     return {
       skuId: line.skuId,
-      skuCode: stock?.skuCode ?? line.skuId,
+      skuCode: stock?.skuCode ?? skuById.get(line.skuId)?.code ?? line.skuId,
+      skuName: skuById.get(line.skuId)?.nameEn,
       quantityGrams: line.quantityG,
       availableStockGrams: stock?.quantityG ?? 0,
     };
@@ -472,7 +476,7 @@ export class ApiGeneralManagerRepository implements GeneralManagerRepository {
       if (kitchenDetail) return toKitchenApproval(item, kitchenDetail, currentStock, skuById);
       const branchDetail = branchById.get(item.requestId);
       if (branchDetail) return toBranchApproval(item, branchDetail, currentStock, skuById);
-      return toApproval(item, adjustmentById.get(item.requestId), currentStock);
+      return toApproval(item, adjustmentById.get(item.requestId), currentStock, skuById);
     }));
 
     const discrepancies: GmDiscrepancy[] = [

@@ -298,7 +298,10 @@ export function ApprovalsTable({
                           {row.lines.map((line) => (
                             <div key={line.lineId ?? line.skuId} className="rounded-lg border border-border bg-muted/20 p-3 text-xs">
                               <div className="flex items-center justify-between gap-3">
-                                <span className="font-mono font-medium text-foreground">{line.skuCode}</span>
+                                <span className="font-medium text-foreground">
+                                  {line.skuName ?? line.skuCode}
+                                  <span className="ms-1.5 font-mono text-muted-foreground">{line.skuCode}</span>
+                                </span>
                                 <span className={line.availableStockGrams >= line.quantityGrams ? "text-success-foreground" : "text-danger-foreground"}>
                                   {line.availableStockGrams >= line.quantityGrams ? t("generalManager.available") : t("generalManager.deficient")}
                                 </span>

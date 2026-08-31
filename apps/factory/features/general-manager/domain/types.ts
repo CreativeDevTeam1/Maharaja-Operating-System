@@ -51,6 +51,7 @@ export type GmApproval = {
     lineId?: string;
     skuId: string;
     skuCode: string;
+    skuName?: string;
     quantityGrams: number;
     availableStockGrams: number;
     earliestExpiry?: string | null;
