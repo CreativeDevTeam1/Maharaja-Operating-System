@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { KeyRound, RotateCcw, Save, ShieldCheck, SlidersHorizontal, UserCheck, UserPlus, Users, UserX, X } from "lucide-react";
+import { KeyRound, Pencil, RotateCcw, Save, ShieldCheck, SlidersHorizontal, UserCheck, UserPlus, Users, UserX, X } from "lucide-react";
 import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
   Avatar,
@@ -69,12 +69,19 @@ const EMPTY_USER_DRAFT = {
 // The directory reserves one inline-end column for its four lifecycle actions and
 // splits the rest evenly, so User, Role, and Permission Overrides stay the same
 // width at every viewport instead of one column absorbing the leftover space.
-const DIRECTORY_ACTION_COUNT = 4;
+const DIRECTORY_ACTION_COUNT = 5;
 const DIRECTORY_ACTION_COLUMN = tableActionColumnWidth(DIRECTORY_ACTION_COUNT);
 const DIRECTORY_DATA_COLUMN = `calc((100% - ${DIRECTORY_ACTION_COLUMN}) / 3)`;
 
 type LifecycleConfirmation = {
   user: UserResponse;
+};
+
+const EMPTY_EDIT_DRAFT = {
+  username: "",
+  email: "",
+  fullName: "",
+  newPassword: "",
 };
 
 function normalizePermissions(values: string[]) {
@@ -124,6 +131,10 @@ export function RoleManagementPage() {
   const [selectedRolePermissions, setSelectedRolePermissions] = React.useState<Record<string, string[]>>({});
   const [permissionEditorUserId, setPermissionEditorUserId] = React.useState<string | null>(null);
   const [savingUserPermissions, setSavingUserPermissions] = React.useState<string | null>(null);
+  const [editUserId, setEditUserId] = React.useState<string | null>(null);
+  const [editDraft, setEditDraft] = React.useState(EMPTY_EDIT_DRAFT);
+  const [savingEdit, setSavingEdit] = React.useState(false);
+  const [editError, setEditError] = React.useState<string | null>(null);
   const [pendingLifecycleActions, setPendingLifecycleActions] = React.useState<Record<string, LifecycleAction | undefined>>({});
   const [lifecycleConfirmation, setLifecycleConfirmation] = React.useState<LifecycleConfirmation | null>(null);
   const lifecycleTrigger = React.useRef<HTMLElement | null>(null);
@@ -264,6 +275,46 @@ export function RoleManagementPage() {
         const { [row.id]: _completedAction, ...remaining } = current;
         return remaining;
       });
+    }
+  }
+
+  function setUserEditor(row: UserResponse, open: boolean) {
+    if (open) {
+      setEditDraft({ username: row.username, email: row.email, fullName: row.fullName, newPassword: "" });
+      setEditError(null);
+      setEditUserId(row.id);
+      return;
+    }
+    setEditUserId((current) => (current === row.id ? null : current));
+  }
+
+  const editMissingFields = [
+    editDraft.fullName.trim() ? null : t("admin.fullName"),
+    editDraft.username.trim() ? null : t("admin.username"),
+    editDraft.email.trim() ? null : t("Email", "البريد الإلكتروني"),
+    editDraft.newPassword === "" || editDraft.newPassword.length >= 8 ? null : t("admin.password"),
+  ].filter((label): label is string => label !== null);
+  const canSaveEdit = editMissingFields.length === 0;
+
+  async function saveUserEdit(row: UserResponse) {
+    if (!canSaveEdit || savingEdit) return;
+    setSavingEdit(true);
+    setEditError(null);
+    try {
+      await access.updateProfile(row.id, {
+        username: editDraft.username.trim(),
+        email: editDraft.email.trim(),
+        fullName: editDraft.fullName.trim(),
+      });
+      if (editDraft.newPassword) {
+        await access.changePassword(row.id, editDraft.newPassword);
+      }
+      setEditUserId(null);
+      notify.success(t("Account updated.", "تم تحديث الحساب."));
+    } catch (cause) {
+      setEditError(cause instanceof Error ? cause.message : t("admin.userActionFailed"));
+    } finally {
+      setSavingEdit(false);
     }
   }
 
@@ -469,7 +520,7 @@ export function RoleManagementPage() {
                   <TableHead sticky="start" scope="col" className="ps-4">{t("admin.user")}</TableHead>
                   <TableHead scope="col">{t("admin.role")}</TableHead>
                   <TableHead scope="col">{t("admin.permissionOverrides")}</TableHead>
-                  <TableActionHead actionCount={4}>{t("admin.actions")}</TableActionHead>
+                  <TableActionHead actionCount={5}>{t("admin.actions")}</TableActionHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -498,9 +549,72 @@ export function RoleManagementPage() {
                       <Badge variant="secondary">{row.permissions.length}</Badge>
                     </TableCell>
                     <TableActionCell
-                      actionCount={4}
+                      actionCount={5}
                       label={t("admin.userActionsFor", { name: row.fullName })}
                     >
+                      <Dialog open={editUserId === row.id} onOpenChange={(open) => setUserEditor(row, open)}>
+                        <DialogTrigger asChild>
+                          <TableActionButton
+                            label={`${t("Edit credentials", "تعديل بيانات الدخول")} — ${row.fullName}`}
+                            disabled={!canManageUsers}
+                          >
+                            <Pencil aria-hidden="true" />
+                          </TableActionButton>
+                        </DialogTrigger>
+                        <DialogContent
+                          size="lg"
+                          dir={isRtl ? "rtl" : "ltr"}
+                          className="grid max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)] gap-4 overflow-hidden"
+                        >
+                          <DialogClose asChild>
+                            <Button type="button" variant="ghost" size="icon-sm" className="absolute end-3 top-3" aria-label={t("Close", "إغلاق")}>
+                              <X aria-hidden="true" />
+                            </Button>
+                          </DialogClose>
+                          <DialogHeader className="shrink-0 flex-col items-start text-start">
+                            <DialogTitle>{t("Edit credentials", "تعديل بيانات الدخول")}</DialogTitle>
+                            <DialogDescription>{t("Update this user's username, email, full name, or password.", "تحديث اسم المستخدم أو البريد الإلكتروني أو الاسم الكامل أو كلمة المرور لهذا المستخدم.")}</DialogDescription>
+                          </DialogHeader>
+                          <form
+                            className="min-h-0 space-y-4 overflow-y-auto overscroll-contain"
+                            onSubmit={(event) => {
+                              event.preventDefault();
+                              void saveUserEdit(row);
+                            }}
+                          >
+                            <FormGrid columns={2}>
+                              <FieldBlock label={t("admin.fullName")} required>
+                                <Input required autoFocus autoComplete="name" value={editDraft.fullName} onChange={(event) => setEditDraft((current) => ({ ...current, fullName: event.target.value }))} />
+                              </FieldBlock>
+                              <FieldBlock label={t("admin.username")} required>
+                                <Input required autoComplete="username" value={editDraft.username} onChange={(event) => setEditDraft((current) => ({ ...current, username: event.target.value }))} />
+                              </FieldBlock>
+                              <FieldBlock label={t("Email", "البريد الإلكتروني")} required>
+                                <Input required type="email" autoComplete="email" value={editDraft.email} onChange={(event) => setEditDraft((current) => ({ ...current, email: event.target.value }))} />
+                              </FieldBlock>
+                              <FieldBlock label={t("New password", "كلمة مرور جديدة")}>
+                                <Input type="password" autoComplete="new-password" minLength={8} placeholder={t("Leave blank to keep current password", "اتركه فارغاً للاحتفاظ بكلمة المرور الحالية")} value={editDraft.newPassword} onChange={(event) => setEditDraft((current) => ({ ...current, newPassword: event.target.value }))} />
+                                <p className="text-xs text-muted-foreground">
+                                  {t("Optional — at least 8 characters if set.", "اختياري — 8 أحرف على الأقل إن أُدخلت.")}
+                                </p>
+                              </FieldBlock>
+                            </FormGrid>
+                            {editError ? <FieldError message={editError} /> : null}
+                            {!canSaveEdit ? (
+                              <p role="status" className="text-xs text-muted-foreground">
+                                {t("Still needed:", "ما زال مطلوبًا:")} {editMissingFields.join(t(", ", "، "))}
+                              </p>
+                            ) : null}
+                            <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
+                              <Button type="button" variant="outline" disabled={savingEdit} onClick={() => setUserEditor(row, false)}>{t("admin.cancel")}</Button>
+                              <Button type="submit" disabled={!canSaveEdit || savingEdit}>
+                                {savingEdit ? <Spinner className="size-3.5" /> : <Save className="size-3.5" />}
+                                {savingEdit ? t("Saving…", "جارٍ الحفظ…") : t("Save changes", "حفظ التغييرات")}
+                              </Button>
+                            </div>
+                          </form>
+                        </DialogContent>
+                      </Dialog>
                       <Dialog open={permissionEditorUserId === row.id} onOpenChange={(open) => setUserPermissionEditor(row, open)}>
                         <DialogTrigger asChild>
                           <TableActionButton

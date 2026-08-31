@@ -128,7 +128,9 @@ import type {
   SupplierUpdate,
   SetDefaultReceivingLocationRequest,
   UserCreateRequest,
+  UserPasswordChangeRequest,
   UserPermissionsUpdateRequest,
+  UserProfileUpdateRequest,
   UserResponse,
   UserRoleUpdateRequest,
   UserStatusUpdateRequest,
@@ -488,6 +490,10 @@ export function usersApi(client: ApiClient) {
       client.post<UserResponse>("/api/factory/users", body, opts),
     updateRole: (id: string, body: UserRoleUpdateRequest, opts?: RequestOptions) =>
       client.put<UserResponse>(`/api/factory/users/${id}/role`, body, opts),
+    updateProfile: (id: string, body: UserProfileUpdateRequest, opts?: RequestOptions) =>
+      client.put<UserResponse>(`/api/factory/users/${id}`, body, opts),
+    changePassword: (id: string, body: UserPasswordChangeRequest, opts?: RequestOptions) =>
+      client.put<UserResponse>(`/api/factory/users/${id}/password`, body, opts),
     updatePermissions: (id: string, body: UserPermissionsUpdateRequest, opts?: RequestOptions) =>
       client.put<UserResponse>(`/api/factory/users/${id}/permissions`, body, opts),
     updateRolePermissions: (id: string, body: RolePermissionsUpdateRequest, opts?: RequestOptions) =>

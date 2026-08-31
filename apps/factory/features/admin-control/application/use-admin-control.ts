@@ -79,6 +79,16 @@ export function useRoleManagement() {
       await usersApi.updateRole(id, { roleId });
       await reload();
     },
+    updateProfile: async (id: string, body: { username: string; email: string; fullName: string }) => {
+      const updated = await usersApi.updateProfile(id, body);
+      queryClient.setQueryData<RoleManagementData>(roleManagementKey, (current) =>
+        current ? { ...current, rows: current.rows.map((row) => (row.id === id ? updated : row)) } : current,
+      );
+      return updated;
+    },
+    changePassword: async (id: string, newPassword: string) => {
+      await usersApi.changePassword(id, { newPassword });
+    },
     updateStatus: async (id: string, isActive: boolean) => {
       const previous = query.data;
       queryClient.setQueryData<RoleManagementData>(roleManagementKey, (current) =>

@@ -679,6 +679,16 @@ export type UserRoleUpdateRequest = {
   roleId: string;
 };
 
+export type UserProfileUpdateRequest = {
+  username: string;
+  email: string;
+  fullName: string;
+};
+
+export type UserPasswordChangeRequest = {
+  newPassword: string;
+};
+
 export type UserPermissionsUpdateRequest = {
   permissions: string[];
 };
