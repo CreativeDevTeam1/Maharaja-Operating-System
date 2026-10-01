@@ -14,7 +14,7 @@ test("shows normal inline validation without leaving login", async ({ page }) =>
 test("publishes page errors globally and repositions them when direction changes", async ({
   page,
 }) => {
-  await page.route("**/api/factory/auth/login", async (route) => {
+  await page.route("**/api/identity/auth/login", async (route) => {
     await route.fulfill({
       status: 503,
       contentType: "application/json",

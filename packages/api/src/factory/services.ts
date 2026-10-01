@@ -154,8 +154,8 @@ function qs(record: Record<string, string | number | boolean | undefined>) {
 export function authApi(client: ApiClient) {
   return {
     login: (body: FactoryLoginRequest) =>
-      client.post<FactoryLoginResponse>("/api/factory/auth/login", body),
-    me: () => client.get<FactoryCurrentUserResponse>("/api/factory/auth/me"),
+      client.post<FactoryLoginResponse>("/api/identity/auth/login", body),
+    me: () => client.get<FactoryCurrentUserResponse>("/api/identity/auth/me"),
   };
 }
 
@@ -481,25 +481,25 @@ export function factoryAdminApi(client: ApiClient) {
 
 export function usersApi(client: ApiClient) {
   return {
-    list: () => client.get<UserResponse[]>("/api/factory/users"),
+    list: () => client.get<UserResponse[]>("/api/identity/users"),
     /** Id + name for every user; readable by any signed-in role, unlike list(). */
-    directory: () => client.get<UserDirectoryEntry[]>("/api/factory/users/directory"),
-    roles: () => client.get<RoleResponse[]>("/api/factory/users/roles"),
-    permissions: () => client.get<PermissionResponse[]>("/api/factory/users/permissions"),
+    directory: () => client.get<UserDirectoryEntry[]>("/api/identity/users/directory"),
+    roles: () => client.get<RoleResponse[]>("/api/identity/users/roles"),
+    permissions: () => client.get<PermissionResponse[]>("/api/identity/users/permissions"),
     create: (body: UserCreateRequest, opts?: RequestOptions) =>
-      client.post<UserResponse>("/api/factory/users", body, opts),
+      client.post<UserResponse>("/api/identity/users", body, opts),
     updateRole: (id: string, body: UserRoleUpdateRequest, opts?: RequestOptions) =>
-      client.put<UserResponse>(`/api/factory/users/${id}/role`, body, opts),
+      client.put<UserResponse>(`/api/identity/users/${id}/role`, body, opts),
     updateProfile: (id: string, body: UserProfileUpdateRequest, opts?: RequestOptions) =>
-      client.put<UserResponse>(`/api/factory/users/${id}`, body, opts),
+      client.put<UserResponse>(`/api/identity/users/${id}`, body, opts),
     changePassword: (id: string, body: UserPasswordChangeRequest, opts?: RequestOptions) =>
-      client.put<UserResponse>(`/api/factory/users/${id}/password`, body, opts),
+      client.put<UserResponse>(`/api/identity/users/${id}/password`, body, opts),
     updatePermissions: (id: string, body: UserPermissionsUpdateRequest, opts?: RequestOptions) =>
-      client.put<UserResponse>(`/api/factory/users/${id}/permissions`, body, opts),
+      client.put<UserResponse>(`/api/identity/users/${id}/permissions`, body, opts),
     updateRolePermissions: (id: string, body: RolePermissionsUpdateRequest, opts?: RequestOptions) =>
-      client.put<RoleResponse>(`/api/factory/users/roles/${id}/permissions`, body, opts),
+      client.put<RoleResponse>(`/api/identity/users/roles/${id}/permissions`, body, opts),
     updateStatus: (id: string, body: UserStatusUpdateRequest, opts?: RequestOptions) =>
-      client.put<UserResponse>(`/api/factory/users/${id}/status`, body, opts),
+      client.put<UserResponse>(`/api/identity/users/${id}/status`, body, opts),
   };
 }
 

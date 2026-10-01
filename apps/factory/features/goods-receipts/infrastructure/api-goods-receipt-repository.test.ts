@@ -27,7 +27,7 @@ describe("goods receipt API line contract", () => {
     expect(visible).toEqual(["Raw", "Consumable", "Both"]);
   });
 
-  it("sends credit terms, due date, and tax on the SKU line", () => {
+  it("does not send dates or payment terms on a credit receipt line", () => {
     const result = toGoodsReceiptLineRequest(detail({
       id: "line-1",
       skuId: sku.id,
@@ -37,7 +37,7 @@ describe("goods receipt API line contract", () => {
       perishable: false,
       paymentType: "credit",
       paymentTerms: "net-60",
-      dueDate: "2026-10-18",
+      dueDate: "",
       taxTreatment: "taxable",
       taxRate: "14",
     }));
@@ -48,8 +48,8 @@ describe("goods receipt API line contract", () => {
       unitCost: 2,
       expiryDate: null,
       paymentType: "credit",
-      paymentTerms: "net-60",
-      dueDate: "2026-10-18",
+      paymentTerms: null,
+      dueDate: null,
       taxTreatment: "taxable",
       taxRate: 14,
     });

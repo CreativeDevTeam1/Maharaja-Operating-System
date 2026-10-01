@@ -112,7 +112,7 @@ async function prepareLocationPage(page: Page, language: Language) {
     const request = route.request();
     const url = new URL(request.url());
 
-    if (url.pathname === "/api/factory/auth/me") {
+    if (url.pathname === "/api/identity/auth/me") {
       return fulfill(route, {
         id: session.user.id,
         username: session.user.name,

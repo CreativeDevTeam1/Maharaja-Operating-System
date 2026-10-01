@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { AppPreferencesProvider, AppToaster, ThemeProvider } from "@maharaja/ui";
+import {
+  AppPreferencesProvider,
+  AppToaster,
+  SyncedDirectionProvider,
+  ThemeProvider,
+} from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import "@maharaja/ui/globals.css";
 import "./globals.css";
@@ -34,8 +39,10 @@ export default async function RootLayout({
       <body>
         <ThemeProvider initialTheme={theme}>
           <AppPreferencesProvider initialLanguage={lang}>
-            <AppToaster />
-            {children}
+            <SyncedDirectionProvider>
+              <AppToaster />
+              {children}
+            </SyncedDirectionProvider>
           </AppPreferencesProvider>
         </ThemeProvider>
       </body>

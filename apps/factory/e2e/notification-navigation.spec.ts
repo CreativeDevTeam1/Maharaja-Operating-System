@@ -29,7 +29,7 @@ async function prepareNotificationFixture(page: Page) {
   await page.route("**/api/factory/**", async (route) => {
     const pathname = new URL(route.request().url()).pathname;
 
-    if (pathname === "/api/factory/auth/login") {
+    if (pathname === "/api/identity/auth/login") {
       return fulfill(route, {
         token: session.tokens.accessToken,
         expiresAtUtc: session.expiresAt,
@@ -40,7 +40,7 @@ async function prepareNotificationFixture(page: Page) {
       });
     }
 
-    if (pathname === "/api/factory/auth/me") {
+    if (pathname === "/api/identity/auth/me") {
       return fulfill(route, {
         id: session.user.id,
         username: session.user.name,

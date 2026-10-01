@@ -97,7 +97,7 @@ async function stubAuthenticatedSession(page: Page, baseURL: string) {
     window.sessionStorage.setItem("maharaja_auth_session_payload", serialized);
     window.sessionStorage.setItem("maharaja_access_token", authSession.tokens.accessToken);
   }, session);
-  await page.route("**/api/factory/auth/me", (route) => fulfill(route, {
+  await page.route("**/api/identity/auth/me", (route) => fulfill(route, {
     id: session.user.id,
     username: session.user.name,
     roleId: "role-factory-admin",
@@ -119,7 +119,7 @@ async function stubRoleManagementApi(page: Page): Promise<StubState> {
   let users = [...initialUsers];
   let currentRoles = roles.map((role) => ({ ...role, permissions: [...role.permissions] }));
 
-  await page.route("**/api/factory/users**", async (route) => {
+  await page.route("**/api/identity/users**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     const path = url.pathname;
@@ -399,7 +399,7 @@ test.describe("Role Management", () => {
   test("keeps the same pending toast actionable when saving fails", async ({ page }) => {
     const state = await stubRoleManagementApi(page);
     let failNextSave = true;
-    await page.route("**/api/factory/users/roles/*/permissions", async (route) => {
+    await page.route("**/api/identity/users/roles/*/permissions", async (route) => {
       if (route.request().method() !== "PUT" || !failNextSave) {
         await route.fallback();
         return;

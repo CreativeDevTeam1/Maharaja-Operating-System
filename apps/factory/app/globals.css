@@ -285,6 +285,7 @@
 
   .receipt-print-signature-box {
     display: flex;
+    break-inside: avoid;
     min-height: 96px;
     align-items: flex-end;
     gap: 12px;

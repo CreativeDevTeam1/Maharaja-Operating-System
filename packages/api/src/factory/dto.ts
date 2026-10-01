@@ -633,7 +633,7 @@ export type RejectRequest = {
 // ─── Users ──────────────────────────────────────────────────────────────────
 
 /**
- * Id-to-name pair from `GET /api/factory/users/directory`.
+ * Id-to-name pair from `GET /api/identity/users/directory`.
  *
  * The full `UserResponse` needs `users.read`, which operational roles do not
  * hold; this is the door they can use to turn a record's user id into a name.

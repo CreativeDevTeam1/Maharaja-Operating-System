@@ -21,6 +21,25 @@ export function formatUnitOfMeasure(unit: string, language: "ar" | "en"): string
   return ({ g: "جم", ml: "مل", pcs: "قطعة" } as Record<string, string>)[unit.toLowerCase()] ?? unit;
 }
 
+export function receiptEntryUnit(unit: string, language: "ar" | "en"): string {
+  const normalized = unit.toLowerCase();
+  if (normalized === "g") return language === "ar" ? "كجم" : "kg";
+  if (normalized === "ml") return language === "ar" ? "لتر" : "L";
+  return formatUnitOfMeasure(unit, language);
+}
+
+export function receiptEntryQuantity(value: string, unit: string): string {
+  if (value === "") return "";
+  const quantity = Number(value);
+  return String(["g", "ml"].includes(unit.toLowerCase()) ? quantity * 1_000 : quantity);
+}
+
+export function displayReceiptQuantity(value: string, unit: string): string {
+  if (value === "") return "";
+  const quantity = Number(value);
+  return String(["g", "ml"].includes(unit.toLowerCase()) ? quantity / 1_000 : quantity);
+}
+
 export function formatQuantity(value: number, unit: string, language: "ar" | "en"): string {
   return `${formatNumber(value)} ${formatUnitOfMeasure(unit, language)}`;
 }

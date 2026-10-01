@@ -30,9 +30,16 @@ function AppNavbar({ appName }: AppNavbarProps) {
       <nav className="border-b bg-background/95 px-3 py-3 text-foreground backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:px-6">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground">
-              M
-            </div>
+            <img
+              src="/Responsive-logo-light-mode.svg"
+              alt="Maharaja"
+              className="size-8 shrink-0 dark:hidden"
+            />
+            <img
+              src="/Responsive-logo-dark-mode.svg"
+              alt="Maharaja"
+              className="hidden size-8 shrink-0 dark:block"
+            />
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold">Maharaja</p>
               <p className="truncate text-xs text-muted-foreground">

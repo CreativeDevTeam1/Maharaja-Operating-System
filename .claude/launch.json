@@ -6,6 +6,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev:factory"],
       "port": 3000
+    },
+    {
+      "name": "pos-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev:pos"],
+      "port": 3001
     }
   ]
 }

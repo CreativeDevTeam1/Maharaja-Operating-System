@@ -28,8 +28,9 @@ export function detailLines(lines: ReceiptLineInput[], skus: SkuOption[]): LineD
   return lines.map((line) => {
     const sku = skus.find((item) => item.id === line.skuId);
     const quantity = Number(line.quantityGrams);
-    const unitPrice = Number(line.unitPrice);
-    const lineSubtotal = Number.isFinite(quantity) && Number.isFinite(unitPrice) ? quantity * unitPrice : 0;
+    const totalCost = !line.totalCost ? quantity * Number(line.unitPrice) : Number(line.totalCost);
+    const unitPrice = Number.isFinite(quantity) && quantity > 0 && Number.isFinite(totalCost) ? totalCost / quantity : 0;
+    const lineSubtotal = Number.isFinite(totalCost) ? totalCost : 0;
     const taxRate = line.taxTreatment === "taxable" ? Number(line.taxRate) : 0;
     const taxAmount = Number.isFinite(taxRate) ? lineSubtotal * taxRate / 100 : 0;
     const lineTotal = lineSubtotal + taxAmount;
@@ -37,9 +38,8 @@ export function detailLines(lines: ReceiptLineInput[], skus: SkuOption[]): LineD
     if (!sku) errors.push("SKU required");
     if (sku && !sku.isActive) errors.push("Inactive SKU");
     if (!Number.isFinite(quantity) || quantity <= 0) errors.push("Quantity must be greater than zero");
-    if (!Number.isFinite(unitPrice) || unitPrice <= 0) errors.push("Unit price must be greater than zero");
+    if (!Number.isFinite(totalCost) || totalCost <= 0) errors.push("Total cost must be greater than zero");
     if (line.perishable && !line.expiryDate) errors.push("Expiry required");
-    if (line.paymentType === "credit" && !line.dueDate) errors.push("Due date required for credit");
     if (line.taxTreatment === "taxable" && (line.taxRate.trim() === "" || !Number.isFinite(taxRate) || taxRate < 0 || taxRate > 100)) {
       errors.push("Tax rate must be between 0 and 100");
     }

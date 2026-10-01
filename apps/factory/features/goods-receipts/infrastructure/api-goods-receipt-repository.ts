@@ -1,4 +1,4 @@
-import type { CurrentStockResponse, GoodsReceiptDetailResponse, GoodsReceiptLineRequest, GoodsReceiptResponse, LocationResponse, Sku, Supplier } from "@maharaja/api/factory";
+import type { CurrentStockResponse, GoodsReceiptDetailResponse, GoodsReceiptLineRequest, GoodsReceiptLineResponse, GoodsReceiptResponse, LocationResponse, Sku, Supplier } from "@maharaja/api/factory";
 import { attachmentsApi, goodsReceiptsApi, inventoryApi, locationsApi, skusApi, suppliersApi } from "../../../lib/api";
 import type { GoodsReceiptRepository, SaveReceiptInput } from "../application/goods-receipt-service";
 import type { ReceiptEditInput, ReceiptLookups, SavedReceiptDetail, SavedReceiptSummary, SkuOption, SupplierOption } from "../domain/types";
@@ -63,6 +63,10 @@ function validBatchId(value: string) {
   return value && value !== EMPTY_GUID ? value : "No batch";
 }
 
+function receiptTaxTreatment(value: GoodsReceiptLineResponse["taxTreatment"]) {
+  return value === "taxable" ? value : value ? "exempt" : null;
+}
+
 export function toGoodsReceiptLineRequest(item: LineDetail): GoodsReceiptLineRequest {
   return {
     skuId: item.line.skuId,
@@ -70,8 +74,8 @@ export function toGoodsReceiptLineRequest(item: LineDetail): GoodsReceiptLineReq
     unitCost: item.unitPrice,
     expiryDate: item.line.expiryDate || null,
     paymentType: item.line.paymentType,
-    paymentTerms: item.line.paymentType === "credit" ? item.line.paymentTerms : null,
-    dueDate: item.line.paymentType === "credit" ? item.line.dueDate : null,
+    paymentTerms: null,
+    dueDate: null,
     taxTreatment: item.line.taxTreatment,
     taxRate: item.taxRate,
   };
@@ -124,7 +128,7 @@ function toSavedDetail(response: GoodsReceiptDetailResponse | GoodsReceiptRespon
       paymentType: line.paymentType ?? null,
       paymentTerms: line.paymentTerms ?? null,
       dueDate: line.dueDate ?? null,
-      taxTreatment: line.taxTreatment ?? null,
+      taxTreatment: receiptTaxTreatment(line.taxTreatment),
       taxRate: line.taxRate ?? null,
       generatedBatchId: validBatchId(line.inventoryBatchId),
       // Reported by the API, never re-derived here: unit cost is not the new WAC once
@@ -228,8 +232,8 @@ export class ApiGoodsReceiptRepository implements GoodsReceiptRepository {
           taxAmount: source.taxAmount,
           lineTotal: source.lineTotal,
           paymentType: source.line.paymentType,
-          paymentTerms: source.line.paymentType === "credit" ? source.line.paymentTerms : null,
-          dueDate: source.line.paymentType === "credit" ? source.line.dueDate : null,
+          paymentTerms: null,
+          dueDate: null,
           taxTreatment: source.line.taxTreatment,
           taxRate: source.taxRate,
         };

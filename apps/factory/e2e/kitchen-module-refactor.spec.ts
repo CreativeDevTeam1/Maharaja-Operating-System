@@ -35,7 +35,7 @@ async function stubKitchenSession(page: Page, baseURL: string) {
     window.sessionStorage.setItem("maharaja_auth_session_payload", serialized);
     window.sessionStorage.setItem("maharaja_access_token", authSession.tokens.accessToken);
   }, session);
-  await page.route("**/api/factory/auth/me", (route) => fulfill(route, {
+  await page.route("**/api/identity/auth/me", (route) => fulfill(route, {
     id: session.user.id,
     username: session.user.name,
     roleId: "role-kitchen-manager",
@@ -48,7 +48,7 @@ async function stubKitchenSession(page: Page, baseURL: string) {
   // API, whose 401 on the fake token trips handleUnauthorized() and redirects the whole
   // test to /login — surfacing as a confusing "element not found" far from the cause.
   await page.route("**/api/factory/production-batches**", (route) => fulfill(route, []));
-  await page.route("**/api/factory/users/directory**", (route) => fulfill(route, [
+  await page.route("**/api/identity/users/directory**", (route) => fulfill(route, [
     { id: "Kitchen Manager", fullName: "Kitchen Manager" },
     { id: "Omar Hassan", fullName: "Omar Hassan" },
   ]));

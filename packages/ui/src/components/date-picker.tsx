@@ -105,6 +105,7 @@ export function DatePicker({
             setOpen(false)
           }}
           captionLayout="dropdown"
+          endMonth={new Date(new Date().getFullYear() + 50, 11)}
         />
       </PopoverContent>
     </Popover>

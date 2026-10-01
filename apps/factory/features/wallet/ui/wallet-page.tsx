@@ -149,7 +149,7 @@ export function WalletPage() {
             <MiniKpiGrid className="lg:[&>[data-slot=kpi-card]]:basis-[calc(33.333%_-_0.75rem)] xl:[&>[data-slot=kpi-card]]:basis-[calc(25%_-_0.75rem)] [&_[data-slot=kpi-card-value]]:whitespace-nowrap [&_[data-slot=kpi-card-value]]:text-[clamp(1rem,1.7vw,1.5rem)] [&_[data-slot=kpi-card-value]]:[overflow-wrap:normal]">
               <MiniKpi icon={Landmark} tone="success" label={t("Safe balance", "رصيد الخزنة")} value={money(data.balance)} sub={t("Cash physically available", "النقد الموجود فعليًا")} />
               <MiniKpi icon={HandCoins} tone="warning" label={t("Supplier dues", "مستحقات الموردين")} value={money(data.totalOutstandingPayables)} sub={t("Not deducted until paid", "لا تُخصم إلا عند الدفع")} />
-              <MiniKpi icon={TriangleAlert} tone={data.overduePayablesCount ? "danger" : "success"} label={t("Overdue dues", "المستحقات المتأخرة")} value={String(data.overduePayablesCount)} sub={t("Supplier lines past due", "بنود موردين تجاوزت موعدها")} />
+              <MiniKpi icon={TriangleAlert} tone="default" label={t("Scheduled collections", "التحصيلات المجدولة")} value={String(data.payables.length)} sub={t("Supplier lines awaiting collection", "بنود موردين بانتظار التحصيل")} />
               <MiniKpi icon={Banknote} tone="info" label={t("Supplier payments today", "مدفوعات الموردين اليوم")} value={money(data.cashPaidToday)} sub={t("Cash purchases and settlements", "مشتريات نقدية وتسويات آجلة")} />
               <MiniKpi icon={CircleDollarSign} tone="default" label={t("Factory expenses today", "مصروفات المصنع اليوم")} value={money(data.expensesToday)} sub={t("Expenses recorded from the Safe", "المصروفات المسجلة من الخزنة")} />
             </MiniKpiGrid>
@@ -167,7 +167,7 @@ export function WalletPage() {
                 <Table className="min-w-[70rem]" scrollLabel={t("Supplier dues", "مستحقات الموردين")}>
                   <TableHeader><TableRow>
                     <TableHead>{t("Supplier", "المورد")}</TableHead><TableHead>{t("Invoice", "الفاتورة")}</TableHead>
-                    <TableHead>{t("SKU", "الصنف")}</TableHead><TableHead>{t("Due date", "موعد الاستحقاق")}</TableHead>
+                    <TableHead>{t("SKU", "الصنف")}</TableHead>
                     <TableHead>{t("Original", "القيمة الأصلية")}</TableHead><TableHead>{t("Paid", "المدفوع")}</TableHead>
                     <TableHead>{t("Remaining", "المتبقي")}</TableHead><TableHead>{t("Status", "الحالة")}</TableHead><TableHead>{t("Action", "الإجراء")}</TableHead>
                   </TableRow></TableHeader>
@@ -176,13 +176,12 @@ export function WalletPage() {
                       <TableCell className="font-medium">{row.supplierName}</TableCell>
                       <TableCell className="font-mono text-xs">{row.invoiceNumber}</TableCell>
                       <TableCell><div className="font-mono text-xs">{row.skuCode}</div><div className="text-xs text-muted-foreground">{language === "ar" ? row.skuNameAr : row.skuNameEn}</div></TableCell>
-                      <TableCell><bdi>{date(row.dueDate)}</bdi></TableCell>
                       <TableCell className="font-mono">{money(row.originalAmount)}</TableCell><TableCell className="font-mono">{money(row.paidAmount)}</TableCell>
                       <TableCell className="font-mono font-semibold">{money(row.outstandingAmount)}</TableCell>
-                      <TableCell><span className={row.isOverdue ? "text-destructive" : "text-amber-600 dark:text-amber-400"}>{row.isOverdue ? t("Overdue", "متأخر") : t("Due", "مستحق")}</span></TableCell>
+                      <TableCell><span className="text-amber-600 dark:text-amber-400">{t("Scheduled", "مجدول")}</span></TableCell>
                       <TableCell>{canManage ? <Button size="sm" variant="outline" onClick={() => openSettlement(row)} disabled={data.balance <= 0 || !online} title={online ? undefined : t("Unavailable while offline.", "غير متاح أثناء عدم الاتصال.")}>{t("Pay", "دفع")}</Button> : "—"}</TableCell>
                     </TableRow>)}
-                    {!data.payables.length ? <TableEmptyRow colSpan={9} message={t("No outstanding supplier dues.", "لا توجد مستحقات موردين قائمة.")} /> : null}
+                    {!data.payables.length ? <TableEmptyRow colSpan={8} message={t("No outstanding supplier dues.", "لا توجد مستحقات موردين قائمة.")} /> : null}
                   </TableBody>
                 </Table>
               </DataTableScroll>

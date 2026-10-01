@@ -8,7 +8,13 @@ const nextConfig: NextConfig = {
     "@maharaja/types",
     "@maharaja/ui",
     "@maharaja/utils"
-  ]
+  ],
+  webpack: (config, { dev }) => {
+    // Dev-only compile cache; disabled because it grows unbounded over long
+    // sessions with no built-in pruning.
+    if (dev) config.cache = false;
+    return config;
+  }
 };
 
 export default nextConfig;

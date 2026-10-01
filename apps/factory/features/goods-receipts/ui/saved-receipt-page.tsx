@@ -331,6 +331,16 @@ export function SavedReceiptPage() {
             <Metric icon={History} label={t("goodsReceipts.purchaseinvoiceId")} value={shortId(receipt.purchaseInvoiceId, "GR")} />
             <Metric icon={ReceiptText} label={t("Notes", "ملاحظات")} value={receipt.notes || "—"} />
           </MetricGrid>
+          <div className="receipt-print-only hidden pt-4">
+            <p className="receipt-print-signature-supplier mb-2">
+              <span>{t("Supplier", "المورد")}:</span>
+              <bdi dir="auto">{receipt.supplier}</bdi>
+            </p>
+            <div className="receipt-print-signature-box" aria-label={t("Supplier signature area", "مكان إمضاء المورد")}>
+              <span className="receipt-print-signature-label">{t("Supplier signature", "توقيع المورد")}</span>
+              <span className="receipt-print-signature-line" aria-hidden="true" />
+            </div>
+          </div>
         </SectionCard>
 
         <SectionCard
@@ -384,7 +394,7 @@ export function SavedReceiptPage() {
                           {line.taxTreatment === "taxable"
                             ? `${t("goodsReceipts.taxable")} ${line.taxRate}%`
                             : line.taxTreatment
-                              ? t(`goodsReceipts.${line.taxTreatment === "exempt" ? "exempt" : "zeroRated"}`)
+                              ? t("goodsReceipts.exempt")
                               : "—"}
                         </Badge>
                       </div>
@@ -398,12 +408,6 @@ export function SavedReceiptPage() {
                       <Badge variant={line.paymentType === "cash" ? "success" : line.paymentType === "credit" ? "warning" : "outline"} className="receipt-data-pill">
                         {line.paymentType ? t(`goodsReceipts.${line.paymentType}`) : "—"}
                       </Badge>
-                      {line.paymentType === "credit" ? (
-                        <p className="mt-1 flex items-center justify-center gap-1 text-[10px] text-muted-foreground">
-                          <CalendarDays className="receipt-screen-only size-3" aria-hidden="true" />
-                          {line.dueDate ?? "—"}
-                        </p>
-                      ) : null}
                     </TableCell>
                     <TableCell className="text-xs">
                       <Badge variant="outline" className="receipt-data-pill font-mono text-[10px] tabular-nums">
@@ -444,16 +448,6 @@ export function SavedReceiptPage() {
                 <div className="receipt-print-grand-total flex items-center justify-between gap-4 rounded-lg bg-primary/10 p-3">
                   <span className="font-semibold">{t("goodsReceipts.totalReceiptValue")}</span>
                   <strong className="font-mono text-lg tabular-nums text-primary">{formatMoney(receipt.totalValue)}</strong>
-                </div>
-                <div className="receipt-print-only hidden pt-3">
-                  <p className="receipt-print-signature-supplier mb-2">
-                    <span>{t("Supplier", "المورد")}:</span>
-                    <bdi dir="auto">{receipt.supplier}</bdi>
-                  </p>
-                  <div className="receipt-print-signature-box" aria-label={t("Supplier signature area", "مكان إمضاء المورد")}>
-                    <span className="receipt-print-signature-label">{t("Supplier signature", "توقيع المورد")}</span>
-                    <span className="receipt-print-signature-line" aria-hidden="true" />
-                  </div>
                 </div>
               </div>
             </section>

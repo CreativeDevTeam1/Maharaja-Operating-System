@@ -1,0 +1,212 @@
+"use client";
+
+import { useRef } from "react";
+import Link from "next/link";
+import { ClipboardList, Lock, UtensilsCrossed, Wallet } from "lucide-react";
+import {
+  AppNavbar,
+  BoxIcon,
+  ChartBarIncreasingIcon,
+  CookingPotIcon,
+  KpiCard,
+  KpiCardGrid,
+  LockIcon,
+  TruckIcon,
+  UsersIcon,
+  WalletIcon,
+} from "@maharaja/ui";
+import { usePosTranslation } from "@/lib/use-pos-translation";
+
+/** Shared shape of every lucide-animated icon's imperative handle. */
+interface AnimatedIconHandle {
+  startAnimation: () => void;
+  stopAnimation: () => void;
+}
+
+type TableStatus = "available" | "occupied" | "reserved";
+
+// Mirrors the Dine-in table grid's live distribution (4 occupied / 2 reserved / 6 available)
+const TABLE_STATUSES: TableStatus[] = [
+  "available",
+  "available",
+  "occupied",
+  "occupied",
+  "reserved",
+  "available",
+  "occupied",
+  "available",
+  "available",
+  "reserved",
+  "available",
+  "occupied",
+];
+
+const DOT_TONE: Record<TableStatus, string> = {
+  available: "bg-success",
+  occupied: "bg-warning",
+  reserved: "bg-info",
+};
+
+export default function OrderEntryPreview() {
+  const { t } = usePosTranslation();
+
+  const dineInIconRef = useRef<AnimatedIconHandle>(null);
+  const takeawayIconRef = useRef<AnimatedIconHandle>(null);
+  const deliveryIconRef = useRef<AnimatedIconHandle>(null);
+  const backOfficeIconRefs = useRef<Array<AnimatedIconHandle | null>>([]);
+
+  const BACK_OFFICE_ITEMS = [
+    { icon: WalletIcon, label: t("home.backOffice.cashier"), sub: t("home.backOffice.cashierSub") },
+    { icon: LockIcon, label: t("home.backOffice.safe"), sub: t("home.backOffice.safeSub") },
+    { icon: ChartBarIncreasingIcon, label: t("home.backOffice.reports"), sub: t("home.backOffice.reportsSub") },
+    { icon: UsersIcon, label: t("home.backOffice.hr"), sub: t("home.backOffice.hrSub") },
+  ];
+
+  return (
+    <main className="min-h-screen bg-primary/[0.02] text-foreground">
+      <AppNavbar appName={t("nav.orderEntry")} />
+      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+        <div>
+          <h1 className="!text-lg !leading-normal font-semibold">{t("home.title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("home.subtitle")}</p>
+        </div>
+
+        <KpiCardGrid className="mt-4">
+          <KpiCard
+            icon={UtensilsCrossed}
+            label={t("home.kpi.occupiedTables")}
+            value="4 / 12"
+            sub={t("home.kpi.occupiedTablesSub")}
+            tone="warning"
+            density="compact"
+          />
+          <KpiCard
+            icon={ClipboardList}
+            label={t("home.kpi.openChecks")}
+            value="7"
+            sub={t("home.kpi.openChecksSub")}
+            tone="info"
+            density="compact"
+          />
+          <KpiCard
+            icon={Wallet}
+            label={t("home.kpi.netSales")}
+            value="EGP 17,335.74"
+            sub={t("home.kpi.netSalesSub")}
+            tone="success"
+            density="compact"
+          />
+        </KpiCardGrid>
+
+        <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-3 sm:grid-rows-2">
+          <Link
+            href="/preview/open-order"
+            onMouseEnter={() => dineInIconRef.current?.startAnimation()}
+            onMouseLeave={() => dineInIconRef.current?.stopAnimation()}
+            className="flex flex-col justify-between rounded-xl border border-border/70 bg-card p-6 shadow-xs transition-[color,background-color,border-color,box-shadow,transform] duration-150 hover:border-primary active:scale-[0.99] sm:col-span-2 sm:row-span-2"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex size-11 items-center justify-center rounded-lg bg-primary/[0.08] text-primary">
+                <CookingPotIcon ref={dineInIconRef} size={20} />
+              </div>
+              <div
+                className="grid grid-cols-4 gap-1.5"
+                role="img"
+                aria-label="Live table status: 6 available, 4 occupied, 2 reserved"
+              >
+                {TABLE_STATUSES.map((status, i) => (
+                  <span
+                    key={i}
+                    className={`size-2.5 rounded-[2px] ${DOT_TONE[status]}`}
+                  />
+                ))}
+              </div>
+            </div>
+            <div>
+              <h2 className="text-base font-semibold">{t("home.dineIn.title")}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{t("home.dineIn.desc")}</p>
+              <div className="mt-3 flex items-center gap-3 text-xs font-medium text-muted-foreground">
+                <span className="flex items-center gap-1.5">
+                  <span className="size-2 rounded-[2px] bg-success" /> 6 {t("home.dineIn.available")}
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="size-2 rounded-[2px] bg-warning" /> 4 {t("home.dineIn.occupied")}
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="size-2 rounded-[2px] bg-info" /> 2 {t("home.dineIn.reserved")}
+                </span>
+              </div>
+            </div>
+          </Link>
+
+          <Link
+            href="/preview/takeaway"
+            onMouseEnter={() => takeawayIconRef.current?.startAnimation()}
+            onMouseLeave={() => takeawayIconRef.current?.stopAnimation()}
+            className="flex flex-col justify-between rounded-xl border border-border/70 bg-card p-5 shadow-xs transition-[color,background-color,border-color,box-shadow,transform] duration-150 hover:border-primary active:scale-[0.99]"
+          >
+            <div className="flex size-9 items-center justify-center rounded-lg bg-primary/[0.08] text-primary">
+              <BoxIcon ref={takeawayIconRef} size={16} />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold">{t("home.takeaway.title")}</h2>
+              <p className="mt-1 text-xs text-muted-foreground">{t("home.takeaway.desc")}</p>
+              <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-foreground">
+                <span className="size-2 rounded-full bg-warning" /> 2 {t("home.takeaway.status")}
+              </p>
+            </div>
+          </Link>
+
+          <Link
+            href="/preview/delivery"
+            onMouseEnter={() => deliveryIconRef.current?.startAnimation()}
+            onMouseLeave={() => deliveryIconRef.current?.stopAnimation()}
+            className="flex flex-col justify-between rounded-xl border border-border/70 bg-card p-5 shadow-xs transition-[color,background-color,border-color,box-shadow,transform] duration-150 hover:border-primary active:scale-[0.99]"
+          >
+            <div className="flex size-9 items-center justify-center rounded-lg bg-primary/[0.08] text-primary">
+              <TruckIcon ref={deliveryIconRef} size={16} />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold">{t("home.delivery.title")}</h2>
+              <p className="mt-1 text-xs text-muted-foreground">{t("home.delivery.desc")}</p>
+              <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-foreground">
+                <span className="size-2 rounded-full bg-info" /> 1 {t("home.delivery.status")}
+              </p>
+            </div>
+          </Link>
+        </div>
+
+        <div className="mt-6 flex items-center gap-2">
+          <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            {t("home.backOffice.heading")}
+          </p>
+          <span className="text-xs text-muted-foreground">{t("home.backOffice.note")}</span>
+        </div>
+        <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {BACK_OFFICE_ITEMS.map(({ icon: Icon, label, sub }, index) => (
+            <div
+              key={label}
+              aria-disabled="true"
+              onMouseEnter={() => backOfficeIconRefs.current[index]?.startAnimation()}
+              onMouseLeave={() => backOfficeIconRefs.current[index]?.stopAnimation()}
+              className="flex cursor-not-allowed flex-col justify-between rounded-xl border border-dashed border-border/70 bg-muted/30 p-4 opacity-70"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex size-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                  <Icon ref={(el) => { backOfficeIconRefs.current[index] = el; }} size={16} />
+                </div>
+                <Lock className="size-3.5 text-muted-foreground" />
+              </div>
+              <div className="mt-3">
+                <h3 className="text-sm font-semibold text-muted-foreground">
+                  {label}
+                </h3>
+                <p className="mt-0.5 text-xs text-muted-foreground">{sub}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </main>
+  );
+}

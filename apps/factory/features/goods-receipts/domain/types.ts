@@ -1,6 +1,6 @@
 export type PaymentType = "cash" | "credit";
 export type PaymentTerms = "net-30" | "net-60" | "custom";
-export type TaxTreatment = "taxable" | "zero-rated" | "exempt";
+export type TaxTreatment = "taxable" | "exempt";
 
 export type FinancialPushStatus = "Pushed" | "Queued" | "Queued retry";
 
@@ -43,6 +43,7 @@ export type ReceiptLineInput = {
   skuId: string;
   quantityGrams: string;
   unitPrice: string;
+  totalCost?: string;
   expiryDate: string;
   perishable: boolean;
   paymentType: PaymentType;
@@ -136,9 +137,8 @@ export const LINE_ERROR_KEYS = [
   "SKU required",
   "Inactive SKU",
   "Quantity must be greater than zero",
-  "Unit price must be greater than zero",
+  "Total cost must be greater than zero",
   "Expiry required",
-  "Due date required for credit",
   "Tax rate must be between 0 and 100",
 ] as const;
 export type LineErrorKey = (typeof LINE_ERROR_KEYS)[number];

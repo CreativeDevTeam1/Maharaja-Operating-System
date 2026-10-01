@@ -26,6 +26,7 @@ function newReceiptLine(sku?: SkuOption): ReceiptLineInput {
     skuId: sku?.id ?? "",
     quantityGrams: "",
     unitPrice: "",
+    totalCost: "",
     expiryDate: "",
     perishable: sku?.perishable ?? false,
     paymentType: "cash",

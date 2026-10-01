@@ -34,7 +34,7 @@ test("lets the GM inspect and resolve a documented production exception", async 
     sessionStorage.setItem("maharaja_auth_session_payload", serialized);
     sessionStorage.setItem("maharaja_access_token", value.tokens.accessToken);
   }, session);
-  await page.route("**/api/factory/auth/me", (route) => json(route, {
+  await page.route("**/api/identity/auth/me", (route) => json(route, {
     id: session.user.id,
     username: session.user.name,
     roleId: "role-gm",
@@ -43,7 +43,7 @@ test("lets the GM inspect and resolve a documented production exception", async 
     kitchenLocationId: null,
   }));
   await page.route("**/api/factory/notifications/recent**", (route) => json(route, []));
-  await page.route("**/api/factory/users/directory**", (route) => json(route, []));
+  await page.route("**/api/identity/users/directory**", (route) => json(route, []));
   await page.route("**/api/factory/production-batches**", async (route) => {
     const request = route.request();
     const pathname = new URL(request.url()).pathname;

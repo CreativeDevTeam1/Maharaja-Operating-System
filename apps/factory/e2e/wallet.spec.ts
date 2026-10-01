@@ -26,7 +26,7 @@ test("records a partial supplier payment from the factory Safe", async ({ page, 
     sessionStorage.setItem("maharaja_auth_session_payload", serialized);
     sessionStorage.setItem("maharaja_access_token", value.tokens.accessToken);
   }, session);
-  await page.route("**/api/factory/auth/me", (route) => json(route, {
+  await page.route("**/api/identity/auth/me", (route) => json(route, {
     id: "gm-user", username: "gm", roleId: "role-gm", role: "GeneralManager", permissions: [], kitchenLocationId: null,
   }));
   await page.route("**/api/factory/notifications/recent**", (route) => json(route, []));

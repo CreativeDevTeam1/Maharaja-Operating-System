@@ -96,13 +96,6 @@ const EMPTY_DATA: DocumentsFinanceData = {
   financialPushLogs: [],
 };
 
-function addDays(dateText: string, days: number) {
-  const date = new Date(dateText);
-  if (Number.isNaN(date.getTime())) return dateText.slice(0, 10);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
-
 function toDate(value?: string | null) {
   return value ? value.slice(0, 10) : "-";
 }
@@ -138,11 +131,6 @@ function skuLabel(skus: Map<string, Sku>, skuId: string) {
 
 function invoiceStatus(receipt: GoodsReceiptDetailResponse) {
   if (receipt.status.toLowerCase().includes("void")) return "Closed" as const;
-  const dueDate = receipt.lines
-    .map((line) => line.dueDate)
-    .filter((value): value is string => Boolean(value))
-    .sort()[0] ?? addDays(receipt.invoiceDate, 30);
-  if (new Date(dueDate).getTime() < Date.now()) return "Overdue" as const;
   return "Posted" as const;
 }
 
@@ -181,7 +169,7 @@ function mapInvoiceUploads(receipts: GoodsReceiptDetailResponse[], documentsByEn
         line.paymentType === "cash" ? "On delivery" : line.paymentTerms === "net-60" ? "Net 60" : line.paymentTerms === "custom" ? "Custom" : "Net 30",
       ));
       const taxStatuses = new Set(receipt.lines.map((line) =>
-        line.taxTreatment === "exempt" ? "Exempt" : line.taxTreatment === "zero-rated" ? "Zero-rated" : `Taxable ${line.taxRate ?? receipt.vatRate}%`,
+        line.taxTreatment === "taxable" ? `Taxable ${line.taxRate ?? receipt.vatRate}%` : "Exempt",
       ));
       return {
         invoiceId: receipt.purchaseInvoiceId,
@@ -195,7 +183,7 @@ function mapInvoiceUploads(receipts: GoodsReceiptDetailResponse[], documentsByEn
         totalAmount: receipt.totalAmount,
         paidAmount: 0,
         outstandingAmount: receipt.status.toLowerCase().includes("void") ? 0 : receipt.totalAmount,
-        paymentStatus: status === "Overdue" ? "Overdue" : "Unpaid",
+        paymentStatus: "Unpaid",
         status,
         financePushStatus: financeStatus(receipt.purchaseInvoiceId, failedIds),
         attachment: document?.fileName ?? null,

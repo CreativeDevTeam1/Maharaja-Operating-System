@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Package, Pencil, Plus, Power, PowerOff } from "lucide-react";
+import { Package, Pencil, Plus, Power, PowerOff, Search } from "lucide-react";
 import { useSession } from "@maharaja/auth";
 import {
   Badge,
@@ -9,6 +9,7 @@ import {
   Card,
   CardContent,
   CardHeaderLayout,
+  Input,
   Select,
   SelectContent,
   SelectItem,
@@ -47,7 +48,7 @@ export function SkusPage() {
   const { user } = useSession();
 
   const [status, setStatus] = React.useState<SkuStatusFilter>("active");
-  const search = "";
+  const [search, setSearch] = React.useState("");
 
   const list = useSkusList({
     // "active" is served by the list query itself; the other views need the
@@ -63,7 +64,7 @@ export function SkusPage() {
   const [deactivateTarget, setDeactivateTarget] = React.useState<Sku | null>(null);
 
   const filtered = React.useMemo(() => {
-    const q = search.toLowerCase();
+    const q = search.trim().toLowerCase();
     return list.items.filter((s) => {
       if (status === "inactive" && s.isActive) return false;
       if (!q) return true;
@@ -110,6 +111,16 @@ export function SkusPage() {
           controlsLabel={t("skus.searchSkus")}
           controls={
             <>
+              <div className="relative min-w-56">
+                <Search aria-hidden="true" className="pointer-events-none absolute start-3 top-2.5 size-4 text-muted-foreground" />
+                <Input
+                  className="h-9 ps-9"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder={t("skus.searchByNameOrCode")}
+                  aria-label={t("skus.searchSkus")}
+                />
+              </div>
               <div className="min-w-40">
                 <Select value={status} onValueChange={(value) => setStatus(value as SkuStatusFilter)}>
                   <SelectTrigger className="h-9" aria-label={t("skus.statusFilter")}>

@@ -78,9 +78,8 @@ export function NewGoodsReceiptPage() {
         "SKU required": t("goodsReceipts.skuRequired"),
         "Inactive SKU": t("goodsReceipts.inactiveSku"),
         "Quantity must be greater than zero": t("goodsReceipts.quantityMustBeGreaterThanZero"),
-        "Unit price must be greater than zero": t("goodsReceipts.unitPriceMustBeGreaterThan"),
+        "Total cost must be greater than zero": t("goodsReceipts.totalCostMustBeGreaterThan"),
         "Expiry required": t("goodsReceipts.expiryRequired"),
-        "Due date required for credit": t("goodsReceipts.dueDateRequiredForCredit"),
         "Tax rate must be between 0 and 100": t("goodsReceipts.invalidTaxRate"),
       };
       return labels[key];
@@ -219,14 +218,12 @@ export function NewGoodsReceiptPage() {
                             upgrade path is a Perishable/ShelfLifeDays field on the SKU. */}
                       </TableCell>
                       <TableCell className="text-xs">
-                        {line.paymentType === "cash"
-                          ? t("goodsReceipts.cash")
-                          : `${t("goodsReceipts.credit")} · ${line.dueDate || "—"}`}
+                        {line.paymentType === "cash" ? t("goodsReceipts.cash") : t("goodsReceipts.credit")}
                       </TableCell>
                       <TableCell className="text-xs">
                         {line.taxTreatment === "taxable"
                           ? `${t("goodsReceipts.taxable")} ${line.taxRate}%`
-                          : t(`goodsReceipts.${line.taxTreatment === "exempt" ? "exempt" : "zeroRated"}`)}
+                          : t("goodsReceipts.exempt")}
                       </TableCell>
                       <TableCell className="font-mono text-xs font-semibold tabular-nums">{formatMoney(lineTotal)}</TableCell>
                       <TableCell>

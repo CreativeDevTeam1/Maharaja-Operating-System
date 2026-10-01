@@ -34,7 +34,7 @@ async function stubProductionSession(page: Page, baseURL: string) {
     window.sessionStorage.setItem("maharaja_auth_session_payload", serialized);
     window.sessionStorage.setItem("maharaja_access_token", authSession.tokens.accessToken);
   }, session);
-  await page.route("**/api/factory/auth/me", (route) => fulfill(route, {
+  await page.route("**/api/identity/auth/me", (route) => fulfill(route, {
     id: session.user.id,
     username: session.user.name,
     roleId: "role-kitchen-manager",
@@ -45,7 +45,7 @@ async function stubProductionSession(page: Page, baseURL: string) {
   await page.route("**/api/factory/notifications/recent**", (route) => fulfill(route, []));
   // Resolving user names pulls the directory; unstubbed it reaches the real API, whose
   // 401 on the fake token trips handleUnauthorized() and redirects the test to /login.
-  await page.route("**/api/factory/users/directory**", (route) => fulfill(route, []));
+  await page.route("**/api/identity/users/directory**", (route) => fulfill(route, []));
 }
 
 type ProductionStubState = {

@@ -91,7 +91,7 @@ async function prepareNavigationFixture(
   await page.route("**/api/factory/**", async (route) => {
     const pathname = new URL(route.request().url()).pathname;
 
-    if (pathname === "/api/factory/auth/login") {
+    if (pathname === "/api/identity/auth/login") {
       return fulfill(route, {
         token: "e2e_sidebar_navigation_token",
         expiresAtUtc: "2036-07-28T00:00:00.000Z",
@@ -102,7 +102,7 @@ async function prepareNavigationFixture(
       });
     }
 
-    if (pathname === "/api/factory/auth/me") {
+    if (pathname === "/api/identity/auth/me") {
       return fulfill(route, {
         id: persona.id,
         username: persona.name,

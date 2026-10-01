@@ -1,13 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { Eye, PackageSearch } from "lucide-react";
+import { Eye, PackageSearch, Search } from "lucide-react";
 import { DataTableScroll, FilterField, SectionCard, TableActionButton, TableActionCell, TableActionHead, TableEmptyRow, TablePagination } from "@/components";
 import { formatMoney, formatQuantity, translateKey, usePagination } from "@/lib";
 import {
   DetailsDialogGrid,
   DetailsDialogItem,
   CardHeaderFilters,
+  Input,
   Select,
   SelectContent,
   SelectItem,
@@ -56,7 +57,7 @@ export function CurrentStockSection({
   const t = (key: string, params?: Record<string, string | number>) => translateKey(isRtl ? "ar" : "en", key, params);
   const [activeClassification, setActiveClassification] = React.useState<ClassificationTab>("Raw");
   const [location, setLocation] = React.useState("all");
-  const search = "";
+  const [search, setSearch] = React.useState("");
   const locations = React.useMemo(() => [...new Set(rows.map((row) => row.locationCode))].sort(), [rows]);
   const visibleRows = React.useMemo(
     () => filterCurrentStockRows(rows, language, search, activeClassification)
@@ -72,7 +73,19 @@ export function CurrentStockSection({
       description={t("inventory.currentStockDescription")}
       headerActionsLabel={isRtl ? "عوامل تصفية المخزون" : "Stock filters"}
       headerActions={(
-        <CardHeaderFilters columns={2}>
+        <CardHeaderFilters columns={3}>
+          <FilterField label={isRtl ? "بحث" : "Search"} width="md">
+            <div className="relative">
+              <Search aria-hidden="true" className="pointer-events-none absolute start-3 top-2.5 size-4 text-muted-foreground" />
+              <Input
+                className="ps-9"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder={t("inventory.searchCurrentStock")}
+                aria-label={t("inventory.searchCurrentStock")}
+              />
+            </div>
+          </FilterField>
           <FilterField label={isRtl ? "التصنيف" : "Classification"} width="md">
             <Select value={activeClassification} onValueChange={(value) => setActiveClassification(value as ClassificationTab)}>
               <SelectTrigger aria-label={isRtl ? "تصفية التصنيف" : "Classification filter"}><SelectValue /></SelectTrigger>
@@ -111,7 +124,7 @@ export function CurrentStockSection({
               </TableHeader>
               <TableBody>
                 {visibleRows.length === 0 ? (
-                  <TableEmptyRow colSpan={7} message={t("inventory.noCurrentStock")} />
+                  <TableEmptyRow colSpan={7} message={search.trim() ? t("inventory.noCurrentStockMatches") : t("inventory.noCurrentStock")} />
                 ) : null}
                 {pagination.pageItems.map((row) => (
                   <CurrentStockRow

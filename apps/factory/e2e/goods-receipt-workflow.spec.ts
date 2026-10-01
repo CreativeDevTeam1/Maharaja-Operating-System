@@ -179,7 +179,7 @@ async function openReceipt(
 }
 
 /** Fills the nth staged line editor inside the open dialog. */
-async function fillLine(page: Page, index: number, sku: string, quantity: string, price: string) {
+async function fillLine(page: Page, index: number, sku: string, quantity: string, totalCost: string) {
   const editor = page.locator('[data-slot="receipt-line-editor"]').nth(index);
   const picker = editor.getByRole("combobox", { name: "SKU dropdown" });
   await picker.click();
@@ -188,8 +188,8 @@ async function fillLine(page: Page, index: number, sku: string, quantity: string
     .locator('[data-slot="combobox-content"]:visible [data-slot="combobox-item"]')
     .first()
     .click();
-  await editor.getByRole("spinbutton", { name: "Quantity in grams" }).fill(quantity);
-  await editor.getByRole("spinbutton", { name: "Unit price per gram" }).fill(price);
+  await editor.getByRole("spinbutton", { name: /Quantity \((kg|L)\)/ }).fill(quantity);
+  await editor.getByRole("spinbutton", { name: "Line total" }).fill(totalCost);
 }
 
 test.describe("Goods receipt workflow behaves end to end", () => {
@@ -215,11 +215,11 @@ test.describe("Goods receipt workflow behaves end to end", () => {
     await expect(form.getByRole("heading", { name: "Receipt lines" })).toBeVisible();
 
     // Multiple lines can be staged before saving.
-    await fillLine(page, 0, "sanitizer", "1000", "0.5");
+    await fillLine(page, 0, "sanitizer", "1", "500");
     await page.locator('[data-slot="receipt-line-editor"]').first()
-      .getByRole("spinbutton", { name: "Unit price per gram" }).press("Enter");
+      .getByRole("spinbutton", { name: "Line total" }).press("Enter");
     await expect(page.locator('[data-slot="receipt-line-editor"]')).toHaveCount(2);
-    await fillLine(page, 1, "sanitizer", "2000", "0.25");
+    await fillLine(page, 1, "sanitizer", "2", "500");
 
     // Part 4 — save closes the dialog and replaces the empty state.
     await form.getByRole("button", { name: "Save", exact: true }).click();
@@ -249,7 +249,7 @@ test.describe("Goods receipt workflow behaves end to end", () => {
     const page = await openReceipt(browser);
     await page.getByRole("button", { name: "Add New Receipt" }).click();
     let form = page.getByRole("dialog", { name: "Add New Line" });
-    await fillLine(page, 0, "sanitizer", "1000", "0.5");
+    await fillLine(page, 0, "sanitizer", "1", "500");
     await form.getByRole("button", { name: "Save", exact: true }).click();
     await expect(form).toHaveCount(0);
 
@@ -259,11 +259,11 @@ test.describe("Goods receipt workflow behaves end to end", () => {
     await expect(form).toBeVisible();
 
     // Prepopulated with the selected row, and only that row is editable.
-    const quantity = form.getByRole("spinbutton", { name: "Quantity in grams" });
-    await expect(quantity).toHaveValue("1000");
+    const quantity = form.getByRole("spinbutton", { name: /Quantity \((kg|L)\)/ });
+    await expect(quantity).toHaveValue("1");
     await expect(page.locator('[data-slot="receipt-line-editor"]')).toHaveCount(1);
 
-    await quantity.fill("4321");
+    await quantity.fill("4.321");
     await form.getByRole("button", { name: "Save", exact: true }).click();
     await expect(form).toHaveCount(0);
     expect(page.url()).toBe(url);
@@ -277,7 +277,7 @@ test.describe("Goods receipt workflow behaves end to end", () => {
     const page = await openReceipt(browser);
     await page.getByRole("button", { name: "Add New Receipt" }).click();
     const form = page.getByRole("dialog", { name: "Add New Line" });
-    await fillLine(page, 0, "sanitizer", "1000", "0.5");
+    await fillLine(page, 0, "sanitizer", "1", "500");
     await form.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.locator("tbody tr")).toHaveCount(1);
 

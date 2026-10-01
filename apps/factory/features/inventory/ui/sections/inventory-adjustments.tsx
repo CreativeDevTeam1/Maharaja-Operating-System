@@ -2,13 +2,14 @@
 
 import * as React from "react";
 import { translateKey } from "@/lib";
-import { Plus, SlidersHorizontal } from "lucide-react";
+import { Plus, Search, SlidersHorizontal } from "lucide-react";
 import {
   Badge,
   Button,
   Card,
   CardContent,
   CardHeaderLayout,
+  Input,
   ResponsiveTabsList,
   Table,
   TableBody,
@@ -31,9 +32,22 @@ export function InventoryAdjustmentsSection({ slice, language }: { slice: Invent
   const isRtl = language === "ar";
   const t = (key: string, params?: Record<string, string | number>) => translateKey(isRtl ? "ar" : "en", key, params);
   const text = (value: { en: string; ar: string }) => pickLanguage(value, language);
-  const pendingPagination = usePagination(slice.pending);
-  const approvedPagination = usePagination(slice.approvedWeek);
-  const rejectedPagination = usePagination(slice.rejectedWeek);
+  const [search, setSearch] = React.useState("");
+  const query = search.trim().toLowerCase();
+  const matches = React.useCallback(
+    <R extends { ref: string; type: { en: string; ar: string }; description: { en: string; ar: string } }>(rows: R[]) =>
+      query
+        ? rows.filter((r) => [r.ref, text(r.type), text(r.description)].some((v) => v.toLowerCase().includes(query)))
+        : rows,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [query, language],
+  );
+  const pending = React.useMemo(() => matches(slice.pending), [matches, slice.pending]);
+  const approvedWeek = React.useMemo(() => matches(slice.approvedWeek), [matches, slice.approvedWeek]);
+  const rejectedWeek = React.useMemo(() => matches(slice.rejectedWeek), [matches, slice.rejectedWeek]);
+  const pendingPagination = usePagination(pending);
+  const approvedPagination = usePagination(approvedWeek);
+  const rejectedPagination = usePagination(rejectedWeek);
 
   return (
     <Tabs value={tab} onValueChange={setTab} dir={isRtl ? "rtl" : "ltr"} className="min-w-0">
@@ -49,6 +63,16 @@ export function InventoryAdjustmentsSection({ slice, language }: { slice: Invent
           controlsLabel={t("inventory.inventoryAdjustments")}
           controls={
             <>
+              <div className="relative min-w-48">
+                <Search aria-hidden="true" className="pointer-events-none absolute start-3 top-2 size-4 text-muted-foreground" />
+                <Input
+                  className="h-8 ps-9 text-xs"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder={isRtl ? "بحث بالمرجع أو النوع أو الوصف" : "Search ref, type or description"}
+                  aria-label={isRtl ? "بحث في التسويات" : "Search adjustments"}
+                />
+              </div>
               <ResponsiveTabsList
                 ariaLabel={t("inventory.inventoryAdjustments")}
                 value={tab}

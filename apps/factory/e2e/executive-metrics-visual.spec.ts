@@ -37,7 +37,7 @@ async function prepareAnalyticsFixture(page: Page, baseURL: string) {
   await page.route("**/api/factory/**", async (route) => {
     const pathname = new URL(route.request().url()).pathname;
 
-    if (pathname === "/api/factory/auth/me") {
+    if (pathname === "/api/identity/auth/me") {
       await route.fulfill({
         json: {
           id: session.user.id,
