@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
     "@maharaja/ui",
     "@maharaja/utils"
   ],
+  // Next 16 builds with Turbopack by default and rejects a webpack config without this.
+  turbopack: {},
   webpack: (config, { dev }) => {
     // Dev-only compile cache; disabled because it grows unbounded over long
     // sessions with no built-in pruning.
