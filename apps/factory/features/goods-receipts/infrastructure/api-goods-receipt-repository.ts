@@ -67,15 +67,22 @@ function receiptTaxTreatment(value: GoodsReceiptLineResponse["taxTreatment"]) {
   return value === "taxable" ? value : value ? "exempt" : null;
 }
 
-export function toGoodsReceiptLineRequest(item: LineDetail): GoodsReceiptLineRequest {
+function dueDateForTerms(invoiceDate: string, terms: "net-30" | "net-60") {
+  const date = new Date(`${invoiceDate}T00:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() + (terms === "net-60" ? 60 : 30));
+  return date.toISOString().slice(0, 10);
+}
+
+export function toGoodsReceiptLineRequest(item: LineDetail, invoiceDate = ""): GoodsReceiptLineRequest {
+  const paymentTerms = item.line.paymentTerms === "net-60" ? "net-60" : "net-30";
   return {
     skuId: item.line.skuId,
     quantityReceived: item.quantity,
     unitCost: item.unitPrice,
     expiryDate: item.line.expiryDate || null,
     paymentType: item.line.paymentType,
-    paymentTerms: null,
-    dueDate: null,
+    paymentTerms: item.line.paymentType === "credit" ? paymentTerms : null,
+    dueDate: item.line.paymentType === "credit" ? (invoiceDate ? dueDateForTerms(invoiceDate, paymentTerms) : item.line.dueDate || null) : null,
     taxTreatment: item.line.taxTreatment,
     taxRate: item.taxRate,
   };
@@ -200,7 +207,7 @@ export class ApiGoodsReceiptRepository implements GoodsReceiptRepository {
       invoiceDate: `${input.draft.invoiceDate}T00:00:00.000Z`,
       notes: null,
       attachmentId,
-      lines: input.details.map(toGoodsReceiptLineRequest),
+      lines: input.details.map((item) => toGoodsReceiptLineRequest(item, input.draft.invoiceDate)),
     });
 
     const detail: SavedReceiptDetail = {
@@ -232,8 +239,8 @@ export class ApiGoodsReceiptRepository implements GoodsReceiptRepository {
           taxAmount: source.taxAmount,
           lineTotal: source.lineTotal,
           paymentType: source.line.paymentType,
-          paymentTerms: null,
-          dueDate: null,
+          paymentTerms: line.paymentTerms,
+          dueDate: line.dueDate,
           taxTreatment: source.line.taxTreatment,
           taxRate: source.taxRate,
         };
