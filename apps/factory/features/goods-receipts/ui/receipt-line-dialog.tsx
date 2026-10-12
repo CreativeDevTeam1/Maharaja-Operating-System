@@ -82,6 +82,7 @@ export function ReceiptLineDialog({
     [lines, controller.lookups.skus],
   );
   const invalid = details.some((detail) => detail.errors.length > 0);
+
   function patchLine(id: string, patch: Partial<ReceiptLineInput>) {
     setLines((current) =>
       current.map((line) => {
@@ -324,6 +325,21 @@ export function ReceiptLineDialog({
                         </SelectContent>
                       </Select>
                     </FieldBlock>
+
+                    {line.paymentType === "credit" ? (
+                      <FieldBlock label={t("goodsReceipts.paymentTerms")} required>
+                        <Select
+                          value={line.paymentTerms === "net-60" ? "net-60" : "net-30"}
+                          onValueChange={(value) => patchLine(line.id, { paymentTerms: value as ReceiptLineInput["paymentTerms"] })}
+                        >
+                          <SelectTrigger aria-label={t("goodsReceipts.paymentTerms")}><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="net-30">{t("goodsReceipts.net30")}</SelectItem>
+                            <SelectItem value="net-60">{t("goodsReceipts.net60")}</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </FieldBlock>
+                    ) : null}
 
                     <FieldBlock label={t("goodsReceipts.taxTreatment")} required>
                       <Select
