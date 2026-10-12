@@ -101,6 +101,8 @@ test.describe("Goods receipt workflow source contracts", () => {
     expect(dialog).toContain("addNextLineOnEnter");
     expect(dialog).toContain('event.key !== "Enter"');
     expect(dialog).toContain("errors.length > 0");
+    expect(dialog).toContain("isEnterToAddTarget");
+    expect(dialog).toContain("HTMLButtonElement");
     expect(dialog).toContain("[...current, blankReceiptLine()]");
     expect(dialog).not.toContain("goodsReceipts.addLine");
   });

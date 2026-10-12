@@ -107,6 +107,13 @@ export function ReceiptLineDialog({
     onOpenChange(false);
   }
 
+  function isEnterToAddTarget(target: EventTarget) {
+    if (target instanceof HTMLInputElement) {
+      return target.getAttribute("role") !== "combobox";
+    }
+    return target instanceof HTMLButtonElement && target.getAttribute("role") === "combobox";
+  }
+
   function addNextLineOnEnter(
     event: React.KeyboardEvent<HTMLLIElement>,
     index: number,
@@ -117,8 +124,7 @@ export function ReceiptLineDialog({
       isEditing ||
       index !== lines.length - 1 ||
       errors.length > 0 ||
-      !(event.target instanceof HTMLInputElement) ||
-      event.target.getAttribute("role") === "combobox"
+      !isEnterToAddTarget(event.target)
     ) return;
 
     event.preventDefault();
