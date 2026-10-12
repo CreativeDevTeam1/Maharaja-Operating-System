@@ -107,6 +107,20 @@ export function ReceiptLineDialog({
     onOpenChange(false);
   }
 
+  function addBlankLineAndFocusSku() {
+    setLines((current) => [...current, blankReceiptLine()]);
+    requestAnimationFrame(() => {
+      const skuPickers = contentRef.current?.querySelectorAll<HTMLElement>(
+        '[data-slot="receipt-line-editor"] [role="combobox"]',
+      );
+      skuPickers?.item(skuPickers.length - 1).focus();
+    });
+  }
+
+  function canAddNextLine(index: number, errors: LineErrorKey[]) {
+    return !isEditing && index === lines.length - 1 && errors.length === 0;
+  }
+
   function isEnterToAddTarget(target: EventTarget) {
     if (target instanceof HTMLInputElement) {
       return target.getAttribute("role") !== "combobox";
@@ -128,13 +142,7 @@ export function ReceiptLineDialog({
     ) return;
 
     event.preventDefault();
-    setLines((current) => [...current, blankReceiptLine()]);
-    requestAnimationFrame(() => {
-      const skuPickers = contentRef.current?.querySelectorAll<HTMLElement>(
-        '[data-slot="receipt-line-editor"] [role="combobox"]',
-      );
-      skuPickers?.item(skuPickers.length - 1).focus();
-    });
+    addBlankLineAndFocusSku();
   }
 
   return (
@@ -350,9 +358,22 @@ export function ReceiptLineDialog({
                     <FieldBlock label={t("goodsReceipts.taxTreatment")} required>
                       <Select
                         value={line.taxTreatment}
-                        onValueChange={(value) => patchLine(line.id, { taxTreatment: value as ReceiptLineInput["taxTreatment"] })}
+                        onValueChange={(value) => {
+                          patchLine(line.id, { taxTreatment: value as ReceiptLineInput["taxTreatment"] });
+                          if (canAddNextLine(index, errors)) addBlankLineAndFocusSku();
+                        }}
                       >
-                        <SelectTrigger aria-label={t("goodsReceipts.taxTreatment")}><SelectValue /></SelectTrigger>
+                        <SelectTrigger
+                          aria-label={t("goodsReceipts.taxTreatment")}
+                          onKeyDown={(event) => {
+                            if (event.key !== "Enter" || !canAddNextLine(index, errors)) return;
+                            event.preventDefault();
+                            event.stopPropagation();
+                            addBlankLineAndFocusSku();
+                          }}
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="taxable">{t("goodsReceipts.taxable")}</SelectItem>
                           <SelectItem value="exempt">{t("goodsReceipts.exempt")}</SelectItem>
