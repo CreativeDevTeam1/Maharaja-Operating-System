@@ -438,7 +438,7 @@
   "admin.printTest.empty": "لا توجد طابعات أو أدراج نقدية مُعدّة",
   "admin.printTest.online": "متصل",
   "admin.printTest.offline": "غير متصل",
-  "admin.printTest.print": "طباعة اختبار",
+  "admin.printTest.print": "اختبار الطباعة",
   "admin.printTest.openDrawer": "فتح الدرج",
   "admin.printTest.sent": "تم الإرسال إلى {name}",
   "admin.printTest.kind.receipt-printer": "طابعة إيصالات",
