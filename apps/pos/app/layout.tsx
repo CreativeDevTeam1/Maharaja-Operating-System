@@ -7,6 +7,7 @@ import {
   ThemeProvider,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
+import { PosAuthProvider } from "@/lib/auth";
 import "@maharaja/ui/globals.css";
 import "./globals.css";
 
@@ -41,7 +42,7 @@ export default async function RootLayout({
           <AppPreferencesProvider initialLanguage={lang}>
             <SyncedDirectionProvider>
               <AppToaster />
-              {children}
+              <PosAuthProvider>{children}</PosAuthProvider>
             </SyncedDirectionProvider>
           </AppPreferencesProvider>
         </ThemeProvider>
