@@ -468,7 +468,6 @@
   "audit.cat.signin": "تسجيل الدخول",
   "audit.noMatch": "لا توجد سجلات مطابقة لهذه التصفية",
   "admin.loading": "جارٍ التحميل…",
-  "admin.refresh": "تحديث",
   "admin.error.title": "تعذّر الوصول إلى خادم الفرع",
   "admin.error.retry": "إعادة المحاولة",
   "admin.forbidden.title": "ليس لديك صلاحية",

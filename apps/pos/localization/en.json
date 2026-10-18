@@ -468,7 +468,6 @@
   "audit.cat.signin": "Sign-in",
   "audit.noMatch": "No entries match these filters",
   "admin.loading": "Loading…",
-  "admin.refresh": "Refresh",
   "admin.error.title": "Couldn't reach the branch server",
   "admin.error.retry": "Try again",
   "admin.forbidden.title": "You don't have access",
