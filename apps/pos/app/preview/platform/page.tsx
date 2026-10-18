@@ -8,8 +8,8 @@ import { usePosTranslation } from "@/lib/use-pos-translation";
 const STEPS = [
   { href: "/preview/platform/architecture", icon: Network, key: "architecture" },
   { href: "/preview/platform/installer", icon: Wrench, key: "installer" },
-  { href: "/preview/platform/device-test", icon: Printer, key: "deviceTest" },
-  { href: "/preview/platform/integration", icon: Plug, key: "integration" },
+  { href: "/admin/print-test", icon: Printer, key: "deviceTest" },
+  { href: "/admin/integrations", icon: Plug, key: "integration" },
   { href: "/preview/platform/design-system", icon: Palette, key: "designSystem" },
 ] as const;
 

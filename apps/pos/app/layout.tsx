@@ -9,6 +9,7 @@ import {
 import { cn } from "@maharaja/ui/lib/utils";
 import "@maharaja/ui/globals.css";
 import "./globals.css";
+import { PosAuthProvider } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "Maharaja POS",
@@ -41,7 +42,7 @@ export default async function RootLayout({
           <AppPreferencesProvider initialLanguage={lang}>
             <SyncedDirectionProvider>
               <AppToaster />
-              {children}
+              <PosAuthProvider>{children}</PosAuthProvider>
             </SyncedDirectionProvider>
           </AppPreferencesProvider>
         </ThemeProvider>

@@ -1,7 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { ApiError } from "@maharaja/api/errors";
 import { AppNavbar, Badge, Button, notify } from "@maharaja/ui";
+import { touch } from "@/lib/touch";
 import { DEVICES_TEST, usePosCan } from "@/lib/auth";
 import { branchApi, type DeviceResponse } from "@/lib/branch-api";
 import { usePosTranslation } from "@/lib/use-pos-translation";
@@ -19,7 +21,14 @@ export default function PrintTestPage() {
       await branchApi.testDevice(device.id);
       notify.success(t("admin.printTest.sent", { name: device.name }));
     } catch (error) {
-      notify.error(error instanceof Error ? error.message : t("admin.error.title"));
+      // 503 = the branch server can't reach the device
+      notify.error(
+        error instanceof ApiError && error.status === 503
+          ? t("admin.printTest.error.offline", { name: device.name })
+          : error instanceof Error
+            ? error.message
+            : t("admin.error.title"),
+      );
     } finally {
       setBusyId(null);
     }
@@ -50,7 +59,7 @@ export default function PrintTestPage() {
                       {t(device.online ? "admin.printTest.online" : "admin.printTest.offline")}
                     </Badge>
                     {canTest && (
-                      <Button size="sm" disabled={busyId !== null} onClick={() => runTest(device)}>
+                      <Button className={touch.control} disabled={busyId !== null} onClick={() => runTest(device)}>
                         {t(device.kind === "cash-drawer" ? "admin.printTest.openDrawer" : "admin.printTest.print")}
                       </Button>
                     )}

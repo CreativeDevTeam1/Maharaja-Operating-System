@@ -7,7 +7,7 @@ import type { DeviceResponse, IntegrationResponse } from "@/lib/branch-api";
  */
 
 const INTEGRATIONS: IntegrationResponse[] = [
-  { id: "golden-soft", name: "Golden Soft", status: "connected", lastCheckedAt: new Date().toISOString(), message: null },
+  { id: "office-system", name: "Office system", status: "connected", lastCheckedAt: new Date().toISOString(), message: null },
   { id: "delivery-aggregator", name: "Delivery aggregator", status: "pending", lastCheckedAt: null, message: null },
   { id: "eta-einvoice", name: "ETA e-invoice", status: "failed", lastCheckedAt: new Date().toISOString(), message: "Certificate expired" },
 ];
