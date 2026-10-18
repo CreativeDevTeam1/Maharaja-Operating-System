@@ -1,8 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { toast } from "sonner";
-import { AppNavbar, Badge, Button } from "@maharaja/ui";
+import { AppNavbar, Badge, Button, notify } from "@maharaja/ui";
 import { DEVICES_TEST, usePosCan } from "@/lib/auth";
 import { branchApi, type DeviceResponse } from "@/lib/branch-api";
 import { usePosTranslation } from "@/lib/use-pos-translation";
@@ -18,9 +17,9 @@ export default function PrintTestPage() {
     setBusyId(device.id);
     try {
       await branchApi.testDevice(device.id);
-      toast.success(t("admin.printTest.sent", { name: device.name }));
+      notify.success(t("admin.printTest.sent", { name: device.name }));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("admin.error.title"));
+      notify.error(error instanceof Error ? error.message : t("admin.error.title"));
     } finally {
       setBusyId(null);
     }
@@ -30,14 +29,11 @@ export default function PrintTestPage() {
     <main className="min-h-screen bg-background text-foreground">
       <AppNavbar appName={t("admin.printTest.title")} />
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        <div className="mb-4 flex items-start justify-between gap-4">
+        <div className="mb-4">
           <div>
             <h1 className="!text-lg !leading-normal font-semibold">{t("admin.printTest.title")}</h1>
             <p className="text-sm text-muted-foreground">{t("admin.printTest.subtitle")}</p>
           </div>
-          <Button variant="outline" onClick={query.reload}>
-            {t("admin.refresh")}
-          </Button>
         </div>
 
         <QueryView query={query} emptyTitle={t("admin.printTest.empty")}>

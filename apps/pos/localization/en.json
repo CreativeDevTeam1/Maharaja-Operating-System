@@ -123,7 +123,6 @@
   "delivery.confirmOpenOrder": "Confirm & Open Order",
 
   "admin.loading": "Loading…",
-  "admin.refresh": "Refresh",
   "admin.error.title": "Couldn't reach the branch server",
   "admin.error.retry": "Try again",
   "admin.forbidden.title": "You don't have access",
