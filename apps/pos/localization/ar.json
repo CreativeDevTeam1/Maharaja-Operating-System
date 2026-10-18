@@ -4,10 +4,8 @@
   "nav.checkPayment": "الفاتورة والدفع — مراجعة العميل",
   "nav.takeaway": "تيك أواي — مراجعة العميل",
   "nav.delivery": "التوصيل — مراجعة العميل",
-
   "common.backToNewOrder": "الرجوع لطلب جديد",
   "common.staffName": "أحمد س.",
-
   "home.title": "طلب جديد",
   "home.subtitle": "اختر طريقة تسجيل هذا الطلب",
   "home.kpi.occupiedTables": "الطاولات المشغولة",
@@ -37,11 +35,9 @@
   "home.backOffice.reportsSub": "ملخصات المبيعات والوردية",
   "home.backOffice.hr": "الموارد البشرية",
   "home.backOffice.hrSub": "الحضور والانصراف",
-
   "table.available": "متاحة",
   "table.occupied": "مشغولة",
   "table.reserved": "محجوزة",
-
   "openOrder.title": "اختر طاولة",
   "openOrder.subtitle": "الصالة · 12 طاولة · حدد المربعات لدمج طاولتين مشغولتين أو أكثر",
   "openOrder.mergeTables": "دمج الطاولات",
@@ -70,7 +66,6 @@
   "openOrder.action.mergeTable": "دمج الطاولة",
   "openOrder.action.cancelOrder": "إلغاء الطلب",
   "openOrder.sheetDescription": "تفاصيل وإجراءات هذه الطاولة",
-
   "checkPayment.orderTitle": "طلب {orderNumber}",
   "checkPayment.status.awaitingPayment": "بانتظار الدفع",
   "checkPayment.meta": "طاولة {table} · الصالة · فُتح {time} · {staff}",
@@ -102,14 +97,12 @@
   "checkPayment.historyEntry": "{method} · EGP {amount}",
   "checkPayment.historyMeta": "{time} · {staff}",
   "checkPayment.void": "إلغاء",
-
   "takeaway.title": "طلب تيك أواي",
   "takeaway.customerName": "اسم العميل",
   "takeaway.customerNamePlaceholder": "زائر / اسم عبر الهاتف",
   "takeaway.phoneNumber": "رقم الهاتف",
   "takeaway.phoneNumberPlaceholder": "01x xxx xxxx",
   "takeaway.openOrder": "فتح الطلب",
-
   "delivery.title": "تفاصيل طلب التوصيل",
   "delivery.zone": "منطقة التوصيل",
   "delivery.zoneValue": "كورنيش المعادي · Z2",
@@ -121,9 +114,7 @@
   "delivery.addressPlaceholder": "12 شارع النيل، شقة 6",
   "delivery.openQuestion": "سؤال مفتوح — Q42: توزيع المناطق على الفروع لم يُحسم بعد",
   "delivery.confirmOpenOrder": "تأكيد وفتح الطلب",
-
   "nav.admin": "المستخدمون والأدوار والتدقيق — مراجعة العميل",
-
   "common.back": "رجوع",
   "common.save": "حفظ التغييرات",
   "common.cancel": "إلغاء",
@@ -135,7 +126,6 @@
   "common.inactive": "غير نشط",
   "common.retry": "حاول مرة أخرى",
   "common.backToAdmin": "العودة إلى المستخدمين والأدوار والتدقيق",
-
   "state.label": "حالة المعاينة",
   "state.ready": "عادي",
   "state.loading": "جارٍ التحميل",
@@ -147,12 +137,10 @@
   "state.errorDesc": "تحقق من الاتصال وحاول مرة أخرى. لم يتم تغيير أي شيء.",
   "state.deniedTitle": "ليس لديك صلاحية الوصول إلى هذه الشاشة",
   "state.deniedDesc": "اطلب من المدير أو المسؤول منح دورك هذه الصلاحية.",
-
   "role.waiter": "نادل",
   "role.cashier": "كاشير",
   "role.supervisor": "مشرف",
   "role.manager": "مدير",
-
   "admin.hub.title": "المستخدمون والأدوار والتدقيق",
   "admin.hub.subtitle": "إعداد الفرع والعاملين فيه وما يسمح به كل دور، ومعرفة من غيّر ماذا",
   "admin.hub.flowNote": "المسار الرئيسي: تسجيل الدخول ← إضافة مستخدم ← تغيير صلاحيات الدور ← تجربة طلب مقفل ← موافقة المدير ← قراءة سجل التدقيق",
@@ -169,7 +157,6 @@
   "admin.hub.lockedDesc": "حقول الطلب المطبوع ونافذة رمز المدير",
   "admin.hub.audit": "سجل التدقيق",
   "admin.hub.auditDesc": "خط زمني للتغييرات مع القيم قبل وبعد",
-
   "branch.title": "الفرع والمنافذ",
   "branch.subtitle": "تظهر هذه البيانات على الإيصالات والتقارير",
   "branch.profile": "بيانات الفرع",
@@ -199,7 +186,6 @@
   "branch.dialog.desc": "اكتب اسم المنفذ ورمزًا قصيرًا يتعرّف عليه الموظفون",
   "branch.emptyTitle": "لا توجد منافذ بعد",
   "branch.emptyDesc": "أضف أول منفذ حتى يمكن تعيين الموظفين عليه",
-
   "users.title": "المستخدمون",
   "users.subtitle": "الموظفون الذين يمكنهم الدخول إلى نقطة البيع",
   "users.add": "إضافة مستخدم",
@@ -222,7 +208,6 @@
   "users.error.default": "اختر المنفذ الافتراضي",
   "users.emptyTitle": "لا يوجد مستخدمون بعد",
   "users.emptyDesc": "أضف أول موظف للبدء",
-
   "roles.title": "الأدوار والصلاحيات",
   "roles.subtitle": "كل عمود يمثل دورًا. حدّد الإجراءات المسموح بها له.",
   "roles.action": "الإجراء",
@@ -247,7 +232,6 @@
   "roles.emptyTitle": "لا توجد أدوار",
   "roles.emptyDesc": "أنشئ دورًا قبل تحديد صلاحياته",
   "roles.emptyMatrix": "لا توجد إجراءات للعرض",
-
   "locked.title": "الطلب رقم 1042 · الطاولة 7",
   "locked.subtitle": "تمت الطباعة الساعة 14:05. لم يعد ممكنًا تغيير بعض الحقول.",
   "locked.printed": "مطبوع",
@@ -268,7 +252,6 @@
   "locked.action.discount": "الخصم",
   "locked.emptyTitle": "الطلب غير موجود",
   "locked.emptyDesc": "قد يكون الطلب قد نُقل أو أُغلق",
-
   "approval.title": "مطلوب موافقة المدير",
   "approval.desc": "اطلب من المدير إدخال رمزه السري لـ{action}.",
   "approval.pin": "الرمز السري للمدير",
@@ -286,7 +269,6 @@
   "approval.needReason": "اختر سببًا",
   "approval.hint": "الرمز التجريبي: 1234",
   "approval.manager": "منى ك. (مدير)",
-
   "audit.title": "سجل التدقيق",
   "audit.subtitle": "كل تغيير مهم بكلمات واضحة",
   "audit.viewChanges": "عرض التغييرات",
@@ -322,11 +304,8 @@
   "audit.event.loginFailed": "فشل تسجيل دخول {user}: كلمة المرور غير صحيحة",
   "audit.event.approvalDenied": "تم رفض موافقة المدير على الطلب رقم 1042 بعد 3 محاولات رمز خاطئة",
   "audit.actor.system": "النظام",
-
   "nav.platform": "أساس المنصة — مراجعة العميل",
-
   "common.backToPlatform": "العودة إلى أساس المنصة",
-
   "plat.hub.title": "أساس المنصة",
   "plat.hub.subtitle": "كيف يُبنى نظام الفرع ويتصل ويُثبَّت ويظهر",
   "plat.hub.flowNote": "المسار الرئيسي: اقرأ كيف يعمل ← ثبّت فرعًا ← اختبر الطابعة والدرج ← افحص الاتصال ← راجع قواعد التصميم",
@@ -341,7 +320,6 @@
   "plat.hub.designSystem": "قواعد التصميم",
   "plat.hub.designSystemDesc": "الألوان والمسافات وأحجام اللمس وحالات الشاشة بالعربية والإنجليزية",
   "plat.hub.step": "الخطوة {n}",
-
   "arch.title": "كيف يعمل نظام الفرع",
   "arch.subtitle": "شرح مبسّط. مسودة ليؤكدها العميل.",
   "arch.branch": "فرعك",
@@ -363,7 +341,6 @@
   "arch.q4.body": "يرى فريق الدعم سطر حالة بسيطًا. لا تُعرض التفاصيل التقنية للكاشير أبدًا.",
   "arch.emptyTitle": "لا يوجد ما يُعرض بعد",
   "arch.emptyDesc": "سيظهر الشرح هنا بعد كتابته",
-
   "integ.title": "حالة الاتصال",
   "integ.subtitle": "سطر حالة واضح لكل نظام خارجي. يظهر لفريق الدعم فقط.",
   "integ.scenario": "حالة للتجربة",
@@ -385,7 +362,6 @@
   "integ.hint.failing": "لا شيء يصل. البيع غير متأثر. اتصل بالدعم إذا استمر أكثر من 30 دقيقة.",
   "integ.emptyTitle": "لا توجد أنظمة خارجية متصلة",
   "integ.emptyDesc": "ستُعرض الأنظمة هنا بعد ربطها بهذا الفرع",
-
   "dev.title": "اختبار الطابعة ودرج النقدية",
   "dev.subtitle": "استخدمه بعد إعداد فرع أو تغيير جهاز",
   "dev.printTitle": "طابعة الإيصالات",
@@ -410,7 +386,6 @@
   "dev.time": "وقت الاختبار {time}",
   "dev.emptyTitle": "لم يتم العثور على أجهزة",
   "dev.emptyDesc": "وصّل طابعة أو درج نقدية ثم افتح هذه الصفحة مرة أخرى",
-
   "inst.title": "مثبّت الفرع",
   "inst.subtitle": "ثلاث خطوات. تحتاج فقط إلى رمز الفرع.",
   "inst.step1": "رمز الفرع",
@@ -444,7 +419,6 @@
   "inst.retry": "حاول مرة أخرى",
   "inst.emptyTitle": "لا شيء للتثبيت",
   "inst.emptyDesc": "هذا الكمبيوتر مُعدّ بالفعل كفرع",
-
   "ds.title": "قواعد التصميم",
   "ds.subtitle": "نفس العناصر في كل شاشات نقطة البيع، بالعربية والإنجليزية",
   "ds.colors": "الألوان",
@@ -476,7 +450,6 @@
   "ds.type.small": "نص صغير للتلميحات",
   "ds.emptyTitle": "لا توجد قواعد تصميم منشورة",
   "ds.emptyDesc": "ستظهر هنا بعد اعتمادها",
-
   "common.nextStep": "التالي: {step}",
   "common.deactivate": "تعطيل",
   "common.activate": "تفعيل",
@@ -493,5 +466,30 @@
   "audit.cat.people": "الأشخاص والأدوار",
   "audit.cat.orders": "الطلبات",
   "audit.cat.signin": "تسجيل الدخول",
-  "audit.noMatch": "لا توجد سجلات مطابقة لهذه التصفية"
+  "audit.noMatch": "لا توجد سجلات مطابقة لهذه التصفية",
+  "admin.loading": "جارٍ التحميل…",
+  "admin.refresh": "تحديث",
+  "admin.error.title": "تعذّر الوصول إلى خادم الفرع",
+  "admin.error.retry": "إعادة المحاولة",
+  "admin.forbidden.title": "ليس لديك صلاحية",
+  "admin.forbidden.desc": "اطلب من المدير منحك هذه الصلاحية.",
+  "admin.integrations.title": "الأنظمة المتصلة",
+  "admin.integrations.subtitle": "الحالة المباشرة لكل نظام خارجي يتصل به الفرع",
+  "admin.integrations.empty": "لا توجد أنظمة خارجية مُعدّة",
+  "admin.integrations.checkedAt": "آخر فحص {time}",
+  "admin.integrations.neverChecked": "لم يتم الفحص بعد",
+  "admin.integrations.status.connected": "متصل",
+  "admin.integrations.status.pending": "قيد الانتظار",
+  "admin.integrations.status.failed": "فشل",
+  "admin.printTest.title": "اختبار الطباعة",
+  "admin.printTest.subtitle": "أرسل إيصال اختبار لكل طابعة أو افتح درج النقدية",
+  "admin.printTest.empty": "لا توجد طابعات أو أدراج نقدية مُعدّة",
+  "admin.printTest.online": "متصل",
+  "admin.printTest.offline": "غير متصل",
+  "admin.printTest.print": "طباعة اختبار",
+  "admin.printTest.openDrawer": "فتح الدرج",
+  "admin.printTest.sent": "تم الإرسال إلى {name}",
+  "admin.printTest.kind.receipt-printer": "طابعة إيصالات",
+  "admin.printTest.kind.kitchen-printer": "طابعة المطبخ",
+  "admin.printTest.kind.cash-drawer": "درج النقدية"
 }

@@ -4,10 +4,8 @@
   "nav.checkPayment": "Check & Payment — Client Review",
   "nav.takeaway": "Takeaway — Client Review",
   "nav.delivery": "Delivery — Client Review",
-
   "common.backToNewOrder": "Back to New Order",
   "common.staffName": "Ahmed S.",
-
   "home.title": "New Order",
   "home.subtitle": "Choose how this order is being placed",
   "home.kpi.occupiedTables": "Occupied Tables",
@@ -37,11 +35,9 @@
   "home.backOffice.reportsSub": "Sales & shift summaries",
   "home.backOffice.hr": "HR",
   "home.backOffice.hrSub": "Attendance & staff",
-
   "table.available": "Available",
   "table.occupied": "Occupied",
   "table.reserved": "Reserved",
-
   "openOrder.title": "Select a Table",
   "openOrder.subtitle": "Dine-in · 12 tables · check the boxes to merge two or more occupied tables",
   "openOrder.mergeTables": "Merge Tables",
@@ -70,7 +66,6 @@
   "openOrder.action.mergeTable": "Merge Table",
   "openOrder.action.cancelOrder": "Cancel Order",
   "openOrder.sheetDescription": "Order details and actions for this table",
-
   "checkPayment.orderTitle": "Order {orderNumber}",
   "checkPayment.status.awaitingPayment": "Awaiting Payment",
   "checkPayment.meta": "Table {table} · Dine-in · opened {time} · {staff}",
@@ -102,14 +97,12 @@
   "checkPayment.historyEntry": "{method} · EGP {amount}",
   "checkPayment.historyMeta": "{time} · {staff}",
   "checkPayment.void": "Void",
-
   "takeaway.title": "Takeaway Order",
   "takeaway.customerName": "Customer name",
   "takeaway.customerNamePlaceholder": "Walk-in / phone name",
   "takeaway.phoneNumber": "Phone number",
   "takeaway.phoneNumberPlaceholder": "01x xxx xxxx",
   "takeaway.openOrder": "Open Order",
-
   "delivery.title": "Delivery Order Details",
   "delivery.zone": "Delivery zone",
   "delivery.zoneValue": "Maadi Corniche · Z2",
@@ -121,9 +114,7 @@
   "delivery.addressPlaceholder": "12 Nile St, Apt 6",
   "delivery.openQuestion": "Open question — Q42: zone→branch mapping still undecided",
   "delivery.confirmOpenOrder": "Confirm & Open Order",
-
   "nav.admin": "Users, Roles & Audit — Client Review",
-
   "common.back": "Back",
   "common.save": "Save changes",
   "common.cancel": "Cancel",
@@ -135,7 +126,6 @@
   "common.inactive": "Inactive",
   "common.retry": "Try again",
   "common.backToAdmin": "Back to Users, Roles & Audit",
-
   "state.label": "Preview state",
   "state.ready": "Normal",
   "state.loading": "Loading",
@@ -147,12 +137,10 @@
   "state.errorDesc": "Check the connection and try again. Nothing was changed.",
   "state.deniedTitle": "You don't have access to this screen",
   "state.deniedDesc": "Ask a manager or an administrator to give your role this permission.",
-
   "role.waiter": "Waiter",
   "role.cashier": "Cashier",
   "role.supervisor": "Supervisor",
   "role.manager": "Manager",
-
   "admin.hub.title": "Users, Roles & Audit",
   "admin.hub.subtitle": "Set up the branch, the people who work in it, what each role can do, and see who changed what",
   "admin.hub.flowNote": "Main flow: sign in → add a user → change role permissions → try a locked order → approve as manager → read the audit log",
@@ -169,7 +157,6 @@
   "admin.hub.lockedDesc": "Printed order fields and the manager PIN popup",
   "admin.hub.audit": "Audit log",
   "admin.hub.auditDesc": "Timeline of changes with before and after",
-
   "branch.title": "Branch & outlets",
   "branch.subtitle": "These details appear on receipts and reports",
   "branch.profile": "Branch profile",
@@ -199,7 +186,6 @@
   "branch.dialog.desc": "Give the outlet a name and a short code staff can recognise",
   "branch.emptyTitle": "No outlets yet",
   "branch.emptyDesc": "Add the first outlet so staff can be assigned to it",
-
   "users.title": "Users",
   "users.subtitle": "Staff who can sign in to the POS",
   "users.add": "Add user",
@@ -222,7 +208,6 @@
   "users.error.default": "Choose a default outlet",
   "users.emptyTitle": "No users yet",
   "users.emptyDesc": "Add your first staff member to get started",
-
   "roles.title": "Roles & permissions",
   "roles.subtitle": "Each column is a role. Tick the actions it is allowed to do.",
   "roles.action": "Action",
@@ -247,7 +232,6 @@
   "roles.emptyTitle": "No roles defined",
   "roles.emptyDesc": "Create a role before setting its permissions",
   "roles.emptyMatrix": "No actions to show",
-
   "locked.title": "Order #1042 · Table 7",
   "locked.subtitle": "Printed at 14:05. Some fields can no longer be changed.",
   "locked.printed": "Printed",
@@ -268,7 +252,6 @@
   "locked.action.discount": "Discount",
   "locked.emptyTitle": "Order not found",
   "locked.emptyDesc": "This order may have been moved or closed",
-
   "approval.title": "Manager approval needed",
   "approval.desc": "Ask a manager to enter their PIN to {action}.",
   "approval.pin": "Manager PIN",
@@ -286,7 +269,6 @@
   "approval.needReason": "Choose a reason",
   "approval.hint": "Demo PIN: 1234",
   "approval.manager": "Mona K. (Manager)",
-
   "audit.title": "Audit log",
   "audit.subtitle": "Every important change, in plain words",
   "audit.viewChanges": "View changes",
@@ -322,11 +304,8 @@
   "audit.event.loginFailed": "Failed sign-in for {user}: wrong password",
   "audit.event.approvalDenied": "Manager approval was refused for order #1042 after 3 wrong PIN tries",
   "audit.actor.system": "System",
-
   "nav.platform": "Platform Foundation — Client Review",
-
   "common.backToPlatform": "Back to Platform Foundation",
-
   "plat.hub.title": "Platform Foundation",
   "plat.hub.subtitle": "How the branch system is built, connected, installed and styled",
   "plat.hub.flowNote": "Main flow: read how it works → install a branch → test the printer and drawer → check the connection → review the design rules",
@@ -341,7 +320,6 @@
   "plat.hub.designSystem": "Design rules",
   "plat.hub.designSystemDesc": "Colors, spacing, touch sizes and screen states in Arabic and English",
   "plat.hub.step": "Step {n}",
-
   "arch.title": "How the branch system works",
   "arch.subtitle": "A plain-language overview. Draft for the client to confirm.",
   "arch.branch": "Your branch",
@@ -363,7 +341,6 @@
   "arch.q4.body": "Support staff see a simple status line. Cashiers are never shown technical details.",
   "arch.emptyTitle": "Nothing to show yet",
   "arch.emptyDesc": "The overview will appear here once it has been written",
-
   "integ.title": "Connection status",
   "integ.subtitle": "A plain status line per outside system. Visible to support staff only.",
   "integ.scenario": "Example situation",
@@ -385,7 +362,6 @@
   "integ.hint.failing": "Nothing is getting through. Selling is not affected. Call support if it lasts more than 30 minutes.",
   "integ.emptyTitle": "No outside systems connected",
   "integ.emptyDesc": "Systems will be listed here once they are linked to this branch",
-
   "dev.title": "Printer & cash drawer test",
   "dev.subtitle": "Use this after setting up a branch or changing a device",
   "dev.printTitle": "Receipt printer",
@@ -410,7 +386,6 @@
   "dev.time": "Tested at {time}",
   "dev.emptyTitle": "No devices found",
   "dev.emptyDesc": "Connect a printer or cash drawer, then open this page again",
-
   "inst.title": "Branch installer",
   "inst.subtitle": "Three steps. You only need the branch code.",
   "inst.step1": "Branch code",
@@ -444,7 +419,6 @@
   "inst.retry": "Try again",
   "inst.emptyTitle": "Nothing to install",
   "inst.emptyDesc": "This computer is already set up as a branch",
-
   "ds.title": "Design rules",
   "ds.subtitle": "The same building blocks on every POS screen, in Arabic and English",
   "ds.colors": "Colors",
@@ -476,7 +450,6 @@
   "ds.type.small": "Small text for hints",
   "ds.emptyTitle": "No design rules published",
   "ds.emptyDesc": "They will appear here once they are approved",
-
   "common.nextStep": "Next: {step}",
   "common.deactivate": "Deactivate",
   "common.activate": "Activate",
@@ -493,5 +466,30 @@
   "audit.cat.people": "People & roles",
   "audit.cat.orders": "Orders",
   "audit.cat.signin": "Sign-in",
-  "audit.noMatch": "No entries match these filters"
+  "audit.noMatch": "No entries match these filters",
+  "admin.loading": "Loading…",
+  "admin.refresh": "Refresh",
+  "admin.error.title": "Couldn't reach the branch server",
+  "admin.error.retry": "Try again",
+  "admin.forbidden.title": "You don't have access",
+  "admin.forbidden.desc": "Ask a manager to grant you this permission.",
+  "admin.integrations.title": "Connected systems",
+  "admin.integrations.subtitle": "Live status of each outside system this branch talks to",
+  "admin.integrations.empty": "No outside systems are configured",
+  "admin.integrations.checkedAt": "Checked at {time}",
+  "admin.integrations.neverChecked": "Not checked yet",
+  "admin.integrations.status.connected": "Connected",
+  "admin.integrations.status.pending": "Waiting",
+  "admin.integrations.status.failed": "Failed",
+  "admin.printTest.title": "Print test",
+  "admin.printTest.subtitle": "Send a test slip to each printer or open a cash drawer",
+  "admin.printTest.empty": "No printers or cash drawers are set up",
+  "admin.printTest.online": "Online",
+  "admin.printTest.offline": "Offline",
+  "admin.printTest.print": "Print test",
+  "admin.printTest.openDrawer": "Open drawer",
+  "admin.printTest.sent": "Sent to {name}",
+  "admin.printTest.kind.receipt-printer": "Receipt printer",
+  "admin.printTest.kind.kitchen-printer": "Kitchen printer",
+  "admin.printTest.kind.cash-drawer": "Cash drawer"
 }
