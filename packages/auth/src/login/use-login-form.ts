@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { isAuthError, useSession } from "@maharaja/auth";
-import { validateLoginForm, type LoginFormErrors, type LoginFormValues } from "../domain/login-form";
+import { isAuthError } from "../domain/errors";
+import { useSession } from "../session/auth-session-provider";
+import { validateLoginForm, type LoginFormErrors, type LoginFormValues } from "./login-form";
 
 const initialValues: LoginFormValues = {
   email: "",

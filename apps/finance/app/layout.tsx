@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { AppPreferencesProvider, AppToaster, ThemeProvider } from "@maharaja/ui";
+import { AppPreferencesProvider, AppToaster, SyncedDirectionProvider, ThemeProvider } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import "@maharaja/ui/globals.css";
 import "./globals.css";
+import { AppProviders } from "./providers";
 
 export const metadata: Metadata = {
   title: "Maharaja Finance",
@@ -34,8 +35,10 @@ export default async function RootLayout({
       <body>
         <ThemeProvider initialTheme={theme}>
           <AppPreferencesProvider initialLanguage={lang}>
-            <AppToaster />
-            {children}
+            <SyncedDirectionProvider>
+              <AppToaster />
+              <AppProviders>{children}</AppProviders>
+            </SyncedDirectionProvider>
           </AppPreferencesProvider>
         </ThemeProvider>
       </body>
