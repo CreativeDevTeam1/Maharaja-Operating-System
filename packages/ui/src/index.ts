@@ -52,7 +52,6 @@ export * from "./components/kbd";
 export * from "./components/label";
 export * from "./components/lifecycle-actions";
 export * from "./components/lock";
-export * from "./components/login-screen";
 export * from "./components/mega-filter";
 export * from "./components/menubar";
 export * from "./components/native-select";
