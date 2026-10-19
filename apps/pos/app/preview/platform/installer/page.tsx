@@ -160,7 +160,7 @@ export default function InstallerPreview() {
                   <p className="font-semibold">{t("inst.done.title", { code: normalized })}</p>
                   <p className="mt-1 text-sm text-muted-foreground">{t("inst.done.desc")}</p>
                   <Button asChild className={cn("mt-3 w-full", touch.primary)}>
-                    <Link href="/preview/platform/device-test">{t("inst.done.next")}</Link>
+                    <Link href="/admin/print-test">{t("inst.done.next")}</Link>
                   </Button>
                 </div>
               ) : null}

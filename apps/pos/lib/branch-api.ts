@@ -17,6 +17,11 @@ export type IntegrationResponse = {
   status: IntegrationStatus;
   /** ISO timestamp of the last health check, null if never checked. */
   lastCheckedAt: string | null;
+  /** ISO timestamps of the last message sent to / received from the system, null if none yet. */
+  lastSentAt: string | null;
+  lastReceivedAt: string | null;
+  /** Messages queued and not yet delivered. */
+  waiting: number;
   /** Backend-composed reason when status is "failed". */
   message: string | null;
 };

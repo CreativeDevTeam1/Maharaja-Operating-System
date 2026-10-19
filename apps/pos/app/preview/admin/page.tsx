@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronLeft, ClipboardList, Lock, ShieldCheck, Store, Users } from "lucide-react";
+import { ChevronLeft, ClipboardList, KeyRound, Lock, ShieldCheck, Store, Users } from "lucide-react";
 import { AppNavbar } from "@maharaja/ui";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 
 const STEPS = [
+  { href: "/login?next=/preview/admin", icon: KeyRound, key: "login" },
   { href: "/preview/admin/branch", icon: Store, key: "branch" },
   { href: "/preview/admin/users", icon: Users, key: "users" },
   { href: "/preview/admin/roles", icon: ShieldCheck, key: "roles" },
