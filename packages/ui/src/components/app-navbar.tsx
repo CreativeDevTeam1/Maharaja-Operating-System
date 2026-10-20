@@ -17,9 +17,11 @@ import { useTheme } from "#providers/theme-provider";
 
 type AppNavbarProps = {
   appName: string;
+  /** App-specific controls shown before the theme and language buttons, e.g. an outlet picker. */
+  actions?: React.ReactNode;
 };
 
-function AppNavbar({ appName }: AppNavbarProps) {
+function AppNavbar({ appName, actions }: AppNavbarProps) {
   const { theme, setTheme } = useTheme();
   const { language, toggleLanguage } = useLanguagePreference();
   const messages = useAccessibilityMessages();
@@ -49,6 +51,7 @@ function AppNavbar({ appName }: AppNavbarProps) {
           </div>
 
           <div className="flex items-center gap-1.5">
+            {actions}
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button

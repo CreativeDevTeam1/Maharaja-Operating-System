@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeftRight, ChevronLeft } from "lucide-react";
 import {
-  AppNavbar,
   Badge,
   Button,
   Card,
@@ -17,6 +16,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@maharaja/ui";
+import { PosNavbar } from "@/components/pos-navbar";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 
 type LineItem = {
@@ -74,7 +74,7 @@ export default function CheckPaymentPreview() {
 
   return (
     <main className="min-h-screen bg-primary/[0.02] text-foreground">
-      <AppNavbar appName={t("nav.checkPayment")} />
+      <PosNavbar appName={t("nav.checkPayment")} />
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
         <Link
           href="/preview"

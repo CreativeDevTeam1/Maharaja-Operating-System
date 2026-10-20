@@ -4,19 +4,16 @@ import * as React from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, ShieldOff } from "lucide-react";
 import { ApiError } from "@maharaja/api/errors";
-import {
-  AppNavbar,
-  Button,
-  CardSkeleton,
-  EmptyState,
-  ErrorState,
-} from "@maharaja/ui";
+import type { PermissionCheck } from "@maharaja/auth";
+import { Button, CardSkeleton, EmptyState, ErrorState, notify } from "@maharaja/ui";
+import { PosNavbar } from "@/components/pos-navbar";
+import { RouteGuard } from "@/lib/guards";
 import { touch } from "@/lib/touch";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 
-type QueryState<T> = { data?: T; error?: unknown; reload: () => void };
+export type QueryState<T> = { data?: T; error?: unknown; reload: () => void; setData: (data: T) => void };
 
-/** Loads `fetcher` once on mount; `reload` refetches. */
+/** Loads `fetcher` once on mount; `reload` refetches, `setData` swaps in a locally updated copy. */
 export function useBranchQuery<T>(fetcher: () => Promise<T>): QueryState<T> {
   const [state, setState] = React.useState<{ data?: T; error?: unknown }>({});
   const [attempt, setAttempt] = React.useState(0);
@@ -40,29 +37,42 @@ export function useBranchQuery<T>(fetcher: () => Promise<T>): QueryState<T> {
       setState({});
       setAttempt((n) => n + 1);
     },
+    setData: (data) => setState({ data }),
   };
 }
 
+/** Runs a write call; on failure shows the server's (already translated) message and returns false. */
+export async function attempt<T>(call: () => Promise<T>): Promise<{ ok: true; value: T } | { ok: false; error: unknown }> {
+  try {
+    return { ok: true, value: await call() };
+  } catch (error) {
+    notify.error(error instanceof Error ? error.message : String(error));
+    return { ok: false, error };
+  }
+}
+
 /** Renders loading / no-permission / error / empty, or `children` once there is data. */
-export function QueryView<T extends unknown[]>({
+export function QueryView<T>({
   query,
   emptyTitle,
+  emptyDesc,
+  emptyIcon,
+  emptyAction,
+  isEmpty = (data) => Array.isArray(data) && data.length === 0,
   children,
 }: {
   query: QueryState<T>;
   emptyTitle: string;
+  emptyDesc?: string;
+  emptyIcon?: React.ElementType;
+  emptyAction?: React.ReactNode;
+  isEmpty?: (data: T) => boolean;
   children: (data: T) => React.ReactNode;
 }) {
   const { t } = usePosTranslation();
 
   if (query.error instanceof ApiError && query.error.status === 403) {
-    return (
-      <EmptyState
-        icon={ShieldOff}
-        title={t("admin.forbidden.title")}
-        description={t("admin.forbidden.desc")}
-      />
-    );
+    return <EmptyState icon={ShieldOff} title={t("admin.forbidden.title")} description={t("admin.forbidden.desc")} />;
   }
   if (query.error) {
     return (
@@ -74,9 +84,10 @@ export function QueryView<T extends unknown[]>({
       />
     );
   }
-  if (!query.data)
-    return <CardSkeleton lines={3} loadingLabel={t("admin.loading")} />;
-  if (query.data.length === 0) return <EmptyState title={emptyTitle} />;
+  if (query.data === undefined) return <CardSkeleton lines={3} loadingLabel={t("admin.loading")} />;
+  if (isEmpty(query.data)) {
+    return <EmptyState icon={emptyIcon} title={emptyTitle} description={emptyDesc} action={emptyAction} />;
+  }
   return <>{children(query.data)}</>;
 }
 
@@ -88,20 +99,17 @@ const SCENARIOS = [
   { key: "denied", cookie: "forbidden", label: "state.denied" },
 ] as const;
 
-/** Lets a reviewer flip the mock branch server between states. Hidden once a real branch server URL is set. */
+/** Lets a reviewer flip the stand-in branch server between states. Hidden once a real branch server URL is set. */
 function ScenarioSwitch({ onChange }: { onChange: () => void }) {
   const { t } = usePosTranslation();
-  const [active, setActive] = React.useState<string>("ready");
-
-  React.useEffect(() => {
-    // start every visit from the normal state so the buttons match what the page shows
-    document.cookie = "pos-mock-scenario=; path=/; max-age=0";
-  }, []);
+  // the chosen state sticks across screens, so the buttons read it back from the cookie
+  const [active, setActive] = React.useState<string>(
+    () => SCENARIOS.find((s) => s.cookie && document.cookie.includes(`pos-mock-scenario=${s.cookie}`))?.key ?? "ready",
+  );
 
   if (process.env.NEXT_PUBLIC_BRANCH_API_URL) return null;
 
   function pick(s: (typeof SCENARIOS)[number]) {
-    // cookieStore is the non-mutating way to write a cookie; the mock route reads it on the next request
     void (s.cookie ? cookieStore.set("pos-mock-scenario", s.cookie) : cookieStore.delete("pos-mock-scenario")).then(onChange);
     setActive(s.key);
   }
@@ -112,17 +120,9 @@ function ScenarioSwitch({ onChange }: { onChange: () => void }) {
       aria-label={t("state.label")}
       className="mt-3 flex flex-wrap items-center gap-1.5 rounded-lg border border-dashed border-border bg-muted/30 p-1.5"
     >
-      <span className="px-2 text-xs font-medium text-muted-foreground">
-        {t("state.label")}
-      </span>
+      <span className="px-2 text-xs font-medium text-muted-foreground">{t("state.label")}</span>
       {SCENARIOS.map((s) => (
-        <Button
-          key={s.key}
-          size="sm"
-          variant={active === s.key ? "default" : "ghost"}
-          aria-pressed={active === s.key}
-          onClick={() => pick(s)}
-        >
+        <Button key={s.key} size="sm" variant={active === s.key ? "default" : "ghost"} aria-pressed={active === s.key} onClick={() => pick(s)}>
           {t(s.label)}
         </Button>
       ))}
@@ -130,46 +130,62 @@ function ScenarioSwitch({ onChange }: { onChange: () => void }) {
   );
 }
 
-/** Shared frame for the branch-server admin pages: title, way back, state switch, next step. */
+/** Shared frame for the branch-server screens: guard, title, way back, state switch, next step. */
 export function AdminPage({
   title,
   subtitle,
   query,
+  permission,
+  back,
   next,
+  actions,
+  width = "max-w-3xl",
+  appName,
   children,
 }: {
   title: string;
   subtitle: string;
   query: { reload: () => void };
-  next: { href: string; label: string };
+  /** Who may open the screen; everyone else gets the no-permission state. */
+  permission: PermissionCheck;
+  back?: { href: string; label: string };
+  next?: { href: string; label: string };
+  actions?: React.ReactNode;
+  width?: string;
+  appName?: string;
   children: React.ReactNode;
 }) {
   const { t } = usePosTranslation();
   return (
     <main className="min-h-screen bg-background text-foreground">
-      <AppNavbar appName={title} />
-      <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+      <PosNavbar appName={appName ?? title} />
+      <div className={`mx-auto px-4 py-10 sm:px-6 ${width}`}>
         <Link
-          href="/preview/platform"
+          href={back?.href ?? "/preview/platform"}
           className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
         >
-          <ChevronLeft className="size-4 rtl:rotate-180" />{" "}
-          {t("common.backToPlatform")}
+          <ChevronLeft className="size-4 rtl:rotate-180" /> {back?.label ?? t("common.backToPlatform")}
         </Link>
-        <div className="mt-4">
-          <h1 className="!text-lg !leading-normal font-semibold">{title}</h1>
-          <p className="text-sm text-muted-foreground">{subtitle}</p>
+        <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="!text-lg !leading-normal font-semibold">{title}</h1>
+            <p className="text-sm text-muted-foreground">{subtitle}</p>
+          </div>
+          {actions}
         </div>
-        <ScenarioSwitch onChange={query.reload} />
-        <div className="mt-4">{children}</div>
-        <div className="mt-6 flex justify-end">
-          <Button asChild className={touch.comfortable}>
-            <Link href={next.href}>
-              {t("common.nextStep", { step: next.label })}{" "}
-              <ChevronRight className="rtl:rotate-180" />
-            </Link>
-          </Button>
-        </div>
+        <RouteGuard check={permission}>
+          <ScenarioSwitch onChange={query.reload} />
+          <div className="mt-4">{children}</div>
+          {next ? (
+            <div className="mt-6 flex justify-end">
+              <Button asChild className={touch.comfortable}>
+                <Link href={next.href}>
+                  {t("common.nextStep", { step: next.label })} <ChevronRight className="rtl:rotate-180" />
+                </Link>
+              </Button>
+            </div>
+          ) : null}
+        </RouteGuard>
       </div>
     </main>
   );

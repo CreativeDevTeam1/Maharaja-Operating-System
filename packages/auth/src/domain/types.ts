@@ -5,7 +5,11 @@ export type AuthRole =
   | "kitchen_manager"
   | "general_manager"
   | "factory_operator"
-  | "finance_reviewer";
+  | "finance_reviewer"
+  | "pos_waiter"
+  | "pos_cashier"
+  | "pos_supervisor"
+  | "pos_manager";
 
 export type AuthPermission = string;
 

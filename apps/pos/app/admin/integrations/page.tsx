@@ -8,6 +8,7 @@ import {
   type IntegrationStatus,
 } from "@/lib/branch-api";
 import { usePosTranslation } from "@/lib/use-pos-translation";
+import { can } from "@/lib/auth";
 import { AdminPage, QueryView, useBranchQuery } from "../admin-query";
 
 const BADGE: Record<IntegrationStatus, "success" | "warning" | "destructive"> =
@@ -72,6 +73,7 @@ export default function IntegrationsPage() {
       title={t("admin.integrations.title")}
       subtitle={t("admin.integrations.subtitle")}
       query={query}
+      permission={can("admin.integrations")}
       next={{
         href: "/preview/platform/design-system",
         label: t("plat.hub.designSystem"),

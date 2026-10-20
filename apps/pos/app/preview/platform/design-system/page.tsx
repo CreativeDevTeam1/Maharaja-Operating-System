@@ -5,7 +5,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle, EmptyState, ErrorStat
 import { cn } from "@maharaja/ui/lib/utils";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { touch, TOUCH_PX } from "@/lib/touch";
-import { PreviewPage } from "../../admin/_parts";
+import { PreviewPage } from "@/components/preview-page";
 
 const COLORS = [
   { key: "primary", swatch: "bg-primary" },

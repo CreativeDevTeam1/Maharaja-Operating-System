@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import {
-  AppNavbar,
   Button,
   Card,
   CardContent,
@@ -11,6 +10,7 @@ import {
   CardTitle,
   Input,
 } from "@maharaja/ui";
+import { PosNavbar } from "@/components/pos-navbar";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 
 function Field({ label, placeholder }: { label: string; placeholder: string }) {
@@ -27,7 +27,7 @@ export default function TakeawayPreview() {
 
   return (
     <main className="min-h-screen bg-primary/[0.02] text-foreground">
-      <AppNavbar appName={t("nav.takeaway")} />
+      <PosNavbar appName={t("nav.takeaway")} />
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <Link
           href="/preview"

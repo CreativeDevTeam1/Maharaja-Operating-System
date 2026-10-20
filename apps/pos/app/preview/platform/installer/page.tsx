@@ -7,7 +7,7 @@ import { Button, Card, CardContent, Input, Label } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { touch } from "@/lib/touch";
-import { PreviewPage } from "../../admin/_parts";
+import { PreviewPage } from "@/components/preview-page";
 
 const CODE_PATTERN = /^BR-\d{3}$/i;
 const PROGRESS = ["check", "connect", "data", "devices", "finish"] as const;
@@ -56,6 +56,7 @@ export default function InstallerPreview() {
     <PreviewPage
       appNameKey="nav.platform"
       back={{ href: "/preview/platform", label: t("common.backToPlatform") }}
+      next={{ href: "/admin/print-test", label: t("admin.printTest.title") }}
       title={t("inst.title")}
       subtitle={t("inst.subtitle")}
       width="max-w-xl"

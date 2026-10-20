@@ -3,7 +3,7 @@
 import { ArrowLeftRight, Building2, Computer, Network, Printer, Tablet, Banknote } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@maharaja/ui";
 import { usePosTranslation } from "@/lib/use-pos-translation";
-import { PreviewPage } from "../../admin/_parts";
+import { PreviewPage } from "@/components/preview-page";
 
 const BRANCH_PARTS = [
   { icon: Tablet, key: "arch.tablets" },
@@ -19,6 +19,7 @@ export default function ArchitecturePreview() {
     <PreviewPage
       appNameKey="nav.platform"
       back={{ href: "/preview/platform", label: t("common.backToPlatform") }}
+      next={{ href: "/preview/platform/installer", label: t("inst.title") }}
       title={t("arch.title")}
       subtitle={t("arch.subtitle")}
       emptyIcon={Network}

@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeftRight, Check, ChevronLeft, Merge, X } from "lucide-react";
 import {
-  AppNavbar,
   Badge,
   Button,
   Card,
@@ -22,6 +21,7 @@ import {
   SheetTitle,
   TooltipProvider,
 } from "@maharaja/ui";
+import { PosNavbar } from "@/components/pos-navbar";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import type { PosTranslator } from "@/lib/use-pos-translation";
 
@@ -150,7 +150,7 @@ export default function OpenOrderPreview() {
 
   return (
     <main className="min-h-screen bg-primary/[0.02] text-foreground">
-      <AppNavbar appName={t("nav.dineIn")} />
+      <PosNavbar appName={t("nav.dineIn")} />
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
         <Link
           href="/preview"

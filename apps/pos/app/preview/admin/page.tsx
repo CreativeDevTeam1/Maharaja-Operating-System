@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ChevronLeft, ClipboardList, KeyRound, Lock, ShieldCheck, Store, Users } from "lucide-react";
-import { AppNavbar } from "@maharaja/ui";
+import { PosNavbar } from "@/components/pos-navbar";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 
 const STEPS = [
@@ -19,7 +19,7 @@ export default function AdminHubPreview() {
 
   return (
     <main className="min-h-screen bg-primary/[0.02] text-foreground">
-      <AppNavbar appName={t("nav.admin")} />
+      <PosNavbar appName={t("nav.admin")} />
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <Link
           href="/preview"

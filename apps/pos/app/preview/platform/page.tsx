@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ChevronLeft, Network, Palette, Plug, Printer, Wrench } from "lucide-react";
-import { AppNavbar } from "@maharaja/ui";
+import { PosNavbar } from "@/components/pos-navbar";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 
 const STEPS = [
@@ -18,7 +18,7 @@ export default function PlatformHubPreview() {
 
   return (
     <main className="min-h-screen bg-primary/[0.02] text-foreground">
-      <AppNavbar appName={t("nav.platform")} />
+      <PosNavbar appName={t("nav.platform")} />
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <Link
           href="/preview"

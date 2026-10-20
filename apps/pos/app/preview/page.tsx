@@ -4,7 +4,6 @@ import { useRef } from "react";
 import Link from "next/link";
 import { ChevronRight, ClipboardList, Lock, UtensilsCrossed, Wallet } from "lucide-react";
 import {
-  AppNavbar,
   BoxIcon,
   ChartBarIncreasingIcon,
   CookingPotIcon,
@@ -15,6 +14,7 @@ import {
   UsersIcon,
   WalletIcon,
 } from "@maharaja/ui";
+import { PosNavbar } from "@/components/pos-navbar";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 
 /** Shared shape of every lucide-animated icon's imperative handle. */
@@ -64,7 +64,7 @@ export default function OrderEntryPreview() {
 
   return (
     <main className="min-h-screen bg-primary/[0.02] text-foreground">
-      <AppNavbar appName={t("nav.orderEntry")} />
+      <PosNavbar appName={t("nav.orderEntry")} />
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <div>
           <h1 className="!text-lg !leading-normal font-semibold">{t("home.title")}</h1>

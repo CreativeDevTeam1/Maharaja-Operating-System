@@ -7,7 +7,7 @@ import { Badge, Button } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import { touch } from "@/lib/touch";
 import { branchApi, type DeviceResponse } from "@/lib/branch-api";
-import { DEVICES_TEST, usePosCan } from "@/lib/auth";
+import { can, usePosCan } from "@/lib/auth";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { AdminPage, QueryView, useBranchQuery } from "../admin-query";
 
@@ -16,7 +16,7 @@ type Result = { ok: boolean; message: string; time: string };
 export default function PrintTestPage() {
   const { t, language } = usePosTranslation();
   const query = useBranchQuery(branchApi.listDevices);
-  const canTest = usePosCan(DEVICES_TEST);
+  const canTest = usePosCan(can("admin.devices"));
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [result, setResult] = React.useState<Result | null>(null);
 
@@ -53,6 +53,7 @@ export default function PrintTestPage() {
       title={t("admin.printTest.title")}
       subtitle={t("admin.printTest.subtitle")}
       query={query}
+      permission={can("admin.devices")}
       next={{
         href: "/admin/integrations",
         label: t("admin.integrations.title"),

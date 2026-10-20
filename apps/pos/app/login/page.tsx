@@ -3,9 +3,8 @@
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
-import { useSession } from "@maharaja/auth";
+import { InvalidCredentialsError, useSession } from "@maharaja/auth";
 import {
-  AppNavbar,
   Button,
   Field,
   FieldError,
@@ -16,6 +15,7 @@ import {
   InputGroupInput,
 } from "@maharaja/ui";
 import { touch } from "@/lib/touch";
+import { PosNavbar } from "@/components/pos-navbar";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 
 export default function PosLoginPage() {
@@ -46,12 +46,13 @@ export default function PosLoginPage() {
       await login({ email: email.trim(), password });
       router.replace(next?.startsWith("/") ? next : "/preview");
     } catch (error) {
-      // ponytail: mock repository only throws on bad credentials; map real error codes when the API lands
       setErrors({
         form:
-          error instanceof Error && error.message
+          error instanceof InvalidCredentialsError
             ? t("login.error.invalid")
-            : t("login.error.generic"),
+            : error instanceof Error && error.message
+              ? error.message
+              : t("login.error.generic"),
       });
       setBusy(false);
     }
@@ -59,7 +60,7 @@ export default function PosLoginPage() {
 
   return (
     <main className="min-h-screen bg-primary/[0.02] text-foreground">
-      <AppNavbar appName={t("login.title")} />
+      <PosNavbar appName={t("login.title")} />
       <div className="mx-auto flex max-w-sm flex-col px-4 py-16">
         <div className="rounded-2xl border border-border/60 bg-card p-8 shadow-xl shadow-black/5">
           <h1 className="!text-lg !leading-normal font-semibold">
