@@ -3,14 +3,12 @@
 import * as React from "react";
 import { AppNavbar, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@maharaja/ui";
 import { useSession } from "@maharaja/auth";
-import { branchApi, type MyOutlet } from "@/lib/branch-api";
+import { branchApi, OUTLET_KEY, type MyOutlet } from "@/lib/branch-api";
 import { usePosTranslation } from "@/lib/use-pos-translation";
-
-const STORAGE_KEY = "pos-outlet";
 
 function readStored() {
   try {
-    return window.localStorage.getItem(STORAGE_KEY);
+    return window.localStorage.getItem(OUTLET_KEY);
   } catch {
     return null;
   }
@@ -18,7 +16,7 @@ function readStored() {
 
 /** Switches the outlet the user is working in. Not rendered when they only have one. */
 function OutletPicker() {
-  const { t, language } = usePosTranslation();
+  const { t } = usePosTranslation();
   const { status } = useSession();
   const [outlets, setOutlets] = React.useState<MyOutlet[]>([]);
   const [current, setCurrent] = React.useState("");
@@ -42,13 +40,13 @@ function OutletPicker() {
 
   if (outlets.length < 2) return null;
 
+  // the token carries the outlet's permissions, so switching gets a new token and reloads the screen
   function pick(id: string) {
     setCurrent(id);
-    try {
-      window.localStorage.setItem(STORAGE_KEY, id);
-    } catch {
-      // storage blocked: the choice lasts until reload
-    }
+    branchApi.selectOutlet(id).then(
+      () => window.location.reload(),
+      () => setCurrent(current),
+    );
   }
 
   return (
@@ -59,7 +57,7 @@ function OutletPicker() {
       <SelectContent>
         {outlets.map((o) => (
           <SelectItem key={o.id} value={o.id}>
-            {language === "ar" ? o.nameAr : o.name}
+            {o.name}
           </SelectItem>
         ))}
       </SelectContent>

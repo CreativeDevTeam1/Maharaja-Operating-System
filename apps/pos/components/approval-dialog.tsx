@@ -11,6 +11,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Input,
   InputOTP,
   InputOTPGroup,
   InputOTPSlot,
@@ -41,9 +42,11 @@ export function ApprovalDialog({
   /** What is being approved. Null keeps the dialog closed. */
   request: ApprovalRequest | null;
   onClose: () => void;
-  onApproved: (request: ApprovalRequest) => void;
+  /** `approver` is the manager's name as the server knows them. */
+  onApproved: (request: ApprovalRequest, approver: string) => void;
 }) {
   const { t } = usePosTranslation();
+  const [approver, setApprover] = React.useState("");
   const [pin, setPin] = React.useState("");
   const [reason, setReason] = React.useState("");
   const [message, setMessage] = React.useState<string | null>(null);
@@ -54,6 +57,7 @@ export function ApprovalDialog({
   React.useEffect(() => {
     if (!request) return;
     const frame = window.requestAnimationFrame(() => {
+      setApprover("");
       setPin("");
       setReason("");
       setMessage(null);
@@ -64,16 +68,18 @@ export function ApprovalDialog({
 
   async function approve() {
     if (!request || lockedOut || busy) return;
+    if (!approver.trim()) return setMessage(t("approval.needApprover"));
     if (pin.length < 4) return setMessage(t("approval.needPin"));
     if (!reason) return setMessage(t("approval.needReason"));
     setBusy(true);
     try {
-      await branchApi.approve({ ...request, pin, reason });
-      onApproved(request);
+      const name = await branchApi.approve({ ...request, approver, pin, reason });
+      onApproved(request, name);
     } catch (error) {
       setPin("");
       setMessage(error instanceof Error ? error.message : t("admin.error.title"));
-      if (error instanceof ApiError && error.status === 423) setLockedOut(true);
+      // the server reports a locked PIN as a 403 whose code says "locked"
+      if (error instanceof ApiError && /LOCKED/.test(error.code ?? "")) setLockedOut(true);
     } finally {
       setBusy(false);
     }
@@ -89,6 +95,10 @@ export function ApprovalDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="approver">{t("approval.approver")}</Label>
+            <Input id="approver" dir="ltr" autoComplete="off" value={approver} disabled={lockedOut} onChange={(e) => setApprover(e.target.value)} />
+          </div>
           <div className="space-y-1.5">
             <Label>{t("approval.pin")}</Label>
             <div className="flex">

@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { usePosTranslation } from "./use-pos-translation";
-import { PERMISSIONS } from "./permissions";
 
 /**
  * Turns an audit entry from the server (codes and plain names) into words.
@@ -11,31 +10,32 @@ import { PERMISSIONS } from "./permissions";
 export function useAuditText() {
   const { t } = usePosTranslation();
 
+  /** The catalogue wording for `key`, or the raw server value when we have none yet. */
+  const word = React.useCallback((key: string, fallback: string) => (t(key) === key ? fallback : t(key)), [t]);
+
   const param = React.useCallback(
     (name: string, value: string) => {
-      if (name === "role" || name === "from" || name === "to") return t(`role.${value}`);
-      if (name === "permission") {
-        const permission = PERMISSIONS.find((p) => p.code === value);
-        return permission ? t(permission.key) : value;
-      }
-      if (name === "reason") return t(`approval.reason.${value}`);
+      if (name === "entity") return word(`audit.entity.${value}`, value);
+      if (name === "operation") return word(`audit.op.${value}`, value);
+      if (name === "action") return word(`locked.action.${value}`, value);
+      if (name === "reason") return word(`approval.reason.${value}`, value);
       return value;
     },
-    [t],
+    [word],
   );
 
   const actor = React.useCallback((value: string) => (value === "system" ? t("audit.actor.system") : value), [t]);
+  const fieldLabel = React.useCallback((field: string) => word(`audit.field.${field}`, field), [word]);
 
   const change = React.useCallback(
     (field: string, value: string) => {
       if (value === "—") return value;
-      if (field === "role") return t(`role.${value}`);
-      if (field === "access" || field === "orderStatus") return t(`audit.value.${value}`);
-      if (field === "status") return t(`audit.value.${value}`);
-      if (field === "reason") return t(`approval.reason.${value}`);
+      if (field === "IsActive") return t(value.toLowerCase() === "true" ? "audit.value.active" : "audit.value.inactive");
+      if (field === "Action") return param("action", value);
+      if (field === "Reason") return param("reason", value);
       return value;
     },
-    [t],
+    [t, param],
   );
 
   const sentence = React.useCallback(
@@ -44,5 +44,5 @@ export function useAuditText() {
     [t, param],
   );
 
-  return { sentence, actor, change };
+  return { sentence, actor, change, fieldLabel };
 }

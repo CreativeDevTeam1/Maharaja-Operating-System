@@ -8,6 +8,7 @@ import {
   BrowserSessionStorage,
   InvalidCredentialsError,
   type AuthRepository,
+  type AuthRole,
   type AuthSession,
   type PermissionCheck,
   useSession,
@@ -16,7 +17,7 @@ import { branchApi } from "./branch-api";
 
 const TWELVE_HOURS = 1000 * 60 * 60 * 12;
 
-/** Signs in against the branch server. The server decides who the user is and what they may do. */
+/** Signs in against the Maharaja API. The server decides who the user is and what they may do. */
 class PosAuthRepository implements AuthRepository {
   async login({ email, password }: { email: string; password: string }) {
     try {
@@ -24,7 +25,7 @@ class PosAuthRepository implements AuthRepository {
       const now = Date.now();
       const expiresAt = new Date(now + TWELVE_HOURS).toISOString();
       const session: AuthSession = {
-        user: { id: user.id, name: user.name, email: user.username, role: `pos_${user.role}`, permissions: user.permissions },
+        user: { id: user.id, name: user.name, email: user.username, role: `pos_${user.role}` as AuthRole, permissions: user.permissions },
         tokens: { accessToken: token, tokenType: "Bearer", expiresAt },
         issuedAt: new Date(now).toISOString(),
         expiresAt,

@@ -1,22 +1,28 @@
-import type { RoleId } from "./branch-api";
+/**
+ * The screens ask "can this user do X" with the codes below. The real API hands out its own codes
+ * (`pos_users.manage`, `users.read`, ...), so `toScreenCodes` translates once, at sign-in.
+ */
+export function toScreenCodes(real: string[], hasOutlet: boolean) {
+  const has = (...codes: string[]) => codes.some((c) => real.includes(c));
+  const codes = new Set<string>();
+  if (has("pos_users.manage")) codes.add("admin.users");
+  if (has("pos_audit.read")) codes.add("admin.audit");
+  // ponytail: devices and integrations have no back-end permission yet; branch managers get them.
+  if (has("pos_branches.read", "pos_branches.manage")) ["admin.branch", "admin.devices", "admin.integrations"].forEach((c) => codes.add(c));
+  if (has("pos_approvals.grant")) codes.add("approval.grant");
+  if (has("users.read", "users.manage")) codes.add("admin.roles");
+  // ponytail: no order endpoints yet, so anyone working an outlet may *ask* for a void or discount;
+  // the manager approval is what the real API enforces.
+  if (hasOutlet) ["order.create", "order.voidItem", "order.discount"].forEach((c) => codes.add(c));
+  return [...codes];
+}
 
-export const ROLE_IDS: RoleId[] = ["waiter", "cashier", "supervisor", "manager"];
-
-/** Labels for the permission codes the branch server hands out. The server owns who has what. */
-export const PERMISSIONS = [
-  { code: "order.create", key: "roles.perm.createOrder", group: "roles.group.orders" },
-  { code: "order.voidItem", key: "roles.perm.voidItem", group: "roles.group.orders" },
-  { code: "order.discount", key: "roles.perm.discount", group: "roles.group.orders" },
-  { code: "payment.take", key: "roles.perm.takePayment", group: "roles.group.payments" },
-  { code: "payment.refund", key: "roles.perm.refund", group: "roles.group.payments" },
-  { code: "payment.reprint", key: "roles.perm.reprint", group: "roles.group.payments" },
-  { code: "cash.openDrawer", key: "roles.perm.openDrawer", group: "roles.group.cash" },
-  { code: "cash.closeShift", key: "roles.perm.closeShift", group: "roles.group.cash" },
-  { code: "admin.users", key: "roles.perm.manageUsers", group: "roles.group.admin" },
-  { code: "admin.audit", key: "roles.perm.viewAudit", group: "roles.group.admin" },
-  { code: "admin.devices", key: "roles.perm.devices", group: "roles.group.admin" },
-  { code: "admin.integrations", key: "roles.perm.integrations", group: "roles.group.admin" },
+/** The POS roles the back end seeds, with their fixed ids (PosAdmin cannot list roles, so they are known here). */
+export const POS_ROLES = [
+  { id: "11111111-0000-0000-0000-000000000005", name: "Cashier" },
+  { id: "11111111-0000-0000-0000-000000000006", name: "OutletManager" },
+  { id: "11111111-0000-0000-0000-000000000007", name: "PosAdmin" },
 ] as const;
 
-/** A manager can never lose these, or nobody could fix a permission mistake. */
-export const MANAGER_PROTECTED = ["admin.users", "admin.audit"];
+/** A POS admin can never lose these, or nobody could fix a permission mistake. */
+export const ADMIN_PROTECTED = ["pos_users.manage", "pos_audit.read", "pos_branches.manage"];

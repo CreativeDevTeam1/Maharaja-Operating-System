@@ -4,20 +4,20 @@ import * as React from "react";
 import { ShieldCheck } from "lucide-react";
 import { Button, Card, CardContent, notify, PermissionMatrix } from "@maharaja/ui";
 import { can } from "@/lib/auth";
-import { branchApi, type RoleId, type RoleMatrix } from "@/lib/branch-api";
-import { MANAGER_PROTECTED, PERMISSIONS, ROLE_IDS } from "@/lib/permissions";
+import { branchApi, type RoleMatrix } from "@/lib/branch-api";
+import { ADMIN_PROTECTED } from "@/lib/permissions";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { AdminPage, attempt, QueryView, useBranchQuery } from "@/app/admin/admin-query";
 
-type Matrix = Record<RoleId, string[]>;
+type Matrix = Record<string, string[]>;
 
-function changedRoles(saved: Matrix, draft: Matrix) {
-  return ROLE_IDS.filter((role) => saved[role].length !== draft[role].length || saved[role].some((c) => !draft[role].includes(c)));
+function changedRoles(ids: string[], saved: Matrix, draft: Matrix) {
+  return ids.filter((role) => saved[role].length !== draft[role].length || saved[role].some((c) => !draft[role].includes(c)));
 }
 
-function countChanges(saved: Matrix, draft: Matrix) {
+function countChanges(ids: string[], saved: Matrix, draft: Matrix) {
   let count = 0;
-  for (const role of ROLE_IDS) {
+  for (const role of ids) {
     const before = new Set(saved[role]);
     const after = new Set(draft[role]);
     count += [...after].filter((p) => !before.has(p)).length + [...before].filter((p) => !after.has(p)).length;
@@ -27,19 +27,21 @@ function countChanges(saved: Matrix, draft: Matrix) {
 
 function RoleEditor({ data, onSaved }: { data: RoleMatrix; onSaved: (matrix: RoleMatrix) => void }) {
   const { t } = usePosTranslation();
-  const [draft, setDraft] = React.useState<Matrix>(data.roles as Matrix);
+  const [draft, setDraft] = React.useState<Matrix>(data.grants);
   const [notice, setNotice] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
-  const saved = data.roles as Matrix;
+  const saved = data.grants;
+  const ids = data.roles.map((r) => r.id);
+  // the server's English name is the fallback for anything the catalogues don't know yet
+  const label = (key: string, fallback: string) => (t(key) === key ? fallback : t(key));
 
-  const roles = ROLE_IDS.map((id) => ({ id, name: t(`role.${id}`) }));
-  const permissions = PERMISSIONS.filter((p) => data.permissions.includes(p.code)).map((p) => ({ code: p.code, name: t(p.key), group: t(p.group) }));
-  const pending = countChanges(saved, draft);
+  const roles = data.roles.map((r) => ({ id: r.id, name: label(`role.${r.name}`, r.name) }));
+  const permissions = data.permissions.map((p) => ({ code: p.code, name: label(`roles.perm.${p.code}`, p.name), group: t("roles.group.pos") }));
+  const pending = countChanges(ids, saved, draft);
 
-  function onChange(roleId: string, code: string, checked: boolean) {
-    const role = roleId as RoleId;
-    // Managers can never lose these two, or nobody could fix a mistake.
-    if (role === "manager" && !checked && MANAGER_PROTECTED.includes(code)) return setNotice(true);
+  function onChange(role: string, code: string, checked: boolean) {
+    // The POS admin role can never lose these, or nobody could fix a mistake.
+    if (data.roles.find((r) => r.id === role)?.name === "PosAdmin" && !checked && ADMIN_PROTECTED.includes(code)) return setNotice(true);
     setNotice(false);
     setDraft((current) => ({
       ...current,
@@ -50,14 +52,14 @@ function RoleEditor({ data, onSaved }: { data: RoleMatrix; onSaved: (matrix: Rol
   async function save() {
     setBusy(true);
     let latest = saved;
-    for (const role of changedRoles(saved, draft)) {
+    for (const role of changedRoles(ids, saved, draft)) {
       const result = await attempt(() => branchApi.saveRole(role, draft[role]));
       if (!result.ok) break;
       latest = { ...latest, [role]: draft[role] };
     }
     setBusy(false);
-    if (latest !== saved) onSaved({ ...data, roles: latest });
-    if (changedRoles(latest, draft).length === 0) notify.success(t("common.saved"));
+    if (latest !== saved) onSaved({ ...data, grants: latest });
+    if (changedRoles(ids, latest, draft).length === 0) notify.success(t("common.saved"));
   }
 
   return (
@@ -105,7 +107,7 @@ export default function RolesPage() {
       title={t("roles.title")}
       subtitle={t("roles.subtitle")}
       query={query}
-      permission={can("admin.users")}
+      permission={can("admin.roles")}
       back={{ href: "/preview/admin", label: t("common.backToAdmin") }}
       next={{ href: "/preview/admin/order-locked", label: t("admin.hub.locked") }}
       appName={t("nav.admin")}
@@ -116,9 +118,9 @@ export default function RolesPage() {
         emptyTitle={t("roles.emptyTitle")}
         emptyDesc={t("roles.emptyDesc")}
         emptyIcon={ShieldCheck}
-        isEmpty={(data) => data.permissions.length === 0}
+        isEmpty={(data) => !data || data.permissions.length === 0}
       >
-        {(data) => <RoleEditor data={data} onSaved={query.setData} />}
+        {(data) => (data ? <RoleEditor data={data} onSaved={query.setData} /> : null)}
       </QueryView>
     </AdminPage>
   );

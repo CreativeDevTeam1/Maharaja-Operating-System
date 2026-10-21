@@ -7,11 +7,25 @@ import { ApiError } from "@maharaja/api/errors";
 import type { PermissionCheck } from "@maharaja/auth";
 import { Button, CardSkeleton, EmptyState, ErrorState, notify } from "@maharaja/ui";
 import { PosNavbar } from "@/components/pos-navbar";
+import { forcedError } from "@/lib/branch-api";
 import { RouteGuard } from "@/lib/guards";
 import { touch } from "@/lib/touch";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 
 export type QueryState<T> = { data?: T; error?: unknown; reload: () => void; setData: (data: T) => void };
+
+/** The state the reviewer picked in the switch, kept in a cookie so it sticks across screens. */
+const scenario = () => (typeof document === "undefined" ? undefined : /pos-mock-scenario=(\w+)/.exec(document.cookie)?.[1]);
+
+/** Runs `fetcher`, then bends the answer to the state picked in the switch. Works against any server. */
+async function withScenario<T>(fetcher: () => Promise<T>): Promise<T> {
+  const state = scenario();
+  if (state === "loading") await new Promise((r) => setTimeout(r, 6000));
+  if (state === "forbidden") throw forcedError(403);
+  if (state === "error") throw forcedError(500);
+  const data = await fetcher();
+  return state === "empty" ? ((Array.isArray(data) ? [] : null) as T) : data;
+}
 
 /** Loads `fetcher` once on mount; `reload` refetches, `setData` swaps in a locally updated copy. */
 export function useBranchQuery<T>(fetcher: () => Promise<T>): QueryState<T> {
@@ -20,7 +34,7 @@ export function useBranchQuery<T>(fetcher: () => Promise<T>): QueryState<T> {
 
   React.useEffect(() => {
     let live = true;
-    fetcher().then(
+    withScenario(fetcher).then(
       (data) => live && setState({ data }),
       (error) => live && setState({ error }),
     );
@@ -99,15 +113,13 @@ const SCENARIOS = [
   { key: "denied", cookie: "forbidden", label: "state.denied" },
 ] as const;
 
-/** Lets a reviewer flip the stand-in branch server between states. Hidden once a real branch server URL is set. */
+/** Lets a reviewer force a screen into loading / empty / error / no-permission without touching the server. */
 function ScenarioSwitch({ onChange }: { onChange: () => void }) {
   const { t } = usePosTranslation();
   // the chosen state sticks across screens, so the buttons read it back from the cookie
   const [active, setActive] = React.useState<string>(
     () => SCENARIOS.find((s) => s.cookie && document.cookie.includes(`pos-mock-scenario=${s.cookie}`))?.key ?? "ready",
   );
-
-  if (process.env.NEXT_PUBLIC_BRANCH_API_URL) return null;
 
   function pick(s: (typeof SCENARIOS)[number]) {
     void (s.cookie ? cookieStore.set("pos-mock-scenario", s.cookie) : cookieStore.delete("pos-mock-scenario")).then(onChange);
@@ -146,8 +158,8 @@ export function AdminPage({
   title: string;
   subtitle: string;
   query: { reload: () => void };
-  /** Who may open the screen; everyone else gets the no-permission state. */
-  permission: PermissionCheck;
+  /** Who may open the screen; everyone else gets the no-permission state. Omit for "anyone signed in". */
+  permission?: PermissionCheck;
   back?: { href: string; label: string };
   next?: { href: string; label: string };
   actions?: React.ReactNode;

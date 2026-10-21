@@ -13,7 +13,7 @@ export function Can({ check, children }: { check: PermissionCheck; children: Rea
 }
 
 /** Route guard: sends anonymous users to /login, shows the no-permission state to everyone else who lacks access. */
-export function RouteGuard({ check, children }: { check: PermissionCheck; children: React.ReactNode }) {
+export function RouteGuard({ check, children }: { check?: PermissionCheck; children: React.ReactNode }) {
   const { t } = usePosTranslation();
   const { status, can } = useSession();
 

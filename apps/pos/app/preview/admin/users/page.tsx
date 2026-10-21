@@ -31,60 +31,63 @@ import {
   TableRow,
 } from "@maharaja/ui";
 import { can } from "@/lib/auth";
-import { branchApi, type Outlet, type PosUser, type RoleId } from "@/lib/branch-api";
+import { branchApi, type Outlet, type PosUser } from "@/lib/branch-api";
 import { Can } from "@/lib/guards";
 import { outletLabel } from "@/lib/outlets";
-import { ROLE_IDS } from "@/lib/permissions";
+import { POS_ROLES } from "@/lib/permissions";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { AdminPage, attempt, QueryView, useBranchQuery } from "@/app/admin/admin-query";
 
-type Draft = { id: string | null; name: string; username: string; role: RoleId; outlets: string[]; defaultOutlet: string };
+type Draft = { id: string | null; name: string; username: string; email: string; password: string; roleId: string; outlets: string[] };
 
-const EMPTY_DRAFT: Draft = { id: null, name: "", username: "", role: "waiter", outlets: [], defaultOutlet: "" };
+const EMPTY_DRAFT: Draft = { id: null, name: "", username: "", email: "", password: "", roleId: POS_ROLES[0].id, outlets: [] };
 
 function UserGrid({ users, outlets, onChange }: { users: PosUser[]; outlets: Outlet[]; onChange: (users: PosUser[]) => void }) {
-  const { t, language } = usePosTranslation();
+  const { t } = usePosTranslation();
   const [draft, setDraft] = React.useState<Draft | null>(null);
   const [submitted, setSubmitted] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [query, setQuery] = React.useState("");
   const visible = users.filter((u) => `${u.name} ${u.username}`.toLowerCase().includes(query.trim().toLowerCase()));
-  const activeManagers = users.filter((u) => u.role === "manager" && u.active).length;
 
   const outletName = (id: string) => {
     const outlet = outlets.find((o) => o.id === id);
-    return outlet ? outletLabel(outlet, language) : id;
+    return outlet ? outletLabel(outlet) : id;
   };
-  const outletOptions = outlets.filter((o) => o.active).map((o) => ({ value: o.id, label: outletLabel(o, language) }));
-
-  async function toggleActive(user: PosUser) {
-    const result = await attempt(() => branchApi.updateUser(user.id, { active: !user.active }));
-    if (result.ok) onChange(users.map((u) => (u.id === user.id ? result.value : u)));
-  }
+  const outletOptions = outlets.filter((o) => o.active).map((o) => ({ value: o.id, label: outletLabel(o) }));
+  const roleLabel = (name: string) => {
+    const text = t(`role.${name}`);
+    return text === `role.${name}` ? name : text;
+  };
 
   function openDialog(next: Draft) {
     setSubmitted(false);
     setDraft(next);
   }
 
-  // Keep the default outlet valid: it must always be one of the selected outlets.
-  function setOutlets(selected: string[]) {
-    setDraft((d) => {
-      if (!d) return d;
-      const defaultOutlet = selected.includes(d.defaultOutlet) ? d.defaultOutlet : (selected[0] ?? "");
-      return { ...d, outlets: selected, defaultOutlet };
-    });
-  }
+  const missing = (d: Draft) => ({
+    name: !d.name.trim(),
+    username: !d.username.trim(),
+    email: !d.email.trim(),
+    password: d.password.length < 8,
+    outlets: d.outlets.length === 0,
+  });
 
   async function save() {
     setSubmitted(true);
-    if (!draft || !draft.name.trim() || draft.outlets.length === 0 || !draft.defaultOutlet) return;
-    const input = { name: draft.name.trim(), username: draft.username.trim(), role: draft.role, outlets: draft.outlets, defaultOutlet: draft.defaultOutlet };
+    if (!draft) return;
+    const bad = missing(draft);
+    if (draft.id ? bad.outlets : Object.values(bad).some(Boolean)) return;
     setBusy(true);
-    const result = await attempt(() => (draft.id ? branchApi.updateUser(draft.id, input) : branchApi.addUser(input)));
+    const editing = draft.id ? users.find((u) => u.id === draft.id) : undefined;
+    const result = await attempt(() =>
+      editing
+        ? branchApi.updateUser(editing, { roleId: draft.roleId, outlets: draft.outlets })
+        : branchApi.addUser({ name: draft.name.trim(), username: draft.username.trim(), email: draft.email.trim(), password: draft.password, roleId: draft.roleId, outlets: draft.outlets }),
+    );
     setBusy(false);
     if (!result.ok) return;
-    onChange(draft.id ? users.map((u) => (u.id === draft.id ? result.value : u)) : [...users, result.value]);
+    onChange(editing ? users.map((u) => (u.id === editing.id ? result.value : u)) : [...users, result.value]);
     setDraft(null);
   }
 
@@ -102,6 +105,7 @@ function UserGrid({ users, outlets, onChange }: { users: PosUser[]; outlets: Out
       </Button>
     </Can>
   );
+  const bad = draft ? missing(draft) : null;
 
   return (
     <>
@@ -118,8 +122,6 @@ function UserGrid({ users, outlets, onChange }: { users: PosUser[]; outlets: Out
                 <TableHead>{t("users.name")}</TableHead>
                 <TableHead>{t("users.role")}</TableHead>
                 <TableHead>{t("users.outlets")}</TableHead>
-                <TableHead>{t("users.defaultOutlet")}</TableHead>
-                <TableHead>{t("common.status")}</TableHead>
                 <TableHead>{t("common.actions")}</TableHead>
               </TableRow>
             </TableHeader>
@@ -130,7 +132,7 @@ function UserGrid({ users, outlets, onChange }: { users: PosUser[]; outlets: Out
                     <div className="font-medium">{user.name}</div>
                     <div dir="ltr" className="text-start text-xs text-muted-foreground">{user.username}</div>
                   </TableCell>
-                  <TableCell>{t(`role.${user.role}`)}</TableCell>
+                  <TableCell>{roleLabel(user.role)}</TableCell>
                   <TableCell className="whitespace-normal">
                     <div className="flex flex-wrap gap-1">
                       {user.outlets.map((id) => (
@@ -138,31 +140,14 @@ function UserGrid({ users, outlets, onChange }: { users: PosUser[]; outlets: Out
                       ))}
                     </div>
                   </TableCell>
-                  <TableCell>{outletName(user.defaultOutlet)}</TableCell>
-                  <TableCell>
-                    <Badge variant={user.active ? "success" : "secondary"}>
-                      {user.active ? t("common.active") : t("common.inactive")}
-                    </Badge>
-                  </TableCell>
                   <TableCell>
                     <Can check={can("admin.users")}>
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() =>
-                          openDialog({ id: user.id, name: user.name, username: user.username, role: user.role, outlets: user.outlets, defaultOutlet: user.defaultOutlet })
-                        }
+                        onClick={() => openDialog({ id: user.id, name: user.name, username: user.username, email: "", password: "", roleId: user.roleId, outlets: user.outlets })}
                       >
                         <Pencil /> {t("common.edit")}
-                      </Button>{" "}
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={user.active && user.role === "manager" && activeManagers <= 1}
-                        title={user.active && user.role === "manager" && activeManagers <= 1 ? t("users.lastManager") : undefined}
-                        onClick={() => toggleActive(user)}
-                      >
-                        {user.active ? t("common.deactivate") : t("common.activate")}
                       </Button>
                     </Can>
                   </TableCell>
@@ -178,29 +163,44 @@ function UserGrid({ users, outlets, onChange }: { users: PosUser[]; outlets: Out
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{draft?.id ? t("users.dialog.editTitle") : t("users.dialog.addTitle")}</DialogTitle>
-            <DialogDescription>{t("users.dialog.desc")}</DialogDescription>
+            <DialogDescription>{draft?.id ? t("users.dialog.editDesc") : t("users.dialog.desc")}</DialogDescription>
           </DialogHeader>
-          {draft ? (
+          {draft && bad ? (
             <div className="space-y-3">
               <div className="space-y-1.5">
                 <Label htmlFor="user-name">{t("users.name")}</Label>
-                <Input id="user-name" value={draft.name} aria-invalid={submitted && !draft.name.trim()} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
-                {fieldError(submitted && !draft.name.trim(), "users.error.name")}
+                <Input id="user-name" value={draft.name} disabled={Boolean(draft.id)} aria-invalid={submitted && bad.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+                {fieldError(submitted && bad.name && !draft.id, "users.error.name")}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="user-username">{t("users.username")}</Label>
-                <Input id="user-username" dir="ltr" value={draft.username} onChange={(e) => setDraft({ ...draft, username: e.target.value })} />
+                <Input id="user-username" dir="ltr" value={draft.username} disabled={Boolean(draft.id)} aria-invalid={submitted && bad.username} onChange={(e) => setDraft({ ...draft, username: e.target.value })} />
+                {fieldError(submitted && bad.username && !draft.id, "users.error.username")}
               </div>
+              {draft.id ? null : (
+                <>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="user-email">{t("users.email")}</Label>
+                    <Input id="user-email" dir="ltr" type="email" value={draft.email} aria-invalid={submitted && bad.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} />
+                    {fieldError(submitted && bad.email, "users.error.email")}
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="user-password">{t("users.password")}</Label>
+                    <Input id="user-password" dir="ltr" type="password" autoComplete="new-password" value={draft.password} aria-invalid={submitted && bad.password} onChange={(e) => setDraft({ ...draft, password: e.target.value })} />
+                    {fieldError(submitted && bad.password, "users.error.password")}
+                  </div>
+                </>
+              )}
               <div className="space-y-1.5">
                 <Label>{t("users.role")}</Label>
-                <Select value={draft.role} onValueChange={(role) => setDraft({ ...draft, role: role as RoleId })}>
+                <Select value={draft.roleId} onValueChange={(roleId) => setDraft({ ...draft, roleId })}>
                   <SelectTrigger aria-label={t("users.role")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {ROLE_IDS.map((id) => (
-                      <SelectItem key={id} value={id}>
-                        {t(`role.${id}`)}
+                    {POS_ROLES.filter((r) => r.name !== "PosAdmin").map((r) => (
+                      <SelectItem key={r.id} value={r.id}>
+                        {roleLabel(r.name)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -214,30 +214,11 @@ function UserGrid({ users, outlets, onChange }: { users: PosUser[]; outlets: Out
                   placeholder={t("users.outletsPlaceholder")}
                   options={outletOptions}
                   value={draft.outlets}
-                  onValueChange={setOutlets}
+                  onValueChange={(outlets) => setDraft({ ...draft, outlets })}
                   summaryLabel={(count) => t("users.outletsSummary", { count })}
                   clearLabel={t("users.clear")}
                 />
-                {fieldError(submitted && draft.outlets.length === 0, "users.error.outlets")}
-              </div>
-              <div className="space-y-1.5">
-                <Label>{t("users.defaultOutlet")}</Label>
-                <Select value={draft.defaultOutlet} disabled={draft.outlets.length === 0} onValueChange={(defaultOutlet) => setDraft({ ...draft, defaultOutlet })}>
-                  <SelectTrigger aria-label={t("users.defaultOutlet")}>
-                    <SelectValue placeholder={t("users.pickDefault")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {outletOptions
-                      .filter((o) => draft.outlets.includes(o.value))
-                      .map((o) => (
-                        <SelectItem key={o.value} value={o.value}>
-                          {o.label}
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-muted-foreground">{t("users.defaultOutletHint")}</p>
-                {fieldError(submitted && draft.outlets.length > 0 && !draft.defaultOutlet, "users.error.default")}
+                {fieldError(submitted && bad.outlets, "users.error.outlets")}
               </div>
             </div>
           ) : null}

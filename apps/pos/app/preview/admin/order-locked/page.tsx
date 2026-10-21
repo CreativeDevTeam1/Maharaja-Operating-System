@@ -93,7 +93,7 @@ export default function OrderLockedPage() {
   const [orderId, setOrderId] = React.useState<string>(ORDERS[0].id);
   const query = useBranchQuery(() => branchApi.getOrder(orderId));
   const [request, setRequest] = React.useState<ApprovalRequest | null>(null);
-  const [done, setDone] = React.useState<ApprovalRequest["action"] | null>(null);
+  const [done, setDone] = React.useState<{ action: ApprovalRequest["action"]; approver: string } | null>(null);
 
   function pick(id: string) {
     setOrderId(id);
@@ -106,7 +106,6 @@ export default function OrderLockedPage() {
       title={t("locked.title")}
       subtitle={t("locked.subtitle")}
       query={query}
-      permission={can("order.create")}
       back={{ href: "/preview/admin", label: t("common.backToAdmin") }}
       next={{ href: "/preview/admin/audit", label: t("admin.hub.audit") }}
       appName={t("nav.admin")}
@@ -124,7 +123,7 @@ export default function OrderLockedPage() {
       {done ? (
         <div role="status" className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-success/30 bg-success/[0.05] p-3 text-sm">
           <CheckCircle2 className="size-4 text-success" />
-          <span className="flex-1">{t("locked.approved", { manager: t("approval.manager"), action: t(`locked.action.${done}`) })}</span>
+          <span className="flex-1">{t("locked.approved", { manager: done.approver, action: t(`locked.action.${done.action}`) })}</span>
           <Can check={can("admin.audit")}>
             <Button size="sm" variant="outline" asChild>
               <Link href="/preview/admin/audit">{t("locked.viewAudit")}</Link>
@@ -140,9 +139,9 @@ export default function OrderLockedPage() {
       <ApprovalDialog
         request={request}
         onClose={() => setRequest(null)}
-        onApproved={(approved) => {
+        onApproved={(approved, approver) => {
           setRequest(null);
-          setDone(approved.action);
+          setDone({ action: approved.action, approver });
           query.reload();
         }}
       />

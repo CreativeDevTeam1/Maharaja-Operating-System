@@ -9,26 +9,21 @@ import { useAuditText } from "@/lib/audit-text";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { AdminPage, QueryView, useBranchQuery } from "@/app/admin/admin-query";
 
-type Category = "people" | "orders" | "signin";
+type Category = "branch" | "people" | "approvals";
 
 const CATEGORY_OF: Record<string, Category> = {
-  roleChanged: "people",
-  userCreated: "people",
-  outletsChanged: "people",
-  userDeactivated: "people",
-  userActivated: "people",
-  permissionGranted: "people",
-  permissionRevoked: "people",
-  orderVoided: "orders",
-  discountApplied: "orders",
-  approvalDenied: "orders",
-  loginFailed: "signin",
+  Branch: "branch",
+  Outlet: "branch",
+  UserOutletAssignment: "people",
+  User: "people",
+  ManagerApproval: "approvals",
+  ManagerPin: "approvals",
 };
-const CATEGORIES: Category[] = ["people", "orders", "signin"];
+const CATEGORIES: Category[] = ["branch", "people", "approvals"];
 
 function ChangesPanel({ entry }: { entry: AuditEntry }) {
   const { t } = usePosTranslation();
-  const { change } = useAuditText();
+  const { change, fieldLabel } = useAuditText();
 
   return (
     <div className="mt-3 grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2">
@@ -38,7 +33,7 @@ function ChangesPanel({ entry }: { entry: AuditEntry }) {
           <dl className="mt-2 space-y-1.5">
             {entry.changes?.map((c) => (
               <div key={c.field}>
-                <dt className="text-xs text-muted-foreground">{t(`audit.field.${c.field}`)}</dt>
+                <dt className="text-xs text-muted-foreground">{fieldLabel(c.field)}</dt>
                 <dd className="text-sm font-medium">{change(c.field, c[side])}</dd>
               </div>
             ))}
@@ -58,7 +53,7 @@ function AuditList({ entries }: { entries: AuditEntry[] }) {
 
   const people = [...new Set(entries.map((e) => actor(e.actor)))];
   const shown = entries.filter(
-    (e) => (category === "all" || CATEGORY_OF[e.event] === category) && (person === "all" || actor(e.actor) === person),
+    (e) => (category === "all" || CATEGORY_OF[e.entity] === category) && (person === "all" || actor(e.actor) === person),
   );
 
   return (
