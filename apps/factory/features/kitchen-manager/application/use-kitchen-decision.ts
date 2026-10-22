@@ -78,7 +78,13 @@ export function useKitchenDecision(requestId: string | null): KitchenDecisionCon
   // against must be the warehouse as it is now, not as it was when the queue last polled.
   // The dialog remounts per request, so mode and flags start fresh without resetting here.
   React.useEffect(() => {
-    void refresh();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void refresh();
+    });
+    return () => {
+      active = false;
+    };
   }, [refresh]);
 
   const setCustomQty = React.useCallback((lineId: string, value: string) => {

@@ -67,7 +67,7 @@ import {
   TablePagination,
   type TablePaginationProps,
 } from "@/components";
-import { backendValueLabel, formatDuration, formatGrams, formatMoney, roleLabel, shortId, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
+import { formatDuration, formatGrams, formatMoney, roleLabel, shortId, toneBadge, toneRowBg, useFactoryTranslation, type Tone } from "@/lib";
 import type { KitchenDiscrepancyDisposition } from "@maharaja/api/factory";
 import { useGeneralManagerWorkspace } from "../application/use-general-manager-workspace";
 import type {

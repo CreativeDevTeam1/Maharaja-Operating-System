@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Combine, Loader2, PackageCheck, Search } from "lucide-react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { ComposeRecipeResponse, RecipeResponse, RecipeSummaryResponse, Sku } from "@maharaja/api/factory";
 import { ProtectedRoute } from "@maharaja/auth";
 import {
@@ -39,9 +40,15 @@ export function ComposeRecipePage({ initialRecipeId = "" }: { initialRecipeId?: 
   const [loadError, setLoadError] = React.useState<string | null>(null);
 
   const [recipeId, setRecipeId] = React.useState(initialRecipeId);
-  const [recipe, setRecipe] = React.useState<RecipeResponse | null>(null);
-  const [recipeLoading, setRecipeLoading] = React.useState(false);
-  const [recipeError, setRecipeError] = React.useState<string | null>(null);
+  const recipeQuery = useQuery({
+    queryKey: ["compose-recipe", recipeId],
+    queryFn: () => recipesApi.get(recipeId),
+    enabled: Boolean(recipeId),
+    placeholderData: keepPreviousData,
+  });
+  const recipe: RecipeResponse | null = recipeId ? (recipeQuery.data ?? null) : null;
+  const recipeLoading = recipeQuery.isFetching;
+  const recipeError = recipeQuery.error ? (recipeQuery.error instanceof Error ? recipeQuery.error.message : "Failed to load recipe.") : null;
 
   const [multiplier, setMultiplier] = React.useState("1");
   const [composing, setComposing] = React.useState(false);
@@ -70,29 +77,9 @@ export function ComposeRecipePage({ initialRecipeId = "" }: { initialRecipeId?: 
     };
   }, []);
 
-  const loadRecipe = React.useCallback((id: string) => {
-    if (!id) {
-      setRecipe(null);
-      return;
-    }
-    setRecipeLoading(true);
-    setRecipeError(null);
-    setResult(null);
-    recipesApi.get(id)
-      .then((loaded) => setRecipe(loaded))
-      .catch((cause) => setRecipeError(cause instanceof Error ? cause.message : "Failed to load recipe."))
-      .finally(() => setRecipeLoading(false));
-  }, []);
-
-  React.useEffect(() => {
-    if (initialRecipeId) loadRecipe(initialRecipeId);
-    // Only on mount — selecting from the dropdown afterwards drives loads itself.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   function selectRecipe(id: string) {
     setRecipeId(id);
-    loadRecipe(id);
+    setResult(null);
   }
 
   const skuById = new Map(skus.map((sku) => [sku.id, sku]));

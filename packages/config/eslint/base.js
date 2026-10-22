@@ -49,6 +49,11 @@ export const baseConfig = [
       "no-empty": ["warn", { allowEmptyCatch: true }],
     },
   },
+  {
+    // CLI demo/verification scripts report to the terminal; printing is their job.
+    files: ["**/scripts/**"],
+    rules: { "no-console": "off" },
+  },
 ];
 
 export default baseConfig;

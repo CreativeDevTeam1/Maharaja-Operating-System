@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Ban, CalendarDays, CircleDollarSign, Plus, ReceiptText, Search, WalletCards } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import type { FactoryExpenseCategory, FactoryExpenseResponse } from "@maharaja/api/factory";
 import { ProtectedRoute, useSession } from "@maharaja/auth";
 import {
@@ -26,8 +27,9 @@ export function FactoryExpensesPage() {
   const { t, dir, language } = useFactoryTranslation();
   const { can } = useSession();
   const canManage = can({ allOf: ["factory_expenses.manage"] });
-  const [rows, setRows] = React.useState<FactoryExpenseResponse[] | null>(null);
-  const [error, setError] = React.useState<string | null>(null);
+  const query = useQuery({ queryKey: ["factory-expenses"], queryFn: () => factoryExpensesApi.list() });
+  const rows: FactoryExpenseResponse[] | null = query.data ?? null;
+  const error = query.error ? (query.error instanceof Error ? query.error.message : t("Could not load factory expenses.", "تعذر تحميل مصروفات المصنع.")) : null;
   const [search, setSearch] = React.useState("");
   const [category, setCategory] = React.useState("all");
   const [status, setStatus] = React.useState("Recorded");
@@ -47,15 +49,7 @@ export function FactoryExpensesPage() {
     dateStyle: "medium", timeZone: "Africa/Cairo",
   }).format(new Date(`${value}T12:00:00Z`)), [language]);
 
-  const load = React.useCallback(async () => {
-    try {
-      setError(null);
-      setRows(await factoryExpensesApi.list());
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t("Could not load factory expenses.", "تعذر تحميل مصروفات المصنع."));
-    }
-  }, [t]);
-  React.useEffect(() => { void load(); }, [load]);
+  const load = query.refetch;
 
   const filtered = React.useMemo(() => {
     const query = search.trim().toLowerCase();

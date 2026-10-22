@@ -149,7 +149,7 @@ function toCreateRequest(draft: RecipeDraft): RecipeCreateRequest {
 }
 
 export function useRecipesWorkspace() {
-  const [state, setState] = React.useState<RecipesState>({ status: "loading", rows: [], selected: null, skus: [], error: null });
+  const [selected, setSelected] = React.useState<RecipesState["selected"]>(null);
   const [draft, setDraft] = React.useState<RecipeDraft>(createEmptyDraft);
   const [touched, setTouched] = React.useState<Record<string, boolean>>({});
   const [versionDraft, setVersionDraft] = React.useState<RecipeVersionDraft | null>(null);
@@ -168,16 +168,11 @@ export function useRecipesWorkspace() {
     },
   });
 
-  React.useEffect(() => {
-    if (query.isLoading) return;
-    if (query.isError) {
-      setState({ status: "error", rows: [], selected: null, skus: [], error: query.error instanceof Error ? query.error.message : "Failed to load recipes." });
-      return;
-    }
-    if (query.data) {
-      setState((current) => ({ status: "ready", rows: query.data.rows, selected: current.selected, skus: query.data.skus, error: null }));
-    }
-  }, [query.isLoading, query.isError, query.data, query.error]);
+  const state: RecipesState = query.isError
+    ? { status: "error", rows: [], selected: null, skus: [], error: query.error instanceof Error ? query.error.message : "Failed to load recipes." }
+    : query.data
+      ? { status: "ready", rows: query.data.rows, selected, skus: query.data.skus, error: null }
+      : { status: "loading", rows: [], selected, skus: [], error: null };
 
   const load = React.useCallback(async () => {
     await query.refetch();
@@ -187,7 +182,7 @@ export function useRecipesWorkspace() {
     setActionError(null);
     try {
       const selected = await repository.get(id);
-      setState((current) => ({ ...current, selected }));
+      setSelected(selected);
       return selected;
     } catch (cause) {
       setActionError(cause instanceof Error ? cause.message : "Failed to load recipe detail.");
@@ -196,7 +191,7 @@ export function useRecipesWorkspace() {
   }, []);
 
   const clearSelection = React.useCallback(() => {
-    setState((current) => ({ ...current, selected: null }));
+    setSelected(null);
     setVersionDraft(null);
   }, []);
 

@@ -74,7 +74,9 @@ function useAttachmentPreview(attachmentId?: string | null) {
 
     let active = true;
     let objectUrl: string | null = null;
-    setPreview({ status: "loading", url: null, fileName: null });
+    queueMicrotask(() => {
+      if (active) setPreview({ status: "loading", url: null, fileName: null });
+    });
 
     attachmentsApi
       .downloadWithName(attachmentId)
@@ -145,7 +147,9 @@ export function SavedReceiptPage() {
   const isVoided = normalizedReceiptStatus === "voided" || normalizedReceiptStatus === "cancelled" || normalizedReceiptStatus === "canceled";
   const canVoid = Boolean(receiptId) && !isVoided && Boolean(user?.permissions.includes("goods_receipts.record"));
   const canAttachSignedReceipt = Boolean(receiptId) && !isVoided && can({ allOf: ["goods_receipts.record"] });
-  const withinEditWindow = receipt ? Date.now() < new Date(receipt.receivedDate).getTime() + 24 * 60 * 60 * 1000 : false;
+  // Read once at mount; render must stay pure.
+  const [openedAt] = React.useState(() => Date.now());
+  const withinEditWindow = receipt ? openedAt < new Date(receipt.receivedDate).getTime() + 24 * 60 * 60 * 1000 : false;
   const canEdit = !isVoided && (user?.role === "general_manager" || user?.role === "inventory_manager");
   const requiresOwnerApproval = !withinEditWindow;
   const hasWacSpike = receipt?.lines.some((line) => line.wacPriceSpike) ?? false;

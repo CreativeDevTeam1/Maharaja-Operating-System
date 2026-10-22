@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { BranchLine } from "../domain/types";
 import { filterDirectDistribution } from "../domain/filters";
 import { branchRequestDispatchService } from "../infrastructure";
 import { useFactoryTranslation } from "../../../lib";

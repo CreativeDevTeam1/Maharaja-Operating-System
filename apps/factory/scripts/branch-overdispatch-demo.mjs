@@ -85,7 +85,6 @@ try {
       lines: [{ skuId: stock.skuId, requestedQtyG: 2000, needByDate: new Date(Date.now() + 86400000).toISOString() }],
     },
   });
-  const line2 = req2.data.lines[0];
   await api(`/api/factory/branch-requests/${req2.data.id}/approve-full`, { token: gm.token, method: "POST", expected: 200 });
 
   const stockBefore = (await api("/api/factory/inventory/current-stock", { token: gm.token })).data

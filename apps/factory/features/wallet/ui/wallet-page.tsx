@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Banknote, CircleDollarSign, HandCoins, Landmark, Plus, Search, TriangleAlert } from "lucide-react";
-import type { WalletPayableResponse, WalletResponse, WalletTransactionResponse } from "@maharaja/api/factory";
+import type { WalletPayableResponse, WalletTransactionResponse } from "@maharaja/api/factory";
 import {
   Button,
   Dialog,
@@ -76,10 +76,6 @@ export function WalletPage() {
     timeStyle: "short",
     timeZone: "Africa/Cairo",
   }).format(new Date(value)), [language]);
-  const date = React.useCallback((value: string | null) => value ? new Intl.DateTimeFormat(language === "ar" ? "ar-EG" : "en-GB", {
-    dateStyle: "medium",
-    timeZone: "Africa/Cairo",
-  }).format(new Date(`${value}T12:00:00Z`)) : "—", [language]);
 
   const filteredTransactions = React.useMemo(() => {
     const query = search.trim().toLowerCase();

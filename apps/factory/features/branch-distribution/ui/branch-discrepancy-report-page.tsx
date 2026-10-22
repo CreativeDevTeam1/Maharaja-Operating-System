@@ -33,7 +33,7 @@ function statusTone(status: string): "success" | "warning" | "info" {
 }
 
 export function BranchDiscrepancyReportPage() {
-  const { t, dir } = useFactoryTranslation();
+  const { t } = useFactoryTranslation();
   const { resolve: resolveLocation } = useLocationNames();
   const report = useBranchDiscrepancyReport();
   const [statusFilter, setStatusFilter] = React.useState(ALL_STATUSES);

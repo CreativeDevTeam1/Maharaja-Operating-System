@@ -38,19 +38,6 @@ export function useKitchenManagerWorkspace(): KitchenManagerWorkspaceController 
     refetchInterval: 15000,
   });
 
-  React.useEffect(() => {
-    if (!query.data) return;
-    setReceivedQtyByLineId((current) => {
-      const next = { ...current };
-      for (const delivery of query.data.deliveries) {
-        for (const line of delivery.lines ?? []) {
-          if (next[line.id] === undefined) next[line.id] = String(line.approvedQtyG);
-        }
-      }
-      return next;
-    });
-  }, [query.data]);
-
   const load = React.useCallback(async () => {
     await query.refetch();
   }, [query]);

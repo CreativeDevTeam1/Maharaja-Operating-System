@@ -55,18 +55,11 @@ function expectedQuantities(batch: ProductionBatchResponse): ConsumeDraft {
   );
 }
 
+const EMPTY_SELECTION = { selected: null, cost: null, deviations: [] };
+const EMPTY_LISTS = { rows: [], recipes: [], skus: [], locations: [] };
+
 export function useProductionBatchesWorkspace() {
-  const [state, setState] = React.useState<ProductionState>({
-    status: "loading",
-    rows: [],
-    selected: null,
-    cost: null,
-    deviations: [],
-    recipes: [],
-    skus: [],
-    locations: [],
-    error: null,
-  });
+  const [selection, setSelection] = React.useState<Pick<ProductionState, "selected" | "cost" | "deviations">>(EMPTY_SELECTION);
   // No default output kitchen: the manager runs every kitchen, so they pick one.
   const [draft, setDraft] = React.useState<ProductionDraft>(emptyDraft);
   const [consumeDrafts, setConsumeDrafts] = React.useState<Record<string, ConsumeDraft>>({});
@@ -96,16 +89,10 @@ export function useProductionBatchesWorkspace() {
     },
   });
 
-  React.useEffect(() => {
-    if (query.isLoading) return;
-    if (query.isError) {
-      setState((current) => ({ ...current, status: "error", error: query.error instanceof Error ? query.error.message : "Failed to load production batches." }));
-      return;
-    }
-    if (query.data) {
-      setState((current) => ({ ...current, status: "ready", ...query.data, error: null }));
-    }
-  }, [query.isLoading, query.isError, query.data, query.error]);
+  const loaded = query.data ?? EMPTY_LISTS;
+  const state: ProductionState = query.isError
+    ? { status: "error", ...loaded, ...selection, error: query.error instanceof Error ? query.error.message : "Failed to load production batches." }
+    : { status: query.data ? "ready" : "loading", ...loaded, ...selection, error: null };
 
   const load = React.useCallback(async () => {
     await query.refetch();
@@ -119,7 +106,7 @@ export function useProductionBatchesWorkspace() {
         repository.cost(id).catch(() => null),
         repository.deviations(id).catch(() => [] as ProductionBatchDeviationResponse[]),
       ]);
-      setState((current) => ({ ...current, selected, cost, deviations }));
+      setSelection({ selected, cost, deviations });
       setDeviationsByBatch((current) => ({ ...current, [selected.id]: deviations }));
       setConsumeDrafts((current) => current[selected.id]
         ? current
@@ -133,7 +120,7 @@ export function useProductionBatchesWorkspace() {
       setActionError(cause instanceof Error ? cause.message : "Failed to load production batch.");
       return null;
     }
-  }, [state.selected?.id]);
+  }, []);
 
   /** In-progress batch already created from the exact same inputs (duplicate guard). */
   const duplicateOfDraft = React.useMemo(
@@ -309,7 +296,7 @@ export function useProductionBatchesWorkspace() {
     setActionError(null);
     setActionMessage(null);
     setRunQueue([]);
-    setState((current) => ({ ...current, selected: null, cost: null, deviations: [] }));
+    setSelection(EMPTY_SELECTION);
   }, []);
 
   return {

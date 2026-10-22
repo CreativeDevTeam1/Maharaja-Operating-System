@@ -63,7 +63,7 @@ export function useConsumptionRecord(): ConsumptionRecordController {
   const [submitted, setSubmitted] = React.useState(false);
   const [draftSaved, setDraftSaved] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
+  const [submitError, setSubmitError] = React.useState<string | null>(null);
 
   const lookupsQuery = useQuery({
     queryKey: ["employee-consumption-lookups"],
@@ -73,11 +73,10 @@ export function useConsumptionRecord(): ConsumptionRecordController {
   const loading = lookupsQuery.isLoading;
   const lookups = lookupsQuery.data ? uniqueLookupOptions(lookupsQuery.data) : INITIAL_LOOKUPS;
 
-  React.useEffect(() => {
-    if (lookupsQuery.isError) {
-      setError(lookupsQuery.error instanceof Error ? lookupsQuery.error.message : "Failed to load employee consumption lookups.");
-    }
-  }, [lookupsQuery.isError, lookupsQuery.error]);
+  const lookupsError = lookupsQuery.isError
+    ? lookupsQuery.error instanceof Error ? lookupsQuery.error.message : "Failed to load employee consumption lookups."
+    : null;
+  const error = submitError ?? lookupsError;
 
   const details = React.useMemo(() => detailConsumptionLines(lines, lookups.skus), [lines, lookups.skus]);
   const summary = React.useMemo(() => summarizeConsumption(details), [details]);
@@ -119,7 +118,7 @@ export function useConsumptionRecord(): ConsumptionRecordController {
   const submit = React.useCallback(async () => {
     if (summary.hasErrors) return null;
     setSubmitting(true);
-    setError(null);
+    setSubmitError(null);
     try {
       const result = await employeeConsumptionService.submit({
         date,
@@ -130,7 +129,7 @@ export function useConsumptionRecord(): ConsumptionRecordController {
       setSubmitted(true);
       return result;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Failed to submit employee consumption.");
+      setSubmitError(cause instanceof Error ? cause.message : "Failed to submit employee consumption.");
       return null;
     } finally {
       setSubmitting(false);

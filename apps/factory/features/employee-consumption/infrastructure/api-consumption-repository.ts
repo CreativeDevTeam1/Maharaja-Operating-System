@@ -1,4 +1,3 @@
-import type { EmployeeConsumptionResponse } from "@maharaja/api/factory";
 import { employeeConsumptionsApi, inventoryApi } from "../../../lib/api";
 import type {
   EmployeeConsumptionRepository,

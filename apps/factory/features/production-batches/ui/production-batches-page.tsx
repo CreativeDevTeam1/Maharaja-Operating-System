@@ -59,7 +59,6 @@ import {
   UnsavedChangesGuard,
 } from "@/components";
 import { formatGrams, formatMoney, formatNumber, formatPercent, localizeValidationMessage, PAGE_SIZE, toneBadge, useFactoryTranslation, usePagination } from "@/lib";
-import { usersApi } from "@/lib/api";
 import { useProductionBatchesWorkspace } from "../application/use-production-batches-workspace";
 
 /** Inline field error announced to screen readers the moment it appears. */
@@ -133,11 +132,6 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
   const [resumeLoadingId, setResumeLoadingId] = useState<string | null>(null);
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
-  const [directory, setDirectory] = useState<{ id: string; fullName: string }[]>([]);
-
-  useEffect(() => {
-    void usersApi.directory().then(setDirectory).catch(() => setDirectory([]));
-  }, []);
   const markTouched = (key: string) => setTouched((current) => ({ ...current, [key]: true }));
   const initialBatchLoaded = useRef(false);
   const resumeRequestId = useRef(0);
@@ -228,7 +222,6 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
         : Math.abs(variancePercent) > sku.deviationTolerancePercent,
     };
   });
-  const consumeRows = selected ? consumeRowsFor(selected) : [];
   const consumeRowError = t("Enter a weight greater than zero.", "أدخل وزنًا أكبر من صفر.");
   const ingredientsAlreadyIssued = Boolean(selected?.ingredients.some((ingredient) => ingredient.consumedQuantityG != null));
   const allPatchIngredientsIssued = selectedPatchProcesses.length > 0 && selectedPatchProcesses.every(
@@ -238,10 +231,6 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
     (process) => process.frozenOutputWeightG != null,
   );
 
-  const totalIssuedWeightG = consumeRows.reduce(
-    (sum, row) => sum + (row.ingredient.consumedQuantityG ?? (row.valid ? Number(row.entered) : 0)),
-    0,
-  );
   const hasDeviations = selectedPatchProcesses.some((process) => process.hasDeviation);
 
   const kitchenLocations = workspace.locations.filter((location) => location.type === "Kitchen");

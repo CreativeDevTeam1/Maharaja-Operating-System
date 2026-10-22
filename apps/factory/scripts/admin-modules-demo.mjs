@@ -59,7 +59,7 @@ const browser = await chromium.launch({ headless: false, slowMo: 150 });
 const page = await (await browser.newContext({ viewport: { width: 1600, height: 900 } })).newPage();
 
 try {
-  const gm = await login("gm");
+  await login("gm");
   const kitchen = await login("kitchen");
 
   // ─────────────── SKUs ───────────────

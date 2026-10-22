@@ -564,7 +564,6 @@ function createDownload(blob: Blob, fileName: string) {
 }
 
 export function useDocumentsFinance(): DocumentsFinanceState {
-  const [data, setData] = React.useState<DocumentsFinanceData>(EMPTY_DATA);
   const [tab, setTabState] = React.useState<DocumentFinanceTab>("invoices");
   const [docTypeFilter, setDocTypeFilter] = React.useState("all");
   const [statusFilter, setStatusFilter] = React.useState("all");
@@ -575,8 +574,6 @@ export function useDocumentsFinance(): DocumentsFinanceState {
   const [minValue, setMinValue] = React.useState("");
   const [maxValue, setMaxValue] = React.useState("");
   const [paymentStatusFilter, setPaymentStatusFilter] = React.useState("all");
-  const [status, setStatus] = React.useState<"loading" | "ready" | "error">("loading");
-  const [error, setError] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const deadLetterIdByRecordId = React.useRef(new Map<string, string>());
@@ -636,20 +633,11 @@ export function useDocumentsFinance(): DocumentsFinanceState {
     },
   });
 
-  React.useEffect(() => {
-    if (query.isLoading) return;
-    if (query.isError) {
-      setError(query.error instanceof Error ? query.error.message : "Failed to load document and finance data.");
-      setStatus("error");
-      setData(EMPTY_DATA);
-      return;
-    }
-    if (query.data) {
-      setData(query.data);
-      setStatus("ready");
-      setError(null);
-    }
-  }, [query.isLoading, query.isError, query.data, query.error]);
+  const data = query.isError ? EMPTY_DATA : (query.data ?? EMPTY_DATA);
+  const status: "loading" | "ready" | "error" = query.isError ? "error" : query.data ? "ready" : "loading";
+  const error = query.isError
+    ? query.error instanceof Error ? query.error.message : "Failed to load document and finance data."
+    : null;
 
   const load = React.useCallback(async () => {
     await query.refetch();

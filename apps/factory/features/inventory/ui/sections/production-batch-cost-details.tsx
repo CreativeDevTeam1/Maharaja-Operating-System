@@ -1,16 +1,10 @@
 "use client";
 
-import * as React from "react";
-import type { ProductionBatchResponse, ProductionStageYieldResponse, Sku } from "@maharaja/api";
+import { useQuery } from "@tanstack/react-query";
 import { DetailsDialogItem, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@maharaja/ui";
 import { DataTableScroll } from "@/components";
 import { formatGrams, formatMoney } from "@/lib";
 import { productionBatchesApi, skusApi } from "@/lib/api";
-
-type State =
-  | { status: "loading" }
-  | { status: "error"; error: string }
-  | { status: "ready"; batch: ProductionBatchResponse; yieldRows: ProductionStageYieldResponse[]; skuById: Map<string, Sku> };
 
 const OUTPUT_STAGE = "FREEZING";
 
@@ -25,43 +19,30 @@ export function ProductionBatchCostDetails({
   productionBatchId: string;
   t: (key: string, params?: Record<string, string | number>) => string;
 }) {
-  const [state, setState] = React.useState<State>({ status: "loading" });
+  const query = useQuery({
+    queryKey: ["production-batch-cost-details", productionBatchId],
+    queryFn: async () => {
+      const [batch, yieldRows, skus] = await Promise.all([
+        productionBatchesApi.get(productionBatchId),
+        productionBatchesApi.yield(productionBatchId),
+        skusApi.list({ includeInactive: true }),
+      ]);
+      return { batch, yieldRows, skuById: new Map(skus.map((sku) => [sku.id, sku])) };
+    },
+  });
 
-  React.useEffect(() => {
-    let active = true;
-    setState({ status: "loading" });
-
-    Promise.all([
-      productionBatchesApi.get(productionBatchId),
-      productionBatchesApi.yield(productionBatchId),
-      skusApi.list({ includeInactive: true }),
-    ])
-      .then(([batch, yieldRows, skus]) => {
-        if (!active) return;
-        setState({ status: "ready", batch, yieldRows, skuById: new Map(skus.map((sku) => [sku.id, sku])) });
-      })
-      .catch((error) => {
-        if (active) {
-          setState({
-            status: "error",
-            error: error instanceof Error ? error.message : "Unable to load production batch details.",
-          });
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [productionBatchId]);
-
-  if (state.status === "loading") {
+  if (query.isError) {
+    return (
+      <p className="text-xs text-danger-foreground">
+        {query.error instanceof Error ? query.error.message : "Unable to load production batch details."}
+      </p>
+    );
+  }
+  if (!query.data) {
     return <p className="text-xs text-muted-foreground">{t("inventory.productionDetailsLoading")}</p>;
   }
-  if (state.status === "error") {
-    return <p className="text-xs text-danger-foreground">{state.error}</p>;
-  }
 
-  const { batch, yieldRows, skuById } = state;
+  const { batch, yieldRows, skuById } = query.data;
   const totalInputCost = batch.ingredients.reduce(
     (sum, ingredient) => sum + (ingredient.consumedQuantityG ?? 0) * (ingredient.costPerUnitG ?? 0),
     0,

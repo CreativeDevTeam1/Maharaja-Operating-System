@@ -72,13 +72,15 @@ export function SavedReceiptsPage() {
     ? Math.floor(highlightedIndex / pagination.pageSize) + 1
     : null;
 
-  React.useEffect(() => {
-    if (highlightedPage !== null) pagination.setPage(highlightedPage);
-  }, [highlightedPage, pagination.setPage]);
+  const { setPage } = pagination;
 
   React.useEffect(() => {
-    pagination.setPage(1);
-  }, [statusFilter, pagination.setPage]);
+    if (highlightedPage !== null) setPage(highlightedPage);
+  }, [highlightedPage, setPage]);
+
+  React.useEffect(() => {
+    setPage(1);
+  }, [statusFilter, setPage]);
 
   React.useEffect(() => {
     if (highlightedPage === null || pagination.page !== highlightedPage) return;

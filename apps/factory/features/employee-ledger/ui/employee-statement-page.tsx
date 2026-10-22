@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Plus, Printer, ScrollText, Wallet } from "lucide-react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { EmployeeLedgerEntryType, EmployeeResponse, EmployeeStatementResponse } from "@maharaja/api/factory";
 import { ProtectedRoute } from "@maharaja/auth";
 import {
@@ -69,45 +70,29 @@ function typeLabel(type: string, t: (en: string, ar: string) => string) {
 export function EmployeeStatementPage({ initialEmployeeId = "" }: { initialEmployeeId?: string }) {
   const { t, dir, language } = useFactoryTranslation();
 
-  const [employees, setEmployees] = React.useState<EmployeeResponse[]>([]);
-  const [loadError, setLoadError] = React.useState<string | null>(null);
+  const employeesQuery = useQuery({ queryKey: ["employees"], queryFn: () => employeesApi.list() });
+  const employees: EmployeeResponse[] = employeesQuery.data ?? [];
+  const loadError = employeesQuery.error ? (employeesQuery.error instanceof Error ? employeesQuery.error.message : "Failed to load employees.") : null;
 
   const [employeeId, setEmployeeId] = React.useState(initialEmployeeId);
   const [from, setFrom] = React.useState("");
   const [to, setTo] = React.useState("");
 
-  const [statement, setStatement] = React.useState<EmployeeStatementResponse | null>(null);
-  const [statementLoading, setStatementLoading] = React.useState(false);
-  const [statementError, setStatementError] = React.useState<string | null>(null);
-
   const [recordOpen, setRecordOpen] = React.useState(false);
   const [draft, setDraft] = React.useState<Draft>(blankDraft);
   const [saving, setSaving] = React.useState(false);
 
-  React.useEffect(() => {
-    employeesApi.list()
-      .then((rows) => setEmployees(rows))
-      .catch((cause) => setLoadError(cause instanceof Error ? cause.message : "Failed to load employees."));
-  }, []);
-
-  const loadStatement = React.useCallback((id: string, fromDate: string, toDate: string) => {
-    if (!id) {
-      setStatement(null);
-      return;
-    }
-    setStatementLoading(true);
-    setStatementError(null);
-    employeesApi.statement(id, { from: fromDate || undefined, to: toDate || undefined })
-      .then((loaded) => setStatement(loaded))
-      .catch((cause) => setStatementError(cause instanceof Error ? cause.message : "Failed to load the employee statement."))
-      .finally(() => setStatementLoading(false));
-  }, []);
-
-  React.useEffect(() => {
-    if (initialEmployeeId) loadStatement(initialEmployeeId, "", "");
-    // Only on mount — later changes are driven by the filter controls below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const statementQuery = useQuery({
+    queryKey: ["employee-statement", employeeId, from, to],
+    queryFn: () => employeesApi.statement(employeeId, { from: from || undefined, to: to || undefined }),
+    enabled: Boolean(employeeId),
+    placeholderData: keepPreviousData,
+  });
+  const statement: EmployeeStatementResponse | null = employeeId ? (statementQuery.data ?? null) : null;
+  const statementLoading = statementQuery.isFetching;
+  const statementError = statementQuery.error
+    ? (statementQuery.error instanceof Error ? statementQuery.error.message : "Failed to load the employee statement.")
+    : null;
 
   const money = React.useCallback((value: number) => {
     const formatted = new Intl.NumberFormat(language === "ar" ? "ar-EG" : "en-US", { maximumFractionDigits: 2 }).format(value);
@@ -133,7 +118,7 @@ export function EmployeeStatementPage({ initialEmployeeId = "" }: { initialEmplo
       notify.success(t("Transaction recorded.", "تم تسجيل الحركة."));
       setRecordOpen(false);
       setDraft(blankDraft());
-      await loadStatement(employeeId, from, to);
+      await statementQuery.refetch();
     } catch (cause) {
       notify.error(cause instanceof Error ? cause.message : t("Could not record the transaction.", "تعذر تسجيل الحركة."));
     } finally {
@@ -175,7 +160,7 @@ export function EmployeeStatementPage({ initialEmployeeId = "" }: { initialEmplo
           <div className="grid gap-2 p-3 sm:grid-cols-3">
             <Select
               value={employeeId}
-              onValueChange={(value) => { setEmployeeId(value); loadStatement(value, from, to); }}
+              onValueChange={setEmployeeId}
               dir={dir}
             >
               <SelectTrigger aria-label={t("Employee", "الموظف")}><SelectValue placeholder={t("Select an employee", "اختر موظفًا")} /></SelectTrigger>
@@ -191,13 +176,13 @@ export function EmployeeStatementPage({ initialEmployeeId = "" }: { initialEmplo
               aria-label={t("From date", "من تاريخ")}
               type="date"
               value={from}
-              onChange={(event) => { setFrom(event.target.value); loadStatement(employeeId, event.target.value, to); }}
+              onChange={(event) => setFrom(event.target.value)}
             />
             <Input
               aria-label={t("To date", "إلى تاريخ")}
               type="date"
               value={to}
-              onChange={(event) => { setTo(event.target.value); loadStatement(employeeId, from, event.target.value); }}
+              onChange={(event) => setTo(event.target.value)}
             />
           </div>
         </SectionCard>

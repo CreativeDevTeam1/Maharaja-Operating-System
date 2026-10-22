@@ -3,7 +3,6 @@
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSession } from "@maharaja/auth";
-import type { FactoryDashboardOverview } from "../domain/types";
 import { createEmptyDashboardOverview, dashboardService } from "../infrastructure";
 
 export function useDashboardOverview() {

@@ -31,7 +31,7 @@ function createQueryClient() {
         gcTime: MAX_CACHE_AGE_MS,
         // A network error while offline shouldn't spin through retries —
         // the cached value (if any) should show immediately instead.
-        retry: (failureCount, error) => {
+        retry: (failureCount) => {
           if (typeof navigator !== "undefined" && !navigator.onLine) return false;
           return failureCount < 2;
         },

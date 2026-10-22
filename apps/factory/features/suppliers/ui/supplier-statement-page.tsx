@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Landmark, Printer, ScrollText } from "lucide-react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { Supplier, SupplierStatementResponse } from "@maharaja/api/factory";
 import { ProtectedRoute } from "@maharaja/auth";
 import {
@@ -41,41 +42,25 @@ const ACTION_BUTTON_CLASS = "hover:shadow-sm";
 export function SupplierStatementPage({ initialSupplierId = "" }: { initialSupplierId?: string }) {
   const { t, language } = useFactoryTranslation();
 
-  const [suppliers, setSuppliers] = React.useState<Supplier[]>([]);
-  const [loadError, setLoadError] = React.useState<string | null>(null);
+  const suppliersQuery = useQuery({ queryKey: ["supplier-statement-suppliers"], queryFn: () => suppliersApi.list() });
+  const suppliers: Supplier[] = suppliersQuery.data ?? [];
+  const loadError = suppliersQuery.error ? (suppliersQuery.error instanceof Error ? suppliersQuery.error.message : "Failed to load suppliers.") : null;
 
   const [supplierId, setSupplierId] = React.useState(initialSupplierId);
   const [from, setFrom] = React.useState("");
   const [to, setTo] = React.useState("");
 
-  const [statement, setStatement] = React.useState<SupplierStatementResponse | null>(null);
-  const [statementLoading, setStatementLoading] = React.useState(false);
-  const [statementError, setStatementError] = React.useState<string | null>(null);
-
-  React.useEffect(() => {
-    suppliersApi.list()
-      .then((rows) => setSuppliers(rows))
-      .catch((cause) => setLoadError(cause instanceof Error ? cause.message : "Failed to load suppliers."));
-  }, []);
-
-  const loadStatement = React.useCallback((id: string, fromDate: string, toDate: string) => {
-    if (!id) {
-      setStatement(null);
-      return;
-    }
-    setStatementLoading(true);
-    setStatementError(null);
-    suppliersApi.statement(id, { from: fromDate || undefined, to: toDate || undefined })
-      .then((loaded) => setStatement(loaded))
-      .catch((cause) => setStatementError(cause instanceof Error ? cause.message : "Failed to load the supplier statement."))
-      .finally(() => setStatementLoading(false));
-  }, []);
-
-  React.useEffect(() => {
-    if (initialSupplierId) loadStatement(initialSupplierId, "", "");
-    // Only on mount — later changes are driven by the filter controls below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const statementQuery = useQuery({
+    queryKey: ["supplier-statement", supplierId, from, to],
+    queryFn: () => suppliersApi.statement(supplierId, { from: from || undefined, to: to || undefined }),
+    enabled: Boolean(supplierId),
+    placeholderData: keepPreviousData,
+  });
+  const statement: SupplierStatementResponse | null = supplierId ? (statementQuery.data ?? null) : null;
+  const statementLoading = statementQuery.isFetching;
+  const statementError = statementQuery.error
+    ? (statementQuery.error instanceof Error ? statementQuery.error.message : "Failed to load the supplier statement.")
+    : null;
 
   const money = React.useCallback((value: number) => {
     const formatted = new Intl.NumberFormat(language === "ar" ? "ar-EG" : "en-US", { maximumFractionDigits: 2 }).format(value);
@@ -110,7 +95,7 @@ export function SupplierStatementPage({ initialSupplierId = "" }: { initialSuppl
             <SearchableIdCombobox
               value={supplierId}
               options={suppliers.map((supplier) => ({ value: supplier.id, label: supplier.name }))}
-              onValueChange={(value) => { setSupplierId(value); loadStatement(value, from, to); }}
+              onValueChange={setSupplierId}
               placeholder={t("Select a supplier", "اختر موردًا")}
               ariaLabel={t("Supplier", "المورد")}
               emptyLabel={t("No suppliers match.", "لا يوجد موردون مطابقون.")}
@@ -119,13 +104,13 @@ export function SupplierStatementPage({ initialSupplierId = "" }: { initialSuppl
               aria-label={t("From date", "من تاريخ")}
               type="date"
               value={from}
-              onChange={(event) => { setFrom(event.target.value); loadStatement(supplierId, event.target.value, to); }}
+              onChange={(event) => setFrom(event.target.value)}
             />
             <Input
               aria-label={t("To date", "إلى تاريخ")}
               type="date"
               value={to}
-              onChange={(event) => { setTo(event.target.value); loadStatement(supplierId, from, event.target.value); }}
+              onChange={(event) => setTo(event.target.value)}
             />
           </div>
         </SectionCard>

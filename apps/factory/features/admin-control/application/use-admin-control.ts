@@ -4,9 +4,7 @@ import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   AttendanceRecordResponse,
-  AuditLogResponse,
   DeadLetterDetail,
-  DeadLetterSummary,
   EmployeeRequest,
   EmployeeResponse,
   FingerprintDeviceResponse,
@@ -145,7 +143,6 @@ export function useAdminAudit() {
 const deadLettersKey = ["dead-letters"] as const;
 
 export function useDeadLettersAdmin() {
-  const queryClient = useQueryClient();
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
 
   const query = useQuery({
