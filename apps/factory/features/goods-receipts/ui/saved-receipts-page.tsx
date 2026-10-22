@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Eye, PackageCheck, Plus, ReceiptText } from "lucide-react";
+import { ArrowLeft, ExternalLink, PackageCheck, Plus, ReceiptText } from "lucide-react";
 import {
   Badge,
   Button,
@@ -122,7 +122,7 @@ export function SavedReceiptsPage() {
         headerActions={
           <CardHeaderFilters aria-label={t("Receipt filters", "تصفية الاستلامات")}>
             <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as ReceiptStatusFilter)}>
-              <SelectTrigger className="h-9 min-w-44 bg-background" aria-label={t("Receipt status filter", "تصفية حالة الاستلام")}>
+              <SelectTrigger className="h-9 bg-background" aria-label={t("Receipt status filter", "تصفية حالة الاستلام")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -204,11 +204,11 @@ export function SavedReceiptsPage() {
                     <TableCell className="font-mono text-xs font-semibold tabular-nums">{formatMoney(receipt.totalValue)}</TableCell>
                     <TableActionCell actionCount={1}>
                       <TableActionButton
-                        label={t("View receipt details", "عرض تفاصيل الاستلام")}
+                        label={t("Open receipt", "فتح الإيصال")}
                         asChild
                       >
                         <Link href={`/dashboard/inventory/goods-receipts/saved?id=${encodeURIComponent(receipt.purchaseInvoiceId)}`}>
-                          <Eye className="size-3" />
+                          <ExternalLink className="size-3" />
                         </Link>
                       </TableActionButton>
                     </TableActionCell>

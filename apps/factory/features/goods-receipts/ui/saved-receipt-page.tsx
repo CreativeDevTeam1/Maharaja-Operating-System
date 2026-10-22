@@ -354,6 +354,7 @@ export function SavedReceiptPage() {
           contentPadding="bare"
         >
           <DataTableScroll>
+            {/* inline-table: printable receipt line items, not a card table */}
             <Table layout="content" className="text-xs [&_td]:!px-2 [&_td]:!py-2.5 [&_td]:text-center [&_th]:!h-9 [&_th]:!bg-muted/40 [&_th]:!px-2 [&_th]:font-semibold [&_th]:text-center">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">

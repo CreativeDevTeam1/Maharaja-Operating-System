@@ -234,7 +234,7 @@ export function EmployeeStatementPage({ initialEmployeeId = "" }: { initialEmplo
                         <TableCell>{typeLabel(row.type, t)}</TableCell>
                         <TableCell className="max-w-64 text-xs text-muted-foreground">{row.note ?? "—"}</TableCell>
                         <TableCell className="text-xs">{row.createdByName}</TableCell>
-                        <TableCell className={row.balanceEffect >= 0 ? "font-mono font-semibold text-emerald-600" : "font-mono font-semibold text-destructive"}>
+                        <TableCell className={row.balanceEffect >= 0 ? "font-mono font-semibold text-success" : "font-mono font-semibold text-destructive"}>
                           {row.balanceEffect >= 0 ? "+" : "−"}{money(row.amount)}
                         </TableCell>
                         <TableCell className="font-mono font-semibold">{money(row.runningBalance)}</TableCell>

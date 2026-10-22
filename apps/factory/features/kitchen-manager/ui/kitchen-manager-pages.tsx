@@ -951,6 +951,7 @@ export function KitchenDeliveriesPage() {
                                 the page's main scrollable table — the fixed-height/sticky-header
                                 defaults are for that outer table and fighting over the same scroll
                                 container here doubles up the header text when the page scrolls. */}
+                            {/* inline-table: expanded-row detail section, not a card table */}
                             <Table layout="content">
                               <TableHeader className="static">
                                 <TableRow>

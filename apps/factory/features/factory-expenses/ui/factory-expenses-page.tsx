@@ -160,7 +160,7 @@ export function FactoryExpensesPage() {
                   <TableCell className="font-mono text-xs font-semibold">{row.expenseNumber}</TableCell><TableCell><bdi>{date(row.expenseDate)}</bdi></TableCell><TableCell>{categoryLabel(row.category, t)}</TableCell>
                   <TableCell className="max-w-72"><div>{row.description}</div>{row.cancellationReason ? <div className="text-xs text-destructive">{t("Cancellation reason", "سبب الإلغاء")}: {row.cancellationReason}</div> : null}</TableCell>
                   <TableCell>{row.payee ?? "—"}</TableCell><TableCell>{row.createdByName}</TableCell><TableCell className="font-mono font-semibold">{money(row.amount)}</TableCell>
-                  <TableCell><span className={row.status === "Recorded" ? "text-emerald-600" : "text-muted-foreground"}>{row.status === "Recorded" ? t("Recorded", "مسجل") : t("Cancelled", "ملغى")}</span></TableCell>
+                  <TableCell><span className={row.status === "Recorded" ? "text-success" : "text-muted-foreground"}>{row.status === "Recorded" ? t("Recorded", "مسجل") : t("Cancelled", "ملغى")}</span></TableCell>
                   <TableCell>{canManage && row.status === "Recorded" ? <Button size="sm" variant="outline" onClick={() => { setCancelTarget(row); setCancelReason(""); }}>{t("Cancel", "إلغاء")}</Button> : "—"}</TableCell>
                 </TableRow>)}
                 {!filtered.length ? <TableEmptyRow colSpan={9} message={t("No expenses match the current filters.", "لا توجد مصروفات مطابقة للتصفية الحالية.")} /> : null}

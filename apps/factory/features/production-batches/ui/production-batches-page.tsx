@@ -549,6 +549,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                   </MetricGrid>
 
                   <DataTableScroll className="mt-4">
+                    {/* inline-table: workflow step entry table, not a card table */}
                     <Table layout="content">
                       <TableHeader>
                         <TableRow>
@@ -680,6 +681,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
                   </MetricGrid>
 
                   <DataTableScroll className="mt-4">
+                    {/* inline-table: workflow step entry table, not a card table */}
                     <Table layout="content">
                       <TableHeader>
                         <TableRow>
@@ -912,6 +914,7 @@ export function ProductionBatchesPage({ initialBatchId }: { initialBatchId?: str
 
                   {process.status === "FINALIZED" ? (
                     <DataTableScroll className="mt-4">
+                      {/* inline-table: workflow step entry table, not a card table */}
                       <Table layout="content">
                         <TableHeader>
                           <TableRow>

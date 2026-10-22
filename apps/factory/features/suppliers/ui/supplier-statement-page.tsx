@@ -164,7 +164,7 @@ export function SupplierStatementPage({ initialSupplierId = "" }: { initialSuppl
                         <TableCell className="font-mono text-xs">{row.invoiceNumber ?? "—"}</TableCell>
                         <TableCell className="max-w-64 text-xs text-muted-foreground">{row.description ?? "—"}</TableCell>
                         <TableCell className="text-xs">{row.createdByName}</TableCell>
-                        <TableCell className={row.amount >= 0 ? "font-mono font-semibold text-emerald-600" : "font-mono font-semibold text-destructive"}>
+                        <TableCell className={row.amount >= 0 ? "font-mono font-semibold text-success" : "font-mono font-semibold text-destructive"}>
                           {row.amount >= 0 ? "+" : "−"}{money(Math.abs(row.amount))}
                         </TableCell>
                         <TableCell className="font-mono font-semibold">{money(row.runningBalance)}</TableCell>

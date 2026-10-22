@@ -73,6 +73,7 @@ export function ProductionBatchCostDetails({
   return (
     <div className="space-y-4">
       <DataTableScroll>
+      {/* inline-table: expanded-row detail section, not a card table */}
       <Table layout="content">
         <TableHeader>
           <TableRow className="border-0 hover:bg-transparent">
@@ -137,6 +138,7 @@ export function ProductionBatchCostDetails({
         <div>
           <p className="mb-2 text-xs font-semibold text-foreground">{t("inventory.yieldByStage")}</p>
           <DataTableScroll>
+          {/* inline-table: expanded-row detail section, not a card table */}
           <Table layout="content">
             <TableHeader>
               <TableRow className="border-0 hover:bg-transparent">

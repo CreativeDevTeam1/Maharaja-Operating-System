@@ -178,7 +178,7 @@ export function WalletPage() {
                       <TableCell><div className="font-mono text-xs">{row.skuCode}</div><div className="text-xs text-muted-foreground">{language === "ar" ? row.skuNameAr : row.skuNameEn}</div></TableCell>
                       <TableCell className="font-mono">{money(row.originalAmount)}</TableCell><TableCell className="font-mono">{money(row.paidAmount)}</TableCell>
                       <TableCell className="font-mono font-semibold">{money(row.outstandingAmount)}</TableCell>
-                      <TableCell><span className="text-amber-600 dark:text-amber-400">{t("Scheduled", "مجدول")}</span></TableCell>
+                      <TableCell><span className="text-warning">{t("Scheduled", "مجدول")}</span></TableCell>
                       <TableCell>{canManage ? <Button size="sm" variant="outline" onClick={() => openSettlement(row)} disabled={data.balance <= 0 || !online} title={online ? undefined : t("Unavailable while offline.", "غير متاح أثناء عدم الاتصال.")}>{t("Pay", "دفع")}</Button> : "—"}</TableCell>
                     </TableRow>)}
                     {!data.payables.length ? <TableEmptyRow colSpan={8} message={t("No outstanding supplier dues.", "لا توجد مستحقات موردين قائمة.")} /> : null}
@@ -206,7 +206,7 @@ export function WalletPage() {
                     <TableCell className="text-xs"><bdi>{dateTime(row.createdAtUtc)}</bdi></TableCell><TableCell>{transactionLabel(row.type, t)}</TableCell>
                     <TableCell className="font-mono text-xs">{row.invoiceNumber ?? "—"}</TableCell><TableCell className="text-xs">{[row.supplierName, row.skuCode].filter(Boolean).join(" · ") || "—"}</TableCell>
                     <TableCell className="max-w-64 text-xs text-muted-foreground">{row.note ?? "—"}</TableCell><TableCell className="text-xs">{row.createdByName}</TableCell>
-                    <TableCell className={row.balanceEffect >= 0 ? "font-mono font-semibold text-emerald-600" : "font-mono font-semibold text-destructive"}>{row.balanceEffect >= 0 ? "+" : "−"}{money(row.amount)}</TableCell>
+                    <TableCell className={row.balanceEffect >= 0 ? "font-mono font-semibold text-success" : "font-mono font-semibold text-destructive"}>{row.balanceEffect >= 0 ? "+" : "−"}{money(row.amount)}</TableCell>
                     <TableCell className="font-mono font-semibold">{money(row.balanceAfter)}</TableCell>
                   </TableRow>)}
                   {!filteredTransactions.length ? <TableEmptyRow colSpan={8} message={t("No movements match the current filters.", "لا توجد حركات مطابقة للتصفية الحالية.")} /> : null}

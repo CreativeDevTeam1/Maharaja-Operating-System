@@ -153,7 +153,7 @@ export function ConsumptionHistoryPage() {
           headerActions={
             <CardHeaderFilters className="sm:grid-cols-1" aria-label={t("Status filter", "تصفية الحالة")}>
               <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as StatusFilter)}>
-                <SelectTrigger className="min-w-44 bg-background" aria-label={t("Status filter", "تصفية الحالة")}><SelectValue /></SelectTrigger>
+                <SelectTrigger className="bg-background" aria-label={t("Status filter", "تصفية الحالة")}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">{t(`All (${counts.all})`, `الكل (${counts.all})`)}</SelectItem>
                   <SelectItem value="Approved">{t(`Recorded (${counts.Approved})`, `مسجل (${counts.Approved})`)}</SelectItem>

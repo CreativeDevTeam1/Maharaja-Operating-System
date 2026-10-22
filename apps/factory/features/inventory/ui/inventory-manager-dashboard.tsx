@@ -196,7 +196,7 @@ export function InventoryManagerDashboardPage() {
               sub={t(item.sub)}
               tone={item.tone}
               valueAlign="right"
-              className="cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-md"
+              className="cursor-pointer transition-[transform,box-shadow] duration-motion-interactive hover:-translate-y-0.5 hover:shadow-md"
               action={(
                 <button type="button" onClick={() => setOpenKpiId(item.id)} aria-label={`${t("inventory.review")} ${t(item.labelKey)}`}>
                   <span className="sr-only">{t("inventory.review")}</span>
