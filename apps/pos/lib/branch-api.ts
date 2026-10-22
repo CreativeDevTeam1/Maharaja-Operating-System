@@ -200,6 +200,8 @@ export const branchApi = {
   },
 
   listIntegrations: () => standIn.get<IntegrationResponse[]>("/integrations"),
+  /** Stand-in only: marks an outside system as cut (failed) or back (connected) for testing. */
+  simulateIntegration: (id: string, down: boolean) => standIn.post<void>(`/integrations/${enc(id)}/simulate`, { down }),
   listDevices: () => standIn.get<DeviceResponse[]>("/devices"),
   /** 204 on success, 503 if the device is unreachable. */
   testDevice: (id: string) => standIn.post<void>(`/devices/${enc(id)}/test`, {}),

@@ -41,6 +41,8 @@ const TABLE_STATUSES: TableStatus[] = [
   "occupied",
 ];
 
+const countTables = (status: TableStatus) => TABLE_STATUSES.filter((s) => s === status).length;
+
 const DOT_TONE: Record<TableStatus, string> = {
   available: "bg-success",
   occupied: "bg-warning",
@@ -112,7 +114,11 @@ export default function OrderEntryPreview() {
               <div
                 className="grid grid-cols-4 gap-1.5"
                 role="img"
-                aria-label="Live table status: 6 available, 4 occupied, 2 reserved"
+                aria-label={t("home.dineIn.statusLabel", {
+                  available: countTables("available"),
+                  occupied: countTables("occupied"),
+                  reserved: countTables("reserved"),
+                })}
               >
                 {TABLE_STATUSES.map((status, i) => (
                   <span

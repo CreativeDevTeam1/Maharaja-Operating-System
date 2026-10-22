@@ -29,13 +29,11 @@ export default function PrintTestPage() {
       await branchApi.testDevice(device.id);
     } catch (error) {
       ok = false;
-      // 503 = the branch server can't reach the device
-      message =
-        error instanceof ApiError && error.status === 503
-          ? t("admin.printTest.error.offline", { name: device.name })
-          : error instanceof Error
-            ? error.message
-            : t("admin.error.title");
+      // 503 = the branch server can't reach the device; anything else gets a translated fallback, never raw server text
+      message = t(
+        error instanceof ApiError && error.status === 503 ? "admin.printTest.error.offline" : "admin.printTest.error.failed",
+        { name: device.name },
+      );
     }
     setResult({
       ok,

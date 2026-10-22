@@ -64,8 +64,14 @@ async function respond(req: NextRequest, path: string[]) {
   if (a === "integrations" || a === "devices") {
     if (!codes.includes(a === "devices" ? "admin.devices" : "admin.integrations")) return fail(403, "FORBIDDEN", "Forbidden");
     if (req.method === "GET") return NextResponse.json(a === "devices" ? db.devices : db.integrations);
+    // reviewer control: cut or restore an outside system so the status screen can be tested (SCRUM-10, T-E0-FE-03)
+    const integration = db.integrations.find((i) => i.id === b);
+    if (a === "integrations" && c === "simulate" && integration) {
+      Object.assign(integration, { status: body.down ? "failed" : "connected", message: null, lastCheckedAt: ago(0) });
+      return done();
+    }
     const device = db.devices.find((d) => d.id === b);
-    if (c !== "test" || !device) return fail(404, "NOT_FOUND", "Device not found");
+    if (c !== "test" || !device) return fail(404, "NOT_FOUND", "Not found");
     if (!device.online) return fail(503, "DEVICE_OFFLINE", `${device.name} is offline`);
     return done();
   }

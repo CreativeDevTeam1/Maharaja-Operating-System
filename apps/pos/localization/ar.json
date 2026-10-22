@@ -535,5 +535,12 @@
   "err.INVALID_APPROVER_OR_PIN": "اسم مستخدم المدير أو الرمز غير صحيح.",
   "err.PIN_LOCKED": "محاولات خاطئة كثيرة. رمز هذا المدير مقفل لبعض الوقت.",
   "err.THIS_USER_CANNOT_APPROVE_ACTIONS_AT_THIS_OUTLET": "هذا المستخدم لا يستطيع الموافقة في هذا المنفذ.",
-  "err.THE_APPROVER_HAS_NOT_SET_A_PIN": "لم يضبط هذا المدير رمزًا بعد."
+  "err.THE_APPROVER_HAS_NOT_SET_A_PIN": "لم يضبط هذا المدير رمزًا بعد.",
+  "landing.title": "نقطة البيع",
+  "landing.summary": "الطلبات والدفع وإجراءات المتجر الخاصة بنقطة البيع موجودة في هذا التطبيق.",
+  "landing.start": "ابدأ الدفع",
+  "home.dineIn.statusLabel": "حالة الطاولات الآن: {available} متاحة، {occupied} مشغولة، {reserved} محجوزة",
+  "admin.printTest.error.failed": "تعذّر الوصول إلى {name}. حاول مرة أخرى، ثم راجع إعداداته.",
+  "admin.integrations.simulate.cut": "قطع الاتصال",
+  "admin.integrations.simulate.restore": "إعادة الاتصال"
 }

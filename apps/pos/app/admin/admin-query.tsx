@@ -27,21 +27,28 @@ async function withScenario<T>(fetcher: () => Promise<T>): Promise<T> {
   return state === "empty" ? ((Array.isArray(data) ? [] : null) as T) : data;
 }
 
-/** Loads `fetcher` once on mount; `reload` refetches, `setData` swaps in a locally updated copy. */
-export function useBranchQuery<T>(fetcher: () => Promise<T>): QueryState<T> {
+/**
+ * Loads `fetcher` on mount, then every `refreshMs` if given (quietly: the last answer stays on screen
+ * meanwhile); `reload` refetches, `setData` swaps in a locally updated copy.
+ */
+export function useBranchQuery<T>(fetcher: () => Promise<T>, refreshMs?: number): QueryState<T> {
   const [state, setState] = React.useState<{ data?: T; error?: unknown }>({});
   const [attempt, setAttempt] = React.useState(0);
 
   React.useEffect(() => {
     let live = true;
-    withScenario(fetcher).then(
-      (data) => live && setState({ data }),
-      (error) => live && setState({ error }),
-    );
+    const load = () =>
+      withScenario(fetcher).then(
+        (data) => live && setState({ data }),
+        (error) => live && setState({ error }),
+      );
+    void load();
+    const timer = refreshMs ? window.setInterval(load, refreshMs) : undefined;
     return () => {
       live = false;
+      window.clearInterval(timer);
     };
-    // fetcher is a stable module-level function
+    // fetcher is a stable module-level function and refreshMs a constant per screen
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt]);
 

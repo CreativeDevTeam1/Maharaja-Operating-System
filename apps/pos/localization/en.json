@@ -535,5 +535,12 @@
   "err.INVALID_APPROVER_OR_PIN": "Wrong manager username or PIN.",
   "err.PIN_LOCKED": "Too many wrong PIN tries. This manager's PIN is locked for a while.",
   "err.THIS_USER_CANNOT_APPROVE_ACTIONS_AT_THIS_OUTLET": "That user can't approve at this outlet.",
-  "err.THE_APPROVER_HAS_NOT_SET_A_PIN": "That manager hasn't set a PIN yet."
+  "err.THE_APPROVER_HAS_NOT_SET_A_PIN": "That manager hasn't set a PIN yet.",
+  "landing.title": "Point of Sale",
+  "landing.summary": "POS-specific ordering, checkout, and store workflows live in this app.",
+  "landing.start": "Start checkout",
+  "home.dineIn.statusLabel": "Live table status: {available} available, {occupied} occupied, {reserved} reserved",
+  "admin.printTest.error.failed": "Couldn't reach {name}. Try again, then check its settings.",
+  "admin.integrations.simulate.cut": "Cut connection",
+  "admin.integrations.simulate.restore": "Restore connection"
 }

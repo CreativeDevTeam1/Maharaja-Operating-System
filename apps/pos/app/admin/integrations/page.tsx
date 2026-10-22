@@ -1,6 +1,7 @@
 "use client";
 
-import { Badge } from "@maharaja/ui";
+import * as React from "react";
+import { Badge, Button } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import {
   branchApi,
@@ -9,7 +10,13 @@ import {
 } from "@/lib/branch-api";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { can } from "@/lib/auth";
-import { AdminPage, QueryView, useBranchQuery } from "../admin-query";
+import { touch } from "@/lib/touch";
+import { AdminPage, QueryView, attempt, useBranchQuery } from "../admin-query";
+
+/** How often the screen re-reads the statuses, so a dropped connection shows without a reload. */
+const REFRESH_MS = 15_000;
+// ponytail: the system the "Cut connection" reviewer control acts on; goes away with the stand-in.
+const SIMULATED_ID = "office-system";
 
 const BADGE: Record<IntegrationStatus, "success" | "warning" | "destructive"> =
   {
@@ -66,7 +73,20 @@ function StatusLine({ items }: { items: IntegrationResponse[] }) {
 
 export default function IntegrationsPage() {
   const { t, language } = usePosTranslation();
-  const query = useBranchQuery(branchApi.listIntegrations);
+  const query = useBranchQuery(branchApi.listIntegrations, REFRESH_MS);
+  const [simulating, setSimulating] = React.useState(false);
+  const simulated = query.data?.find((i) => i.id === SIMULATED_ID);
+
+  async function toggleConnection() {
+    if (!simulated) return;
+    setSimulating(true);
+    const result = await attempt(async () => {
+      await branchApi.simulateIntegration(simulated.id, simulated.status !== "failed");
+      return branchApi.listIntegrations();
+    });
+    if (result.ok) query.setData(result.value);
+    setSimulating(false);
+  }
 
   return (
     <AdminPage
@@ -74,6 +94,13 @@ export default function IntegrationsPage() {
       subtitle={t("admin.integrations.subtitle")}
       query={query}
       permission={can("admin.integrations")}
+      actions={
+        simulated ? (
+          <Button variant="outline" className={touch.control} loading={simulating} onClick={toggleConnection}>
+            {t(simulated.status === "failed" ? "admin.integrations.simulate.restore" : "admin.integrations.simulate.cut")}
+          </Button>
+        ) : null
+      }
       next={{
         href: "/preview/platform/design-system",
         label: t("plat.hub.designSystem"),
