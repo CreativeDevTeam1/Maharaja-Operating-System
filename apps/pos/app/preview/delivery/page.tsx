@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import {
-  AppNavbar,
   Button,
   Card,
   CardContent,
@@ -12,6 +11,7 @@ import {
   Input,
   Separator,
 } from "@maharaja/ui";
+import { PosNavbar } from "@/components/pos-navbar";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 
 function Row({ label, value }: { label: string; value: string }) {
@@ -37,7 +37,7 @@ export default function DeliveryPreview() {
 
   return (
     <main className="min-h-screen bg-primary/[0.02] text-foreground">
-      <AppNavbar appName={t("nav.delivery")} />
+      <PosNavbar appName={t("nav.delivery")} />
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <Link
           href="/preview"

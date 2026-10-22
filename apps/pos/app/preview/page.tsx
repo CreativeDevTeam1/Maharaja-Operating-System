@@ -2,9 +2,8 @@
 
 import { useRef } from "react";
 import Link from "next/link";
-import { ClipboardList, Lock, UtensilsCrossed, Wallet } from "lucide-react";
+import { ChevronRight, ClipboardList, Lock, UtensilsCrossed, Wallet } from "lucide-react";
 import {
-  AppNavbar,
   BoxIcon,
   ChartBarIncreasingIcon,
   CookingPotIcon,
@@ -15,6 +14,7 @@ import {
   UsersIcon,
   WalletIcon,
 } from "@maharaja/ui";
+import { PosNavbar } from "@/components/pos-navbar";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 
 /** Shared shape of every lucide-animated icon's imperative handle. */
@@ -64,7 +64,7 @@ export default function OrderEntryPreview() {
 
   return (
     <main className="min-h-screen bg-primary/[0.02] text-foreground">
-      <AppNavbar appName={t("nav.orderEntry")} />
+      <PosNavbar appName={t("nav.orderEntry")} />
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <div>
           <h1 className="!text-lg !leading-normal font-semibold">{t("home.title")}</h1>
@@ -182,7 +182,27 @@ export default function OrderEntryPreview() {
           </p>
           <span className="text-xs text-muted-foreground">{t("home.backOffice.note")}</span>
         </div>
-        <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Link
+          href="/preview/platform"
+          className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-card p-4 shadow-xs transition-[color,background-color,border-color,box-shadow,transform] duration-150 hover:border-primary active:scale-[0.99]"
+        >
+          <div>
+            <h3 className="text-sm font-semibold">{t("plat.hub.title")}</h3>
+            <p className="mt-0.5 text-xs text-muted-foreground">{t("plat.hub.subtitle")}</p>
+          </div>
+          <ChevronRight className="size-4 shrink-0 text-muted-foreground rtl:rotate-180" />
+        </Link>
+        <Link
+          href="/preview/admin"
+          className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-card p-4 shadow-xs transition-[color,background-color,border-color,box-shadow,transform] duration-150 hover:border-primary active:scale-[0.99]"
+        >
+          <div>
+            <h3 className="text-sm font-semibold">{t("admin.hub.title")}</h3>
+            <p className="mt-0.5 text-xs text-muted-foreground">{t("admin.hub.subtitle")}</p>
+          </div>
+          <ChevronRight className="size-4 shrink-0 text-muted-foreground rtl:rotate-180" />
+        </Link>
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {BACK_OFFICE_ITEMS.map(({ icon: Icon, label, sub }, index) => (
             <div
               key={label}

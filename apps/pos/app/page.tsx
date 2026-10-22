@@ -1,9 +1,10 @@
-import { AppNavbar, Button } from "@maharaja/ui";
+import { Button } from "@maharaja/ui";
+import { PosNavbar } from "@/components/pos-navbar";
 
 export default function PosHome() {
   return (
     <main className="min-h-screen bg-background text-foreground">
-      <AppNavbar appName="Point of Sale" />
+      <PosNavbar appName="Point of Sale" />
       <div className="app-shell">
       <section className="workspace-panel">
         <p className="eyebrow">Maharaja</p>

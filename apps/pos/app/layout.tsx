@@ -7,9 +7,9 @@ import {
   ThemeProvider,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
-import { PosAuthProvider } from "@/lib/auth";
 import "@maharaja/ui/globals.css";
 import "./globals.css";
+import { PosAuthProvider } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "Maharaja POS",
