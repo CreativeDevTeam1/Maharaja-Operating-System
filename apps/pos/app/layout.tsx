@@ -13,7 +13,21 @@ import { PosAuthProvider } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "Maharaja POS",
-  description: "Point-of-sale workflows for Maharaja"
+  description: "Point-of-sale workflows for Maharaja",
+  icons: {
+    icon: [
+      {
+        url: "/Responsive-logo-light-mode.svg",
+        type: "image/svg+xml",
+        media: "(prefers-color-scheme: light)",
+      },
+      {
+        url: "/Responsive-logo-dark-mode.svg",
+        type: "image/svg+xml",
+        media: "(prefers-color-scheme: dark)",
+      },
+    ],
+  },
 };
 
 export default async function RootLayout({

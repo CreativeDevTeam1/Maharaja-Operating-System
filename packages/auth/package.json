@@ -18,5 +18,9 @@
   "devDependencies": {
     "@maharaja/config": "*",
     "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "@maharaja/ui": "*",
+    "lucide-react": "^1.16.0"
   }
 }
