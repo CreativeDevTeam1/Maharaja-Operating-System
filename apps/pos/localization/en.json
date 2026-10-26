@@ -772,5 +772,16 @@
   "menu.transfer.doneTitle": "Menu imported",
   "menu.transfer.doneDesc": "Review the prices before the branch starts selling",
   "menu.transfer.emptyTitle": "Nothing to export yet",
-  "menu.transfer.emptyDesc": "Build the menu first, then export it for another branch"
+  "menu.transfer.emptyDesc": "Build the menu first, then export it for another branch",
+  "err.SIZE_NAME_TAKEN": "This item already has a size with that name.",
+  "err.CATEGORY_NAME_TAKEN": "A category with that name already exists.",
+  "err.ITEM_NAME_TAKEN": "This category already has an item with that name.",
+  "err.CANNOT_PUT_AN_ITEM_IN_AN_INACTIVE_CATEGORY": "Activate the category before adding items to it.",
+  "err.AN_ITEM_NEEDS_AT_LEAST_ONE_ACTIVE_SIZE": "An item needs at least one size.",
+  "err.PRICE_CANNOT_BE_NEGATIVE": "A price can't be below zero.",
+  "err.SELECT_AN_OUTLET_BEFORE_USING_THIS_ACTION": "Pick the outlet you're working in first.",
+  "menu.item.readOnly": "You can view this item. Ask a manager to change it",
+  "menu.item.pricesReadOnly": "Only users who manage prices can change them",
+  "menu.item.error.price": "Prices are numbers like 185 or 185.50",
+  "common.close": "Close"
 }

@@ -40,7 +40,7 @@ if (!(await call("GET", "/identity/users", undefined, gm.token)).some((u) => u.u
   await call("POST", "/identity/users", { username: "pos.admin", email: "pos.admin@maharaja.local", fullName: "POS Admin", password: PASSWORD, roleId: roles.PosAdmin }, gm.token);
   console.info("user created pos.admin");
 }
-const { token } = await login("pos.admin", PASSWORD);
+const { token, id: adminId } = await login("pos.admin", PASSWORD);
 
 let branch = (await call("GET", "/pos/branches", undefined, token))[0];
 if (!branch) {
@@ -57,6 +57,9 @@ for (const o of OUTLETS) {
     console.info("outlet created", o.code);
   }
 }
+
+// The menu, price and settings screens act on the selected outlet's branch, so the admin works every outlet too.
+for (const o of Object.values(outlets)) await call("PUT", `/pos/outlets/${o.id}/users`, { userId: adminId, roleId: roles.PosAdmin }, token);
 
 // PosAdmin cannot list identity users; POS users are the ones assigned to an outlet.
 const assigned = (await Promise.all(Object.values(outlets).map((o) => call("GET", `/pos/outlets/${o.id}/users`, undefined, token)))).flat();

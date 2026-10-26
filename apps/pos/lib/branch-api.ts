@@ -106,6 +106,9 @@ export const OUTLET_KEY = "pos-outlet";
 /** The real API words some failures with times or counts in them; fold those into one code per rule. */
 function normalizeCode(code: string) {
   if (code.startsWith("TOO_MANY_WRONG_PINS") || code.startsWith("THE_APPROVERS_PIN_IS_LOCKED")) return "PIN_LOCKED";
+  if (/^CATEGORY_.+_ALREADY_EXISTS_IN_BRANCH_/.test(code)) return "CATEGORY_NAME_TAKEN";
+  if (/^ITEM_.+_ALREADY_EXISTS_IN_THIS_CATEGORY$/.test(code)) return "ITEM_NAME_TAKEN";
+  if (code.startsWith("THE_ITEM_ALREADY_HAS_A_SIZE_NAMED_")) return "SIZE_NAME_TAKEN";
   return code;
 }
 
@@ -131,7 +134,7 @@ const options = {
     if (typeof window !== "undefined" && !url?.includes("/auth/login")) window.location.href = `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
   },
 };
-const real = new ApiClient({ baseUrl: process.env.NEXT_PUBLIC_BRANCH_API_URL ?? "/api/real", ...options });
+export const real = new ApiClient({ baseUrl: process.env.NEXT_PUBLIC_BRANCH_API_URL ?? "/api/real", ...options });
 const standIn = new ApiClient({ baseUrl: "/api/branch", ...options });
 
 const enc = encodeURIComponent;

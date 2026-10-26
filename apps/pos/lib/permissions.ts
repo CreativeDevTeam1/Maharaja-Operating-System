@@ -10,6 +10,9 @@ export function toScreenCodes(real: string[], hasOutlet: boolean) {
   // ponytail: devices and integrations have no back-end permission yet; branch managers get them.
   if (has("pos_branches.read", "pos_branches.manage")) ["admin.branch", "admin.devices", "admin.integrations"].forEach((c) => codes.add(c));
   if (has("pos_approvals.grant")) codes.add("approval.grant");
+  if (has("pos_menu.read", "pos_menu.manage")) codes.add("menu.read");
+  if (has("pos_menu.manage")) codes.add("menu.manage");
+  if (has("pos_prices.manage")) codes.add("prices.manage");
   if (has("users.read", "users.manage")) codes.add("admin.roles");
   // ponytail: no order endpoints yet, so anyone working an outlet may *ask* for a void or discount;
   // the manager approval is what the real API enforces.

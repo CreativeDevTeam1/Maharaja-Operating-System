@@ -772,5 +772,16 @@
   "menu.transfer.doneTitle": "تم استيراد المنيو",
   "menu.transfer.doneDesc": "راجع الأسعار قبل أن يبدأ الفرع البيع",
   "menu.transfer.emptyTitle": "لا يوجد ما يمكن تصديره بعد",
-  "menu.transfer.emptyDesc": "ابنِ المنيو أولًا، ثم صدّره لفرع آخر"
+  "menu.transfer.emptyDesc": "ابنِ المنيو أولًا، ثم صدّره لفرع آخر",
+  "err.SIZE_NAME_TAKEN": "يوجد حجم بنفس الاسم لهذا الصنف.",
+  "err.CATEGORY_NAME_TAKEN": "يوجد قسم بنفس الاسم.",
+  "err.ITEM_NAME_TAKEN": "يوجد صنف بنفس الاسم في هذا القسم.",
+  "err.CANNOT_PUT_AN_ITEM_IN_AN_INACTIVE_CATEGORY": "فعّل القسم أولًا قبل إضافة أصناف إليه.",
+  "err.AN_ITEM_NEEDS_AT_LEAST_ONE_ACTIVE_SIZE": "لازم يكون للصنف حجم واحد على الأقل.",
+  "err.PRICE_CANNOT_BE_NEGATIVE": "السعر لا يمكن أن يكون أقل من صفر.",
+  "err.SELECT_AN_OUTLET_BEFORE_USING_THIS_ACTION": "اختر المنفذ الذي تعمل فيه أولًا.",
+  "menu.item.readOnly": "يمكنك عرض هذا الصنف فقط. اطلب من المدير تعديله",
+  "menu.item.pricesReadOnly": "تعديل الأسعار متاح فقط لمن يملك صلاحية إدارة الأسعار",
+  "menu.item.error.price": "الأسعار أرقام مثل 185 أو 185.50",
+  "common.close": "إغلاق"
 }

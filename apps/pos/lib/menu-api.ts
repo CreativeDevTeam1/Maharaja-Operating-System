@@ -1,0 +1,86 @@
+import { real } from "./branch-api";
+
+/**
+ * The menu of the branch the selected outlet belongs to (POS-E2-BE, `/api/pos/menu`).
+ * The server answers in the shapes below, so there is nothing to map.
+ */
+
+export type ItemType = "Stock" | "Prepared" | "Production";
+export type Station = "Cashier" | "Kitchen" | "Bar" | "Pickup";
+export type Channel = "DineIn" | "Takeaway" | "Delivery" | "App";
+
+export type MenuCategory = { id: string; nameEn: string; nameAr: string; sortOrder: number; isActive: boolean };
+export type MenuSize = { id: string; nameEn: string; nameAr: string; sortOrder: number; isActive: boolean };
+export type MenuItem = {
+  id: string;
+  categoryId: string;
+  nameEn: string;
+  nameAr: string;
+  type: ItemType;
+  station: Station;
+  taxRatePercent: number;
+  isActive: boolean;
+  sizes: MenuSize[];
+};
+/** `status` is Current (in effect now), Scheduled or Past; `outletId` null = the whole branch. */
+export type MenuPrice = {
+  id: string;
+  itemId: string;
+  sizeId: string;
+  channel: Channel;
+  appCode: string | null;
+  outletId: string | null;
+  price: number;
+  effectiveFromUtc: string;
+  status: "Current" | "Scheduled" | "Past";
+};
+
+/** What the item card edits. A size without `id` is new; an existing size missing here gets deactivated. */
+export type ItemDraft = Omit<MenuItem, "id" | "sizes"> & { sizes: { id?: string; nameEn: string; nameAr: string }[] };
+
+const sameName = (a: { nameEn: string }, b: { nameEn: string }) => a.nameEn.trim().toLowerCase() === b.nameEn.trim().toLowerCase();
+
+export const menuApi = {
+  listCategories: () => real.get<MenuCategory[]>("/pos/menu/categories"),
+  addCategory: (input: Pick<MenuCategory, "nameEn" | "nameAr" | "sortOrder">) => real.post<MenuCategory>("/pos/menu/categories", input),
+  saveCategory: ({ id, nameEn, nameAr, sortOrder, isActive }: MenuCategory) =>
+    real.put<MenuCategory>(`/pos/menu/categories/${id}`, { nameEn, nameAr, sortOrder, isActive }),
+
+  listItems: () => real.get<MenuItem[]>("/pos/menu/items"),
+  listPrices: (itemId: string) => real.get<MenuPrice[]>(`/pos/menu/items/${itemId}/prices`),
+
+  /**
+   * Creates the item, or updates it and brings its sizes in line with the draft (sizes are never deleted,
+   * only deactivated, so old orders keep them). Resolves with the saved item; its sizes carry the new ids.
+   */
+  saveItem: async (draft: ItemDraft, previous?: MenuItem): Promise<MenuItem> => {
+    const { categoryId, nameEn, nameAr, type, station, taxRatePercent, isActive, sizes } = draft;
+    const named = sizes.map((s) => ({ nameEn: s.nameEn.trim(), nameAr: s.nameAr.trim() }));
+    if (!previous) {
+      return real.post<MenuItem>("/pos/menu/items", { categoryId, nameEn, nameAr, type, station, taxRatePercent, sizes: named });
+    }
+
+    let item = await real.put<MenuItem>(`/pos/menu/items/${previous.id}`, { categoryId, nameEn, nameAr, station, isActive, taxRatePercent });
+    for (const size of sizes.filter((s) => s.id)) {
+      const before = previous.sizes.find((s) => s.id === size.id);
+      if (before && (before.nameEn !== size.nameEn.trim() || before.nameAr !== size.nameAr.trim())) {
+        item = await real.put<MenuItem>(`/pos/menu/items/${previous.id}/sizes/${size.id}`, { nameEn: size.nameEn.trim(), nameAr: size.nameAr.trim(), isActive: true });
+      }
+    }
+    for (const size of named.filter((_, i) => !sizes[i].id)) {
+      item = await real.post<MenuItem>(`/pos/menu/items/${previous.id}/sizes`, size);
+    }
+    // deactivate last: the server refuses to leave an item with no active size
+    for (const size of previous.sizes.filter((s) => s.isActive && !sizes.some((d) => d.id === s.id))) {
+      item = await real.put<MenuItem>(`/pos/menu/items/${previous.id}/sizes/${size.id}`, { nameEn: size.nameEn, nameAr: size.nameAr, isActive: false });
+    }
+    return item;
+  },
+
+  /** Each entry starts a new whole-branch price from now; prices are never edited in place. */
+  setPrices: (itemId: string, prices: { sizeId: string; channel: Channel; price: number }[]) =>
+    Promise.all(prices.map((p) => real.post<MenuPrice>(`/pos/menu/items/${itemId}/prices`, { ...p, appCode: null, outletId: null, effectiveFrom: null }))),
+
+  /** The saved size that matches a draft size: by id, or by name for one just added. */
+  sizeFor: (item: MenuItem, draft: { id?: string; nameEn: string }) => item.sizes.find((s) => (draft.id ? s.id === draft.id : s.isActive && sameName(s, draft))),
+};
