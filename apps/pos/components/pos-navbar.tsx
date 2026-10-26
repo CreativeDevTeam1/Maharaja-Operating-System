@@ -3,16 +3,8 @@
 import * as React from "react";
 import { AppNavbar, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@maharaja/ui";
 import { useSession } from "@maharaja/auth";
-import { branchApi, OUTLET_KEY, type MyOutlet } from "@/lib/branch-api";
+import { branchApi, storedOutlet, type MyOutlet } from "@/lib/branch-api";
 import { usePosTranslation } from "@/lib/use-pos-translation";
-
-function readStored() {
-  try {
-    return window.localStorage.getItem(OUTLET_KEY);
-  } catch {
-    return null;
-  }
-}
 
 /** Switches the outlet the user is working in. Not rendered when they only have one. */
 function OutletPicker() {
@@ -27,7 +19,7 @@ function OutletPicker() {
     branchApi.myOutlets().then(
       (list) => {
         if (!live) return;
-        const stored = readStored();
+        const stored = storedOutlet();
         setOutlets(list);
         setCurrent(list.find((o) => o.id === stored)?.id ?? list.find((o) => o.isDefault)?.id ?? list[0]?.id ?? "");
       },

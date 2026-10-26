@@ -153,8 +153,27 @@ const remember = (outletId: string) => {
   }
 };
 
-/** Single-branch POS: the screens work on the first branch the user may see. */
-const firstBranch = async () => (await real.get<RealBranch[]>("/pos/branches"))[0] ?? null;
+/** The outlet the session works in, as remembered at sign-in or on switching. */
+export const storedOutlet = () => {
+  try {
+    return window.localStorage.getItem(OUTLET_KEY);
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * The branch of the outlet the user is working in, like every menu and price call; the first branch they
+ * may see when they work in none.
+ */
+const currentBranch = async () => {
+  const [branches, mine] = await Promise.all([
+    real.get<RealBranch[]>("/pos/branches"),
+    real.get<RealMyOutlet[]>("/pos/session/outlets").catch(() => [] as RealMyOutlet[]),
+  ]);
+  const code = (mine.find((o) => o.outletId === storedOutlet()) ?? mine[0])?.branchCode;
+  return branches.find((b) => b.code === code) ?? branches[0] ?? null;
+};
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
 const HIDDEN_FIELDS = /^(Id|.*AtUtc)$/;
@@ -213,13 +232,13 @@ export const branchApi = {
 
   /** null when no branch exists yet. */
   getBranch: async (): Promise<Branch | null> => {
-    const branch = await firstBranch();
+    const branch = await currentBranch();
     return branch ? asBranch(branch) : null;
   },
   saveBranch: async (branch: Branch) =>
     asBranch(await real.put<RealBranch>(`/pos/branches/${branch.id}`, { name: branch.name, address: branch.address, phone: branch.phone, taxRegistrationNumber: branch.taxNumber, isActive: branch.active })),
   listOutlets: async (): Promise<Outlet[]> => {
-    const branch = await firstBranch();
+    const branch = await currentBranch();
     return branch ? (await real.get<RealOutlet[]>(`/pos/branches/${branch.id}/outlets`)).map(asOutlet) : [];
   },
   /** Outlets the signed-in user may work in; the first is where they start. */
@@ -233,7 +252,7 @@ export const branchApi = {
     remember(outletId);
   },
   addOutlet: async (input: Pick<Outlet, "name" | "code">) => {
-    const branch = await firstBranch();
+    const branch = await currentBranch();
     if (!branch) throw new Error("No branch yet.");
     return asOutlet(await real.post<RealOutlet>(`/pos/branches/${branch.id}/outlets`, input));
   },
