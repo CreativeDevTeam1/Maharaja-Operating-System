@@ -49,6 +49,9 @@ export type StockItem = {
   isActive: boolean;
 };
 
+/** `roundingStep` 0 = no rounding; `updatedAtUtc` null while the branch still uses the defaults (0%, no rounding). */
+export type SalesSettings = { branchCode: string; serviceChargePercent: number; roundingStep: number; updatedAtUtc: string | null };
+
 /** Percent or amount, never both. Empty lists = all; `outletIds` set = only those outlets get new outlet-only prices. */
 export type BulkPriceRequest = {
   percent: number | null;
@@ -121,6 +124,9 @@ export const menuApi = {
   /** Each entry starts a new whole-branch price from now. */
   setPrices: (itemId: string, prices: { sizeId: string; channel: Channel; price: number }[]) =>
     Promise.all(prices.map((p) => menuApi.setPrice(itemId, { ...p, appCode: null, outletId: null, effectiveFrom: null }))),
+
+  getSettings: () => real.get<SalesSettings>("/pos/settings"),
+  saveSettings: (input: Pick<SalesSettings, "serviceChargePercent" | "roundingStep">) => real.put<SalesSettings>("/pos/settings", input),
 
   /** Works out the new prices without saving anything. */
   previewBulkPrices: (body: BulkPriceRequest) => real.post<BulkPriceResult>("/pos/menu/prices/bulk/preview", body),
