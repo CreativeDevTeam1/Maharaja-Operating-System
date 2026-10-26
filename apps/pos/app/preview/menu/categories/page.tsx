@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { LayoutGrid, Lock, Pencil, Plus, Printer, Trash2 } from "lucide-react";
+import { ImageIcon, LayoutGrid, Lock, Pencil, Plus, Printer, Trash2 } from "lucide-react";
 import {
   Badge,
   Button,
@@ -33,7 +33,17 @@ import {
 import { cn } from "@maharaja/ui/lib/utils";
 import { can, usePosCan } from "@/lib/auth";
 import { Can } from "@/lib/guards";
-import { menuApi, type Channel, type ItemDraft, type ItemType, type MenuCategory, type MenuItem, type Station } from "@/lib/menu-api";
+import {
+  IMAGE_TYPES,
+  MAX_IMAGE_BYTES,
+  menuApi,
+  type Channel,
+  type ItemDraft,
+  type ItemType,
+  type MenuCategory,
+  type MenuItem,
+  type Station,
+} from "@/lib/menu-api";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { touch } from "@/lib/touch";
 import { AdminPage, attempt, QueryView, useBranchQuery, type QueryState } from "@/app/admin/admin-query";
@@ -68,6 +78,95 @@ const toDraft = (item: MenuItem | null, categoryId: string): Draft =>
       }
     : { categoryId, nameEn: "", nameAr: "", type: "Prepared", station: "Kitchen", tax: "14", isActive: true, sizes: [blankSize()] };
 
+/* ------------------------------ picture ------------------------------ */
+
+/** What the card does with the picture on save: keep it, upload `file`, or remove it. */
+type ImageChange = { file: File } | { remove: true } | null;
+
+function ImageField({
+  item,
+  change,
+  onChange,
+  error,
+  onError,
+}: {
+  item: MenuItem | null;
+  change: ImageChange;
+  onChange: (change: ImageChange) => void;
+  error?: string;
+  onError: (error?: string) => void;
+}) {
+  const { t } = usePosTranslation();
+  const canEdit = usePosCan(can("menu.manage"));
+  const input = React.useRef<HTMLInputElement>(null);
+  // the saved picture needs the bearer token, so it is fetched and shown from a blob URL, tagged with its image id
+  const [loaded, setLoaded] = React.useState<{ imageId: string; url: string } | null>(null);
+  const saved = item?.imageId && loaded?.imageId === item.imageId ? loaded.url : null;
+  const picked = React.useMemo(() => (change && "file" in change ? URL.createObjectURL(change.file) : null), [change]);
+
+  React.useEffect(() => {
+    const imageId = item?.imageId;
+    if (!item || !imageId) return;
+    let url: string | null = null;
+    let live = true;
+    menuApi.getImage(item.id).then(
+      (blob) => live && setLoaded({ imageId, url: (url = URL.createObjectURL(blob)) }),
+      // no picture to show; the card still works
+      () => undefined,
+    );
+    return () => {
+      live = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [item]);
+
+  React.useEffect(
+    () => () => {
+      if (picked) URL.revokeObjectURL(picked);
+    },
+    [picked],
+  );
+
+  function pick(file: File | undefined) {
+    if (input.current) input.current.value = "";
+    if (!file) return;
+    if (!IMAGE_TYPES.includes(file.type)) return onError(t("menu.item.error.imageType"));
+    if (file.size > MAX_IMAGE_BYTES) return onError(t("menu.item.error.imageSize"));
+    onError(undefined);
+    onChange({ file });
+  }
+
+  const shown = change ? picked : saved;
+  return (
+    <Field id="item-image" label={t("menu.item.image")} hint={t("menu.item.imageHint")} error={error}>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/70 bg-muted/40">
+          {shown ? (
+            // a local blob URL: next/image can't optimise it
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={shown} alt={t("menu.item.image")} className="size-full object-cover" />
+          ) : (
+            <ImageIcon aria-label={t("menu.item.imageNone")} className="size-6 text-muted-foreground" />
+          )}
+        </div>
+        <Can check={can("menu.manage")}>
+          <div className="flex flex-wrap gap-2">
+            <input ref={input} id="item-image" type="file" accept={IMAGE_TYPES.join(",")} className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
+            <Button type="button" variant="outline" className={touch.control} disabled={!canEdit} onClick={() => input.current?.click()}>
+              {shown ? t("menu.item.imageReplace") : t("menu.item.imageChoose")}
+            </Button>
+            {shown ? (
+              <Button type="button" variant="ghost" className={touch.control} onClick={() => onChange(item?.imageId ? { remove: true } : null)}>
+                {t("menu.item.imageRemove")}
+              </Button>
+            ) : null}
+          </div>
+        </Can>
+      </div>
+    </Field>
+  );
+}
+
 /* ---------------------------- item card ---------------------------- */
 
 function ItemDialog({
@@ -97,6 +196,7 @@ function ItemDialog({
   const [tab, setTab] = React.useState<Tab>("general");
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [busy, setBusy] = React.useState(false);
+  const [image, setImage] = React.useState<ImageChange>(null);
 
   React.useEffect(() => {
     if (!item) return;
@@ -147,6 +247,15 @@ function ItemDialog({
     onSaved(saved.value);
     setBase(saved.value);
     setDraft((d) => ({ ...d, sizes: d.sizes.map((s) => ({ ...s, id: menuApi.sizeFor(saved.value, s)?.id ?? s.id })) }));
+
+    if (image) {
+      const pictured = await attempt(() => ("file" in image ? menuApi.setImage(saved.value.id, image.file) : menuApi.removeImage(saved.value.id)));
+      // the item is saved; keep the card open so the picture can be tried again
+      if (!pictured.ok) return setBusy(false);
+      onSaved(pictured.value);
+      setBase(pictured.value);
+      setImage(null);
+    }
 
     // only prices that were typed and differ from what is in effect now become new price versions
     const changed = canPrice
@@ -236,6 +345,13 @@ function ItemDialog({
                   />
                 </Field>
               </div>
+              <ImageField
+                item={base}
+                change={image}
+                onChange={setImage}
+                error={errors.image}
+                onError={(error) => setErrors(({ image: _, ...rest }) => (error ? { ...rest, image: error } : rest))}
+              />
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field id="item-type" label={t("menu.item.type")} hint={isNew ? t("menu.item.typeHintNew") : t("menu.item.typeHintLocked")}>
                   <Select value={draft.type} onValueChange={(v) => set("type", v as ItemType)} disabled={base !== null || !canEdit}>

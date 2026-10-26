@@ -21,6 +21,8 @@ export type MenuItem = {
   taxRatePercent: number;
   isActive: boolean;
   sizes: MenuSize[];
+  /** null = no picture. */
+  imageId: string | null;
 };
 /** `status` is Current (in effect now), Scheduled or Past; `outletId` null = the whole branch. */
 export type MenuPrice = {
@@ -86,7 +88,10 @@ export type BulkPriceResult = {
 };
 
 /** What the item card edits. A size without `id` is new; an existing size missing here gets deactivated. */
-export type ItemDraft = Omit<MenuItem, "id" | "sizes"> & { sizes: { id?: string; nameEn: string; nameAr: string }[] };
+export type ItemDraft = Omit<MenuItem, "id" | "sizes" | "imageId"> & { sizes: { id?: string; nameEn: string; nameAr: string }[] };
+
+export const IMAGE_TYPES = ["image/jpeg", "image/png"];
+export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 
 const sameName = (a: { nameEn: string }, b: { nameEn: string }) => a.nameEn.trim().toLowerCase() === b.nameEn.trim().toLowerCase();
 
@@ -99,6 +104,15 @@ export const menuApi = {
   listItems: () => real.get<MenuItem[]>("/pos/menu/items"),
   /** Every stock item, inactive ones too: the screen filters locally so typing doesn't wait on the server. */
   listStockItems: () => real.get<StockItem[]>("/pos/stock-items?includeInactive=true"),
+  /** JPEG or PNG, at most `MAX_IMAGE_BYTES`. */
+  setImage: (itemId: string, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return real.put<MenuItem>(`/pos/menu/items/${itemId}/image`, form);
+  },
+  removeImage: (itemId: string) => real.delete<MenuItem>(`/pos/menu/items/${itemId}/image`),
+  /** The picture as a blob: it needs the bearer token, so an <img> can't load the URL itself. */
+  getImage: (itemId: string) => real.blob(`/pos/menu/items/${itemId}/image`),
   listPrices: (itemId: string) => real.get<MenuPrice[]>(`/pos/menu/items/${itemId}/prices`),
 
   /**
