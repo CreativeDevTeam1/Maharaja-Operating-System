@@ -104,7 +104,7 @@ export default function StockItemsPreview() {
             <div className="w-48 space-y-1.5">
               <Label htmlFor="stock-type">{t("menu.stock.type")}</Label>
               <Select value={type} onValueChange={setType}>
-                <SelectTrigger id="stock-type" className={touch.comfortable}>
+                <SelectTrigger id="stock-type" className={`${touch.comfortable} data-[size=default]:h-12`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

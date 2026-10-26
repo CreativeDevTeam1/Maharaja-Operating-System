@@ -37,6 +37,16 @@ const STEPS = ["scope", "preview", "confirm"] as const;
 /** Same rule as PriceAdjustment.Apply: two decimals, half away from zero. */
 const round2 = (value: number) => (Math.sign(value) * Math.round(Math.abs(value) * 100 + 1e-9)) / 100;
 
+/** One tap to tick or clear a whole group, so narrowing to one category or channel is quick. */
+function AllToggle({ all, onChange }: { all: boolean; onChange: (on: boolean) => void }) {
+  const { t } = usePosTranslation();
+  return (
+    <Button type="button" variant="ghost" size="sm" className={touch.control} onClick={() => onChange(!all)}>
+      {t(all ? "menu.bulk.clearAll" : "menu.bulk.selectAll")}
+    </Button>
+  );
+}
+
 export default function BulkUpdatePreview() {
   const { t } = usePosTranslation();
   const label = useLabel();
@@ -112,8 +122,14 @@ export default function BulkUpdatePreview() {
         <CardContent className="space-y-4">
           {step === "scope" ? (
             <>
-              <fieldset className="space-y-2">
-                <legend className="text-sm font-medium">{t("menu.bulk.categories")}</legend>
+              <fieldset className="space-y-2" aria-labelledby="bulk-categories">
+                <div className="flex items-center justify-between gap-2">
+                  <p id="bulk-categories" className="text-sm font-medium">{t("menu.bulk.categories")}</p>
+                  <AllToggle
+                    all={categories.length === CATEGORIES.length}
+                    onChange={(on) => setCategories(on ? CATEGORIES.map((c) => c.id) : [])}
+                  />
+                </div>
                 <div className="flex flex-wrap gap-2">
                   {CATEGORIES.map((c) => (
                     <label key={c.id} className="flex min-h-11 items-center gap-2 rounded-lg border border-border/70 px-3 text-sm">
@@ -132,8 +148,14 @@ export default function BulkUpdatePreview() {
                 ) : null}
               </fieldset>
 
-              <fieldset className="space-y-2">
-                <legend className="text-sm font-medium">{t("menu.bulk.columns")}</legend>
+              <fieldset className="space-y-2" aria-labelledby="bulk-columns">
+                <div className="flex items-center justify-between gap-2">
+                  <p id="bulk-columns" className="text-sm font-medium">{t("menu.bulk.columns")}</p>
+                  <AllToggle
+                    all={columns.length === COLUMNS.length}
+                    onChange={(on) => setColumns(on ? COLUMNS.map((c) => c.key) : [])}
+                  />
+                </div>
                 <div className="flex flex-wrap gap-2">
                   {COLUMNS.map((c) => (
                     <label key={c.key} className="flex min-h-11 items-center gap-2 rounded-lg border border-border/70 px-3 text-sm">
@@ -296,6 +318,14 @@ export default function BulkUpdatePreview() {
                   <dd className="mt-1 font-semibold">
                     {CATEGORIES.filter((c) => categories.includes(c.id))
                       .map((c) => label(c))
+                      .join(t("menu.listSeparator"))}
+                  </dd>
+                </div>
+                <div className="rounded-lg border border-border/70 p-3">
+                  <dt className="text-xs text-muted-foreground">{t("menu.bulk.columns")}</dt>
+                  <dd className="mt-1 font-semibold">
+                    {COLUMNS.filter((c) => columns.includes(c.key))
+                      .map(columnTitle)
                       .join(t("menu.listSeparator"))}
                   </dd>
                 </div>

@@ -35,7 +35,8 @@ type DemoFile = {
   name: string;
   counts: Record<(typeof COUNTS)[number], number>;
   warnings: { key: string; params?: Record<string, string | number> }[];
-  errors: { place: string; key: string }[];
+  /** Where the problem is, in words a non-technical reviewer can find in the file: row number (from 1) and name. */
+  errors: { id: string; place: { key: string; params: Record<string, string | number> }; key: string }[];
 };
 
 /** Two sample files so the client can see a clean import and a refused one. */
@@ -51,8 +52,19 @@ const FILES: DemoFile[] = [
     counts: { categories: 4, items: 9, sizes: 11, prices: 52, zones: 3 },
     warnings: [],
     errors: [
-      { place: "items[3].type", key: "menu.transfer.err.type" },
-      { place: "prices[12].price", key: "menu.transfer.err.negative" },
+      {
+        id: "items[3].type",
+        place: { key: "menu.transfer.place.item", params: { n: 4, nameEn: "Mango lassi", nameAr: "لاسي مانجو" } },
+        key: "menu.transfer.err.type",
+      },
+      {
+        id: "prices[12].price",
+        place: {
+          key: "menu.transfer.place.price",
+          params: { n: 13, nameEn: "Chicken biryani — Large — Delivery", nameAr: "برياني فراخ — كبير — توصيل" },
+        },
+        key: "menu.transfer.err.negative",
+      },
     ],
   },
 ];
@@ -64,7 +76,7 @@ const TARGETS = [
 ] as const;
 
 export default function TransferPreview() {
-  const { t } = usePosTranslation();
+  const { t, language } = usePosTranslation();
   const [exported, setExported] = React.useState(false);
   const [target, setTarget] = React.useState<string>(TARGETS[0].id);
   const [file, setFile] = React.useState<DemoFile | null>(null);
@@ -142,7 +154,7 @@ export default function TransferPreview() {
             <div className="space-y-1.5">
               <Label htmlFor="import-target">{t("menu.transfer.target")}</Label>
               <Select value={target} onValueChange={(v) => (setTarget(v), setImported(false))}>
-                <SelectTrigger id="import-target" className={touch.comfortable}>
+                <SelectTrigger id="import-target" className={`${touch.comfortable} data-[size=default]:h-12`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -175,15 +187,20 @@ export default function TransferPreview() {
 
             {file ? (
               <div className="space-y-3">
-                <p className="text-sm font-semibold">{t("menu.transfer.previewTitle")}</p>
-                <dl className="grid grid-cols-3 gap-2 text-center sm:grid-cols-5">
-                  {COUNTS.map((key) => (
-                    <div key={key} className="rounded-lg border border-border/70 p-2">
-                      <dd className="text-lg font-semibold">{file.counts[key]}</dd>
-                      <dt className="text-xs text-muted-foreground">{t(`menu.transfer.count.${key}`)}</dt>
-                    </div>
-                  ))}
-                </dl>
+                {/* the counts only show for a file that can be imported, so a refused file doesn't look half-done */}
+                {file.errors.length === 0 ? (
+                  <>
+                    <p className="text-sm font-semibold">{t("menu.transfer.previewTitle")}</p>
+                    <dl className="grid grid-cols-3 gap-2 text-center sm:grid-cols-5">
+                      {COUNTS.map((key) => (
+                        <div key={key} className="rounded-lg border border-border/70 p-2">
+                          <dd className="text-lg font-semibold">{file.counts[key]}</dd>
+                          <dt className="text-xs text-muted-foreground">{t(`menu.transfer.count.${key}`)}</dt>
+                        </div>
+                      ))}
+                    </dl>
+                  </>
+                ) : null}
 
                 {targetHasMenu ? (
                   <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/[0.05] p-3 text-sm">
@@ -201,8 +218,12 @@ export default function TransferPreview() {
                     </p>
                     <ul className="mt-2 space-y-1">
                       {file.errors.map((e) => (
-                        <li key={e.place}>
-                          <span dir="ltr" className="font-mono text-xs">{e.place}</span> — {t(e.key)}
+                        <li key={e.id}>
+                          <span className="font-semibold">
+                            {t(e.place.key, { n: e.place.params.n, name: language === "ar" ? e.place.params.nameAr : e.place.params.nameEn })}
+                          </span>
+                          {t("menu.transfer.placeSeparator")}
+                          {t(e.key)}
                         </li>
                       ))}
                     </ul>

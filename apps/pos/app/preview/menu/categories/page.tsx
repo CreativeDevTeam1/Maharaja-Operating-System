@@ -254,7 +254,7 @@ function ItemDialog({
             <>
               <Field id="item-category" label={t("menu.item.category")}>
                 <Select value={draft.categoryId} onValueChange={(v) => set("categoryId", v)}>
-                  <SelectTrigger id="item-category" className={touch.comfortable}>
+                  <SelectTrigger id="item-category" className={`${touch.comfortable} data-[size=default]:h-12`}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -297,7 +297,7 @@ function ItemDialog({
                   hint={isNew ? t("menu.item.typeHintNew") : t("menu.item.typeHintLocked")}
                 >
                   <Select value={draft.type} onValueChange={(v) => set("type", v as ItemType)} disabled={!isNew}>
-                    <SelectTrigger id="item-type" className={touch.comfortable}>
+                    <SelectTrigger id="item-type" className={`${touch.comfortable} data-[size=default]:h-12`}>
                       {!isNew ? <Lock className="size-3.5 text-muted-foreground" /> : null}
                       <SelectValue />
                     </SelectTrigger>

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Info, Tags } from "lucide-react";
+import { Info, Search, Tags } from "lucide-react";
 import {
   Button,
   Card,
@@ -53,11 +53,17 @@ export default function PricesPreview() {
   const [effective, setEffective] = React.useState<"now" | "later">("now");
   const [startAt, setStartAt] = React.useState("");
   const [startError, setStartError] = React.useState(false);
-  /** Prices saved during the review, by outlet ("" = whole branch) then cell. */
-  const [savedNow, setSavedNow] = React.useState<Record<string, Record<string, number>>>({});
+  const [search, setSearch] = React.useState("");
+  /** Prices saved during the review, by outlet ("" = whole branch) then cell; null = back to the branch price. */
+  const [savedNow, setSavedNow] = React.useState<Record<string, Record<string, number | null>>>({});
 
   const outletId = outlet === BRANCH ? "" : outlet;
-  const rows = PRICE_ROWS.filter((r) => category === ALL || r.categoryId === category);
+  const query = search.trim().toLowerCase();
+  const rows = PRICE_ROWS.filter(
+    (r) =>
+      (category === ALL || r.categoryId === category) &&
+      (!query || [r.nameAr, r.nameEn].some((name) => name.toLowerCase().includes(query))),
+  );
 
   /** The saved price for this cell, or null when an outlet cell follows the branch. */
   const saved = (rowId: string, column: Column, forOutlet = outletId): number | null => {
@@ -74,8 +80,11 @@ export default function PricesPreview() {
     const before = saved(rowId, column);
     return value.trim() === "" ? before !== null : before === null || Number(value) !== before;
   });
-  // a cell that had a price can't be emptied; anything typed must be a valid price
-  const invalid = changed.filter(([, value]) => value.trim() === "" || !isPrice(value)).map(([key]) => key);
+  // a branch price can't be emptied (an outlet cell can: it goes back to the branch price);
+  // anything typed must be a valid price
+  const invalid = changed
+    .filter(([, value]) => (value.trim() === "" ? !outletId : !isPrice(value)))
+    .map(([key]) => key);
 
   function changeOutlet(next: string) {
     setOutlet(next);
@@ -91,7 +100,10 @@ export default function PricesPreview() {
     if (effective === "now") {
       setSavedNow((all) => ({
         ...all,
-        [outletId]: { ...all[outletId], ...Object.fromEntries(changed.map(([key, value]) => [key, Number(value)])) },
+        [outletId]: {
+          ...all[outletId],
+          ...Object.fromEntries(changed.map(([key, value]) => [key, value.trim() === "" ? null : Number(value)])),
+        },
       }));
     }
     setDraft({});
@@ -110,13 +122,27 @@ export default function PricesPreview() {
       emptyTitle={t("menu.prices.emptyTitle")}
       emptyDesc={t("menu.prices.emptyDesc")}
     >
-      <Card>
+      <Card className="overflow-visible">
         <CardContent className="space-y-4">
           <div className="flex flex-wrap items-end gap-3">
+            <div className="w-64 space-y-1.5">
+              <Label htmlFor="price-search">{t("menu.prices.search")}</Label>
+              <div className="relative">
+                <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="price-search"
+                  type="search"
+                  value={search}
+                  placeholder={t("menu.prices.searchPlaceholder")}
+                  className={cn("ps-9", touch.comfortable)}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+            </div>
             <div className="w-60 space-y-1.5">
               <Label htmlFor="price-outlet">{t("menu.prices.priceFor")}</Label>
               <Select value={outlet} onValueChange={changeOutlet}>
-                <SelectTrigger id="price-outlet" className={touch.comfortable}>
+                <SelectTrigger id="price-outlet" className={`${touch.comfortable} data-[size=default]:h-12`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -131,7 +157,7 @@ export default function PricesPreview() {
             <div className="w-48 space-y-1.5">
               <Label htmlFor="price-category">{t("menu.item.category")}</Label>
               <Select value={category} onValueChange={setCategory}>
-                <SelectTrigger id="price-category" className={touch.comfortable}>
+                <SelectTrigger id="price-category" className={`${touch.comfortable} data-[size=default]:h-12`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -149,7 +175,13 @@ export default function PricesPreview() {
           {outletId ? (
             <div role="note" className="flex items-start gap-2 rounded-xl border border-info/20 bg-info/[0.05] p-3 text-sm">
               <Info className="mt-0.5 size-4 shrink-0 text-info-foreground" />
-              <p>{t("menu.prices.outletNote")}</p>
+              <div className="space-y-1.5">
+                <p>{t("menu.prices.outletNote")}</p>
+                <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <span aria-hidden className="inline-block size-3.5 rounded border border-warning bg-warning/15" />
+                  {t("menu.prices.overrideLegend")}
+                </p>
+              </div>
             </div>
           ) : null}
 
@@ -168,6 +200,13 @@ export default function PricesPreview() {
                 </TableRow>
               </TableHeader>
               <TableBody>
+                {rows.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={COLUMNS.length + 2} className="py-6 text-center text-sm text-muted-foreground">
+                      {t("menu.prices.noMatch")}
+                    </TableCell>
+                  </TableRow>
+                ) : null}
                 {rows.map((r) => (
                   <TableRow key={r.id}>
                     <TableCell className="font-medium">{label(r)}</TableCell>
@@ -178,6 +217,8 @@ export default function PricesPreview() {
                       const value = draft[key] ?? (before === null ? "" : money(before));
                       const isChanged = changed.some(([k]) => k === key);
                       const isInvalid = invalid.includes(key);
+                      // an outlet cell with its own saved price (not following the branch)
+                      const isOverride = Boolean(outletId) && before !== null;
                       return (
                         <TableCell key={column.key}>
                           <Input
@@ -185,10 +226,17 @@ export default function PricesPreview() {
                             inputMode="decimal"
                             aria-label={`${label(r)} ${label(r.size)} ${columnTitle(column)}`}
                             aria-invalid={isInvalid}
+                            aria-description={isOverride ? t("menu.prices.override") : undefined}
                             placeholder={outletId ? money(branchPrice(r.id, column)) : "0.00"}
                             value={value}
+                            onFocus={(e) => e.target.select()}
                             onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))}
-                            className={cn("w-24", isChanged && !isInvalid && "border-info bg-info/[0.06]")}
+                            className={cn(
+                              "w-24",
+                              touch.control,
+                              isOverride && !isChanged && "border-warning font-semibold bg-warning/15 dark:bg-warning/15",
+                              isChanged && !isInvalid && "border-info ring-2 ring-info/40 bg-info/15 dark:bg-info/15",
+                            )}
                           />
                         </TableCell>
                       );
@@ -205,7 +253,8 @@ export default function PricesPreview() {
             </p>
           ) : null}
 
-          <div className="flex flex-wrap items-end justify-between gap-3 border-t border-border pt-4">
+          {/* stays in view while scrolling a long menu, so Save is always one tap away */}
+          <div className="sticky bottom-0 z-10 flex flex-wrap items-end justify-between gap-3 border-t border-border bg-card py-4">
             <div className="space-y-2">
               <p className="text-sm font-medium">{t("menu.prices.startsFrom")}</p>
               <div className="flex flex-wrap items-center gap-2">
