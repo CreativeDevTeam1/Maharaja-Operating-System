@@ -27,6 +27,7 @@ import { branchApi, type Outlet } from "@/lib/branch-api";
 import { Can } from "@/lib/guards";
 import { menuApi, type MenuCategory, type MenuItem, type MenuPrice, type MenuSize } from "@/lib/menu-api";
 import { outletLabel } from "@/lib/outlets";
+import { useLeaveWarning } from "@/lib/use-leave-warning";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { touch } from "@/lib/touch";
 import { AdminPage, attempt, QueryView, useBranchQuery } from "@/app/admin/admin-query";
@@ -93,8 +94,11 @@ function PriceGrid({ grid, onSaved }: { grid: Grid; onSaved: () => void }) {
   });
   // a cell that had a price can't be emptied; anything typed must be a valid price
   const invalid = changed.filter(([, value]) => value.trim() === "" || !isPrice(value)).map(([key]) => key);
+  useLeaveWarning(changed.length > 0, t("menu.prices.leaveConfirm"));
 
   function changeOutlet(next: string) {
+    // the draft belongs to one outlet's prices, so switching drops it
+    if (changed.length > 0 && !window.confirm(t("menu.prices.leaveConfirm"))) return;
     setOutlet(next);
     setDraft({});
   }
@@ -276,7 +280,9 @@ function PriceGrid({ grid, onSaved }: { grid: Grid; onSaved: () => void }) {
               <p className="text-xs text-muted-foreground">{t("menu.prices.historyNote")}</p>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">{t("menu.prices.changedCount", { n: changed.length })}</span>
+              <span role="status" className={cn("text-xs", changed.length > 0 ? "font-medium text-warning-foreground" : "text-muted-foreground")}>
+                {changed.length > 0 ? t("menu.prices.unsaved", { n: changed.length }) : t("menu.prices.changedCount", { n: 0 })}
+              </span>
               <Button variant="outline" className={touch.comfortable} disabled={changed.length === 0 || busy} onClick={() => setDraft({})}>
                 {t("common.cancel")}
               </Button>

@@ -807,5 +807,7 @@
   "menu.item.error.imageSize": "The picture must be 2 MB or smaller",
   "err.A_MENU_PICTURE_MUST_BE_A_JPEG_OR_PNG_IMAGE": "Pick a JPEG or PNG picture.",
   "err.A_MENU_PICTURE_MUST_BE_2_MB_OR_SMALLER": "The picture must be 2 MB or smaller.",
-  "err.THE_PICTURE_FILE_IS_EMPTY": "The picture file is empty."
+  "err.THE_PICTURE_FILE_IS_EMPTY": "The picture file is empty.",
+  "menu.prices.unsaved": "{n} changed prices aren't saved yet",
+  "menu.prices.leaveConfirm": "You have price changes that aren't saved. Leave and lose them?"
 }

@@ -807,5 +807,7 @@
   "menu.item.error.imageSize": "يجب ألا يزيد حجم الصورة عن 2 ميجابايت",
   "err.A_MENU_PICTURE_MUST_BE_A_JPEG_OR_PNG_IMAGE": "اختر صورة JPEG أو PNG.",
   "err.A_MENU_PICTURE_MUST_BE_2_MB_OR_SMALLER": "يجب ألا يزيد حجم الصورة عن 2 ميجابايت.",
-  "err.THE_PICTURE_FILE_IS_EMPTY": "ملف الصورة فارغ."
+  "err.THE_PICTURE_FILE_IS_EMPTY": "ملف الصورة فارغ.",
+  "menu.prices.unsaved": "{n} أسعار معدّلة لم تُحفظ بعد",
+  "menu.prices.leaveConfirm": "لديك تعديلات على الأسعار لم تُحفظ. هل تريد المغادرة وفقدانها؟"
 }
