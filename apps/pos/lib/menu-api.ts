@@ -35,6 +35,20 @@ export type MenuPrice = {
   status: "Current" | "Scheduled" | "Past";
 };
 
+export type StockClassification = "Raw" | "Prepared" | "Finished" | "Consumable" | "Both";
+/** A Factory SKU (ARCH-05): owned by Factory, the same for every branch, read-only in POS. */
+export type StockItem = {
+  id: string;
+  code: string;
+  nameEn: string;
+  nameAr: string;
+  classification: StockClassification;
+  unitCode: string;
+  unitNameEn: string;
+  unitNameAr: string;
+  isActive: boolean;
+};
+
 /** What the item card edits. A size without `id` is new; an existing size missing here gets deactivated. */
 export type ItemDraft = Omit<MenuItem, "id" | "sizes"> & { sizes: { id?: string; nameEn: string; nameAr: string }[] };
 
@@ -47,6 +61,8 @@ export const menuApi = {
     real.put<MenuCategory>(`/pos/menu/categories/${id}`, { nameEn, nameAr, sortOrder, isActive }),
 
   listItems: () => real.get<MenuItem[]>("/pos/menu/items"),
+  /** Every stock item, inactive ones too: the screen filters locally so typing doesn't wait on the server. */
+  listStockItems: () => real.get<StockItem[]>("/pos/stock-items?includeInactive=true"),
   listPrices: (itemId: string) => real.get<MenuPrice[]>(`/pos/menu/items/${itemId}/prices`),
 
   /**

@@ -632,9 +632,6 @@
   "menu.stock.code": "الرمز",
   "menu.stock.name": "الاسم",
   "menu.stock.unit": "الوحدة",
-  "menu.stock.unit.g": "جم",
-  "menu.stock.unit.ml": "مل",
-  "menu.stock.unit.pcs": "قطعة",
   "menu.stock.count": "عرض {n} من {total}",
   "menu.stock.noMatchTitle": "لا توجد أصناف تطابق هذا البحث",
   "menu.stock.noMatchDesc": "جرّب اسمًا أو رمزًا آخر، أو غيّر النوع",
@@ -783,5 +780,8 @@
   "menu.item.readOnly": "يمكنك عرض هذا الصنف فقط. اطلب من المدير تعديله",
   "menu.item.pricesReadOnly": "تعديل الأسعار متاح فقط لمن يملك صلاحية إدارة الأسعار",
   "menu.item.error.price": "الأسعار أرقام مثل 185 أو 185.50",
-  "common.close": "إغلاق"
+  "common.close": "إغلاق",
+  "menu.stock.type.prepared": "مُجهّز",
+  "menu.stock.type.consumable": "مستهلكات",
+  "menu.stock.type.both": "خام ومنتج نهائي"
 }

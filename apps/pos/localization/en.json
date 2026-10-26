@@ -632,9 +632,6 @@
   "menu.stock.code": "Code",
   "menu.stock.name": "Name",
   "menu.stock.unit": "Unit",
-  "menu.stock.unit.g": "Gram (g)",
-  "menu.stock.unit.ml": "Milliliter (ml)",
-  "menu.stock.unit.pcs": "Piece (pcs)",
   "menu.stock.count": "Showing {n} of {total}",
   "menu.stock.noMatchTitle": "No items match this search",
   "menu.stock.noMatchDesc": "Try another name or code, or change the type",
@@ -783,5 +780,8 @@
   "menu.item.readOnly": "You can view this item. Ask a manager to change it",
   "menu.item.pricesReadOnly": "Only users who manage prices can change them",
   "menu.item.error.price": "Prices are numbers like 185 or 185.50",
-  "common.close": "Close"
+  "common.close": "Close",
+  "menu.stock.type.prepared": "Prepared",
+  "menu.stock.type.consumable": "Consumable",
+  "menu.stock.type.both": "Raw and finished"
 }
