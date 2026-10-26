@@ -109,6 +109,7 @@ function normalizeCode(code: string) {
   if (/^CATEGORY_.+_ALREADY_EXISTS_IN_BRANCH_/.test(code)) return "CATEGORY_NAME_TAKEN";
   if (/^ITEM_.+_ALREADY_EXISTS_IN_THIS_CATEGORY$/.test(code)) return "ITEM_NAME_TAKEN";
   if (code.startsWith("THE_ITEM_ALREADY_HAS_A_SIZE_NAMED_")) return "SIZE_NAME_TAKEN";
+  if (code.startsWith("THE_CHANGE_WOULD_MAKE_A_PRICE_OF_")) return "PRICE_WOULD_GO_NEGATIVE";
   return code;
 }
 

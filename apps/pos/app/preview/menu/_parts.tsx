@@ -6,8 +6,7 @@ import type { Channel } from "@/lib/menu-api";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 
 /* ------------------------------------------------------------------ */
-/* Shared demo data and small helpers for the E2 menu preview pages.   */
-/* Field names follow the POS-E2-BE entities. Demo data only.          */
+/* Small helpers shared by the E2 menu pages.                          */
 /* ------------------------------------------------------------------ */
 
 export type Named = { nameEn: string; nameAr: string };
@@ -56,22 +55,11 @@ export const isPrice = (text: string) => /^\d+(\.\d{1,2})?$/.test(text.trim());
 
 /* ------------------------------ channels ------------------------------ */
 
-export type ChannelKey = "dineIn" | "takeaway" | "delivery";
-export const CHANNELS: ChannelKey[] = ["dineIn", "takeaway", "delivery"];
-
 /** App orders carry an app code; each app has its own price column. */
 export const APPS = [
   { code: "TALABAT", nameEn: "Talabat", nameAr: "طلبات" },
   { code: "ELMENUS", nameEn: "Elmenus", nameAr: "المنيوز" },
 ] as const;
-
-/** A price column: one of the three channels, or the App channel with an app code. */
-export type Column = { key: string; channel: ChannelKey | "app"; appCode?: string; named?: Named };
-
-export const COLUMNS: Column[] = [
-  ...CHANNELS.map((channel) => ({ key: channel, channel })),
-  ...APPS.map((app) => ({ key: `app:${app.code}`, channel: "app" as const, appCode: app.code, named: app })),
-];
 
 /** A price column on the real API: a channel, or the App channel with one app's code. */
 export type PriceColumn = { key: string; channel: Channel; appCode: string | null };
@@ -96,61 +84,3 @@ export function useColumnTitle() {
     return app ? label(app) : column.appCode;
   };
 }
-
-/* ------------------------------- outlets ------------------------------- */
-
-/** Same outlets as the E1 branch screen. Empty id = the whole branch. */
-export const OUTLETS = [
-  { id: "", key: "menu.prices.wholeBranch" },
-  { id: "o1", key: "branch.outlet.hall" },
-  { id: "o2", key: "branch.outlet.terrace" },
-  { id: "o3", key: "branch.outlet.counter" },
-  { id: "o4", key: "branch.outlet.delivery" },
-] as const;
-
-/* -------------------------------- menu -------------------------------- */
-
-export const CATEGORIES = [
-  { id: "c1", nameEn: "Biryani", nameAr: "برياني" },
-  { id: "c2", nameEn: "Curry", nameAr: "كاري" },
-  { id: "c4", nameEn: "Drinks", nameAr: "مشروبات" },
-] as const;
-
-/** One sellable line: an item size. Prices are per column key. */
-export type PriceRow = Named & {
-  id: string;
-  categoryId: string;
-  size: Named;
-  prices: Record<string, number>;
-};
-
-const row = (
-  id: string,
-  categoryId: string,
-  name: Named,
-  size: Named,
-  dineIn: number,
-  takeaway: number,
-  delivery: number,
-  talabat: number,
-  elmenus: number,
-): PriceRow => ({
-  id,
-  categoryId,
-  ...name,
-  size,
-  prices: { dineIn, takeaway, delivery, "app:TALABAT": talabat, "app:ELMENUS": elmenus },
-});
-
-const REGULAR = { nameEn: "Regular", nameAr: "عادي" };
-const LARGE = { nameEn: "Large", nameAr: "كبير" };
-
-export const PRICE_ROWS: PriceRow[] = [
-  row("p1", "c1", { nameEn: "Chicken biryani", nameAr: "برياني فراخ" }, REGULAR, 185, 180, 195, 205, 200),
-  row("p2", "c1", { nameEn: "Chicken biryani", nameAr: "برياني فراخ" }, LARGE, 245, 240, 255, 270, 265),
-  row("p3", "c1", { nameEn: "Shrimp biryani", nameAr: "برياني جمبري" }, REGULAR, 295, 290, 305, 325, 320),
-  row("p4", "c2", { nameEn: "Butter chicken", nameAr: "زبدة فراخ" }, REGULAR, 210, 205, 220, 235, 230),
-  row("p5", "c2", { nameEn: "Lamb rogan josh", nameAr: "روغان جوش لحمة" }, REGULAR, 265, 260, 275, 295, 290),
-  row("p6", "c4", { nameEn: "Mango lassi", nameAr: "لاسي مانجو" }, { nameEn: "Glass", nameAr: "كوب" }, 75, 75, 80, 85, 85),
-  row("p7", "c4", { nameEn: "Mineral water", nameAr: "مياه معدنية" }, { nameEn: "Small", nameAr: "صغيرة" }, 20, 20, 20, 25, 25),
-];

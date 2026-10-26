@@ -682,7 +682,7 @@
   "menu.bulk.summary.amountUp": "Raise by {n} EGP",
   "menu.bulk.summary.amountDown": "Lower by {n} EGP",
   "menu.bulk.negativeTitle": "This update can't be saved",
-  "menu.bulk.negativeDesc": "{n} of the prices would go below zero, so the whole update is refused. Go back and use a smaller change",
+  "menu.bulk.negativeDesc": "At least one price would go below zero, so the whole update is refused. Use a smaller change",
   "menu.bulk.confirm": "Update prices ({n})",
   "menu.bulk.doneTitle": "Prices updated ({n})",
   "menu.bulk.doneDesc": "The old prices are kept for past orders and invoices",
@@ -783,5 +783,15 @@
   "common.close": "Close",
   "menu.stock.type.prepared": "Prepared",
   "menu.stock.type.consumable": "Consumable",
-  "menu.stock.type.both": "Raw and finished"
+  "menu.stock.type.both": "Raw and finished",
+  "err.PRICE_WOULD_GO_NEGATIVE": "A price would go below zero. Use a smaller change.",
+  "err.NO_PRICES_MATCH_THIS_UPDATE": "No prices match this update. Pick other categories, channels or outlets.",
+  "menu.bulk.outlets": "Outlets",
+  "menu.bulk.outletsHint": "Leave all unticked to change every price, branch-wide and outlet-only. Tick outlets to give only them new prices",
+  "menu.bulk.allOutlets": "All outlets",
+  "menu.bulk.appliesTo": "Applies to",
+  "menu.bulk.skipped": "{n} sizes have no price yet, so they are left out",
+  "menu.bulk.loadingPreview": "Working out the new prices…",
+  "err.A_PRICE_CANNOT_START_IN_THE_PAST": "The start time is in the past. Pick a future time.",
+  "err.A_PRICE_CHANGE_CANNOT_START_IN_THE_PAST": "The start time is in the past. Pick a future time."
 }

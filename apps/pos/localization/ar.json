@@ -682,7 +682,7 @@
   "menu.bulk.summary.amountUp": "رفع بمبلغ {n} ج.م",
   "menu.bulk.summary.amountDown": "خفض بمبلغ {n} ج.م",
   "menu.bulk.negativeTitle": "لا يمكن حفظ هذا التحديث",
-  "menu.bulk.negativeDesc": "سيصبح {n} من الأسعار أقل من صفر، لذلك يُرفض التحديث بالكامل. ارجع واستخدم تغييرًا أصغر",
+  "menu.bulk.negativeDesc": "سيصبح سعر واحد على الأقل أقل من صفر، لذلك يُرفض التحديث بالكامل. استخدم تغييرًا أصغر",
   "menu.bulk.confirm": "تحديث الأسعار ({n})",
   "menu.bulk.doneTitle": "تم تحديث الأسعار ({n})",
   "menu.bulk.doneDesc": "احتُفظ بالأسعار القديمة للطلبات والفواتير السابقة",
@@ -783,5 +783,15 @@
   "common.close": "إغلاق",
   "menu.stock.type.prepared": "مُجهّز",
   "menu.stock.type.consumable": "مستهلكات",
-  "menu.stock.type.both": "خام ومنتج نهائي"
+  "menu.stock.type.both": "خام ومنتج نهائي",
+  "err.PRICE_WOULD_GO_NEGATIVE": "سيصبح أحد الأسعار أقل من صفر. استخدم تغييرًا أصغر.",
+  "err.NO_PRICES_MATCH_THIS_UPDATE": "لا توجد أسعار تطابق هذا التحديث. اختر أقسامًا أو قنوات أو منافذ أخرى.",
+  "menu.bulk.outlets": "المنافذ",
+  "menu.bulk.outletsHint": "اترك الكل بدون اختيار لتغيير كل الأسعار، على مستوى الفرع والمنافذ. اختر منافذ لإعطائها وحدها أسعارًا جديدة",
+  "menu.bulk.allOutlets": "كل المنافذ",
+  "menu.bulk.appliesTo": "ينطبق على",
+  "menu.bulk.skipped": "{n} مقاسات بدون سعر حتى الآن، لذلك لم تُشمل",
+  "menu.bulk.loadingPreview": "جارٍ حساب الأسعار الجديدة…",
+  "err.A_PRICE_CANNOT_START_IN_THE_PAST": "وقت البدء في الماضي. اختر وقتًا في المستقبل.",
+  "err.A_PRICE_CHANGE_CANNOT_START_IN_THE_PAST": "وقت البدء في الماضي. اختر وقتًا في المستقبل."
 }

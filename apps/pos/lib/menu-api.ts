@@ -49,6 +49,23 @@ export type StockItem = {
   isActive: boolean;
 };
 
+/** Percent or amount, never both. Empty lists = all; `outletIds` set = only those outlets get new outlet-only prices. */
+export type BulkPriceRequest = {
+  percent: number | null;
+  amount: number | null;
+  effectiveFrom: string | null;
+  categoryIds: string[];
+  channels: Channel[];
+  outletIds: string[];
+};
+export type BulkPriceResult = {
+  effectiveFromUtc: string;
+  changeCount: number;
+  /** Sizes in the selection that had no price to change. */
+  sizesWithoutPrice: number;
+  changes: { itemId: string; itemNameEn: string; sizeId: string; sizeNameEn: string; channel: Channel; appCode: string | null; outletId: string | null; oldPrice: number; newPrice: number }[];
+};
+
 /** What the item card edits. A size without `id` is new; an existing size missing here gets deactivated. */
 export type ItemDraft = Omit<MenuItem, "id" | "sizes"> & { sizes: { id?: string; nameEn: string; nameAr: string }[] };
 
@@ -104,6 +121,11 @@ export const menuApi = {
   /** Each entry starts a new whole-branch price from now. */
   setPrices: (itemId: string, prices: { sizeId: string; channel: Channel; price: number }[]) =>
     Promise.all(prices.map((p) => menuApi.setPrice(itemId, { ...p, appCode: null, outletId: null, effectiveFrom: null }))),
+
+  /** Works out the new prices without saving anything. */
+  previewBulkPrices: (body: BulkPriceRequest) => real.post<BulkPriceResult>("/pos/menu/prices/bulk/preview", body),
+  /** Saves the same update in one transaction; all prices change or none do. */
+  applyBulkPrices: (body: BulkPriceRequest) => real.post<BulkPriceResult>("/pos/menu/prices/bulk", body),
 
   /** The saved size that matches a draft size: by id, or by name for one just added. */
   sizeFor: (item: MenuItem, draft: { id?: string; nameEn: string }) => item.sizes.find((s) => (draft.id ? s.id === draft.id : s.isActive && sameName(s, draft))),
