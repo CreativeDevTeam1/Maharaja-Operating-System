@@ -52,6 +52,9 @@ export type StockItem = {
 /** `roundingStep` 0 = no rounding; `updatedAtUtc` null while the branch still uses the defaults (0%, no rounding). */
 export type SalesSettings = { branchCode: string; serviceChargePercent: number; roundingStep: number; updatedAtUtc: string | null };
 
+/** An order copies the fee when it is taken, so changing a fee never changes past orders. */
+export type DeliveryZone = { id: string; nameEn: string; nameAr: string; fee: number; expectedDeliveryMinutes: number; isActive: boolean };
+
 /** Percent or amount, never both. Empty lists = all; `outletIds` set = only those outlets get new outlet-only prices. */
 export type BulkPriceRequest = {
   percent: number | null;
@@ -127,6 +130,11 @@ export const menuApi = {
 
   getSettings: () => real.get<SalesSettings>("/pos/settings"),
   saveSettings: (input: Pick<SalesSettings, "serviceChargePercent" | "roundingStep">) => real.put<SalesSettings>("/pos/settings", input),
+
+  listZones: () => real.get<DeliveryZone[]>("/pos/delivery-zones"),
+  addZone: (input: Omit<DeliveryZone, "id" | "isActive">) => real.post<DeliveryZone>("/pos/delivery-zones", input),
+  saveZone: ({ id, nameEn, nameAr, fee, expectedDeliveryMinutes, isActive }: DeliveryZone) =>
+    real.put<DeliveryZone>(`/pos/delivery-zones/${id}`, { nameEn, nameAr, fee, expectedDeliveryMinutes, isActive }),
 
   /** Works out the new prices without saving anything. */
   previewBulkPrices: (body: BulkPriceRequest) => real.post<BulkPriceResult>("/pos/menu/prices/bulk/preview", body),

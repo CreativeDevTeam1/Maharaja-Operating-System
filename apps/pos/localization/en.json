@@ -793,5 +793,6 @@
   "menu.bulk.skipped": "{n} sizes have no price yet, so they are left out",
   "menu.bulk.loadingPreview": "Working out the new prices…",
   "err.A_PRICE_CANNOT_START_IN_THE_PAST": "The start time is in the past. Pick a future time.",
-  "err.A_PRICE_CHANGE_CANNOT_START_IN_THE_PAST": "The start time is in the past. Pick a future time."
+  "err.A_PRICE_CHANGE_CANNOT_START_IN_THE_PAST": "The start time is in the past. Pick a future time.",
+  "err.ZONE_NAME_TAKEN": "A delivery zone with that name already exists."
 }

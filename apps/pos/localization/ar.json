@@ -793,5 +793,6 @@
   "menu.bulk.skipped": "{n} مقاسات بدون سعر حتى الآن، لذلك لم تُشمل",
   "menu.bulk.loadingPreview": "جارٍ حساب الأسعار الجديدة…",
   "err.A_PRICE_CANNOT_START_IN_THE_PAST": "وقت البدء في الماضي. اختر وقتًا في المستقبل.",
-  "err.A_PRICE_CHANGE_CANNOT_START_IN_THE_PAST": "وقت البدء في الماضي. اختر وقتًا في المستقبل."
+  "err.A_PRICE_CHANGE_CANNOT_START_IN_THE_PAST": "وقت البدء في الماضي. اختر وقتًا في المستقبل.",
+  "err.ZONE_NAME_TAKEN": "توجد منطقة توصيل بنفس الاسم."
 }
