@@ -12,6 +12,7 @@ export function toScreenCodes(real: string[], hasOutlet: boolean) {
   if (has("pos_approvals.grant")) codes.add("approval.grant");
   if (has("pos_menu.read", "pos_menu.manage")) codes.add("menu.read");
   if (has("pos_menu.manage")) codes.add("menu.manage");
+  if (has("pos_menu.import")) codes.add("menu.import");
   if (has("pos_prices.manage")) codes.add("prices.manage");
   if (has("pos_settings.read", "pos_settings.manage")) codes.add("settings.read");
   if (has("pos_settings.manage")) codes.add("settings.manage");

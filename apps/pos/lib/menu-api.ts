@@ -55,6 +55,19 @@ export type SalesSettings = { branchCode: string; serviceChargePercent: number; 
 /** An order copies the fee when it is taken, so changing a fee never changes past orders. */
 export type DeliveryZone = { id: string; nameEn: string; nameAr: string; fee: number; expectedDeliveryMinutes: number; isActive: boolean };
 
+/** Errors read "place: message", e.g. `items[3].type: ...`; `canImport` is false while there is any error. */
+export type MenuImportResult = {
+  canImport: boolean;
+  errors: string[];
+  warnings: string[];
+  categories: number;
+  items: number;
+  sizes: number;
+  prices: number;
+  deliveryZones: number;
+  salesSettings: boolean;
+};
+
 /** Percent or amount, never both. Empty lists = all; `outletIds` set = only those outlets get new outlet-only prices. */
 export type BulkPriceRequest = {
   percent: number | null;
@@ -135,6 +148,16 @@ export const menuApi = {
   addZone: (input: Omit<DeliveryZone, "id" | "isActive">) => real.post<DeliveryZone>("/pos/delivery-zones", input),
   saveZone: ({ id, nameEn, nameAr, fee, expectedDeliveryMinutes, isActive }: DeliveryZone) =>
     real.put<DeliveryZone>(`/pos/delivery-zones/${id}`, { nameEn, nameAr, fee, expectedDeliveryMinutes, isActive }),
+
+  /** The branch's menu file, plus the name the server gives it. */
+  exportMenu: async () => {
+    const file = await real.get<{ sourceBranchCode: string; exportedAtUtc: string }>("/pos/menu/export");
+    return { file, name: `menu-${file.sourceBranchCode}-${file.exportedAtUtc.slice(0, 10)}.json` };
+  },
+  /** Checks a menu file against the selected outlet's branch without saving anything. */
+  validateImport: (file: unknown) => real.post<MenuImportResult>("/pos/menu/import/validate", file),
+  /** All or nothing; refused (409) when the branch already has a menu. */
+  importMenu: (file: unknown) => real.post<MenuImportResult>("/pos/menu/import", file),
 
   /** Works out the new prices without saving anything. */
   previewBulkPrices: (body: BulkPriceRequest) => real.post<BulkPriceResult>("/pos/menu/prices/bulk/preview", body),
