@@ -7,6 +7,8 @@
 
 @source "../../../../apps/**/*.{ts,tsx}";
 @source "../**/*.{ts,tsx}";
+/* the shared login page lives in @maharaja/auth */
+@source "../../../auth/src/**/*.{ts,tsx}";
 
 @custom-variant dark (&:is(.dark *));
 
