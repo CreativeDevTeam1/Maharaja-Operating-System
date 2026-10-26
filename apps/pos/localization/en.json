@@ -648,7 +648,7 @@
   "menu.prices.startsFrom": "New prices start",
   "menu.prices.now": "Now",
   "menu.prices.later": "At a set time",
-  "menu.prices.startError": "Pick the date and time the new prices start",
+  "menu.prices.startError": "Pick a future date and time for the new prices to start",
   "menu.prices.historyNote": "Old prices are kept. Orders and invoices already made keep the price they were sold at",
   "menu.prices.changedCount": "Changes: {n}",
   "menu.prices.save": "Save new prices",

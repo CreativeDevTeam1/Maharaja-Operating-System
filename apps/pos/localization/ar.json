@@ -648,7 +648,7 @@
   "menu.prices.startsFrom": "تبدأ الأسعار الجديدة",
   "menu.prices.now": "الآن",
   "menu.prices.later": "في وقت محدد",
-  "menu.prices.startError": "اختر تاريخ ووقت بدء الأسعار الجديدة",
+  "menu.prices.startError": "اختر تاريخًا ووقتًا في المستقبل لبدء الأسعار الجديدة",
   "menu.prices.historyNote": "تُحفظ الأسعار القديمة، وتحتفظ الطلبات والفواتير السابقة بالسعر الذي بيعت به",
   "menu.prices.changedCount": "عدد التغييرات: {n}",
   "menu.prices.save": "حفظ الأسعار الجديدة",

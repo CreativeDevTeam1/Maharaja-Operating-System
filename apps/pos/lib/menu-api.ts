@@ -93,9 +93,17 @@ export const menuApi = {
     return item;
   },
 
-  /** Each entry starts a new whole-branch price from now; prices are never edited in place. */
+  /**
+   * Starts a new price version; prices are never edited in place. `appCode` only with the App channel,
+   * `outletId` null = the whole branch, `effectiveFrom` null = now (otherwise an ISO time in the future).
+   */
+  setPrice: (
+    itemId: string,
+    price: { sizeId: string; channel: Channel; appCode: string | null; outletId: string | null; price: number; effectiveFrom: string | null },
+  ) => real.post<MenuPrice>(`/pos/menu/items/${itemId}/prices`, price),
+  /** Each entry starts a new whole-branch price from now. */
   setPrices: (itemId: string, prices: { sizeId: string; channel: Channel; price: number }[]) =>
-    Promise.all(prices.map((p) => real.post<MenuPrice>(`/pos/menu/items/${itemId}/prices`, { ...p, appCode: null, outletId: null, effectiveFrom: null }))),
+    Promise.all(prices.map((p) => menuApi.setPrice(itemId, { ...p, appCode: null, outletId: null, effectiveFrom: null }))),
 
   /** The saved size that matches a draft size: by id, or by name for one just added. */
   sizeFor: (item: MenuItem, draft: { id?: string; nameEn: string }) => item.sizes.find((s) => (draft.id ? s.id === draft.id : s.isActive && sameName(s, draft))),

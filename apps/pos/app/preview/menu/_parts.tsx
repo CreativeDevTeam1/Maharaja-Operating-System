@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Label } from "@maharaja/ui";
+import type { Channel } from "@/lib/menu-api";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 
 /* ------------------------------------------------------------------ */
@@ -71,6 +72,30 @@ export const COLUMNS: Column[] = [
   ...CHANNELS.map((channel) => ({ key: channel, channel })),
   ...APPS.map((app) => ({ key: `app:${app.code}`, channel: "app" as const, appCode: app.code, named: app })),
 ];
+
+/** A price column on the real API: a channel, or the App channel with one app's code. */
+export type PriceColumn = { key: string; channel: Channel; appCode: string | null };
+
+/** The three channels, then one column per known app plus any app the branch already has prices for. */
+export function priceColumns(prices: { channel: Channel; appCode: string | null }[]): PriceColumn[] {
+  const apps = new Set<string>(APPS.map((a) => a.code));
+  prices.forEach((p) => p.appCode && apps.add(p.appCode));
+  return [
+    ...(["DineIn", "Takeaway", "Delivery"] as const).map((channel) => ({ key: channel, channel, appCode: null })),
+    ...[...apps].map((code) => ({ key: `App:${code}`, channel: "App" as const, appCode: code })),
+  ];
+}
+
+/** "Dine-in", or the app's name for an app column. */
+export function useColumnTitle() {
+  const { t } = usePosTranslation();
+  const label = useLabel();
+  return (column: PriceColumn) => {
+    if (!column.appCode) return t(`menu.channel.${column.channel[0].toLowerCase()}${column.channel.slice(1)}`);
+    const app = APPS.find((a) => a.code === column.appCode);
+    return app ? label(app) : column.appCode;
+  };
+}
 
 /* ------------------------------- outlets ------------------------------- */
 
