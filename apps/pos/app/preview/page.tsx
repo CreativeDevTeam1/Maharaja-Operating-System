@@ -146,7 +146,7 @@ export default function OrderEntryPreview() {
           </Link>
 
           <Link
-            href="/preview/takeaway"
+            href="/preview/order?channel=takeaway"
             onMouseEnter={() => takeawayIconRef.current?.startAnimation()}
             onMouseLeave={() => takeawayIconRef.current?.stopAnimation()}
             className="flex flex-col justify-between rounded-xl border border-border/70 bg-card p-5 shadow-xs transition-[color,background-color,border-color,box-shadow,transform] duration-150 hover:border-primary active:scale-[0.99]"
@@ -164,7 +164,7 @@ export default function OrderEntryPreview() {
           </Link>
 
           <Link
-            href="/preview/delivery"
+            href="/preview/order?channel=delivery"
             onMouseEnter={() => deliveryIconRef.current?.startAnimation()}
             onMouseLeave={() => deliveryIconRef.current?.stopAnimation()}
             className="flex flex-col justify-between rounded-xl border border-border/70 bg-card p-5 shadow-xs transition-[color,background-color,border-color,box-shadow,transform] duration-150 hover:border-primary active:scale-[0.99]"

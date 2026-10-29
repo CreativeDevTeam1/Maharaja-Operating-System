@@ -107,7 +107,7 @@ function TableDetailActions({ table, t }: { table: TableInfo; t: PosTranslator }
   return (
     <>
       <Button className="w-full" asChild>
-        <Link href="/preview/check-payment">
+        <Link href={isOccupied ? "/preview/check-payment" : `/preview/order?channel=dineIn&table=${table.id}`}>
           {isOccupied
             ? t("openOrder.action.openCheck")
             : t("openOrder.action.openNewOrder", { id: table.id })}
