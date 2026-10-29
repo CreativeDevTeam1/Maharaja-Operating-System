@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ImageIcon, LayoutGrid, Lock, Pencil, Plus, Printer, Trash2 } from "lucide-react";
+import { LayoutGrid, Lock, Pencil, Plus, Printer, Trash2 } from "lucide-react";
 import {
   Badge,
   Button,
@@ -17,6 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
   Input,
+  Label,
   notify,
   Select,
   SelectContent,
@@ -31,290 +32,234 @@ import {
   TableRow,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
-import { can, usePosCan } from "@/lib/auth";
-import { Can } from "@/lib/guards";
-import {
-  IMAGE_TYPES,
-  MAX_IMAGE_BYTES,
-  menuApi,
-  type Channel,
-  type ItemDraft,
-  type ItemType,
-  type MenuCategory,
-  type MenuItem,
-  type Station,
-} from "@/lib/menu-api";
+import { PreviewPage } from "@/components/preview-page";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { touch } from "@/lib/touch";
-import { AdminPage, attempt, QueryView, useBranchQuery, type QueryState } from "@/app/admin/admin-query";
-import { Field, isPrice, money, useLabel } from "../_parts";
 
 /* ------------------------------------------------------------------ */
-/* POS-2.1 Categories and item card, against /api/pos/menu.            */
+/* POS-2.1 Categories and item card. Demo data only: the fields match  */
+/* the POS-E2-BE entities (MenuCategory, MenuItem, MenuItemSize).      */
 /* ------------------------------------------------------------------ */
 
-const TYPES: ItemType[] = ["Stock", "Prepared", "Production"];
-const STATIONS: Station[] = ["Kitchen", "Bar", "Pickup", "Cashier"];
-/** The channels the item card prices; app and per-outlet prices live in the price list. */
-const CARD_CHANNELS: Channel[] = ["DineIn", "Takeaway", "Delivery"];
+type ItemType = "stock" | "prepared" | "production";
+type Station = "cashier" | "kitchen" | "bar" | "pickup";
+type Size = { id: string; nameEn: string; nameAr: string; dineIn: string; takeaway: string; delivery: string };
+type Item = {
+  id: string;
+  categoryId: string;
+  nameEn: string;
+  nameAr: string;
+  type: ItemType;
+  station: Station;
+  tax: string;
+  active: boolean;
+  sizes: Size[];
+};
+type Category = { id: string; nameEn: string; nameAr: string; sortOrder: number; active: boolean };
+
+const TYPES: ItemType[] = ["stock", "prepared", "production"];
+const STATIONS: Station[] = ["kitchen", "bar", "pickup", "cashier"];
 const TABS = ["general", "sizes", "printing"] as const;
 type Tab = (typeof TABS)[number];
 
-/** Server enum value → catalogue key suffix: "DineIn" → "dineIn". */
-const key = (value: string) => value[0].toLowerCase() + value.slice(1);
+const CATEGORIES: Category[] = [
+  { id: "c1", nameEn: "Biryani", nameAr: "برياني", sortOrder: 1, active: true },
+  { id: "c2", nameEn: "Curry", nameAr: "كاري", sortOrder: 2, active: true },
+  { id: "c3", nameEn: "Tandoori", nameAr: "تندوري", sortOrder: 3, active: true },
+  { id: "c4", nameEn: "Drinks", nameAr: "مشروبات", sortOrder: 4, active: true },
+  { id: "c5", nameEn: "Seasonal", nameAr: "أصناف موسمية", sortOrder: 5, active: false },
+];
 
-type SizeDraft = { key: string; id?: string; nameEn: string; nameAr: string; prices: Partial<Record<Channel, string>> };
-type Draft = Omit<ItemDraft, "taxRatePercent" | "sizes"> & { tax: string; sizes: SizeDraft[] };
+const size = (id: string, nameEn: string, nameAr: string, dineIn: string, takeaway: string, delivery: string): Size => ({
+  id,
+  nameEn,
+  nameAr,
+  dineIn,
+  takeaway,
+  delivery,
+});
 
-let nextKey = 0;
-const blankSize = (): SizeDraft => ({ key: `new-${nextKey++}`, nameEn: "", nameAr: "", prices: {} });
+const ITEMS: Item[] = [
+  {
+    id: "i1",
+    categoryId: "c1",
+    nameEn: "Chicken biryani",
+    nameAr: "برياني فراخ",
+    type: "prepared",
+    station: "kitchen",
+    tax: "14",
+    active: true,
+    sizes: [size("s1", "Regular", "عادي", "185.00", "180.00", "195.00"), size("s2", "Large", "كبير", "245.00", "240.00", "255.00")],
+  },
+  {
+    id: "i2",
+    categoryId: "c1",
+    nameEn: "Shrimp biryani",
+    nameAr: "برياني جمبري",
+    type: "prepared",
+    station: "kitchen",
+    tax: "14",
+    active: true,
+    sizes: [size("s3", "Regular", "عادي", "295.00", "290.00", "305.00")],
+  },
+  {
+    id: "i3",
+    categoryId: "c1",
+    nameEn: "Vegetable biryani",
+    nameAr: "برياني خضار",
+    type: "prepared",
+    station: "kitchen",
+    tax: "14",
+    active: false,
+    sizes: [size("s4", "Regular", "عادي", "150.00", "145.00", "160.00")],
+  },
+  {
+    id: "i4",
+    categoryId: "c4",
+    nameEn: "Mango lassi",
+    nameAr: "لاسي مانجو",
+    type: "production",
+    station: "bar",
+    tax: "14",
+    active: true,
+    sizes: [size("s5", "Glass", "كوب", "75.00", "75.00", "80.00")],
+  },
+  {
+    id: "i5",
+    categoryId: "c4",
+    nameEn: "Mineral water",
+    nameAr: "مياه معدنية",
+    type: "stock",
+    station: "cashier",
+    tax: "14",
+    active: true,
+    sizes: [size("s6", "Small", "صغيرة", "20.00", "20.00", "20.00")],
+  },
+];
 
-const toDraft = (item: MenuItem | null, categoryId: string): Draft =>
-  item
-    ? {
-        ...item,
-        tax: String(item.taxRatePercent),
-        sizes: item.sizes.filter((s) => s.isActive).map((s) => ({ key: s.id, id: s.id, nameEn: s.nameEn, nameAr: s.nameAr, prices: {} })),
-      }
-    : { categoryId, nameEn: "", nameAr: "", type: "Prepared", station: "Kitchen", tax: "14", isActive: true, sizes: [blankSize()] };
+const blankItem = (categoryId: string): Item => ({
+  id: "",
+  categoryId,
+  nameEn: "",
+  nameAr: "",
+  type: "prepared",
+  station: "kitchen",
+  tax: "14",
+  active: true,
+  sizes: [size(`new-${Date.now()}`, "", "", "", "", "")],
+});
 
-/* ------------------------------ picture ------------------------------ */
+/* ------------------------------ helpers ------------------------------ */
 
-/** What the card does with the picture on save: keep it, upload `file`, or remove it. */
-type ImageChange = { file: File } | { remove: true } | null;
+function useLabel() {
+  const { language } = usePosTranslation();
+  return (row: { nameEn: string; nameAr: string }) => (language === "ar" ? row.nameAr || row.nameEn : row.nameEn || row.nameAr);
+}
 
-function ImageField({
-  item,
-  change,
-  onChange,
-  error,
-  onError,
-}: {
-  item: MenuItem | null;
-  change: ImageChange;
-  onChange: (change: ImageChange) => void;
-  error?: string;
-  onError: (error?: string) => void;
-}) {
-  const { t } = usePosTranslation();
-  const canEdit = usePosCan(can("menu.manage"));
-  const input = React.useRef<HTMLInputElement>(null);
-  // the saved picture needs the bearer token, so it is fetched and shown from a blob URL, tagged with its image id
-  const [loaded, setLoaded] = React.useState<{ imageId: string; url: string } | null>(null);
-  const saved = item?.imageId && loaded?.imageId === item.imageId ? loaded.url : null;
-  const picked = React.useMemo(() => (change && "file" in change ? URL.createObjectURL(change.file) : null), [change]);
-
-  React.useEffect(() => {
-    const imageId = item?.imageId;
-    if (!item || !imageId) return;
-    let url: string | null = null;
-    let live = true;
-    menuApi.getImage(item.id).then(
-      (blob) => live && setLoaded({ imageId, url: (url = URL.createObjectURL(blob)) }),
-      // no picture to show; the card still works
-      () => undefined,
-    );
-    return () => {
-      live = false;
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [item]);
-
-  React.useEffect(
-    () => () => {
-      if (picked) URL.revokeObjectURL(picked);
-    },
-    [picked],
-  );
-
-  function pick(file: File | undefined) {
-    if (input.current) input.current.value = "";
-    if (!file) return;
-    if (!IMAGE_TYPES.includes(file.type)) return onError(t("menu.item.error.imageType"));
-    if (file.size > MAX_IMAGE_BYTES) return onError(t("menu.item.error.imageSize"));
-    onError(undefined);
-    onChange({ file });
-  }
-
-  const shown = change ? picked : saved;
+function Field({ id, label, hint, error, children }: { id: string; label: string; hint?: string; error?: string; children: React.ReactNode }) {
   return (
-    <Field id="item-image" label={t("menu.item.image")} hint={t("menu.item.imageHint")} error={error}>
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/70 bg-muted/40">
-          {shown ? (
-            // a local blob URL: next/image can't optimise it
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={shown} alt={t("menu.item.image")} className="size-full object-cover" />
-          ) : (
-            <ImageIcon aria-label={t("menu.item.imageNone")} className="size-6 text-muted-foreground" />
-          )}
-        </div>
-        <Can check={can("menu.manage")}>
-          <div className="flex flex-wrap gap-2">
-            <input ref={input} id="item-image" type="file" accept={IMAGE_TYPES.join(",")} className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
-            <Button type="button" variant="outline" className={touch.control} disabled={!canEdit} onClick={() => input.current?.click()}>
-              {shown ? t("menu.item.imageReplace") : t("menu.item.imageChoose")}
-            </Button>
-            {shown ? (
-              <Button type="button" variant="ghost" className={touch.control} onClick={() => onChange(item?.imageId ? { remove: true } : null)}>
-                {t("menu.item.imageRemove")}
-              </Button>
-            ) : null}
-          </div>
-        </Can>
-      </div>
-    </Field>
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      {children}
+      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+      {error ? (
+        <p role="alert" className="text-xs text-danger-foreground">
+          {error}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
 /* ---------------------------- item card ---------------------------- */
 
 function ItemDialog({
-  item,
-  categoryId,
-  categories,
+  open,
   onOpenChange,
-  onSaved,
+  initial,
+  categories,
+  onSave,
 }: {
-  /** null = a new item in `categoryId`. */
-  item: MenuItem | null;
-  categoryId: string;
-  categories: MenuCategory[];
+  open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSaved: (item: MenuItem) => void;
+  initial: Item;
+  categories: Category[];
+  onSave: (item: Item) => void;
 }) {
   const { t } = usePosTranslation();
   const label = useLabel();
-  const canEdit = usePosCan(can("menu.manage"));
-  const canPrice = usePosCan(can("prices.manage"));
-  const isNew = item === null;
-  // what the server has after the last save, so a retry after a failed price write updates instead of creating again
-  const [base, setBase] = React.useState(item);
-  const [draft, setDraft] = React.useState<Draft>(() => toDraft(item, categoryId));
-  // whole-branch prices in effect now, per size id and channel, as the server last had them
-  const [current, setCurrent] = React.useState<Record<string, Partial<Record<Channel, string>>> | null>(isNew ? {} : null);
+  const isNew = initial.id === "";
+  const [draft, setDraft] = React.useState<Item>(initial);
   const [tab, setTab] = React.useState<Tab>("general");
   const [errors, setErrors] = React.useState<Record<string, string>>({});
-  const [busy, setBusy] = React.useState(false);
-  const [image, setImage] = React.useState<ImageChange>(null);
 
-  React.useEffect(() => {
-    if (!item) return;
-    let live = true;
-    menuApi.listPrices(item.id).then(
-      (prices) => {
-        if (!live) return;
-        const found: Record<string, Partial<Record<Channel, string>>> = {};
-        prices
-          .filter((p) => p.status === "Current" && p.outletId === null && p.channel !== "App")
-          .forEach((p) => ((found[p.sizeId] ??= {})[p.channel] = money(p.price)));
-        setCurrent(found);
-        setDraft((d) => ({ ...d, sizes: d.sizes.map((s) => (s.id ? { ...s, prices: { ...found[s.id], ...s.prices } } : s)) }));
-      },
-      // prices are a convenience on the card; without them the sizes can still be edited
-      () => live && setCurrent({}),
-    );
-    return () => {
-      live = false;
-    };
-  }, [item]);
-
-  const set = <K extends keyof Draft>(field: K, value: Draft[K]) => setDraft((d) => ({ ...d, [field]: value }));
-  const setSize = (sizeKey: string, patch: Partial<SizeDraft>) =>
-    setDraft((d) => ({ ...d, sizes: d.sizes.map((s) => (s.key === sizeKey ? { ...s, ...patch } : s)) }));
+  const set = <K extends keyof Item>(key: K, value: Item[K]) => setDraft((d) => ({ ...d, [key]: value }));
+  const setSize = (id: string, key: keyof Size, value: string) =>
+    setDraft((d) => ({ ...d, sizes: d.sizes.map((s) => (s.id === id ? { ...s, [key]: value } : s)) }));
 
   function validate() {
     const next: Record<string, string> = {};
     if (!draft.nameEn.trim()) next.nameEn = t("menu.item.error.nameEn");
     if (!draft.nameAr.trim()) next.nameAr = t("menu.item.error.nameAr");
     const tax = Number(draft.tax);
-    if (draft.tax.trim() === "" || Number.isNaN(tax) || tax < 0 || tax > 100) next.tax = t("menu.item.error.tax");
+    if (draft.tax === "" || Number.isNaN(tax) || tax < 0 || tax > 100) next.tax = t("menu.item.error.tax");
     if (draft.sizes.length === 0) next.sizes = t("menu.item.error.noSize");
     else if (draft.sizes.some((s) => !s.nameEn.trim() || !s.nameAr.trim())) next.sizes = t("menu.item.error.sizeName");
-    else if (new Set(draft.sizes.map((s) => s.nameEn.trim().toLowerCase())).size !== draft.sizes.length) next.sizes = t("menu.item.error.sizeDuplicate");
-    else if (draft.sizes.some((s) => Object.values(s.prices).some((p) => p && p.trim() !== "" && !isPrice(p)))) next.sizes = t("menu.item.error.price");
+    else {
+      const names = draft.sizes.map((s) => s.nameEn.trim().toLowerCase());
+      if (new Set(names).size !== names.length) next.sizes = t("menu.item.error.sizeDuplicate");
+    }
     setErrors(next);
     if (next.nameEn || next.nameAr || next.tax) setTab("general");
     else if (next.sizes) setTab("sizes");
     return Object.keys(next).length === 0;
   }
 
-  async function save() {
+  function save() {
     if (!validate()) return;
-    setBusy(true);
-    const saved = await attempt(() => menuApi.saveItem({ ...draft, taxRatePercent: Number(draft.tax) }, base ?? undefined));
-    if (!saved.ok) return setBusy(false);
-    onSaved(saved.value);
-    setBase(saved.value);
-    setDraft((d) => ({ ...d, sizes: d.sizes.map((s) => ({ ...s, id: menuApi.sizeFor(saved.value, s)?.id ?? s.id })) }));
-
-    if (image) {
-      const pictured = await attempt(() => ("file" in image ? menuApi.setImage(saved.value.id, image.file) : menuApi.removeImage(saved.value.id)));
-      // the item is saved; keep the card open so the picture can be tried again
-      if (!pictured.ok) return setBusy(false);
-      onSaved(pictured.value);
-      setBase(pictured.value);
-      setImage(null);
-    }
-
-    // only prices that were typed and differ from what is in effect now become new price versions
-    const changed = canPrice
-      ? draft.sizes.flatMap((s) => {
-          const sizeId = menuApi.sizeFor(saved.value, s)?.id;
-          if (!sizeId) return [];
-          return CARD_CHANNELS.filter((c) => s.prices[c]?.trim() && money(Number(s.prices[c])) !== current?.[sizeId]?.[c]).map((channel) => ({
-            sizeId,
-            channel,
-            price: Number(s.prices[channel]),
-          }));
-        })
-      : [];
-    const priced = changed.length ? await attempt(() => menuApi.setPrices(saved.value.id, changed)) : { ok: true };
-    setBusy(false);
-    // the item is saved either way; a price failure was already shown, so keep the card open to retry
-    if (!priced.ok) return;
-    notify.success(t("common.saved"));
+    onSave({ ...draft, id: draft.id || `i-${Date.now()}` });
     onOpenChange(false);
+    notify.success(t("common.saved"));
   }
 
   return (
-    <Dialog open onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{isNew ? t("menu.item.addTitle") : t("menu.item.editTitle", { name: label(item) })}</DialogTitle>
-          <DialogDescription>{canEdit ? t("menu.item.desc") : t("menu.item.readOnly")}</DialogDescription>
+          <DialogTitle>{isNew ? t("menu.item.addTitle") : t("menu.item.editTitle", { name: label(initial) })}</DialogTitle>
+          <DialogDescription>{t("menu.item.desc")}</DialogDescription>
         </DialogHeader>
 
         <div role="tablist" aria-label={t("menu.item.tabsLabel")} className="flex flex-wrap gap-1.5 border-b border-border pb-2">
-          {TABS.map((tabKey) => {
-            const hasError = (tabKey === "general" && (errors.nameEn || errors.nameAr || errors.tax)) || (tabKey === "sizes" && errors.sizes);
+          {TABS.map((key) => {
+            const hasError = (key === "general" && (errors.nameEn || errors.nameAr || errors.tax)) || (key === "sizes" && errors.sizes);
             return (
               <Button
-                key={tabKey}
+                key={key}
                 role="tab"
                 size="sm"
-                variant={tab === tabKey ? "default" : "ghost"}
-                aria-selected={tab === tabKey}
-                onClick={() => setTab(tabKey)}
-                className={cn(touch.control, hasError && tab !== tabKey && "text-danger-foreground")}
+                variant={tab === key ? "default" : "ghost"}
+                aria-selected={tab === key}
+                onClick={() => setTab(key)}
+                className={cn(touch.control, hasError && tab !== key && "text-danger-foreground")}
               >
-                {t(`menu.item.tab.${tabKey}`)}
+                {t(`menu.item.tab.${key}`)}
               </Button>
             );
           })}
         </div>
 
-        <fieldset disabled={!canEdit || busy} className="min-h-72 space-y-3">
+        <div className="min-h-72 space-y-3">
           {tab === "general" ? (
             <>
               <Field id="item-category" label={t("menu.item.category")}>
-                <Select value={draft.categoryId} onValueChange={(v) => set("categoryId", v)} disabled={!canEdit}>
-                  <SelectTrigger id="item-category" className={touch.comfortable}>
+                <Select value={draft.categoryId} onValueChange={(v) => set("categoryId", v)}>
+                  <SelectTrigger id="item-category" className={`${touch.comfortable} data-[size=default]:h-12`}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {categories
-                      .filter((c) => c.isActive || c.id === draft.categoryId)
+                      .filter((c) => c.active)
                       .map((c) => (
                         <SelectItem key={c.id} value={c.id}>
                           {label(c)}
@@ -345,24 +290,21 @@ function ItemDialog({
                   />
                 </Field>
               </div>
-              <ImageField
-                item={base}
-                change={image}
-                onChange={setImage}
-                error={errors.image}
-                onError={(error) => setErrors(({ image: _, ...rest }) => (error ? { ...rest, image: error } : rest))}
-              />
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field id="item-type" label={t("menu.item.type")} hint={isNew ? t("menu.item.typeHintNew") : t("menu.item.typeHintLocked")}>
-                  <Select value={draft.type} onValueChange={(v) => set("type", v as ItemType)} disabled={base !== null || !canEdit}>
-                    <SelectTrigger id="item-type" className={touch.comfortable}>
+                <Field
+                  id="item-type"
+                  label={t("menu.item.type")}
+                  hint={isNew ? t("menu.item.typeHintNew") : t("menu.item.typeHintLocked")}
+                >
+                  <Select value={draft.type} onValueChange={(v) => set("type", v as ItemType)} disabled={!isNew}>
+                    <SelectTrigger id="item-type" className={`${touch.comfortable} data-[size=default]:h-12`}>
                       {!isNew ? <Lock className="size-3.5 text-muted-foreground" /> : null}
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       {TYPES.map((type) => (
                         <SelectItem key={type} value={type}>
-                          {t(`menu.type.${key(type)}`)}
+                          {t(`menu.type.${type}`)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -386,11 +328,9 @@ function ItemDialog({
                     <p className="text-sm font-medium">{t("menu.item.statusTitle")}</p>
                     <p className="text-xs text-muted-foreground">{t("menu.item.statusHint")}</p>
                   </div>
-                  <Can check={can("menu.manage")}>
-                    <Button variant="outline" className={touch.control} onClick={() => set("isActive", !draft.isActive)}>
-                      {draft.isActive ? t("common.deactivate") : t("common.activate")}
-                    </Button>
-                  </Can>
+                  <Button variant="outline" className={touch.control} onClick={() => set("active", !draft.active)}>
+                    {draft.active ? t("common.deactivate") : t("common.activate")}
+                  </Button>
                 </div>
               ) : null}
             </>
@@ -406,40 +346,37 @@ function ItemDialog({
               ) : null}
               <ul className="space-y-2">
                 {draft.sizes.map((s, index) => (
-                  <li key={s.key} className="rounded-xl border border-border/70 p-3">
+                  <li key={s.id} className="rounded-xl border border-border/70 p-3">
                     <div className="mb-2 flex items-center justify-between">
                       <span className="text-xs font-medium text-muted-foreground">{t("menu.item.sizeN", { n: index + 1 })}</span>
-                      <Can check={can("menu.manage")}>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          aria-label={t("menu.item.removeSize")}
-                          disabled={draft.sizes.length === 1}
-                          onClick={() => setDraft((d) => ({ ...d, sizes: d.sizes.filter((x) => x.key !== s.key) }))}
-                        >
-                          <Trash2 className="size-4" />
-                        </Button>
-                      </Can>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-label={t("menu.item.removeSize")}
+                        disabled={draft.sizes.length === 1}
+                        onClick={() => setDraft((d) => ({ ...d, sizes: d.sizes.filter((x) => x.id !== s.id) }))}
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
                     </div>
                     <div className="grid gap-2 sm:grid-cols-2">
-                      <Field id={`${s.key}-ar`} label={t("menu.item.sizeNameAr")}>
-                        <Input id={`${s.key}-ar`} dir="rtl" value={s.nameAr} onChange={(e) => setSize(s.key, { nameAr: e.target.value })} />
+                      <Field id={`${s.id}-ar`} label={t("menu.item.sizeNameAr")}>
+                        <Input id={`${s.id}-ar`} dir="rtl" value={s.nameAr} onChange={(e) => setSize(s.id, "nameAr", e.target.value)} />
                       </Field>
-                      <Field id={`${s.key}-en`} label={t("menu.item.sizeNameEn")}>
-                        <Input id={`${s.key}-en`} dir="ltr" value={s.nameEn} onChange={(e) => setSize(s.key, { nameEn: e.target.value })} />
+                      <Field id={`${s.id}-en`} label={t("menu.item.sizeNameEn")}>
+                        <Input id={`${s.id}-en`} dir="ltr" value={s.nameEn} onChange={(e) => setSize(s.id, "nameEn", e.target.value)} />
                       </Field>
                     </div>
                     <div className="mt-2 grid grid-cols-3 gap-2">
-                      {CARD_CHANNELS.map((channel) => (
-                        <Field key={channel} id={`${s.key}-${channel}`} label={t(`menu.channel.${key(channel)}`)}>
+                      {(["dineIn", "takeaway", "delivery"] as const).map((channel) => (
+                        <Field key={channel} id={`${s.id}-${channel}`} label={t(`menu.channel.${channel}`)}>
                           <Input
-                            id={`${s.key}-${channel}`}
+                            id={`${s.id}-${channel}`}
                             dir="ltr"
                             inputMode="decimal"
-                            placeholder={current === null ? "…" : "0.00"}
-                            disabled={!canPrice || current === null}
-                            value={s.prices[channel] ?? ""}
-                            onChange={(e) => setSize(s.key, { prices: { ...s.prices, [channel]: e.target.value } })}
+                            placeholder="0.00"
+                            value={s[channel]}
+                            onChange={(e) => setSize(s.id, channel, e.target.value)}
                           />
                         </Field>
                       ))}
@@ -447,12 +384,14 @@ function ItemDialog({
                   </li>
                 ))}
               </ul>
-              <Can check={can("menu.manage")}>
-                <Button variant="outline" className={touch.control} onClick={() => setDraft((d) => ({ ...d, sizes: [...d.sizes, blankSize()] }))}>
-                  <Plus /> {t("menu.item.addSize")}
-                </Button>
-              </Can>
-              <p className="text-xs text-muted-foreground">{canPrice ? t("menu.item.pricesNote") : t("menu.item.pricesReadOnly")}</p>
+              <Button
+                variant="outline"
+                className={touch.control}
+                onClick={() => setDraft((d) => ({ ...d, sizes: [...d.sizes, size(`new-${Date.now()}`, "", "", "", "", "")] }))}
+              >
+                <Plus /> {t("menu.item.addSize")}
+              </Button>
+              <p className="text-xs text-muted-foreground">{t("menu.item.pricesNote")}</p>
             </>
           ) : null}
 
@@ -470,14 +409,14 @@ function ItemDialog({
                       aria-checked={selected}
                       onClick={() => set("station", station)}
                       className={cn(
-                        "flex min-h-16 items-start gap-3 rounded-xl border p-3 text-start transition-colors disabled:cursor-not-allowed",
+                        "flex min-h-16 items-start gap-3 rounded-xl border p-3 text-start transition-colors",
                         selected ? "border-primary bg-primary/[0.06]" : "border-border/70 hover:border-primary/60",
                       )}
                     >
                       <Printer className={cn("mt-0.5 size-4", selected ? "text-primary" : "text-muted-foreground")} />
                       <span>
-                        <span className="block text-sm font-semibold">{t(`menu.station.${key(station)}`)}</span>
-                        <span className="block text-xs text-muted-foreground">{t(`menu.station.${key(station)}Desc`)}</span>
+                        <span className="block text-sm font-semibold">{t(`menu.station.${station}`)}</span>
+                        <span className="block text-xs text-muted-foreground">{t(`menu.station.${station}Desc`)}</span>
                       </span>
                     </button>
                   );
@@ -486,19 +425,17 @@ function ItemDialog({
               <p className="text-xs text-muted-foreground">{t("menu.item.stationNote")}</p>
             </>
           ) : null}
-        </fieldset>
+        </div>
 
         <DialogFooter>
           <DialogClose asChild>
             <Button variant="outline" className={touch.comfortable}>
-              {canEdit ? t("common.cancel") : t("common.close")}
+              {t("common.cancel")}
             </Button>
           </DialogClose>
-          <Can check={can("menu.manage")}>
-            <Button className={touch.comfortable} loading={busy} onClick={save}>
-              {isNew ? t("menu.item.create") : t("common.save")}
-            </Button>
-          </Can>
+          <Button className={touch.comfortable} onClick={save}>
+            {isNew ? t("menu.item.create") : t("common.save")}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -507,33 +444,18 @@ function ItemDialog({
 
 /* --------------------------- category form --------------------------- */
 
-function CategoryDialog({
-  open,
-  onOpenChange,
-  sortOrder,
-  onAdded,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  sortOrder: number;
-  onAdded: (c: MenuCategory) => void;
-}) {
+function CategoryDialog({ open, onOpenChange, onAdd }: { open: boolean; onOpenChange: (open: boolean) => void; onAdd: (c: Category) => void }) {
   const { t } = usePosTranslation();
   const [nameAr, setNameAr] = React.useState("");
   const [nameEn, setNameEn] = React.useState("");
   const [error, setError] = React.useState(false);
-  const [busy, setBusy] = React.useState(false);
 
-  async function add() {
+  function add() {
     if (!nameAr.trim() || !nameEn.trim()) return setError(true);
-    setError(false);
-    setBusy(true);
-    const result = await attempt(() => menuApi.addCategory({ nameAr: nameAr.trim(), nameEn: nameEn.trim(), sortOrder }));
-    setBusy(false);
-    if (!result.ok) return;
-    onAdded(result.value);
+    onAdd({ id: `c-${Date.now()}`, nameAr: nameAr.trim(), nameEn: nameEn.trim(), sortOrder: 99, active: true });
     setNameAr("");
     setNameEn("");
+    setError(false);
     onOpenChange(false);
   }
 
@@ -546,10 +468,10 @@ function CategoryDialog({
         </DialogHeader>
         <div className="space-y-3">
           <Field id="cat-ar" label={t("menu.category.nameAr")}>
-            <Input id="cat-ar" dir="rtl" value={nameAr} aria-invalid={error && !nameAr.trim()} className={touch.comfortable} onChange={(e) => setNameAr(e.target.value)} />
+            <Input id="cat-ar" dir="rtl" value={nameAr} className={touch.comfortable} onChange={(e) => setNameAr(e.target.value)} />
           </Field>
           <Field id="cat-en" label={t("menu.category.nameEn")} error={error ? t("menu.category.error") : undefined}>
-            <Input id="cat-en" dir="ltr" value={nameEn} aria-invalid={error && !nameEn.trim()} className={touch.comfortable} onChange={(e) => setNameEn(e.target.value)} />
+            <Input id="cat-en" dir="ltr" value={nameEn} className={touch.comfortable} onChange={(e) => setNameEn(e.target.value)} />
           </Field>
         </div>
         <DialogFooter>
@@ -558,7 +480,7 @@ function CategoryDialog({
               {t("common.cancel")}
             </Button>
           </DialogClose>
-          <Button className={touch.comfortable} loading={busy} onClick={add}>
+          <Button className={touch.comfortable} onClick={add}>
             {t("common.add")}
           </Button>
         </DialogFooter>
@@ -569,45 +491,106 @@ function CategoryDialog({
 
 /* ------------------------------- page ------------------------------- */
 
-function ItemsCard({
-  category,
-  items,
-  onToggle,
-  onOpen,
-}: {
-  category: MenuCategory;
-  items: QueryState<MenuItem[]>;
-  onToggle: () => void;
-  onOpen: (item: MenuItem | null) => void;
-}) {
+export default function CategoriesPreview() {
   const { t } = usePosTranslation();
   const label = useLabel();
-  const inCategory = (items.data ?? []).filter((i) => i.categoryId === category.id);
+  const [categories, setCategories] = React.useState<Category[]>(CATEGORIES);
+  const [items, setItems] = React.useState<Item[]>(ITEMS);
+  const [selected, setSelected] = React.useState("c1");
+  const [editing, setEditing] = React.useState<Item | null>(null);
+  const [catOpen, setCatOpen] = React.useState(false);
+
+  const category = categories.find((c) => c.id === selected);
+  const inCategory = items.filter((i) => i.categoryId === selected);
+  const count = (id: string) => items.filter((i) => i.categoryId === id).length;
+
+  function saveItem(item: Item) {
+    setItems((list) => (list.some((i) => i.id === item.id) ? list.map((i) => (i.id === item.id ? item : i)) : [...list, item]));
+    setSelected(item.categoryId);
+  }
+
+  const toggleCategory = () =>
+    setCategories((list) => list.map((c) => (c.id === selected ? { ...c, active: !c.active } : c)));
+
+  const addItem = (
+    <div className="flex flex-wrap gap-2">
+      <Button variant="outline" className={touch.comfortable} onClick={toggleCategory}>
+        {category?.active ? t("menu.category.deactivate") : t("menu.category.activate")}
+      </Button>
+      <Button className={touch.comfortable} disabled={!category?.active} onClick={() => setEditing(blankItem(selected))}>
+        <Plus /> {t("menu.item.add")}
+      </Button>
+    </div>
+  );
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <CardTitle>{label(category)}</CardTitle>
-            <p className="mt-1 text-xs text-muted-foreground">{category.isActive ? t("menu.categories.itemsHint") : t("menu.categories.inactiveHint")}</p>
-          </div>
-          <Can check={can("menu.manage")}>
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" className={touch.comfortable} onClick={onToggle}>
-                {category.isActive ? t("menu.category.deactivate") : t("menu.category.activate")}
-              </Button>
-              <Button className={touch.comfortable} disabled={!category.isActive} onClick={() => onOpen(null)}>
-                <Plus /> {t("menu.item.add")}
+    <PreviewPage
+      appNameKey="nav.menu"
+      back={{ href: "/preview/menu", label: t("common.backToMenu") }}
+      next={{ href: "/preview/menu/stock-items", label: t("menu.hub.stockItems") }}
+      title={t("menu.categories.title")}
+      subtitle={t("menu.categories.subtitle")}
+      emptyIcon={LayoutGrid}
+      emptyTitle={t("menu.categories.emptyTitle")}
+      emptyDesc={t("menu.categories.emptyDesc")}
+      emptyAction={
+        <Button className={touch.comfortable} onClick={() => setCatOpen(true)}>
+          <Plus /> {t("menu.category.add")}
+        </Button>
+      }
+    >
+      <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle>{t("menu.categories.list")}</CardTitle>
+              <Button size="sm" variant="outline" onClick={() => setCatOpen(true)}>
+                <Plus /> {t("menu.category.add")}
               </Button>
             </div>
-          </Can>
-        </div>
-      </CardHeader>
-      <CardContent>
-        <QueryView query={items} emptyTitle="" isEmpty={() => false}>
-          {() =>
-            inCategory.length === 0 ? (
+          </CardHeader>
+          <CardContent>
+            <ul className="space-y-1">
+              {[...categories]
+                .sort((a, b) => a.sortOrder - b.sortOrder)
+                .map((c) => (
+                  <li key={c.id}>
+                    <button
+                      type="button"
+                      aria-current={selected === c.id}
+                      onClick={() => setSelected(c.id)}
+                      className={cn(
+                        "flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 text-start text-sm transition-colors",
+                        selected === c.id ? "bg-primary/[0.08] font-semibold text-foreground" : "hover:bg-muted",
+                        !c.active && "text-muted-foreground",
+                      )}
+                    >
+                      <span>{label(c)}</span>
+                      <span className="flex items-center gap-2">
+                        {!c.active ? <Badge variant="secondary">{t("common.inactive")}</Badge> : null}
+                        <span className="text-xs text-muted-foreground">{count(c.id)}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <CardTitle>{category ? label(category) : ""}</CardTitle>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {category?.active ? t("menu.categories.itemsHint") : t("menu.categories.inactiveHint")}
+                </p>
+              </div>
+              {addItem}
+            </div>
+          </CardHeader>
+          <CardContent>
+            {inCategory.length === 0 ? (
               <div className="rounded-lg border border-dashed border-border p-8 text-center">
                 <p className="text-sm font-medium">{t("menu.categories.noItemsTitle")}</p>
                 <p className="mt-1 text-xs text-muted-foreground">{t("menu.categories.noItemsDesc")}</p>
@@ -626,21 +609,18 @@ function ItemsCard({
                 </TableHeader>
                 <TableBody>
                   {inCategory.map((item) => (
-                    <TableRow key={item.id} className={cn("cursor-pointer", !item.isActive && "text-muted-foreground")} onClick={() => onOpen(item)}>
+                    <TableRow key={item.id} className={cn("cursor-pointer", !item.active && "text-muted-foreground")} onClick={() => setEditing(item)}>
                       <TableCell className="font-medium">{label(item)}</TableCell>
+                      <TableCell>{item.sizes.map((s) => label(s)).join(" · ")}</TableCell>
+                      <TableCell>{t(`menu.type.${item.type}`)}</TableCell>
+                      <TableCell>{t(`menu.station.${item.station}`)}</TableCell>
                       <TableCell>
-                        {item.sizes
-                          .filter((s) => s.isActive)
-                          .map((s) => label(s))
-                          .join(" · ")}
-                      </TableCell>
-                      <TableCell>{t(`menu.type.${key(item.type)}`)}</TableCell>
-                      <TableCell>{t(`menu.station.${key(item.station)}`)}</TableCell>
-                      <TableCell>
-                        <Badge variant={item.isActive ? "success" : "secondary"}>{item.isActive ? t("common.active") : t("common.inactive")}</Badge>
+                        <Badge variant={item.active ? "success" : "secondary"}>
+                          {item.active ? t("common.active") : t("common.inactive")}
+                        </Badge>
                       </TableCell>
                       <TableCell>
-                        <Button size="sm" variant="outline" onClick={(e) => (e.stopPropagation(), onOpen(item))}>
+                        <Button size="sm" variant="outline" onClick={(e) => (e.stopPropagation(), setEditing(item))}>
                           <Pencil /> {t("common.edit")}
                         </Button>
                       </TableCell>
@@ -648,127 +628,22 @@ function ItemsCard({
                   ))}
                 </TableBody>
               </Table>
-            )
-          }
-        </QueryView>
-      </CardContent>
-    </Card>
-  );
-}
+            )}
+          </CardContent>
+        </Card>
+      </div>
 
-export default function CategoriesPage() {
-  const { t } = usePosTranslation();
-  const label = useLabel();
-  const categories = useBranchQuery(menuApi.listCategories);
-  const items = useBranchQuery(menuApi.listItems);
-  const [picked, setPicked] = React.useState<string | null>(null);
-  const [editing, setEditing] = React.useState<{ item: MenuItem | null } | null>(null);
-  const [catOpen, setCatOpen] = React.useState(false);
-  const query = { reload: () => (categories.reload(), items.reload()) };
-
-  const sorted = [...(categories.data ?? [])].sort((a, b) => a.sortOrder - b.sortOrder);
-  const category = sorted.find((c) => c.id === picked) ?? sorted[0];
-  const count = (id: string) => (items.data ?? []).filter((i) => i.categoryId === id).length;
-
-  async function toggleCategory(c: MenuCategory) {
-    const result = await attempt(() => menuApi.saveCategory({ ...c, isActive: !c.isActive }));
-    if (result.ok) categories.setData(sorted.map((x) => (x.id === c.id ? result.value : x)));
-  }
-
-  function itemSaved(item: MenuItem) {
-    const list = items.data ?? [];
-    items.setData(list.some((i) => i.id === item.id) ? list.map((i) => (i.id === item.id ? item : i)) : [...list, item]);
-    setPicked(item.categoryId);
-  }
-
-  const addCategory = (
-    <Can check={can("menu.manage")}>
-      <Button className={touch.comfortable} onClick={() => setCatOpen(true)}>
-        <Plus /> {t("menu.category.add")}
-      </Button>
-    </Can>
-  );
-
-  return (
-    <AdminPage
-      title={t("menu.categories.title")}
-      subtitle={t("menu.categories.subtitle")}
-      query={query}
-      permission={can("menu.read")}
-      back={{ href: "/preview/menu", label: t("common.backToMenu") }}
-      next={{ href: "/preview/menu/stock-items", label: t("menu.hub.stockItems") }}
-      appName={t("nav.menu")}
-      width="max-w-6xl"
-    >
-      <QueryView
-        query={categories}
-        emptyIcon={LayoutGrid}
-        emptyTitle={t("menu.categories.emptyTitle")}
-        emptyDesc={t("menu.categories.emptyDesc")}
-        emptyAction={addCategory}
-      >
-        {() =>
-          category ? (
-            <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
-              <Card>
-                <CardHeader>
-                  <div className="flex items-center justify-between gap-2">
-                    <CardTitle>{t("menu.categories.list")}</CardTitle>
-                    <Can check={can("menu.manage")}>
-                      <Button size="sm" variant="outline" onClick={() => setCatOpen(true)}>
-                        <Plus /> {t("menu.category.add")}
-                      </Button>
-                    </Can>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <ul className="space-y-1">
-                    {sorted.map((c) => (
-                      <li key={c.id}>
-                        <button
-                          type="button"
-                          aria-current={category.id === c.id}
-                          onClick={() => setPicked(c.id)}
-                          className={cn(
-                            "flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 text-start text-sm transition-colors",
-                            category.id === c.id ? "bg-primary/[0.08] font-semibold text-foreground" : "hover:bg-muted",
-                            !c.isActive && "text-muted-foreground",
-                          )}
-                        >
-                          <span>{label(c)}</span>
-                          <span className="flex items-center gap-2">
-                            {!c.isActive ? <Badge variant="secondary">{t("common.inactive")}</Badge> : null}
-                            <span className="text-xs text-muted-foreground">{items.data ? count(c.id) : ""}</span>
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </CardContent>
-              </Card>
-
-              <ItemsCard category={category} items={items} onToggle={() => toggleCategory(category)} onOpen={(item) => setEditing({ item })} />
-            </div>
-          ) : null
-        }
-      </QueryView>
-
-      {editing && category ? (
+      {editing ? (
         <ItemDialog
-          key={editing.item?.id ?? "new"}
-          item={editing.item}
-          categoryId={category.id}
-          categories={sorted}
+          key={editing.id || "new"}
+          open
           onOpenChange={(open) => !open && setEditing(null)}
-          onSaved={itemSaved}
+          initial={editing}
+          categories={categories}
+          onSave={saveItem}
         />
       ) : null}
-      <CategoryDialog
-        open={catOpen}
-        onOpenChange={setCatOpen}
-        sortOrder={sorted.reduce((max, c) => Math.max(max, c.sortOrder), 0) + 1}
-        onAdded={(c) => (categories.setData([...sorted, c]), setPicked(c.id))}
-      />
-    </AdminPage>
+      <CategoryDialog open={catOpen} onOpenChange={setCatOpen} onAdd={(c) => (setCategories((list) => [...list, c]), setSelected(c.id))} />
+    </PreviewPage>
   );
 }

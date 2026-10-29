@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Info, Tags } from "lucide-react";
+import { Info, Search, Tags } from "lucide-react";
 import {
   Button,
   Card,
@@ -22,176 +22,176 @@ import {
   TableRow,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
-import { can, usePosCan } from "@/lib/auth";
-import { branchApi, type Outlet } from "@/lib/branch-api";
-import { Can } from "@/lib/guards";
-import { menuApi, type MenuCategory, type MenuItem, type MenuPrice, type MenuSize } from "@/lib/menu-api";
-import { outletLabel } from "@/lib/outlets";
-import { useLeaveWarning } from "@/lib/use-leave-warning";
+import { PreviewPage } from "@/components/preview-page";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { touch } from "@/lib/touch";
-import { AdminPage, attempt, QueryView, useBranchQuery } from "@/app/admin/admin-query";
-import { isPrice, money, priceColumns, useColumnTitle, useLabel, type PriceColumn } from "../_parts";
+import { CATEGORIES, COLUMNS, isPrice, money, OUTLETS, PRICE_ROWS, useLabel, type Column } from "../_parts";
 
 /* ------------------------------------------------------------------ */
 /* POS-2.3 Price lists per branch. Items (sizes) are rows, channels    */
 /* are columns, apps each get a column. A price is never edited: a     */
 /* change saves a new version with its own start time, so old orders   */
-/* keep the price they were sold at.                                   */
+/* keep the price they were sold at. Demo data only.                   */
 /* ------------------------------------------------------------------ */
 
 const ALL = "all";
 const BRANCH = "branch";
+/** Demo: the terrace has its own dine-in prices; every other cell follows the branch. */
+const OUTLET_PRICES: Record<string, Record<string, Record<string, number>>> = {
+  o2: { p1: { dineIn: 195 }, p2: { dineIn: 255 }, p6: { dineIn: 85 } },
+};
 
-type Grid = { categories: MenuCategory[]; items: MenuItem[]; outlets: Outlet[]; prices: MenuPrice[] };
-type Row = { item: MenuItem; size: MenuSize };
 type Draft = Record<string, string>;
-const cellKey = (sizeId: string, column: string) => `${sizeId}|${column}`;
+const cellKey = (rowId: string, column: string) => `${rowId}|${column}`;
 
-/** Everything the grid shows. The API prices one item at a time, so this asks once per active item. */
-async function loadGrid(): Promise<Grid> {
-  const [categories, items, outlets] = await Promise.all([
-    menuApi.listCategories(),
-    menuApi.listItems(),
-    // without branch access the grid still works for the whole branch
-    branchApi.listOutlets().catch(() => [] as Outlet[]),
-  ]);
-  const active = items.filter((i) => i.isActive);
-  // ponytail: one request per item; ask the back end for a branch-wide price list if menus grow past ~200 items
-  const prices = (await Promise.all(active.map((i) => menuApi.listPrices(i.id)))).flat();
-  return { categories, items: active, outlets: outlets.filter((o) => o.active), prices };
-}
-
-function PriceGrid({ grid, onSaved }: { grid: Grid; onSaved: () => void }) {
+export default function PricesPreview() {
   const { t } = usePosTranslation();
   const label = useLabel();
-  const columnTitle = useColumnTitle();
-  const canEdit = usePosCan(can("prices.manage"));
   const [outlet, setOutlet] = React.useState(BRANCH);
   const [category, setCategory] = React.useState(ALL);
   const [draft, setDraft] = React.useState<Draft>({});
   const [effective, setEffective] = React.useState<"now" | "later">("now");
   const [startAt, setStartAt] = React.useState("");
   const [startError, setStartError] = React.useState(false);
-  const [busy, setBusy] = React.useState(false);
+  const [search, setSearch] = React.useState("");
+  /** Prices saved during the review, by outlet ("" = whole branch) then cell; null = back to the branch price. */
+  const [savedNow, setSavedNow] = React.useState<Record<string, Record<string, number | null>>>({});
 
-  const outletId = outlet === BRANCH ? null : outlet;
-  const columns = React.useMemo(() => priceColumns(grid.prices), [grid.prices]);
-  const rows: Row[] = grid.items
-    .filter((i) => category === ALL || i.categoryId === category)
-    .flatMap((item) => item.sizes.filter((s) => s.isActive).map((size) => ({ item, size })));
+  const outletId = outlet === BRANCH ? "" : outlet;
+  const query = search.trim().toLowerCase();
+  const rows = PRICE_ROWS.filter(
+    (r) =>
+      (category === ALL || r.categoryId === category) &&
+      (!query || [r.nameAr, r.nameEn].some((name) => name.toLowerCase().includes(query))),
+  );
 
-  /** The price in effect now for this cell, or null when there is none (an outlet cell then follows the branch). */
-  const current = (sizeId: string, column: PriceColumn, forOutlet = outletId) =>
-    grid.prices.find(
-      (p) => p.status === "Current" && p.sizeId === sizeId && p.channel === column.channel && p.appCode === column.appCode && p.outletId === forOutlet,
-    )?.price ?? null;
+  /** The saved price for this cell, or null when an outlet cell follows the branch. */
+  const saved = (rowId: string, column: Column, forOutlet = outletId): number | null => {
+    const fresh = savedNow[forOutlet]?.[cellKey(rowId, column.key)];
+    if (fresh !== undefined) return fresh;
+    if (!forOutlet) return PRICE_ROWS.find((r) => r.id === rowId)?.prices[column.key] ?? null;
+    return OUTLET_PRICES[forOutlet]?.[rowId]?.[column.key] ?? null;
+  };
+  const branchPrice = (rowId: string, column: Column) => saved(rowId, column, "") ?? 0;
 
   const changed = Object.entries(draft).filter(([key, value]) => {
-    const [sizeId, columnKey] = key.split("|");
-    const before = current(sizeId, columns.find((c) => c.key === columnKey)!);
+    const [rowId, columnKey] = key.split("|");
+    const column = COLUMNS.find((c) => c.key === columnKey)!;
+    const before = saved(rowId, column);
     return value.trim() === "" ? before !== null : before === null || Number(value) !== before;
   });
-  // a cell that had a price can't be emptied; anything typed must be a valid price
-  const invalid = changed.filter(([, value]) => value.trim() === "" || !isPrice(value)).map(([key]) => key);
-  useLeaveWarning(changed.length > 0, t("menu.prices.leaveConfirm"));
+  // a branch price can't be emptied (an outlet cell can: it goes back to the branch price);
+  // anything typed must be a valid price
+  const invalid = changed
+    .filter(([, value]) => (value.trim() === "" ? !outletId : !isPrice(value)))
+    .map(([key]) => key);
 
   function changeOutlet(next: string) {
-    // the draft belongs to one outlet's prices, so switching drops it
-    if (changed.length > 0 && !window.confirm(t("menu.prices.leaveConfirm"))) return;
     setOutlet(next);
     setDraft({});
   }
 
-  async function save() {
-    const start = effective === "later" ? new Date(startAt) : null;
-    if (start && (!startAt || Number.isNaN(start.getTime()) || start <= new Date())) return setStartError(true);
+  function save() {
+    if (effective === "later" && !startAt) return setStartError(true);
     setStartError(false);
     if (invalid.length > 0) return;
-    setBusy(true);
-    const result = await attempt(() =>
-      Promise.all(
-        changed.map(([key, value]) => {
-          const [sizeId, columnKey] = key.split("|");
-          const column = columns.find((c) => c.key === columnKey)!;
-          const itemId = rows.find((r) => r.size.id === sizeId)!.item.id;
-          return menuApi.setPrice(itemId, {
-            sizeId,
-            channel: column.channel,
-            appCode: column.appCode,
-            outletId,
-            price: Number(value),
-            effectiveFrom: start ? start.toISOString() : null,
-          });
-        }),
-      ),
-    );
-    setBusy(false);
-    // a partial failure leaves some prices saved: reload so the grid shows what the server has
-    onSaved();
-    if (!result.ok) return;
-    notify.success(start ? t("menu.prices.savedLater", { n: changed.length }) : t("menu.prices.savedNow", { n: changed.length }));
+    notify.success(effective === "now" ? t("menu.prices.savedNow", { n: changed.length }) : t("menu.prices.savedLater", { n: changed.length }));
+    // prices set to start later don't show until then; prices starting now replace the current ones
+    if (effective === "now") {
+      setSavedNow((all) => ({
+        ...all,
+        [outletId]: {
+          ...all[outletId],
+          ...Object.fromEntries(changed.map(([key, value]) => [key, value.trim() === "" ? null : Number(value)])),
+        },
+      }));
+    }
     setDraft({});
   }
 
+  const columnTitle = (column: Column) => (column.named ? label(column.named) : t(`menu.channel.${column.channel}`));
+
   return (
-    <Card>
-      <CardContent className="space-y-4">
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="w-60 space-y-1.5">
-            <Label htmlFor="price-outlet">{t("menu.prices.priceFor")}</Label>
-            <Select value={outlet} onValueChange={changeOutlet}>
-              <SelectTrigger id="price-outlet" className={touch.comfortable}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={BRANCH}>{t("menu.prices.wholeBranch")}</SelectItem>
-                {grid.outlets.map((o) => (
-                  <SelectItem key={o.id} value={o.id}>
-                    {outletLabel(o)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+    <PreviewPage
+      appNameKey="nav.menu"
+      back={{ href: "/preview/menu", label: t("common.backToMenu") }}
+      next={{ href: "/preview/menu/bulk-update", label: t("menu.hub.bulkUpdate") }}
+      title={t("menu.prices.title")}
+      subtitle={t("menu.prices.subtitle")}
+      emptyIcon={Tags}
+      emptyTitle={t("menu.prices.emptyTitle")}
+      emptyDesc={t("menu.prices.emptyDesc")}
+    >
+      <Card className="overflow-visible">
+        <CardContent className="space-y-4">
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="w-64 space-y-1.5">
+              <Label htmlFor="price-search">{t("menu.prices.search")}</Label>
+              <div className="relative">
+                <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="price-search"
+                  type="search"
+                  value={search}
+                  placeholder={t("menu.prices.searchPlaceholder")}
+                  className={cn("ps-9", touch.comfortable)}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="w-60 space-y-1.5">
+              <Label htmlFor="price-outlet">{t("menu.prices.priceFor")}</Label>
+              <Select value={outlet} onValueChange={changeOutlet}>
+                <SelectTrigger id="price-outlet" className={`${touch.comfortable} data-[size=default]:h-12`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {OUTLETS.map((o) => (
+                    <SelectItem key={o.key} value={o.id || BRANCH}>
+                      {t(o.key)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="w-48 space-y-1.5">
+              <Label htmlFor="price-category">{t("menu.item.category")}</Label>
+              <Select value={category} onValueChange={setCategory}>
+                <SelectTrigger id="price-category" className={`${touch.comfortable} data-[size=default]:h-12`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL}>{t("menu.prices.allCategories")}</SelectItem>
+                  {CATEGORIES.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {label(c)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
-          <div className="w-48 space-y-1.5">
-            <Label htmlFor="price-category">{t("menu.item.category")}</Label>
-            <Select value={category} onValueChange={setCategory}>
-              <SelectTrigger id="price-category" className={touch.comfortable}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>{t("menu.prices.allCategories")}</SelectItem>
-                {grid.categories.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    {label(c)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
 
-        {outletId ? (
-          <div role="note" className="flex items-start gap-2 rounded-xl border border-info/20 bg-info/[0.05] p-3 text-sm">
-            <Info className="mt-0.5 size-4 shrink-0 text-info-foreground" />
-            <p>{t("menu.prices.outletNote")}</p>
-          </div>
-        ) : null}
+          {outletId ? (
+            <div role="note" className="flex items-start gap-2 rounded-xl border border-info/20 bg-info/[0.05] p-3 text-sm">
+              <Info className="mt-0.5 size-4 shrink-0 text-info-foreground" />
+              <div className="space-y-1.5">
+                <p>{t("menu.prices.outletNote")}</p>
+                <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <span aria-hidden className="inline-block size-3.5 rounded border border-warning bg-warning/15" />
+                  {t("menu.prices.overrideLegend")}
+                </p>
+              </div>
+            </div>
+          ) : null}
 
-        {rows.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border p-8 text-center">
-            <p className="text-sm font-medium">{t("menu.prices.emptyTitle")}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{t("menu.prices.emptyDesc")}</p>
-          </div>
-        ) : (
           <div className="overflow-x-auto">
             <Table layout="content">
               <TableHeader>
                 <TableRow>
                   <TableHead>{t("menu.item.name")}</TableHead>
                   <TableHead>{t("menu.prices.size")}</TableHead>
-                  {columns.map((column) => (
+                  {COLUMNS.map((column) => (
                     <TableHead key={column.key}>
                       {columnTitle(column)}
                       {column.appCode ? <span className="block text-[11px] font-normal text-muted-foreground">{t("menu.channel.app")}</span> : null}
@@ -200,28 +200,43 @@ function PriceGrid({ grid, onSaved }: { grid: Grid; onSaved: () => void }) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {rows.map(({ item, size }) => (
-                  <TableRow key={size.id}>
-                    <TableCell className="font-medium">{label(item)}</TableCell>
-                    <TableCell>{label(size)}</TableCell>
-                    {columns.map((column) => {
-                      const key = cellKey(size.id, column.key);
-                      const before = current(size.id, column);
-                      const branchPrice = current(size.id, column, null);
+                {rows.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={COLUMNS.length + 2} className="py-6 text-center text-sm text-muted-foreground">
+                      {t("menu.prices.noMatch")}
+                    </TableCell>
+                  </TableRow>
+                ) : null}
+                {rows.map((r) => (
+                  <TableRow key={r.id}>
+                    <TableCell className="font-medium">{label(r)}</TableCell>
+                    <TableCell>{label(r.size)}</TableCell>
+                    {COLUMNS.map((column) => {
+                      const key = cellKey(r.id, column.key);
+                      const before = saved(r.id, column);
+                      const value = draft[key] ?? (before === null ? "" : money(before));
                       const isChanged = changed.some(([k]) => k === key);
                       const isInvalid = invalid.includes(key);
+                      // an outlet cell with its own saved price (not following the branch)
+                      const isOverride = Boolean(outletId) && before !== null;
                       return (
                         <TableCell key={column.key}>
                           <Input
                             dir="ltr"
                             inputMode="decimal"
-                            aria-label={`${label(item)} ${label(size)} ${columnTitle(column)}`}
+                            aria-label={`${label(r)} ${label(r.size)} ${columnTitle(column)}`}
                             aria-invalid={isInvalid}
-                            readOnly={!canEdit}
-                            placeholder={outletId && branchPrice !== null ? money(branchPrice) : "0.00"}
-                            value={draft[key] ?? (before === null ? "" : money(before))}
+                            aria-description={isOverride ? t("menu.prices.override") : undefined}
+                            placeholder={outletId ? money(branchPrice(r.id, column)) : "0.00"}
+                            value={value}
+                            onFocus={(e) => e.target.select()}
                             onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))}
-                            className={cn("w-24", isChanged && !isInvalid && "border-info bg-info/[0.06]")}
+                            className={cn(
+                              "w-24",
+                              touch.control,
+                              isOverride && !isChanged && "border-warning font-semibold bg-warning/15 dark:bg-warning/15",
+                              isChanged && !isInvalid && "border-info ring-2 ring-info/40 bg-info/15 dark:bg-info/15",
+                            )}
                           />
                         </TableCell>
                       );
@@ -231,16 +246,15 @@ function PriceGrid({ grid, onSaved }: { grid: Grid; onSaved: () => void }) {
               </TableBody>
             </Table>
           </div>
-        )}
 
-        {invalid.length > 0 ? (
-          <p role="alert" className="text-xs text-danger-foreground">
-            {t("menu.prices.invalid")}
-          </p>
-        ) : null}
+          {invalid.length > 0 ? (
+            <p role="alert" className="text-xs text-danger-foreground">
+              {t("menu.prices.invalid")}
+            </p>
+          ) : null}
 
-        <Can check={can("prices.manage")}>
-          <div className="flex flex-wrap items-end justify-between gap-3 border-t border-border pt-4">
+          {/* stays in view while scrolling a long menu, so Save is always one tap away */}
+          <div className="sticky bottom-0 z-10 flex flex-wrap items-end justify-between gap-3 border-t border-border bg-card py-4">
             <div className="space-y-2">
               <p className="text-sm font-medium">{t("menu.prices.startsFrom")}</p>
               <div className="flex flex-wrap items-center gap-2">
@@ -280,48 +294,17 @@ function PriceGrid({ grid, onSaved }: { grid: Grid; onSaved: () => void }) {
               <p className="text-xs text-muted-foreground">{t("menu.prices.historyNote")}</p>
             </div>
             <div className="flex items-center gap-2">
-              <span role="status" className={cn("text-xs", changed.length > 0 ? "font-medium text-warning-foreground" : "text-muted-foreground")}>
-                {changed.length > 0 ? t("menu.prices.unsaved", { n: changed.length }) : t("menu.prices.changedCount", { n: 0 })}
-              </span>
-              <Button variant="outline" className={touch.comfortable} disabled={changed.length === 0 || busy} onClick={() => setDraft({})}>
+              <span className="text-xs text-muted-foreground">{t("menu.prices.changedCount", { n: changed.length })}</span>
+              <Button variant="outline" className={touch.comfortable} disabled={changed.length === 0} onClick={() => setDraft({})}>
                 {t("common.cancel")}
               </Button>
-              <Button className={touch.comfortable} disabled={changed.length === 0} loading={busy} onClick={save}>
+              <Button className={touch.comfortable} disabled={changed.length === 0} onClick={save}>
                 {t("menu.prices.save")}
               </Button>
             </div>
           </div>
-        </Can>
-      </CardContent>
-    </Card>
-  );
-}
-
-export default function PricesPage() {
-  const { t } = usePosTranslation();
-  const grid = useBranchQuery(loadGrid);
-
-  return (
-    <AdminPage
-      title={t("menu.prices.title")}
-      subtitle={t("menu.prices.subtitle")}
-      query={grid}
-      permission={can("menu.read")}
-      back={{ href: "/preview/menu", label: t("common.backToMenu") }}
-      next={{ href: "/preview/menu/bulk-update", label: t("menu.hub.bulkUpdate") }}
-      appName={t("nav.menu")}
-      width="max-w-6xl"
-    >
-      <QueryView
-        query={grid}
-        emptyIcon={Tags}
-        emptyTitle={t("menu.prices.emptyTitle")}
-        emptyDesc={t("menu.prices.emptyDesc")}
-        isEmpty={(g) => !g || g.items.length === 0}
-      >
-        {/* reloading quietly keeps the grid (and its filters) on screen while the new prices arrive */}
-        {(data) => <PriceGrid grid={data} onSaved={() => void loadGrid().then(grid.setData, grid.reload)} />}
-      </QueryView>
-    </AdminPage>
+        </CardContent>
+      </Card>
+    </PreviewPage>
   );
 }
