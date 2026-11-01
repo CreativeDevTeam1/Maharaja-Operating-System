@@ -1,9 +1,8 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { Bike, Lock, Minus, Plus, ShoppingBag, Smartphone, Trash2, UserRound, UtensilsCrossed } from "lucide-react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Bike, Lock, Minus, Plus, Search, ShoppingBag, Smartphone, Trash2, UserRound, UtensilsCrossed } from "lucide-react";
 import {
   Badge,
   Button,
@@ -11,7 +10,15 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
   Input,
+  notify,
   Select,
   SelectContent,
   SelectItem,
@@ -19,68 +26,62 @@ import {
   SelectValue,
   Separator,
 } from "@maharaja/ui";
-import { PreviewPage } from "@/components/preview-page";
+import { can } from "@/lib/auth";
+import { storedOutlet } from "@/lib/branch-api";
+import { menuApi, type Channel, type DeliveryZone, type MenuCategory, type MenuItem, type MenuPrice, type MenuSize, type SalesSettings } from "@/lib/menu-api";
+import { isChannelLocked, orderApi, orderTotals, priceFor, type Customer, type OrderLine } from "@/lib/order-api";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { touch } from "@/lib/touch";
+import { AdminPage, attempt, QueryView, useBranchQuery } from "@/app/admin/admin-query";
+import { APPS, useLabel } from "../menu/_parts";
 
-/* ponytail: sample data, the clickable prototype for POS-E3 (SCRUM-27). Orders have no API yet (SCRUM-29). */
-
-type Channel = "dineIn" | "takeaway" | "delivery" | "app";
-type Text = { en: string; ar: string };
+/* ------------------------------------------------------------------ */
+/* POS-E3 order screen (POS-3.1 to POS-3.6). The menu, prices, zones   */
+/* and settings come from the real API; orders and customers use the   */
+/* stand-in in order-api until POS-E3-BE adds their endpoints.         */
+/* ------------------------------------------------------------------ */
 
 const CHANNELS: { id: Channel; icon: React.ElementType }[] = [
-  { id: "dineIn", icon: UtensilsCrossed },
-  { id: "takeaway", icon: ShoppingBag },
-  { id: "delivery", icon: Bike },
-  { id: "app", icon: Smartphone },
+  { id: "DineIn", icon: UtensilsCrossed },
+  { id: "Takeaway", icon: ShoppingBag },
+  { id: "Delivery", icon: Bike },
+  { id: "App", icon: Smartphone },
 ];
-
-const CATEGORIES: { id: string; name: Text }[] = [
-  { id: "grills", name: { en: "Grills", ar: "مشويات" } },
-  { id: "curries", name: { en: "Curries", ar: "كاري" } },
-  { id: "rice", name: { en: "Rice", ar: "أرز" } },
-  { id: "breads", name: { en: "Breads", ar: "خبز" } },
-  { id: "drinks", name: { en: "Drinks", ar: "مشروبات" } },
-];
-
-const ITEMS: { id: string; category: string; name: Text; price: number }[] = [
-  { id: "tikka", category: "grills", name: { en: "Chicken Tikka", ar: "تكا دجاج" }, price: 185 },
-  { id: "seekh", category: "grills", name: { en: "Seekh Kebab", ar: "سيخ كباب" }, price: 210 },
-  { id: "tandoori", category: "grills", name: { en: "Tandoori Chicken", ar: "دجاج تندوري" }, price: 240 },
-  { id: "paneer-tikka", category: "grills", name: { en: "Paneer Tikka", ar: "تكا بانير" }, price: 160 },
-  { id: "butter", category: "curries", name: { en: "Butter Chicken", ar: "دجاج بالزبدة" }, price: 220 },
-  { id: "korma", category: "curries", name: { en: "Lamb Korma", ar: "كورما لحم" }, price: 265 },
-  { id: "dal", category: "curries", name: { en: "Dal Makhani", ar: "دال مخني" }, price: 120 },
-  { id: "palak", category: "curries", name: { en: "Palak Paneer", ar: "بالاك بانير" }, price: 150 },
-  { id: "biryani", category: "rice", name: { en: "Chicken Biryani", ar: "برياني دجاج" }, price: 195 },
-  { id: "jeera", category: "rice", name: { en: "Jeera Rice", ar: "أرز بالكمون" }, price: 60 },
-  { id: "naan", category: "breads", name: { en: "Garlic Naan", ar: "نان بالثوم" }, price: 25 },
-  { id: "roti", category: "breads", name: { en: "Tandoori Roti", ar: "روتي تندوري" }, price: 15 },
-  { id: "lassi", category: "drinks", name: { en: "Mango Lassi", ar: "لاسي مانجو" }, price: 55 },
-  { id: "coke", category: "drinks", name: { en: "Coke", ar: "كوكاكولا" }, price: 15 },
-  { id: "water", category: "drinks", name: { en: "Water", ar: "مياه" }, price: 10 },
-];
-
-const ZONES: { id: string; name: Text; fee: number; minutes: number }[] = [
-  { id: "maadi", name: { en: "Maadi", ar: "المعادي" }, fee: 25, minutes: 30 },
-  { id: "zamalek", name: { en: "Zamalek", ar: "الزمالك" }, fee: 35, minutes: 40 },
-  { id: "heliopolis", name: { en: "Heliopolis", ar: "مصر الجديدة" }, fee: 45, minutes: 50 },
-];
-
-const CUSTOMERS: { phone: string; name: string; address: string; zone: string }[] = [
-  { phone: "01001234567", name: "Ahmed Samir", address: "12 Road 9, Maadi", zone: "maadi" },
-  { phone: "01005551212", name: "Mona Adel", address: "4 Brazil St, Zamalek", zone: "zamalek" },
-  { phone: "01112223344", name: "Karim Fathy", address: "30 Merghany St, Heliopolis", zone: "heliopolis" },
-];
-
-const APPS = ["Talabat", "elmenus", "Breadfast"];
+const channelKey = (c: Channel) => `menu.channel.${c[0].toLowerCase()}${c.slice(1)}`;
 const TABLES = Array.from({ length: 12 }, (_, i) => String(i + 1));
+const NO_SETTINGS = { serviceChargePercent: 0, roundingStep: 0 };
 
-const VAT_RATE = 0.14;
-const SERVICE_RATE = 0.12; // dine-in only
+type Menu = {
+  categories: MenuCategory[];
+  items: MenuItem[];
+  prices: MenuPrice[];
+  zones: DeliveryZone[];
+  settings: Pick<SalesSettings, "serviceChargePercent" | "roundingStep">;
+};
 
-const money = (n: number) => `EGP ${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+/** Everything the screen sells from. The API prices one item at a time, so this asks once per active item. */
+async function loadMenu(): Promise<Menu> {
+  const [categories, items, zones, settings] = await Promise.all([
+    menuApi.listCategories(),
+    menuApi.listItems(),
+    menuApi.listZones(),
+    // until the branch saves its settings it has no service charge and no rounding
+    menuApi.getSettings().catch(() => NO_SETTINGS),
+  ]);
+  const active = items.filter((i) => i.isActive);
+  const prices = (await Promise.all(active.map((i) => menuApi.listPrices(i.id)))).flat();
+  return {
+    categories: categories.filter((c) => c.isActive).sort((a, b) => a.sortOrder - b.sortOrder),
+    items: active,
+    prices,
+    zones: zones.filter((z) => z.isActive),
+    settings: settings ?? NO_SETTINGS,
+  };
+}
+
 const isChannel = (v: string | null): v is Channel => CHANNELS.some((c) => c.id === v);
+const lineKey = (l: Pick<OrderLine, "itemId" | "sizeId">) => `${l.itemId}|${l.sizeId}`;
+const digitsOf = (phone: string) => phone.replace(/\D/g, "");
 
 function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
   return (
@@ -102,78 +103,237 @@ function Field({ label, htmlFor, children }: { label: string; htmlFor: string; c
   );
 }
 
-function OrderScreen() {
-  const { t, language } = usePosTranslation();
+/** POS-3.4: finds a customer by phone in a popup and fills in their details. */
+function CustomerSearch({ open, onOpenChange, onPick }: { open: boolean; onOpenChange: (open: boolean) => void; onPick: (c: Customer) => void }) {
+  const { t } = usePosTranslation();
+  const [query, setQuery] = useState("");
+  const [matches, setMatches] = useState<Customer[]>([]);
+
+  useEffect(() => {
+    let live = true;
+    void orderApi.findCustomers(query).then((list) => live && setMatches(list));
+    return () => {
+      live = false;
+    };
+  }, [query]);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t("order.search.title")}</DialogTitle>
+          <DialogDescription>{t("order.search.desc")}</DialogDescription>
+        </DialogHeader>
+        <Input
+          type="tel"
+          inputMode="tel"
+          dir="ltr"
+          autoFocus
+          autoComplete="off"
+          aria-label={t("order.phone")}
+          className={touch.comfortable}
+          placeholder={t("order.phonePlaceholder")}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        {matches.length > 0 ? (
+          <ul aria-label={t("order.matches")} className="divide-y rounded-lg border">
+            {matches.map((c) => (
+              <li key={c.phone}>
+                <button
+                  type="button"
+                  onClick={() => onPick(c)}
+                  className={`flex w-full items-center gap-3 px-3 text-start hover:bg-muted ${touch.comfortable}`}
+                >
+                  <UserRound className="size-4 text-muted-foreground" />
+                  <span className="font-medium">{c.name}</span>
+                  <span dir="ltr" className="ms-auto text-sm text-muted-foreground">
+                    {c.phone}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : digitsOf(query).length >= 3 ? (
+          <p className="text-xs text-muted-foreground">{t("order.noMatch")}</p>
+        ) : null}
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="outline">{t("common.close")}</Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** POS-3.2: an item sold in more than one size asks which one, with each size's price. */
+function SizePicker({
+  item,
+  sizes,
+  money,
+  onPick,
+  onClose,
+}: {
+  item: MenuItem | null;
+  sizes: { size: MenuSize; price: number }[];
+  money: (n: number) => string;
+  onPick: (size: MenuSize, price: number) => void;
+  onClose: () => void;
+}) {
+  const { t } = usePosTranslation();
+  const label = useLabel();
+  return (
+    <Dialog open={item !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{item ? label(item) : ""}</DialogTitle>
+          <DialogDescription>{t("order.pickSize")}</DialogDescription>
+        </DialogHeader>
+        <div className="grid grid-cols-2 gap-2">
+          {sizes.map(({ size, price }) => (
+            <Button key={size.id} variant="outline" onClick={() => onPick(size, price)}>
+              {label(size)} · {money(price)}
+            </Button>
+          ))}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function OrderScreen({ menu }: { menu: Menu }) {
+  const { t } = usePosTranslation();
+  const label = useLabel();
+  const router = useRouter();
   const params = useSearchParams();
-  const [channel, setChannel] = useState<Channel>(() => (isChannel(params.get("channel")) ? (params.get("channel") as Channel) : "dineIn"));
+  const [outletId] = useState(() => storedOutlet());
+  const [channel, setChannel] = useState<Channel>(() => (isChannel(params.get("channel")) ? (params.get("channel") as Channel) : "DineIn"));
   const [table, setTable] = useState(params.get("table") ?? "1");
-  const [category, setCategory] = useState(CATEGORIES[0].id);
-  const [qty, setQty] = useState<Record<string, number>>({});
+  const [lines, setLines] = useState<OrderLine[]>([]);
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
   const [zone, setZone] = useState("");
   const [app, setApp] = useState("");
   const [appRef, setAppRef] = useState("");
+  const [knownPhone, setKnownPhone] = useState("");
+  const [searching, setSearching] = useState(false);
+  const [sizing, setSizing] = useState<MenuItem | null>(null);
+  const [sending, setSending] = useState(false);
 
-  const lines = ITEMS.filter((i) => qty[i.id]);
-  const locked = lines.length > 0; // POS-3.1: the channel is fixed once the first item is on the order
-  const needsCustomer = channel === "takeaway" || channel === "delivery";
-  const zoneInfo = ZONES.find((z) => z.id === zone);
+  const money = (n: number) => `EGP ${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const locked = isChannelLocked(lines);
+  const needsCustomer = channel === "Takeaway" || channel === "Delivery";
+  const zoneInfo = menu.zones.find((z) => z.id === zone);
+  const appCode = channel === "App" ? app || null : null;
+  // App prices depend on the app, so the app has to be picked before items
+  const pricingReady = channel !== "App" || appCode !== null;
 
-  const totals = useMemo(() => {
-    const subtotal = lines.reduce((sum, i) => sum + i.price * qty[i.id], 0);
-    const service = channel === "dineIn" ? subtotal * SERVICE_RATE : 0;
-    const vat = (subtotal + service) * VAT_RATE;
-    const delivery = channel === "delivery" ? (zoneInfo?.fee ?? 0) : 0;
-    return { subtotal, service, vat, delivery, total: subtotal + service + vat + delivery };
-  }, [lines, qty, channel, zoneInfo]);
+  /** The sizes of an item sold on this channel (and app), with their prices. */
+  const sellable = (item: MenuItem) =>
+    item.sizes
+      .filter((s) => s.isActive)
+      .map((size) => ({ size, price: priceFor(menu.prices, item, size.id, channel, appCode, outletId) }))
+      .filter((s): s is { size: MenuSize; price: number } => s.price !== null);
 
-  const digits = phone.replace(/\D/g, "");
-  const matches = digits.length >= 3 ? CUSTOMERS.filter((c) => c.phone.includes(digits)) : [];
-  const known = CUSTOMERS.find((c) => c.phone === digits);
+  const categories = menu.categories.filter((c) => menu.items.some((i) => i.categoryId === c.id && sellable(i).length > 0));
+  const [picked, setCategory] = useState("");
+  const category = categories.some((c) => c.id === picked) ? picked : (categories[0]?.id ?? "");
+  const shown = menu.items.filter((i) => i.categoryId === category && sellable(i).length > 0);
+
+  const totals = useMemo(
+    () => orderTotals(lines, channel, menu.settings, zoneInfo?.fee ?? 0),
+    [lines, channel, menu.settings, zoneInfo],
+  );
+  const rates = [...new Set(lines.map((l) => l.taxRatePercent))];
+
+  const digits = digitsOf(phone);
+  const known = digits.length === 11 && knownPhone === digits;
   const isNewCustomer = digits.length === 11 && !known;
+
+  // a full phone number that matches a saved customer counts as a returning customer
+  useEffect(() => {
+    if (digits.length !== 11) return;
+    let live = true;
+    void orderApi.findCustomers(digits).then((list) => {
+      if (live && list.some((c) => c.phone === digits)) setKnownPhone(digits);
+    });
+    return () => {
+      live = false;
+    };
+  }, [digits]);
 
   const missing =
     lines.length === 0
       ? t("order.missing.items")
-      : channel === "delivery" && !(digits.length === 11 && name && address && zone)
+      : channel === "Delivery" && !(digits.length === 11 && name && address && zone)
         ? t("order.missing.delivery")
-        : channel === "app" && !(app && appRef)
+        : channel === "App" && !(app && appRef)
           ? t("order.missing.app")
           : null;
 
-  const add = (id: string, delta: number) =>
-    setQty((q) => {
-      const next = { ...q, [id]: Math.max(0, (q[id] ?? 0) + delta) };
-      if (!next[id]) delete next[id];
-      return next;
+  const itemOf = (id: string) => menu.items.find((i) => i.id === id);
+  const lineName = (l: OrderLine) => {
+    const item = itemOf(l.itemId);
+    if (!item) return "";
+    const size = item.sizes.find((s) => s.id === l.sizeId);
+    return item.sizes.filter((s) => s.isActive).length > 1 && size ? `${label(item)} · ${label(size)}` : label(item);
+  };
+  const qtyOf = (itemId: string) => lines.filter((l) => l.itemId === itemId).reduce((s, l) => s + l.qty, 0);
+
+  const change = (target: Pick<OrderLine, "itemId" | "sizeId">, delta: number, unitPrice = 0, taxRatePercent = 0) =>
+    setLines((all) => {
+      const key = lineKey(target);
+      const found = all.find((l) => lineKey(l) === key);
+      if (!found) return delta > 0 ? [...all, { ...target, qty: delta, unitPrice, taxRatePercent }] : all;
+      return all.map((l) => (lineKey(l) === key ? { ...l, qty: l.qty + delta } : l)).filter((l) => l.qty > 0);
     });
 
-  const pickCustomer = (c: (typeof CUSTOMERS)[number]) => {
+  function tapItem(item: MenuItem) {
+    const sizes = sellable(item);
+    if (sizes.length === 1) change({ itemId: item.id, sizeId: sizes[0].size.id }, 1, sizes[0].price, item.taxRatePercent);
+    else setSizing(item);
+  }
+
+  function pickCustomer(c: Customer) {
     setPhone(c.phone);
     setName(c.name);
     setAddress(c.address);
-    setZone(c.zone);
-  };
+    if (menu.zones.some((z) => z.id === c.zoneId)) setZone(c.zoneId);
+    setSearching(false);
+  }
+
+  async function send() {
+    setSending(true);
+    const result = await attempt(() =>
+      orderApi.send(
+        {
+          channel,
+          table: channel === "DineIn" ? table : undefined,
+          appCode: appCode ?? undefined,
+          appRef: channel === "App" ? appRef : undefined,
+          customer: needsCustomer && digits ? { phone: digits, name, address, zoneId: zone } : undefined,
+          zoneId: channel === "Delivery" ? zone : undefined,
+          lines,
+        },
+        totals.total,
+      ),
+    );
+    setSending(false);
+    if (!result.ok) return;
+    notify.success(t("order.sent", { number: result.value.number }));
+    router.push("/preview/check-payment");
+  }
 
   const sendButton = (
-    <Button className="w-full" disabled={!!missing} asChild={!missing}>
-      {missing ? <span>{t("order.send")}</span> : <Link href="/preview/check-payment">{t("order.send")}</Link>}
+    <Button className="w-full" disabled={!!missing} loading={sending} onClick={send}>
+      {t("order.send")}
     </Button>
   );
 
   return (
-    <PreviewPage
-      appNameKey="nav.newOrder"
-      title={t("order.title")}
-      subtitle={t("order.subtitle")}
-      back={{ href: "/preview", label: t("common.backToNewOrder") }}
-      emptyTitle={t("order.emptyTitle")}
-      emptyDesc={t("order.emptyDesc")}
-      emptyIcon={UtensilsCrossed}
-      width="max-w-7xl"
-    >
+    <>
       {/* POS-3.1: big channel tabs, locked after the first item */}
       <div role="tablist" aria-label={t("order.channel")} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {CHANNELS.map(({ id, icon: Icon }) => {
@@ -190,7 +350,7 @@ function OrderScreen() {
               }`}
             >
               <Icon className="size-5" />
-              {t(`menu.channel.${id}`)}
+              {t(channelKey(id))}
               {locked && !active ? <Lock className="size-4" /> : null}
             </button>
           );
@@ -207,7 +367,7 @@ function OrderScreen() {
           {/* Order details for the chosen channel */}
           <Card>
             <CardContent className="space-y-3 pt-6">
-              {channel === "dineIn" && (
+              {channel === "DineIn" && (
                 <Field label={t("order.table")} htmlFor="order-table">
                   <Select value={table} onValueChange={setTable}>
                     <SelectTrigger id="order-table" className={`${touch.comfortable} data-[size=default]:h-12`}>
@@ -224,48 +384,31 @@ function OrderScreen() {
                 </Field>
               )}
 
-              {/* POS-3.4: the search opens on the phone number */}
+              {/* POS-3.4: the phone number, with the customer search popup */}
               {needsCustomer && (
                 <>
                   <Field label={t("order.phone")} htmlFor="order-phone">
-                    <Input
-                      id="order-phone"
-                      type="tel"
-                      inputMode="tel"
-                      dir="ltr"
-                      autoFocus
-                      autoComplete="off"
-                      className={touch.comfortable}
-                      placeholder={t("order.phonePlaceholder")}
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                    />
+                    <div className="flex gap-2">
+                      <Input
+                        id="order-phone"
+                        type="tel"
+                        inputMode="tel"
+                        dir="ltr"
+                        autoComplete="off"
+                        className={touch.comfortable}
+                        placeholder={t("order.phonePlaceholder")}
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                      />
+                      <Button variant="outline" className="shrink-0" onClick={() => setSearching(true)}>
+                        <Search /> {t("order.search.open")}
+                      </Button>
+                    </div>
                   </Field>
-                  {matches.length > 0 && !known ? (
-                    <ul aria-label={t("order.matches")} className="divide-y rounded-lg border">
-                      {matches.map((c) => (
-                        <li key={c.phone}>
-                          <button
-                            type="button"
-                            onClick={() => pickCustomer(c)}
-                            className={`flex w-full items-center gap-3 px-3 text-start hover:bg-muted ${touch.comfortable}`}
-                          >
-                            <UserRound className="size-4 text-muted-foreground" />
-                            <span className="font-medium">{c.name}</span>
-                            <span dir="ltr" className="ms-auto text-sm text-muted-foreground">
-                              {c.phone}
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
                   {known ? (
                     <Badge variant="success">{t("order.knownCustomer")}</Badge>
                   ) : isNewCustomer ? (
                     <Badge variant="info">{t("order.newCustomer")}</Badge>
-                  ) : digits.length >= 3 && matches.length === 0 ? (
-                    <p className="text-xs text-muted-foreground">{t("order.noMatch")}</p>
                   ) : null}
                   <Field label={t("order.customerName")} htmlFor="order-name">
                     <Input id="order-name" className={touch.comfortable} value={name} onChange={(e) => setName(e.target.value)} />
@@ -274,7 +417,7 @@ function OrderScreen() {
               )}
 
               {/* POS-3.5: zone picker next to the address */}
-              {channel === "delivery" && (
+              {channel === "Delivery" && (
                 <>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_200px]">
                     <Field label={t("order.address")} htmlFor="order-address">
@@ -292,9 +435,9 @@ function OrderScreen() {
                           <SelectValue placeholder={t("order.pickZone")} />
                         </SelectTrigger>
                         <SelectContent>
-                          {ZONES.map((z) => (
+                          {menu.zones.map((z) => (
                             <SelectItem key={z.id} value={z.id}>
-                              {z.name[language]}
+                              {label(z)}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -303,25 +446,27 @@ function OrderScreen() {
                   </div>
                   {zoneInfo ? (
                     <p className="text-xs text-muted-foreground">
-                      {t("order.zoneInfo", { fee: money(zoneInfo.fee), minutes: zoneInfo.minutes })}
+                      {t("order.zoneInfo", { fee: money(zoneInfo.fee), minutes: zoneInfo.expectedDeliveryMinutes })}
                     </p>
                   ) : null}
                 </>
               )}
 
-              {/* POS-3.6: the app is part of the channel */}
-              {channel === "app" && (
+              {/* POS-3.6: the app is part of the channel, and picks its own price list */}
+              {channel === "App" && (
                 <>
-                  <div role="radiogroup" aria-label={t("order.app")} className="grid grid-cols-3 gap-2">
+                  <div role="radiogroup" aria-label={t("order.app")} className="grid grid-cols-2 gap-2">
                     {APPS.map((a) => (
                       <Button
-                        key={a}
+                        key={a.code}
                         role="radio"
-                        aria-checked={app === a}
-                        variant={app === a ? "default" : "outline"}
-                        onClick={() => setApp(a)}
+                        aria-checked={app === a.code}
+                        variant={app === a.code ? "default" : "outline"}
+                        disabled={locked && app !== a.code}
+                        onClick={() => setApp(a.code)}
                       >
-                        {a}
+                        {label(a)}
+                        {locked && app !== a.code ? <Lock /> : null}
                       </Button>
                     ))}
                   </div>
@@ -339,97 +484,111 @@ function OrderScreen() {
                 </>
               )}
 
-              {channel === "takeaway" && <p className="text-xs text-muted-foreground">{t("order.takeawayNote")}</p>}
+              {channel === "Takeaway" && <p className="text-xs text-muted-foreground">{t("order.takeawayNote")}</p>}
             </CardContent>
           </Card>
 
           {/* POS-3.2: touch item grid by category */}
-          <div role="tablist" aria-label={t("order.categories")} className="flex gap-2 overflow-x-auto pb-1">
-            {CATEGORIES.map((c) => (
-              <Button
-                key={c.id}
-                role="tab"
-                aria-selected={category === c.id}
-                variant={category === c.id ? "default" : "outline"}
-                className="shrink-0"
-                onClick={() => setCategory(c.id)}
-              >
-                {c.name[language]}
-              </Button>
-            ))}
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-            {ITEMS.filter((i) => i.category === category).map((i) => (
-              <button
-                key={i.id}
-                type="button"
-                onClick={() => add(i.id, 1)}
-                aria-label={t("order.addItem", { name: i.name[language] })}
-                className="relative flex min-h-24 flex-col justify-between rounded-xl border border-border/70 bg-card p-3 text-start shadow-xs transition-colors hover:border-primary active:bg-primary/[0.06]"
-              >
-                <span className="text-sm font-semibold">{i.name[language]}</span>
-                <span className="text-sm text-muted-foreground">{money(i.price)}</span>
-                {qty[i.id] ? (
-                  <span className="absolute end-2 top-2 flex size-6 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-                    {qty[i.id]}
-                  </span>
-                ) : null}
-              </button>
-            ))}
-          </div>
+          {!pricingReady ? (
+            <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{t("order.pickAppFirst")}</p>
+          ) : categories.length === 0 ? (
+            <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{t("order.noPrices")}</p>
+          ) : (
+            <>
+              <div role="tablist" aria-label={t("order.categories")} className="flex gap-2 overflow-x-auto pb-1">
+                {categories.map((c) => (
+                  <Button
+                    key={c.id}
+                    role="tab"
+                    aria-selected={category === c.id}
+                    variant={category === c.id ? "default" : "outline"}
+                    className="shrink-0"
+                    onClick={() => setCategory(c.id)}
+                  >
+                    {label(c)}
+                  </Button>
+                ))}
+              </div>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+                {shown.map((i) => {
+                  const sizes = sellable(i);
+                  const from = Math.min(...sizes.map((s) => s.price));
+                  const qty = qtyOf(i.id);
+                  return (
+                    <button
+                      key={i.id}
+                      type="button"
+                      onClick={() => tapItem(i)}
+                      aria-label={t("order.addItem", { name: label(i) })}
+                      className="relative flex min-h-24 flex-col justify-between rounded-xl border border-border/70 bg-card p-3 text-start shadow-xs transition-colors hover:border-primary active:bg-primary/[0.06]"
+                    >
+                      <span className="text-sm font-semibold">{label(i)}</span>
+                      <span className="text-sm text-muted-foreground">
+                        {sizes.length > 1 ? t("order.priceFrom", { price: money(from) }) : money(from)}
+                      </span>
+                      {qty ? (
+                        <span className="absolute end-2 top-2 flex size-6 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                          {qty}
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </div>
 
         {/* POS-3.3: totals always visible (sticky on wide screens, bottom bar on narrow) */}
         <div className="min-w-0">
           <Card className="lg:sticky lg:top-4">
             <CardHeader>
-              <CardTitle>{channel === "dineIn" ? t("order.ticketTable", { id: table }) : t("order.ticket")}</CardTitle>
+              <CardTitle>{channel === "DineIn" ? t("order.ticketTable", { id: table }) : t("order.ticket")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               {lines.length === 0 ? (
                 <p className="py-6 text-center text-sm text-muted-foreground">{t("order.noItems")}</p>
               ) : (
                 <ul className="space-y-2">
-                  {lines.map((i) => (
-                    <li key={i.id} className="flex items-center gap-2">
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">{i.name[language]}</p>
-                        <p className="text-xs text-muted-foreground">{money(i.price * qty[i.id])}</p>
-                      </div>
-                      <Button
-                        size="icon"
-                        variant="outline"
-                        aria-label={qty[i.id] === 1 ? t("order.remove", { name: i.name[language] }) : t("order.less", { name: i.name[language] })}
-                        onClick={() => add(i.id, -1)}
-                      >
-                        {qty[i.id] === 1 ? <Trash2 /> : <Minus />}
-                      </Button>
-                      <span className="w-6 text-center text-sm font-semibold">{qty[i.id]}</span>
-                      <Button
-                        size="icon"
-                        variant="outline"
-                        aria-label={t("order.more", { name: i.name[language] })}
-                        onClick={() => add(i.id, 1)}
-                      >
-                        <Plus />
-                      </Button>
-                    </li>
-                  ))}
+                  {lines.map((l) => {
+                    const n = lineName(l);
+                    return (
+                      <li key={lineKey(l)} className="flex items-center gap-2">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium">{n}</p>
+                          <p className="text-xs text-muted-foreground">{money(l.unitPrice * l.qty)}</p>
+                        </div>
+                        <Button
+                          size="icon"
+                          variant="outline"
+                          aria-label={l.qty === 1 ? t("order.remove", { name: n }) : t("order.less", { name: n })}
+                          onClick={() => change(l, -1)}
+                        >
+                          {l.qty === 1 ? <Trash2 /> : <Minus />}
+                        </Button>
+                        <span className="w-6 text-center text-sm font-semibold">{l.qty}</span>
+                        <Button size="icon" variant="outline" aria-label={t("order.more", { name: n })} onClick={() => change(l, 1)}>
+                          <Plus />
+                        </Button>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
               <Separator />
               <Row label={t("checkPayment.row.subtotal")} value={money(totals.subtotal)} />
-              {channel === "dineIn" && (
-                <Row label={t("order.service", { rate: Math.round(SERVICE_RATE * 100) })} value={money(totals.service)} />
+              {channel === "DineIn" && (
+                <Row label={t("order.service", { rate: menu.settings.serviceChargePercent })} value={money(totals.service)} />
               )}
-              <Row label={t("order.vat", { rate: Math.round(VAT_RATE * 100) })} value={money(totals.vat)} />
-              {channel === "delivery" && <Row label={t("delivery.fee")} value={money(totals.delivery)} />}
+              <Row label={rates.length === 1 ? t("order.vat", { rate: rates[0] }) : t("order.tax")} value={money(totals.tax)} />
+              {channel === "Delivery" && <Row label={t("delivery.fee")} value={money(totals.delivery)} />}
+              {totals.rounding !== 0 && <Row label={t("order.rounding")} value={money(totals.rounding)} />}
               <Separator />
               <Row label={t("checkPayment.row.total")} value={money(totals.total)} bold />
               {missing ? <p className="text-xs text-muted-foreground">{missing}</p> : null}
               <div className="hidden space-y-2 lg:block">
                 {sendButton}
-                <Button variant="ghost" className="w-full" disabled={!locked} onClick={() => setQty({})}>
+                <Button variant="ghost" className="w-full" disabled={!locked} onClick={() => setLines([])}>
                   {t("order.clear")}
                 </Button>
               </div>
@@ -442,20 +601,52 @@ function OrderScreen() {
       <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 p-3 backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-7xl items-center gap-3">
           <div className="shrink-0">
-            <p className="text-xs text-muted-foreground">{t("order.itemCount", { count: lines.reduce((s, i) => s + qty[i.id], 0) })}</p>
+            <p className="text-xs text-muted-foreground">{t("order.itemCount", { count: lines.reduce((s, l) => s + l.qty, 0) })}</p>
             <p className="text-base font-bold">{money(totals.total)}</p>
           </div>
           <div className="flex-1">{sendButton}</div>
         </div>
       </div>
-    </PreviewPage>
+
+      <CustomerSearch open={searching} onOpenChange={setSearching} onPick={pickCustomer} />
+      <SizePicker
+        item={sizing}
+        sizes={sizing ? sellable(sizing) : []}
+        money={money}
+        onClose={() => setSizing(null)}
+        onPick={(size, price) => {
+          if (sizing) change({ itemId: sizing.id, sizeId: size.id }, 1, price, sizing.taxRatePercent);
+          setSizing(null);
+        }}
+      />
+    </>
+  );
+}
+
+function OrderPage() {
+  const { t } = usePosTranslation();
+  const query = useBranchQuery(loadMenu);
+  return (
+    <AdminPage
+      appName={t("nav.newOrder")}
+      title={t("order.title")}
+      subtitle={t("order.subtitle")}
+      query={query}
+      permission={can("order.create")}
+      back={{ href: "/preview", label: t("common.backToNewOrder") }}
+      width="max-w-7xl"
+    >
+      <QueryView query={query} emptyTitle={t("order.emptyTitle")} emptyDesc={t("order.emptyDesc")} emptyIcon={UtensilsCrossed} isEmpty={(m) => !m || m.items.length === 0}>
+        {(menu) => <OrderScreen menu={menu} />}
+      </QueryView>
+    </AdminPage>
   );
 }
 
 export default function OrderPreview() {
   return (
     <Suspense>
-      <OrderScreen />
+      <OrderPage />
     </Suspense>
   );
 }

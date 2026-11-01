@@ -895,5 +895,15 @@
   "order.missing.delivery": "Delivery needs the phone, name, address and zone.",
   "order.missing.app": "Pick the app and enter its order number.",
   "order.emptyTitle": "No menu items yet",
-  "order.emptyDesc": "Add categories and items in Menu before taking orders."
+  "order.emptyDesc": "Add categories and items in Menu before taking orders.",
+  "order.search.open": "Find customer",
+  "order.search.title": "Find a customer",
+  "order.search.desc": "Type at least 3 digits of the phone number.",
+  "order.pickSize": "Pick the size",
+  "order.priceFrom": "From {price}",
+  "order.pickAppFirst": "Pick the app first: each app has its own prices.",
+  "order.noPrices": "No items have a price on this channel yet. Set prices in Menu.",
+  "order.tax": "Tax",
+  "order.rounding": "Rounding",
+  "order.sent": "Order {number} sent"
 }

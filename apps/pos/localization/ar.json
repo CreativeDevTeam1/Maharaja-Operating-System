@@ -895,5 +895,15 @@
   "order.missing.delivery": "التوصيل يحتاج الهاتف والاسم والعنوان والمنطقة.",
   "order.missing.app": "اختر التطبيق وأدخل رقم الطلب.",
   "order.emptyTitle": "لا توجد أصناف بعد",
-  "order.emptyDesc": "أضف الأقسام والأصناف من المنيو قبل استقبال الطلبات."
+  "order.emptyDesc": "أضف الأقسام والأصناف من المنيو قبل استقبال الطلبات.",
+  "order.search.open": "بحث عن عميل",
+  "order.search.title": "البحث عن عميل",
+  "order.search.desc": "اكتب 3 أرقام على الأقل من رقم التليفون.",
+  "order.pickSize": "اختر المقاس",
+  "order.priceFrom": "من {price}",
+  "order.pickAppFirst": "اختر التطبيق الأول: لكل تطبيق أسعاره.",
+  "order.noPrices": "لا توجد أصناف لها سعر على هذه القناة بعد. حدّد الأسعار من المنيو.",
+  "order.tax": "الضريبة",
+  "order.rounding": "التقريب",
+  "order.sent": "تم إرسال الطلب {number}"
 }
