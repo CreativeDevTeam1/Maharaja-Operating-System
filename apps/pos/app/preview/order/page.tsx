@@ -158,7 +158,7 @@ function OrderScreen() {
   };
 
   const sendButton = (
-    <Button className={`w-full ${touch.primary}`} disabled={!!missing} asChild={!missing}>
+    <Button className="w-full" disabled={!!missing} asChild={!missing}>
       {missing ? <span>{t("order.send")}</span> : <Link href="/preview/check-payment">{t("order.send")}</Link>}
     </Button>
   );
@@ -319,7 +319,6 @@ function OrderScreen() {
                         role="radio"
                         aria-checked={app === a}
                         variant={app === a ? "default" : "outline"}
-                        className={touch.comfortable}
                         onClick={() => setApp(a)}
                       >
                         {a}
@@ -352,7 +351,7 @@ function OrderScreen() {
                 role="tab"
                 aria-selected={category === c.id}
                 variant={category === c.id ? "default" : "outline"}
-                className={`shrink-0 ${touch.control}`}
+                className="shrink-0"
                 onClick={() => setCategory(c.id)}
               >
                 {c.name[language]}
@@ -400,7 +399,6 @@ function OrderScreen() {
                       <Button
                         size="icon"
                         variant="outline"
-                        className={touch.control}
                         aria-label={qty[i.id] === 1 ? t("order.remove", { name: i.name[language] }) : t("order.less", { name: i.name[language] })}
                         onClick={() => add(i.id, -1)}
                       >
@@ -410,7 +408,6 @@ function OrderScreen() {
                       <Button
                         size="icon"
                         variant="outline"
-                        className={touch.control}
                         aria-label={t("order.more", { name: i.name[language] })}
                         onClick={() => add(i.id, 1)}
                       >
@@ -432,7 +429,7 @@ function OrderScreen() {
               {missing ? <p className="text-xs text-muted-foreground">{missing}</p> : null}
               <div className="hidden space-y-2 lg:block">
                 {sendButton}
-                <Button variant="ghost" className={`w-full ${touch.control}`} disabled={!locked} onClick={() => setQty({})}>
+                <Button variant="ghost" className="w-full" disabled={!locked} onClick={() => setQty({})}>
                   {t("order.clear")}
                 </Button>
               </div>
