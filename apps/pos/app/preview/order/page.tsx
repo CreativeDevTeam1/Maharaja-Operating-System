@@ -79,7 +79,8 @@ async function loadMenu(): Promise<Menu> {
   };
 }
 
-const isChannel = (v: string | null): v is Channel => CHANNELS.some((c) => c.id === v);
+/** Links use either spelling (`takeaway`, `Takeaway`); unknown values start on dine-in. */
+const channelFrom = (v: string | null): Channel => CHANNELS.find((c) => c.id.toLowerCase() === v?.toLowerCase())?.id ?? "DineIn";
 const lineKey = (l: Pick<OrderLine, "itemId" | "sizeId">) => `${l.itemId}|${l.sizeId}`;
 const digitsOf = (phone: string) => phone.replace(/\D/g, "");
 
@@ -208,7 +209,7 @@ function OrderScreen({ menu }: { menu: Menu }) {
   const router = useRouter();
   const params = useSearchParams();
   const [outletId] = useState(() => storedOutlet());
-  const [channel, setChannel] = useState<Channel>(() => (isChannel(params.get("channel")) ? (params.get("channel") as Channel) : "DineIn"));
+  const [channel, setChannel] = useState<Channel>(() => channelFrom(params.get("channel")));
   const [table, setTable] = useState(params.get("table") ?? "1");
   const [lines, setLines] = useState<OrderLine[]>([]);
   const [phone, setPhone] = useState("");
