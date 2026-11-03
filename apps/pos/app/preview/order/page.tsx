@@ -41,12 +41,12 @@ import { APPS, useLabel } from "../menu/_parts";
 /* stand-in in order-api until POS-E3-BE adds their endpoints.         */
 /* ------------------------------------------------------------------ */
 
-const CHANNELS: { id: Channel; icon: React.ElementType }[] = [
+const PRIMARY_CHANNELS: { id: Exclude<Channel, "App">; icon: React.ElementType }[] = [
   { id: "DineIn", icon: UtensilsCrossed },
   { id: "Takeaway", icon: ShoppingBag },
   { id: "Delivery", icon: Bike },
-  { id: "App", icon: Smartphone },
 ];
+const CHANNELS: Channel[] = ["DineIn", "Takeaway", "Delivery", "App"];
 const channelKey = (c: Channel) => `menu.channel.${c[0].toLowerCase()}${c.slice(1)}`;
 const TABLES = Array.from({ length: 12 }, (_, i) => String(i + 1));
 const NO_SETTINGS = { serviceChargePercent: 0, roundingStep: 0 };
@@ -80,7 +80,7 @@ async function loadMenu(): Promise<Menu> {
 }
 
 /** Links use either spelling (`takeaway`, `Takeaway`); unknown values start on dine-in. */
-const channelFrom = (v: string | null): Channel => CHANNELS.find((c) => c.id.toLowerCase() === v?.toLowerCase())?.id ?? "DineIn";
+const channelFrom = (v: string | null): Channel => CHANNELS.find((c) => c.toLowerCase() === v?.toLowerCase()) ?? "DineIn";
 const lineKey = (l: Pick<OrderLine, "itemId" | "sizeId">) => `${l.itemId}|${l.sizeId}`;
 const digitsOf = (phone: string) => phone.replace(/\D/g, "");
 
@@ -225,6 +225,7 @@ function OrderScreen({ menu }: { menu: Menu }) {
 
   const money = (n: number) => `EGP ${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const locked = isChannelLocked(lines);
+  const isDelivery = channel === "Delivery" || channel === "App";
   const needsCustomer = channel === "Takeaway" || channel === "Delivery";
   const zoneInfo = menu.zones.find((z) => z.id === zone);
   const appCode = channel === "App" ? app || null : null;
@@ -336,16 +337,16 @@ function OrderScreen({ menu }: { menu: Menu }) {
   return (
     <>
       {/* POS-3.1: big channel tabs, locked after the first item */}
-      <div role="tablist" aria-label={t("order.channel")} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {CHANNELS.map(({ id, icon: Icon }) => {
-          const active = channel === id;
+      <div role="tablist" aria-label={t("order.channel")} className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        {PRIMARY_CHANNELS.map(({ id, icon: Icon }) => {
+          const active = id === "Delivery" ? isDelivery : channel === id;
           return (
             <button
               key={id}
               role="tab"
               aria-selected={active}
               disabled={locked && !active}
-              onClick={() => setChannel(id)}
+              onClick={() => setChannel(id === "Delivery" && isDelivery ? channel : id)}
               className={`flex h-16 items-center justify-center gap-2 rounded-xl border text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                 active ? "border-primary bg-primary text-primary-foreground" : "border-border/70 bg-card hover:border-primary"
               }`}
@@ -368,6 +369,35 @@ function OrderScreen({ menu }: { menu: Menu }) {
           {/* Order details for the chosen channel */}
           <Card>
             <CardContent className="space-y-3 pt-6">
+              {isDelivery && (
+                <fieldset className="space-y-2">
+                  <legend className="text-xs font-medium text-muted-foreground">{t("order.deliveryType")}</legend>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <Button
+                      type="button"
+                      variant={channel === "Delivery" ? "default" : "outline"}
+                      aria-pressed={channel === "Delivery"}
+                      disabled={locked && channel !== "Delivery"}
+                      className={touch.comfortable}
+                      onClick={() => setChannel("Delivery")}
+                    >
+                      <Bike /> {t("order.deliveryRestaurant")}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant={channel === "App" ? "default" : "outline"}
+                      aria-pressed={channel === "App"}
+                      disabled={locked && channel !== "App"}
+                      className={touch.comfortable}
+                      onClick={() => setChannel("App")}
+                    >
+                      <Smartphone /> {t("order.deliveryApps")}
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">{t("order.deliveryTypeNote")}</p>
+                </fieldset>
+              )}
+
               {channel === "DineIn" && (
                 <Field label={t("order.table")} htmlFor="order-table">
                   <Select value={table} onValueChange={setTable}>
