@@ -35,9 +35,8 @@ import { AdminPage, attempt, QueryView, useBranchQuery } from "@/app/admin/admin
 import { APPS, useLabel } from "../menu/_parts";
 
 /* ------------------------------------------------------------------ */
-/* POS-E3 order screen (POS-3.1 to POS-3.6). The menu, prices, zones   */
-/* and settings come from the real API; orders and customers use the   */
-/* stand-in in order-api until POS-E3-BE adds their endpoints.         */
+/* POS-E3 order screen (POS-3.1 to POS-3.6). Menu, prices, zones,      */
+/* settings, orders and customers all come from the real branch API.  */
 /* ------------------------------------------------------------------ */
 
 const PRIMARY_CHANNELS: { id: Exclude<Channel, "App">; icon: React.ElementType }[] = [

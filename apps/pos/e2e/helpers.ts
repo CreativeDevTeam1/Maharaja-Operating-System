@@ -8,7 +8,7 @@ export async function login(page: Page, path: string, username = "pos.admin") {
   await page.locator("#email").fill(username);
   await page.locator("#password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await page.waitForURL((url) => url.pathname === path);
+  await page.waitForURL((url) => `${url.pathname}${url.search}` === path);
 }
 
 /** A name no earlier run has used, so tests can run again against the same database. */

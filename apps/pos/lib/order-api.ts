@@ -1,9 +1,9 @@
 import type { Channel, MenuItem, MenuPrice, SalesSettings } from "./menu-api";
+import { real } from "./branch-api";
 
 /**
- * Orders for POS-E3 (POS-3.1 to POS-3.6). The order and customer endpoints are not built yet
- * (POS-E3-BE), so `orderApi` keeps them in this browser for now; swap its body for `real` calls
- * when they land. The menu, prices, zones and settings already come from the real API (`menuApi`).
+ * Orders for POS-E3 (POS-3.1 to POS-3.6). Prices and totals are shown locally for instant feedback,
+ * then the server prices and validates the saved order again.
  */
 
 export type OrderLine = { itemId: string; sizeId: string; qty: number; unitPrice: number; taxRatePercent: number };
@@ -72,38 +72,27 @@ export function orderTotals(lines: OrderLine[], channel: Channel, settings: Pick
   return { subtotal, service, tax, delivery, rounding: cents(total - raw), total };
 }
 
-/* --------------------------- stand-in store --------------------------- */
-
-// ponytail: sample customers until the customer endpoints exist (POS-E3-BE)
-const customers: Customer[] = [
-  { phone: "01001234567", name: "Ahmed Samir", address: "12 Road 9, Maadi", zoneId: "" },
-  { phone: "01005551212", name: "Mona Adel", address: "4 Brazil St, Zamalek", zoneId: "" },
-  { phone: "01112223344", name: "Karim Fathy", address: "30 Merghany St, Heliopolis", zoneId: "" },
-];
-const sent: SentOrder[] = [];
-const digitsOf = (phone: string) => phone.replace(/\D/g, "");
+type RealCustomer = { phone: string; name: string; address: string };
+type RealOrder = { id: string; number: string; total: number; createdAtUtc: string };
 
 export const orderApi = {
   /** POS-3.4: customers whose phone contains these digits (3 or more). */
-  findCustomers: async (phone: string): Promise<Customer[]> => {
-    const digits = digitsOf(phone);
-    return digits.length < 3 ? [] : customers.filter((c) => c.phone.includes(digits));
-  },
-  /** Saves the order; a new phone number is saved as a customer with it. */
-  send: async (draft: OrderDraft, total: number): Promise<SentOrder> => {
-    if (draft.lines.length === 0) throw new Error("An order needs at least one item.");
-    const customer = draft.customer;
-    if (customer && digitsOf(customer.phone).length === 11 && !customers.some((c) => c.phone === digitsOf(customer.phone))) {
-      customers.push({ ...customer, phone: digitsOf(customer.phone) });
-    }
-    const order: SentOrder = {
-      ...draft,
-      id: crypto.randomUUID(),
-      number: `ORD-${String(1001 + sent.length)}`,
-      total,
-      sentAtUtc: new Date().toISOString(),
-    };
-    sent.push(order);
+  findCustomers: async (phone: string): Promise<Customer[]> =>
+    (await real.get<RealCustomer[]>(`/pos/customers?phone=${encodeURIComponent(phone)}`))
+      .map((customer) => ({ ...customer, zoneId: "" })),
+  /** Saves the order on the branch server; a new phone number is saved as a customer with it. */
+  send: async (draft: OrderDraft, _displayedTotal: number): Promise<SentOrder> => {
+    const saved = await real.post<RealOrder>("/pos/orders", {
+      channel: draft.channel,
+      table: draft.table,
+      appCode: draft.appCode,
+      appReference: draft.appRef,
+      customer: draft.customer ? { phone: draft.customer.phone, name: draft.customer.name, address: draft.customer.address } : undefined,
+      zoneId: draft.zoneId,
+      extraDeliveryFee: 0,
+      lines: draft.lines.map((line) => ({ itemId: line.itemId, sizeId: line.sizeId, quantity: line.qty })),
+    });
+    const order: SentOrder = { ...draft, id: saved.id, number: saved.number, total: saved.total, sentAtUtc: saved.createdAtUtc };
     return order;
   },
 };

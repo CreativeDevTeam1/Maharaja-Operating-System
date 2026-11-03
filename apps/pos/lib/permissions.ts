@@ -16,10 +16,10 @@ export function toScreenCodes(real: string[], hasBranch: boolean) {
   if (has("pos_prices.manage")) codes.add("prices.manage");
   if (has("pos_settings.read", "pos_settings.manage")) codes.add("settings.read");
   if (has("pos_settings.manage")) codes.add("settings.manage");
+  if (has("pos_orders.create")) codes.add("order.create");
   if (has("users.read", "users.manage")) codes.add("admin.roles");
-  // ponytail: no order endpoints yet, so anyone assigned to a branch may *ask* for a void or discount;
-  // the manager approval is what the real API enforces.
-  if (hasBranch) ["order.create", "order.voidItem", "order.discount"].forEach((c) => codes.add(c));
+  // Anyone assigned to a branch may ask for a void or discount; the manager approval API enforces the decision.
+  if (hasBranch) ["order.voidItem", "order.discount"].forEach((c) => codes.add(c));
   return [...codes];
 }
 

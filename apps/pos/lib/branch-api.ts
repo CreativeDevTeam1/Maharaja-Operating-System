@@ -8,8 +8,8 @@ import { POS_ROLES, toScreenCodes } from "./permissions";
  * What the POS screens read and write.
  *
  * Sign-in, branch, users, roles, manager approval and the audit log talk to the real Maharaja
- * API (proxied at `/api/real`, see next.config.ts). Orders, devices and integrations have no endpoints
- * there yet, so they still use the in-memory stand-in in `app/api/branch/[...path]/route.ts`.
+ * API (proxied at `/api/real`, see next.config.ts). Devices and integrations still use the
+ * in-memory stand-in in `app/api/branch/[...path]/route.ts`.
  *
  * Errors carry a machine `code`; the screen text for each lives in the catalogues as `err.<code>`.
  */

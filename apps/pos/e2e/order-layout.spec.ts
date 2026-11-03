@@ -24,3 +24,15 @@ test("long orders keep totals and send action in the desktop viewport", async ({
   const box = await send.boundingBox();
   expect(box && box.y + box.height).toBeLessThanOrEqual(500);
 });
+
+test("an order with forty items stays usable in Arabic RTL", async ({ page }) => {
+  await login(page, "/preview/order", "pos.manager");
+  const item = page.locator('button[aria-label^="Add "]').first();
+  await expect(item).toBeVisible();
+  for (let count = 0; count < 40; count += 1) await item.click();
+
+  await page.getByRole("button", { name: "Switch to Arabic" }).click();
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.getByText("40", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "إرسال الطلب" })).toBeVisible();
+});
