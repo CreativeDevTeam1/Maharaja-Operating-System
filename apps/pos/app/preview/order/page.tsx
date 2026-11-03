@@ -570,40 +570,42 @@ function OrderScreen({ menu }: { menu: Menu }) {
 
         {/* POS-3.3: totals always visible (sticky on wide screens, bottom bar on narrow) */}
         <div className="min-w-0">
-          <Card className="lg:sticky lg:top-4">
+          <Card className="lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)]">
             <CardHeader>
               <CardTitle>{channel === "DineIn" ? t("order.ticketTable", { id: table }) : t("order.ticket")}</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3">
-              {lines.length === 0 ? (
-                <p className="py-6 text-center text-sm text-muted-foreground">{t("order.noItems")}</p>
-              ) : (
-                <ul className="space-y-2">
-                  {lines.map((l) => {
-                    const n = lineName(l);
-                    return (
-                      <li key={lineKey(l)} className="flex items-center gap-2">
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium">{n}</p>
-                          <p className="text-xs text-muted-foreground">{money(l.unitPrice * l.qty)}</p>
-                        </div>
-                        <Button
-                          size="icon"
-                          variant="outline"
-                          aria-label={l.qty === 1 ? t("order.remove", { name: n }) : t("order.less", { name: n })}
-                          onClick={() => change(l, -1)}
-                        >
-                          {l.qty === 1 ? <Trash2 /> : <Minus />}
-                        </Button>
-                        <span className="w-6 text-center text-sm font-semibold">{l.qty}</span>
-                        <Button size="icon" variant="outline" aria-label={t("order.more", { name: n })} onClick={() => change(l, 1)}>
-                          <Plus />
-                        </Button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
+            <CardContent className="space-y-3 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
+              <div className="min-h-0 lg:flex-1 lg:overflow-y-auto lg:pe-1">
+                {lines.length === 0 ? (
+                  <p className="py-6 text-center text-sm text-muted-foreground">{t("order.noItems")}</p>
+                ) : (
+                  <ul className="space-y-2">
+                    {lines.map((l) => {
+                      const n = lineName(l);
+                      return (
+                        <li key={lineKey(l)} className="flex items-center gap-2">
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium">{n}</p>
+                            <p className="text-xs text-muted-foreground">{money(l.unitPrice * l.qty)}</p>
+                          </div>
+                          <Button
+                            size="icon"
+                            variant="outline"
+                            aria-label={l.qty === 1 ? t("order.remove", { name: n }) : t("order.less", { name: n })}
+                            onClick={() => change(l, -1)}
+                          >
+                            {l.qty === 1 ? <Trash2 /> : <Minus />}
+                          </Button>
+                          <span className="w-6 text-center text-sm font-semibold">{l.qty}</span>
+                          <Button size="icon" variant="outline" aria-label={t("order.more", { name: n })} onClick={() => change(l, 1)}>
+                            <Plus />
+                          </Button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
               <Separator />
               <Row label={t("checkPayment.row.subtotal")} value={money(totals.subtotal)} />
               {channel === "DineIn" && (
