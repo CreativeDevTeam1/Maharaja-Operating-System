@@ -10,7 +10,7 @@ export default function PosLoginPage() {
   return (
     <LoginPage
       tagline={{ en: "Point of Sale", ar: "نقاط البيع" }}
-      description={{ en: "Fast, reliable service at every outlet", ar: "خدمة سريعة وموثوقة في كل منفذ" }}
+      description={{ en: "Fast, reliable service at every branch", ar: "خدمة سريعة وموثوقة في كل فرع" }}
       footer={{ en: "Maharaja POS", ar: "نقاط بيع مهراجا" }}
       onSuccess={() => router.replace(next?.startsWith("/") ? next : "/preview")}
     />

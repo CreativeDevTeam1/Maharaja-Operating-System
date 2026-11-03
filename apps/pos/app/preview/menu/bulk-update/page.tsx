@@ -20,9 +20,7 @@ import {
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import { can } from "@/lib/auth";
-import { branchApi, type Outlet } from "@/lib/branch-api";
 import { menuApi, type BulkPriceRequest, type BulkPriceResult, type Channel, type MenuCategory, type MenuItem } from "@/lib/menu-api";
-import { outletLabel } from "@/lib/outlets";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { touch } from "@/lib/touch";
 import { AdminPage, QueryView, useBranchQuery } from "@/app/admin/admin-query";
@@ -37,19 +35,18 @@ import { Field, money, useColumnTitle, useLabel } from "../_parts";
 
 type Step = "scope" | "preview" | "confirm" | "done";
 type Mode = "percent" | "amount";
-type Scope = { categories: MenuCategory[]; items: MenuItem[]; outlets: Outlet[] };
+type Scope = { categories: MenuCategory[]; items: MenuItem[] };
 
 const STEPS = ["scope", "preview", "confirm"] as const;
 /** The API filters by channel; "App" covers every app. */
 const CHANNELS: Channel[] = ["DineIn", "Takeaway", "Delivery", "App"];
 
 async function loadScope(): Promise<Scope> {
-  const [categories, items, outlets] = await Promise.all([
+  const [categories, items] = await Promise.all([
     menuApi.listCategories(),
     menuApi.listItems(),
-    branchApi.listOutlets().catch(() => [] as Outlet[]),
   ]);
-  return { categories: categories.filter((c) => c.isActive), items, outlets: outlets.filter((o) => o.active) };
+  return { categories: categories.filter((c) => c.isActive), items };
 }
 
 function Wizard({ scope }: { scope: Scope }) {
@@ -59,7 +56,6 @@ function Wizard({ scope }: { scope: Scope }) {
   const [step, setStep] = React.useState<Step>("scope");
   const [categories, setCategories] = React.useState<string[]>(scope.categories.map((c) => c.id));
   const [channels, setChannels] = React.useState<Channel[]>(CHANNELS);
-  const [outlets, setOutlets] = React.useState<string[]>([]);
   const [mode, setMode] = React.useState<Mode>("percent");
   const [value, setValue] = React.useState("10");
   const [effective, setEffective] = React.useState<"now" | "later">("now");
@@ -79,7 +75,6 @@ function Wizard({ scope }: { scope: Scope }) {
     effectiveFrom: effective === "later" ? new Date(startAt).toISOString() : null,
     categoryIds: categories.length === scope.categories.length ? [] : categories,
     channels: channels.length === CHANNELS.length ? [] : channels,
-    outletIds: outlets,
   });
 
   /** Runs a bulk call; a negative price shows the refusal block instead of a toast. */
@@ -125,11 +120,6 @@ function Wizard({ scope }: { scope: Scope }) {
     const size = itemOf(itemId)?.sizes.find((s) => s.id === sizeId);
     return size ? label(size) : fallback;
   };
-  const outletName = (id: string | null) => {
-    const outlet = scope.outlets.find((o) => o.id === id);
-    return id === null ? t("menu.prices.wholeBranch") : outlet ? outletLabel(outlet) : "—";
-  };
-
   const stepIndex = step === "done" ? 3 : STEPS.indexOf(step);
   const changeText =
     mode === "percent"
@@ -201,21 +191,6 @@ function Wizard({ scope }: { scope: Scope }) {
                   </p>
                 ) : null}
               </fieldset>
-
-              {scope.outlets.length > 0 ? (
-                <fieldset className="space-y-2">
-                  <legend className="text-sm font-medium">{t("menu.bulk.outlets")}</legend>
-                  <p className="text-xs text-muted-foreground">{t("menu.bulk.outletsHint")}</p>
-                  <div className="flex flex-wrap gap-2">
-                    {scope.outlets.map((o) => (
-                      <label key={o.id} className="flex min-h-11 items-center gap-2 rounded-lg border border-border/70 px-3 text-sm">
-                        <Checkbox checked={outlets.includes(o.id)} onCheckedChange={(on) => setOutlets((list) => toggle(list, o.id, on === true))} />
-                        {outletLabel(o)}
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-              ) : null}
 
               <div className="space-y-2">
                 <p className="text-sm font-medium">{t("menu.bulk.change")}</p>
@@ -300,7 +275,6 @@ function Wizard({ scope }: { scope: Scope }) {
                       <TableHead>{t("menu.item.name")}</TableHead>
                       <TableHead>{t("menu.prices.size")}</TableHead>
                       <TableHead>{t("menu.bulk.column")}</TableHead>
-                      <TableHead>{t("menu.bulk.appliesTo")}</TableHead>
                       <TableHead>{t("menu.bulk.before")}</TableHead>
                       <TableHead>{t("menu.bulk.after")}</TableHead>
                     </TableRow>
@@ -309,11 +283,10 @@ function Wizard({ scope }: { scope: Scope }) {
                     {result.changes.map((c) => {
                       const item = itemOf(c.itemId);
                       return (
-                        <TableRow key={`${c.sizeId}|${c.channel}|${c.appCode}|${c.outletId}`}>
+                        <TableRow key={`${c.sizeId}|${c.channel}|${c.appCode}`}>
                           <TableCell className="font-medium">{item ? label(item) : c.itemNameEn}</TableCell>
                           <TableCell>{sizeName(c.itemId, c.sizeId, c.sizeNameEn)}</TableCell>
                           <TableCell>{columnTitle({ key: c.channel, channel: c.channel, appCode: c.appCode })}</TableCell>
-                          <TableCell>{outletName(c.outletId)}</TableCell>
                           <TableCell dir="ltr" className="text-start text-muted-foreground">
                             {money(c.oldPrice)}
                           </TableCell>
@@ -355,17 +328,6 @@ function Wizard({ scope }: { scope: Scope }) {
                       .filter((c) => categories.includes(c.id))
                       .map((c) => label(c))
                       .join(t("menu.listSeparator"))}
-                  </dd>
-                </div>
-                <div className="rounded-lg border border-border/70 p-3">
-                  <dt className="text-xs text-muted-foreground">{t("menu.bulk.outlets")}</dt>
-                  <dd className="mt-1 font-semibold">
-                    {outlets.length === 0
-                      ? t("menu.bulk.allOutlets")
-                      : scope.outlets
-                          .filter((o) => outlets.includes(o.id))
-                          .map(outletLabel)
-                          .join(t("menu.listSeparator"))}
                   </dd>
                 </div>
                 <div className="rounded-lg border border-border/70 p-3">

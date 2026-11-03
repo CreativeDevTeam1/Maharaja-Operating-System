@@ -27,7 +27,6 @@ import {
   Separator,
 } from "@maharaja/ui";
 import { can } from "@/lib/auth";
-import { storedOutlet } from "@/lib/branch-api";
 import { menuApi, type Channel, type DeliveryZone, type MenuCategory, type MenuItem, type MenuPrice, type MenuSize, type SalesSettings } from "@/lib/menu-api";
 import { isChannelLocked, orderApi, orderTotals, priceFor, type Customer, type OrderLine } from "@/lib/order-api";
 import { usePosTranslation } from "@/lib/use-pos-translation";
@@ -208,7 +207,6 @@ function OrderScreen({ menu }: { menu: Menu }) {
   const label = useLabel();
   const router = useRouter();
   const params = useSearchParams();
-  const [outletId] = useState(() => storedOutlet());
   const [channel, setChannel] = useState<Channel>(() => channelFrom(params.get("channel")));
   const [table, setTable] = useState(params.get("table") ?? "1");
   const [lines, setLines] = useState<OrderLine[]>([]);
@@ -236,7 +234,7 @@ function OrderScreen({ menu }: { menu: Menu }) {
   const sellable = (item: MenuItem) =>
     item.sizes
       .filter((s) => s.isActive)
-      .map((size) => ({ size, price: priceFor(menu.prices, item, size.id, channel, appCode, outletId) }))
+      .map((size) => ({ size, price: priceFor(menu.prices, item, size.id, channel, appCode) }))
       .filter((s): s is { size: MenuSize; price: number } => s.price !== null);
 
   const categories = menu.categories.filter((c) => menu.items.some((i) => i.categoryId === c.id && sellable(i).length > 0));

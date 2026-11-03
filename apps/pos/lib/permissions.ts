@@ -2,7 +2,7 @@
  * The screens ask "can this user do X" with the codes below. The real API hands out its own codes
  * (`pos_users.manage`, `users.read`, ...), so `toScreenCodes` translates once, at sign-in.
  */
-export function toScreenCodes(real: string[], hasOutlet: boolean) {
+export function toScreenCodes(real: string[], hasBranch: boolean) {
   const has = (...codes: string[]) => codes.some((c) => real.includes(c));
   const codes = new Set<string>();
   if (has("pos_users.manage")) codes.add("admin.users");
@@ -17,9 +17,9 @@ export function toScreenCodes(real: string[], hasOutlet: boolean) {
   if (has("pos_settings.read", "pos_settings.manage")) codes.add("settings.read");
   if (has("pos_settings.manage")) codes.add("settings.manage");
   if (has("users.read", "users.manage")) codes.add("admin.roles");
-  // ponytail: no order endpoints yet, so anyone working an outlet may *ask* for a void or discount;
+  // ponytail: no order endpoints yet, so anyone assigned to a branch may *ask* for a void or discount;
   // the manager approval is what the real API enforces.
-  if (hasOutlet) ["order.create", "order.voidItem", "order.discount"].forEach((c) => codes.add(c));
+  if (hasBranch) ["order.create", "order.voidItem", "order.discount"].forEach((c) => codes.add(c));
   return [...codes];
 }
 

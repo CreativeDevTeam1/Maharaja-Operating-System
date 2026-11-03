@@ -13,8 +13,6 @@ type Category = "branch" | "people" | "approvals";
 
 const CATEGORY_OF: Record<string, Category> = {
   Branch: "branch",
-  Outlet: "branch",
-  UserOutletAssignment: "people",
   User: "people",
   ManagerApproval: "approvals",
   ManagerPin: "approvals",

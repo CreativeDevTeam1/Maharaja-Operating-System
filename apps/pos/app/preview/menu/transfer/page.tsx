@@ -13,13 +13,13 @@ import { AdminPage, attempt, QueryView, useBranchQuery } from "@/app/admin/admin
 
 /* ------------------------------------------------------------------ */
 /* POS-2.7 Menu import and export (MenuFile, MenuImportPlan). The file */
-/* holds the menu setup only: no sales, users, outlets or history. An  */
+/* holds the menu setup only: no sales, users or history. An          */
 /* import is checked in full first; it saves only with no errors, and  */
 /* is refused when the target branch already has a menu.               */
 /* ------------------------------------------------------------------ */
 
 const INCLUDED = ["categories", "items", "prices", "zones", "settings"] as const;
-const EXCLUDED = ["sales", "users", "outlets", "history"] as const;
+const EXCLUDED = ["sales", "users", "history"] as const;
 
 /** The server's "already has a menu" error leads the list as "branch: ..."; the screen words it itself. */
 const isHasMenu = (error: string) => error.startsWith("branch: ") && error.includes("already has a menu");

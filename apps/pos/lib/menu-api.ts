@@ -1,7 +1,7 @@
 import { real } from "./branch-api";
 
 /**
- * The menu of the branch the selected outlet belongs to (POS-E2-BE, `/api/pos/menu`).
+ * The menu of the signed-in user's branch (POS-E2-BE, `/api/pos/menu`).
  * The server answers in the shapes below, so there is nothing to map.
  */
 
@@ -24,14 +24,13 @@ export type MenuItem = {
   /** null = no picture. */
   imageId: string | null;
 };
-/** `status` is Current (in effect now), Scheduled or Past; `outletId` null = the whole branch. */
+/** `status` is Current (in effect now), Scheduled or Past. */
 export type MenuPrice = {
   id: string;
   itemId: string;
   sizeId: string;
   channel: Channel;
   appCode: string | null;
-  outletId: string | null;
   price: number;
   effectiveFromUtc: string;
   status: "Current" | "Scheduled" | "Past";
@@ -70,21 +69,20 @@ export type MenuImportResult = {
   salesSettings: boolean;
 };
 
-/** Percent or amount, never both. Empty lists = all; `outletIds` set = only those outlets get new outlet-only prices. */
+/** Percent or amount, never both. Empty lists = all. */
 export type BulkPriceRequest = {
   percent: number | null;
   amount: number | null;
   effectiveFrom: string | null;
   categoryIds: string[];
   channels: Channel[];
-  outletIds: string[];
 };
 export type BulkPriceResult = {
   effectiveFromUtc: string;
   changeCount: number;
   /** Sizes in the selection that had no price to change. */
   sizesWithoutPrice: number;
-  changes: { itemId: string; itemNameEn: string; sizeId: string; sizeNameEn: string; channel: Channel; appCode: string | null; outletId: string | null; oldPrice: number; newPrice: number }[];
+  changes: { itemId: string; itemNameEn: string; sizeId: string; sizeNameEn: string; channel: Channel; appCode: string | null; oldPrice: number; newPrice: number }[];
 };
 
 /** What the item card edits. A size without `id` is new; an existing size missing here gets deactivated. */
@@ -145,15 +143,15 @@ export const menuApi = {
 
   /**
    * Starts a new price version; prices are never edited in place. `appCode` only with the App channel,
-   * `outletId` null = the whole branch, `effectiveFrom` null = now (otherwise an ISO time in the future).
+   * `effectiveFrom` null = now (otherwise an ISO time in the future).
    */
   setPrice: (
     itemId: string,
-    price: { sizeId: string; channel: Channel; appCode: string | null; outletId: string | null; price: number; effectiveFrom: string | null },
+    price: { sizeId: string; channel: Channel; appCode: string | null; price: number; effectiveFrom: string | null },
   ) => real.post<MenuPrice>(`/pos/menu/items/${itemId}/prices`, price),
   /** Each entry starts a new whole-branch price from now. */
   setPrices: (itemId: string, prices: { sizeId: string; channel: Channel; price: number }[]) =>
-    Promise.all(prices.map((p) => menuApi.setPrice(itemId, { ...p, appCode: null, outletId: null, effectiveFrom: null }))),
+    Promise.all(prices.map((p) => menuApi.setPrice(itemId, { ...p, appCode: null, effectiveFrom: null }))),
 
   getSettings: () => real.get<SalesSettings>("/pos/settings"),
   saveSettings: (input: Pick<SalesSettings, "serviceChargePercent" | "roundingStep">) => real.put<SalesSettings>("/pos/settings", input),
@@ -168,7 +166,7 @@ export const menuApi = {
     const file = await real.get<{ sourceBranchCode: string; exportedAtUtc: string }>("/pos/menu/export");
     return { file, name: `menu-${file.sourceBranchCode}-${file.exportedAtUtc.slice(0, 10)}.json` };
   },
-  /** Checks a menu file against the selected outlet's branch without saving anything. */
+  /** Checks a menu file against the signed-in user's branch without saving anything. */
   validateImport: (file: unknown) => real.post<MenuImportResult>("/pos/menu/import/validate", file),
   /** All or nothing; refused (409) when the branch already has a menu. */
   importMenu: (file: unknown) => real.post<MenuImportResult>("/pos/menu/import", file),

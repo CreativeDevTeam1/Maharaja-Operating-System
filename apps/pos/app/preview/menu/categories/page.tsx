@@ -55,7 +55,7 @@ import { Field, isPrice, money, useLabel } from "../_parts";
 
 const TYPES: ItemType[] = ["Stock", "Prepared", "Production"];
 const STATIONS: Station[] = ["Kitchen", "Bar", "Pickup", "Cashier"];
-/** The channels the item card prices; app and per-outlet prices live in the price list. */
+/** The channels shown on the item card; channel prices live in the price list. */
 const CARD_CHANNELS: Channel[] = ["DineIn", "Takeaway", "Delivery"];
 const TABS = ["general", "sizes", "printing"] as const;
 type Tab = (typeof TABS)[number];
@@ -206,7 +206,7 @@ function ItemDialog({
         if (!live) return;
         const found: Record<string, Partial<Record<Channel, string>>> = {};
         prices
-          .filter((p) => p.status === "Current" && p.outletId === null && p.channel !== "App")
+          .filter((p) => p.status === "Current" && p.channel !== "App")
           .forEach((p) => ((found[p.sizeId] ??= {})[p.channel] = money(p.price)));
         setCurrent(found);
         setDraft((d) => ({ ...d, sizes: d.sizes.map((s) => (s.id ? { ...s, prices: { ...found[s.id], ...s.prices } } : s)) }));

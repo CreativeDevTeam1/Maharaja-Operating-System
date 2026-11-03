@@ -41,8 +41,7 @@ const cents = (n: number) => Math.round(n * 100) / 100;
 export const isChannelLocked = (lines: OrderLine[]) => lines.length > 0;
 
 /**
- * The price a size sells at on this channel (and app), today: the outlet's own price if it has one,
- * otherwise the branch price. Null when it isn't sold there.
+ * The price a size sells at in this branch on this channel (and app), today.
  */
 export function priceFor(
   prices: MenuPrice[],
@@ -50,13 +49,11 @@ export function priceFor(
   sizeId: string,
   channel: Channel,
   appCode: string | null,
-  outletId: string | null,
 ): number | null {
   const current = prices.filter(
     (p) => p.itemId === item.id && p.sizeId === sizeId && p.channel === channel && p.status === "Current" && (channel !== "App" || p.appCode === appCode),
   );
-  const own = outletId ? current.find((p) => p.outletId === outletId) : undefined;
-  return (own ?? current.find((p) => p.outletId === null))?.price ?? null;
+  return current[0]?.price ?? null;
 }
 
 /**

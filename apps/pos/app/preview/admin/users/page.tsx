@@ -3,7 +3,6 @@
 import * as React from "react";
 import { Pencil, Plus, Users } from "lucide-react";
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -15,7 +14,6 @@ import {
   DialogHeader,
   DialogTitle,
   EmptyState,
-  FilterMultiSelect,
   Input,
   Label,
   Select,
@@ -31,18 +29,17 @@ import {
   TableRow,
 } from "@maharaja/ui";
 import { can } from "@/lib/auth";
-import { branchApi, type Outlet, type PosUser } from "@/lib/branch-api";
+import { branchApi, type PosUser } from "@/lib/branch-api";
 import { Can } from "@/lib/guards";
-import { outletLabel } from "@/lib/outlets";
 import { POS_ROLES } from "@/lib/permissions";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { AdminPage, attempt, QueryView, useBranchQuery } from "@/app/admin/admin-query";
 
-type Draft = { id: string | null; name: string; username: string; email: string; password: string; roleId: string; outlets: string[] };
+type Draft = { id: string | null; name: string; username: string; email: string; password: string; roleId: string };
 
-const EMPTY_DRAFT: Draft = { id: null, name: "", username: "", email: "", password: "", roleId: POS_ROLES[0].id, outlets: [] };
+const EMPTY_DRAFT: Draft = { id: null, name: "", username: "", email: "", password: "", roleId: POS_ROLES[0].id };
 
-function UserGrid({ users, outlets, onChange }: { users: PosUser[]; outlets: Outlet[]; onChange: (users: PosUser[]) => void }) {
+function UserGrid({ users, onChange }: { users: PosUser[]; onChange: (users: PosUser[]) => void }) {
   const { t } = usePosTranslation();
   const [draft, setDraft] = React.useState<Draft | null>(null);
   const [submitted, setSubmitted] = React.useState(false);
@@ -50,11 +47,6 @@ function UserGrid({ users, outlets, onChange }: { users: PosUser[]; outlets: Out
   const [query, setQuery] = React.useState("");
   const visible = users.filter((u) => `${u.name} ${u.username}`.toLowerCase().includes(query.trim().toLowerCase()));
 
-  const outletName = (id: string) => {
-    const outlet = outlets.find((o) => o.id === id);
-    return outlet ? outletLabel(outlet) : id;
-  };
-  const outletOptions = outlets.filter((o) => o.active).map((o) => ({ value: o.id, label: outletLabel(o) }));
   const roleLabel = (name: string) => {
     const text = t(`role.${name}`);
     return text === `role.${name}` ? name : text;
@@ -70,20 +62,19 @@ function UserGrid({ users, outlets, onChange }: { users: PosUser[]; outlets: Out
     username: !d.username.trim(),
     email: !d.email.trim(),
     password: d.password.length < 8,
-    outlets: d.outlets.length === 0,
   });
 
   async function save() {
     setSubmitted(true);
     if (!draft) return;
     const bad = missing(draft);
-    if (draft.id ? bad.outlets : Object.values(bad).some(Boolean)) return;
+    if (!draft.id && Object.values(bad).some(Boolean)) return;
     setBusy(true);
     const editing = draft.id ? users.find((u) => u.id === draft.id) : undefined;
     const result = await attempt(() =>
       editing
-        ? branchApi.updateUser(editing, { roleId: draft.roleId, outlets: draft.outlets })
-        : branchApi.addUser({ name: draft.name.trim(), username: draft.username.trim(), email: draft.email.trim(), password: draft.password, roleId: draft.roleId, outlets: draft.outlets }),
+        ? branchApi.updateUser(editing, { roleId: draft.roleId })
+        : branchApi.addUser({ name: draft.name.trim(), username: draft.username.trim(), email: draft.email.trim(), password: draft.password, roleId: draft.roleId }),
     );
     setBusy(false);
     if (!result.ok) return;
@@ -121,7 +112,6 @@ function UserGrid({ users, outlets, onChange }: { users: PosUser[]; outlets: Out
               <TableRow>
                 <TableHead>{t("users.name")}</TableHead>
                 <TableHead>{t("users.role")}</TableHead>
-                <TableHead>{t("users.outlets")}</TableHead>
                 <TableHead>{t("common.actions")}</TableHead>
               </TableRow>
             </TableHeader>
@@ -133,19 +123,12 @@ function UserGrid({ users, outlets, onChange }: { users: PosUser[]; outlets: Out
                     <div dir="ltr" className="text-start text-xs text-muted-foreground">{user.username}</div>
                   </TableCell>
                   <TableCell>{roleLabel(user.role)}</TableCell>
-                  <TableCell className="whitespace-normal">
-                    <div className="flex flex-wrap gap-1">
-                      {user.outlets.map((id) => (
-                        <Badge key={id} variant="outline">{outletName(id)}</Badge>
-                      ))}
-                    </div>
-                  </TableCell>
                   <TableCell>
                     <Can check={can("admin.users")}>
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => openDialog({ id: user.id, name: user.name, username: user.username, email: "", password: "", roleId: user.roleId, outlets: user.outlets })}
+                        onClick={() => openDialog({ id: user.id, name: user.name, username: user.username, email: "", password: "", roleId: user.roleId })}
                       >
                         <Pencil /> {t("common.edit")}
                       </Button>
@@ -206,20 +189,6 @@ function UserGrid({ users, outlets, onChange }: { users: PosUser[]; outlets: Out
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1.5">
-                <Label>{t("users.outlets")}</Label>
-                <FilterMultiSelect
-                  width="full"
-                  label={t("users.outletsLabel")}
-                  placeholder={t("users.outletsPlaceholder")}
-                  options={outletOptions}
-                  value={draft.outlets}
-                  onValueChange={(outlets) => setDraft({ ...draft, outlets })}
-                  summaryLabel={(count) => t("users.outletsSummary", { count })}
-                  clearLabel={t("users.clear")}
-                />
-                {fieldError(submitted && bad.outlets, "users.error.outlets")}
-              </div>
             </div>
           ) : null}
           <DialogFooter>
@@ -239,8 +208,7 @@ function UserGrid({ users, outlets, onChange }: { users: PosUser[]; outlets: Out
 export default function UsersPage() {
   const { t } = usePosTranslation();
   const users = useBranchQuery(branchApi.listUsers);
-  const outlets = useBranchQuery(branchApi.listOutlets);
-  const query = { reload: () => (users.reload(), outlets.reload()) };
+  const query = { reload: users.reload };
 
   return (
     <AdminPage
@@ -254,7 +222,7 @@ export default function UsersPage() {
       width="max-w-6xl"
     >
       <QueryView query={users} emptyTitle={t("users.emptyTitle")} isEmpty={() => false}>
-        {(list) => <UserGrid users={list} outlets={outlets.data ?? []} onChange={users.setData} />}
+        {(list) => <UserGrid users={list} onChange={users.setData} />}
       </QueryView>
     </AdminPage>
   );

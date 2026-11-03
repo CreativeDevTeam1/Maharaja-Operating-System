@@ -7,7 +7,7 @@ import { POS_ROLES, toScreenCodes } from "./permissions";
 /**
  * What the POS screens read and write.
  *
- * Sign-in, branch, outlets, users, roles, manager approval and the audit log talk to the real Maharaja
+ * Sign-in, branch, users, roles, manager approval and the audit log talk to the real Maharaja
  * API (proxied at `/api/real`, see next.config.ts). Orders, devices and integrations have no endpoints
  * there yet, so they still use the in-memory stand-in in `app/api/branch/[...path]/route.ts`.
  *
@@ -42,11 +42,8 @@ export type DeviceResponse = {
 };
 
 export type Branch = { id: string; code: string; name: string; taxNumber: string; phone: string; address: string; active: boolean };
-export type Outlet = { id: string; name: string; code: string; active: boolean };
-/** An outlet the signed-in user may work in; `isDefault` marks the one they start in. */
-export type MyOutlet = Outlet & { isDefault: boolean };
-export type PosUser = { id: string; name: string; username: string; role: string; roleId: string; outlets: string[] };
-export type UserInput = { name: string; username: string; email: string; password: string; roleId: string; outlets: string[] };
+export type PosUser = { id: string; name: string; username: string; role: string; roleId: string };
+export type UserInput = { name: string; username: string; email: string; password: string; roleId: string };
 export type PosPermission = { code: string; name: string; description: string };
 /** `grants` is keyed by role id and holds POS permission codes only. */
 export type RoleMatrix = { permissions: PosPermission[]; roles: { id: string; name: string }[]; grants: Record<string, string[]> };
@@ -71,7 +68,7 @@ export type AuditChange = { field: string; before: string; after: string };
 export type AuditEntry = {
   id: string;
   event: string;
-  /** The kind of record that changed (Branch, Outlet, ...), used for the filter. */
+  /** The kind of record that changed, used for the filter. */
   entity: string;
   params: Record<string, string>;
   actor: string;
@@ -84,12 +81,9 @@ export type LoginResponse = {
   user: { id: string; name: string; username: string; role: string; permissions: string[] };
 };
 
-type RealLogin = { token: string; id: string; username: string; role: string; permissions: string[] };
-type RealMyOutlet = { outletId: string; outletCode: string; outletName: string; branchCode: string; roleName: string };
-type RealSelect = { token: string; outletId: string; roleName: string; permissions: string[] };
+type RealLogin = { token: string; id: string; username: string; branchId: string | null; role: string; permissions: string[] };
 type RealBranch = { id: string; code: string; name: string; address: string | null; phone: string | null; taxRegistrationNumber: string | null; isActive: boolean };
-type RealOutlet = { id: string; code: string; name: string; isActive: boolean };
-type RealOutletUser = { userId: string; username: string; fullName: string; roleId: string; roleName: string };
+type RealPosUser = { userId: string; username: string; fullName: string; roleId: string; roleName: string };
 type RealRole = { id: string; name: string; permissions: string[] };
 type RealAudit = {
   id: string;
@@ -101,7 +95,6 @@ type RealAudit = {
 };
 
 const storage = new BrowserSessionStorage();
-export const OUTLET_KEY = "pos-outlet";
 
 /** The real API words some failures with times or counts in them; fold those into one code per rule. */
 function normalizeCode(code: string) {
@@ -140,40 +133,9 @@ export const real = new ApiClient({ baseUrl: process.env.NEXT_PUBLIC_BRANCH_API_
 const standIn = new ApiClient({ baseUrl: "/api/branch", ...options });
 
 const enc = encodeURIComponent;
-const bearer = (token: string) => ({ headers: { Authorization: `Bearer ${token}` } });
 const asBranch = (b: RealBranch): Branch => ({ id: b.id, code: b.code, name: b.name, taxNumber: b.taxRegistrationNumber ?? "", phone: b.phone ?? "", address: b.address ?? "", active: b.isActive });
-const asOutlet = (o: RealOutlet): Outlet => ({ id: o.id, name: o.name, code: o.code, active: o.isActive });
 const roleName = (id: string) => POS_ROLES.find((r) => r.id === id)?.name ?? id;
-
-const remember = (outletId: string) => {
-  try {
-    window.localStorage.setItem(OUTLET_KEY, outletId);
-  } catch {
-    // storage blocked: the choice lasts until reload
-  }
-};
-
-/** The outlet the session works in, as remembered at sign-in or on switching. */
-export const storedOutlet = () => {
-  try {
-    return window.localStorage.getItem(OUTLET_KEY);
-  } catch {
-    return null;
-  }
-};
-
-/**
- * The branch of the outlet the user is working in, like every menu and price call; the first branch they
- * may see when they work in none.
- */
-const currentBranch = async () => {
-  const [branches, mine] = await Promise.all([
-    real.get<RealBranch[]>("/pos/branches"),
-    real.get<RealMyOutlet[]>("/pos/session/outlets").catch(() => [] as RealMyOutlet[]),
-  ]);
-  const code = (mine.find((o) => o.outletId === storedOutlet()) ?? mine[0])?.branchCode;
-  return branches.find((b) => b.code === code) ?? branches[0] ?? null;
-};
+const currentBranch = () => real.get<RealBranch>("/pos/branches/current");
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
 const HIDDEN_FIELDS = /^(Id|.*AtUtc)$/;
@@ -207,20 +169,10 @@ function toAuditEntry(row: RealAudit): AuditEntry {
 }
 
 export const branchApi = {
-  /** Signs in, then picks the user's first outlet so the token carries their outlet permissions. */
+  /** Signs in directly; the server derives the branch from the user account. */
   login: async (username: string, password: string): Promise<LoginResponse> => {
     const login = await real.post<RealLogin>("/identity/auth/login", { username, password });
-    let { token, role, permissions } = login;
-    let hasOutlet = false;
-    const mine = await real.get<RealMyOutlet[]>("/pos/session/outlets", bearer(login.token)).catch(() => []);
-    if (mine[0]) {
-      const picked = await real.post<RealSelect>("/pos/session/outlet", { outletId: mine[0].outletId }, bearer(login.token));
-      ({ token, permissions } = picked);
-      role = picked.roleName;
-      hasOutlet = true;
-      remember(picked.outletId);
-    }
-    return { token, user: { id: login.id, name: login.username, username: login.username, role, permissions: toScreenCodes(permissions, hasOutlet) } };
+    return { token: login.token, user: { id: login.id, name: login.username, username: login.username, role: login.role, permissions: toScreenCodes(login.permissions, Boolean(login.branchId)) } };
   },
 
   listIntegrations: () => standIn.get<IntegrationResponse[]>("/integrations"),
@@ -237,53 +189,15 @@ export const branchApi = {
   },
   saveBranch: async (branch: Branch) =>
     asBranch(await real.put<RealBranch>(`/pos/branches/${branch.id}`, { name: branch.name, address: branch.address, phone: branch.phone, taxRegistrationNumber: branch.taxNumber, isActive: branch.active })),
-  listOutlets: async (): Promise<Outlet[]> => {
-    const branch = await currentBranch();
-    return branch ? (await real.get<RealOutlet[]>(`/pos/branches/${branch.id}/outlets`)).map(asOutlet) : [];
-  },
-  /** Outlets the signed-in user may work in; the first is where they start. */
-  myOutlets: async (): Promise<MyOutlet[]> =>
-    (await real.get<RealMyOutlet[]>("/pos/session/outlets")).map((o, i) => ({ id: o.outletId, name: o.outletName, code: o.outletCode, active: true, isDefault: i === 0 })),
-  /** Switches the token to another outlet so its permissions apply; the caller reloads the page. */
-  selectOutlet: async (outletId: string) => {
-    const picked = await real.post<RealSelect>("/pos/session/outlet", { outletId });
-    const session = storage.read();
-    if (session) storage.write({ ...session, tokens: { ...session.tokens, accessToken: picked.token }, user: { ...session.user, permissions: toScreenCodes(picked.permissions, true) } });
-    remember(outletId);
-  },
-  addOutlet: async (input: Pick<Outlet, "name" | "code">) => {
-    const branch = await currentBranch();
-    if (!branch) throw new Error("No branch yet.");
-    return asOutlet(await real.post<RealOutlet>(`/pos/branches/${branch.id}/outlets`, input));
-  },
-  setOutletActive: async (outlet: Outlet, active: boolean) => asOutlet(await real.put<RealOutlet>(`/pos/outlets/${outlet.id}`, { name: outlet.name, isActive: active })),
-
-  /** POS users are the people assigned to an outlet; one row per person with every outlet they work in. */
-  listUsers: async (): Promise<PosUser[]> => {
-    const outlets = await branchApi.listOutlets();
-    const lists = await Promise.all(outlets.map((o) => real.get<RealOutletUser[]>(`/pos/outlets/${o.id}/users`)));
-    const users = new Map<string, PosUser>();
-    lists.forEach((list, i) =>
-      list.forEach((u) => {
-        const user = users.get(u.userId) ?? { id: u.userId, name: u.fullName, username: u.username, role: u.roleName, roleId: u.roleId, outlets: [] };
-        user.outlets.push(outlets[i].id);
-        users.set(u.userId, user);
-      }),
-    );
-    return [...users.values()];
-  },
+  listUsers: async (): Promise<PosUser[]> =>
+    (await real.get<RealPosUser[]>("/pos/users")).map((user) => ({ id: user.userId, name: user.fullName, username: user.username, role: user.roleName, roleId: user.roleId })),
   addUser: async (input: UserInput): Promise<PosUser> => {
     const created = await real.post<{ id: string }>("/pos/users", { username: input.username, email: input.email, fullName: input.name, password: input.password, roleId: input.roleId });
-    await Promise.all(input.outlets.map((o) => real.put(`/pos/outlets/${o}/users`, { userId: created.id, roleId: input.roleId })));
-    return { id: created.id, name: input.name, username: input.username, role: roleName(input.roleId), roleId: input.roleId, outlets: input.outlets };
+    return { id: created.id, name: input.name, username: input.username, role: roleName(input.roleId), roleId: input.roleId };
   },
-  /** Moves a user between outlets and/or roles. Name and sign-in details are managed in the identity admin. */
-  updateUser: async (prev: PosUser, next: { roleId: string; outlets: string[] }): Promise<PosUser> => {
-    const removed = prev.outlets.filter((o) => !next.outlets.includes(o));
-    const changed = next.outlets.filter((o) => !prev.outlets.includes(o) || prev.roleId !== next.roleId);
-    await Promise.all(removed.map((o) => real.delete(`/pos/outlets/${o}/users/${prev.id}`)));
-    await Promise.all(changed.map((o) => real.put(`/pos/outlets/${o}/users`, { userId: prev.id, roleId: next.roleId })));
-    return { ...prev, roleId: next.roleId, role: roleName(next.roleId), outlets: next.outlets };
+  updateUser: async (prev: PosUser, next: { roleId: string }): Promise<PosUser> => {
+    const updated = await real.put<RealPosUser>(`/pos/users/${prev.id}`, next);
+    return { id: updated.userId, name: updated.fullName, username: updated.username, role: updated.roleName, roleId: updated.roleId };
   },
 
   getRoles: async (): Promise<RoleMatrix> => {

@@ -90,7 +90,7 @@ test("T-E2-FE-03 leaving the price grid with 20 unsaved prices warns, and change
   });
   await page.getByRole("link", { name: "Back to Menu & Pricing" }).click();
   await expect(page).toHaveURL(/\/preview\/menu\/prices$/);
-  // switching the outlet would drop the changes, so it asks too
+  // leaving the screen would drop the changes, so it asks too
   await page.getByLabel("Prices for").click();
   await page.getByRole("option").nth(1).click();
   await expect(page.getByLabel("Prices for")).toContainText("The whole branch");

@@ -4,7 +4,7 @@ import { toScreenCodes } from "@/lib/permissions";
 
 /**
  * ponytail: in-memory stand-in for the parts the Maharaja API has no endpoints for yet: orders,
- * printers / cash drawers and integration status. Everything else (sign-in, branch, outlets, users,
+ * printers / cash drawers and integration status. Everything else (sign-in, branch, users,
  * roles, approvals, audit) is the real API, see lib/branch-api.ts. Delete this file when those land.
  * State lives on globalThis so it survives hot reloads and resets when the dev server restarts.
  */
@@ -46,7 +46,7 @@ function screenCodes(token: string) {
   try {
     const claims = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
     const real: string[] = [claims.permission ?? []].flat();
-    return toScreenCodes(real, Boolean(claims.outlet));
+    return toScreenCodes(real, Boolean(claims.pos_branch_id));
   } catch {
     return null;
   }
