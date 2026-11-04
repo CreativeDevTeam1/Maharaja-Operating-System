@@ -16,7 +16,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  Input,
   InputOTP,
   InputOTPGroup,
   InputOTPSlot,
@@ -76,8 +75,8 @@ const CHOICES: { id: Choice; icon: React.ElementType }[] = [
   { id: "soldOut", icon: Ban },
 ];
 
-// the E1 demo manager (see approval.hint)
-const DEMO_MANAGER = { username: "pos.manager", pin: "1234", name: { en: "Mona Kamal", ar: "منى كمال" } };
+// demo: the branch manager, found by her PIN alone (PIN 1234). The real branch looks the PIN up on the server.
+const DEMO_MANAGER = { pin: "1234", name: { en: "Mona Kamal", ar: "منى كمال" } };
 
 const money = (n: number) => `EGP ${n.toFixed(2)}`;
 /** A bill change with its sign: +25.00, −185.00. Isolated left-to-right so Arabic text keeps the sign before the number. */
@@ -85,46 +84,46 @@ const signed = (n: number) => `\u2066${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.a
 /** The menu price of an order line (demo: looked up by name). */
 const priceOf = (line: (typeof ORDER.lines)[number]) => ITEMS.find((i) => i.name.en === line.name.en)?.price ?? 0;
 
-type Approval = { approver: string; pin: string; wrong: number };
-const NO_APPROVAL: Approval = { approver: "", pin: "", wrong: 0 };
+/**
+ * Wrong PIN tries, kept by the screen and not by the dialog, so closing and reopening a dialog
+ * doesn't give five fresh tries. Demo: the real branch counts and locks on the server.
+ */
+type PinTries = { wrong: number; miss: () => void };
 
 /**
  * One manager approval for this screen: a substitute, a sold-out mark and making an item available
- * again all ask for it. `check` returns the manager, or the message to show. Demo: the real branch
- * checks the PIN on the server and counts the wrong tries there.
+ * again all ask for it. The PIN alone identifies the manager. `check` returns the manager, or the
+ * message to show.
  */
-function useManagerApproval() {
+function useManagerApproval(tries: PinTries) {
   const { t } = usePosTranslation();
-  const [value, setValue] = React.useState<Approval>(NO_APPROVAL);
+  const [pin, setPin] = React.useState("");
+  const locked = tries.wrong >= MAX_TRIES;
   function check(): { name: Text } | { error: string } {
-    if (value.wrong >= MAX_TRIES) return { error: t("approval.lockedOut") };
-    if (!value.approver.trim()) return { error: t("approval.needApprover") };
-    if (value.pin.length < 4) return { error: t("approval.needPin") };
-    if (value.approver.trim() !== DEMO_MANAGER.username || value.pin !== DEMO_MANAGER.pin) {
-      const wrong = value.wrong + 1;
-      setValue({ ...value, pin: "", wrong });
+    if (locked) return { error: t("approval.lockedOut") };
+    if (pin.length < 4) return { error: t("approval.needPin") };
+    if (pin !== DEMO_MANAGER.pin) {
+      const wrong = tries.wrong + 1;
+      tries.miss();
+      setPin("");
       return { error: wrong >= MAX_TRIES ? t("approval.lockedOut") : t("approval.wrongPin", { left: MAX_TRIES - wrong }) };
     }
     return { name: DEMO_MANAGER.name };
   }
-  return { value, setValue, check };
+  return { pin, setPin, locked, check };
 }
 
-/** The manager's fields, the same wherever this screen asks for an approval. */
-function ManagerApprovalFields({ id, note, value, onChange }: { id: string; note: string; value: Approval; onChange: (value: Approval) => void }) {
+/** The manager's PIN, the same wherever this screen asks for an approval. */
+function ManagerApprovalFields({ note, pin, locked, onChange }: { note: string; pin: string; locked: boolean; onChange: (pin: string) => void }) {
   const { t } = usePosTranslation();
   return (
     <div className="space-y-3">
       <p className="text-xs font-medium">{note}</p>
       <div className="space-y-1.5">
-        <Label htmlFor={id}>{t("approval.approver")}</Label>
-        <Input id={id} dir="ltr" autoComplete="off" className={touch.comfortable} value={value.approver} onChange={(e) => onChange({ ...value, approver: e.target.value })} />
-      </div>
-      <div className="space-y-1.5">
         <Label>{t("approval.pin")}</Label>
         <div className="flex">
           <div dir="ltr">
-            <InputOTP maxLength={4} inputMode="numeric" value={value.pin} onChange={(pin) => onChange({ ...value, pin })} aria-label={t("approval.pin")}>
+            <InputOTP maxLength={4} inputMode="numeric" value={pin} disabled={locked} onChange={onChange} aria-label={t("approval.pin")}>
               <InputOTPGroup>
                 {[0, 1, 2, 3].map((i) => (
                   <InputOTPSlot key={i} index={i} className="size-11 text-base [-webkit-text-security:disc]" />
@@ -133,7 +132,6 @@ function ManagerApprovalFields({ id, note, value, onChange }: { id: string; note
             </InputOTP>
           </div>
         </div>
-        <p className="text-xs text-muted-foreground">{t("approval.hint")}</p>
       </div>
     </div>
   );
@@ -142,11 +140,13 @@ function ManagerApprovalFields({ id, note, value, onChange }: { id: string; note
 function CantMakeDialog({
   line,
   soldOut,
+  tries,
   onClose,
   onDone,
 }: {
   line: (typeof ORDER.lines)[number] | null;
   soldOut: Record<string, SoldOutMark>;
+  tries: PinTries;
   onClose: () => void;
   onDone: (outcome: Outcome) => void;
 }) {
@@ -154,7 +154,7 @@ function CantMakeDialog({
   const [choice, setChoice] = React.useState<Choice | null>(null);
   const [substitute, setSubstitute] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
-  const approval = useManagerApproval();
+  const approval = useManagerApproval(tries);
   // a substitute comes from the same station: a drink for a drink, a dish for a dish
   const options = ITEMS.filter((i) => i.station === line?.station && !(i.id in soldOut) && i.name.en !== line?.name.en);
   // part of a line can be affected: 1 of 2 tikka can't be made, the other one can
@@ -251,13 +251,13 @@ function CantMakeDialog({
                 ))}
               </div>
             </div>
-            <ManagerApprovalFields id="sub-approver" note={t("kitchen.cant.needsApproval")} value={approval.value} onChange={approval.setValue} />
+            <ManagerApprovalFields note={t("kitchen.cant.needsApproval")} pin={approval.pin} locked={approval.locked} onChange={approval.setPin} />
           </div>
         ) : null}
 
         {choice === "soldOut" ? (
           <div className="rounded-xl border border-dashed p-3">
-            <ManagerApprovalFields id="soldout-approver" note={t("kitchen.cant.soldOutNeedsApproval")} value={approval.value} onChange={approval.setValue} />
+            <ManagerApprovalFields note={t("kitchen.cant.soldOutNeedsApproval")} pin={approval.pin} locked={approval.locked} onChange={approval.setPin} />
           </div>
         ) : null}
 
@@ -292,10 +292,10 @@ function CantMakeDialog({
 }
 
 /** Making a sold-out item available again before the day ends needs a manager too. */
-function AvailableAgainDialog({ item, onClose, onDone }: { item: Item | null; onClose: () => void; onDone: () => void }) {
+function AvailableAgainDialog({ item, tries, onClose, onDone }: { item: Item | null; tries: PinTries; onClose: () => void; onDone: () => void }) {
   const { t, language } = usePosTranslation();
   const [error, setError] = React.useState<string | null>(null);
-  const approval = useManagerApproval();
+  const approval = useManagerApproval(tries);
 
   function confirm() {
     const result = approval.check();
@@ -310,7 +310,7 @@ function AvailableAgainDialog({ item, onClose, onDone }: { item: Item | null; on
           <DialogTitle>{t("kitchen.unavailable.availableTitle", { item: item ? pick(item.name, language) : "" })}</DialogTitle>
           <DialogDescription>{t("kitchen.unavailable.availableDesc")}</DialogDescription>
         </DialogHeader>
-        <ManagerApprovalFields id="available-approver" note={t("kitchen.unavailable.needsManager")} value={approval.value} onChange={approval.setValue} />
+        <ManagerApprovalFields note={t("kitchen.unavailable.needsManager")} pin={approval.pin} locked={approval.locked} onChange={approval.setPin} />
         {error ? (
           <p role="alert" className="text-xs text-danger-foreground">
             {error}
@@ -333,6 +333,8 @@ export default function UnavailablePreview() {
   const [outcomes, setOutcomes] = React.useState<Record<number, Outcome>>({});
   const [open, setOpen] = React.useState<number | null>(null);
   const [restoring, setRestoring] = React.useState<string | null>(null);
+  const [wrongPins, setWrongPins] = React.useState(0);
+  const tries: PinTries = { wrong: wrongPins, miss: () => setWrongPins((n) => n + 1) };
   // every line of the order can be reported, from the kitchen or the bar
   const orderLines = ORDER.lines.map((l, i) => ({ ...l, index: i }));
 
@@ -500,6 +502,7 @@ export default function UnavailablePreview() {
         key={`cant-${open ?? "closed"}`}
         line={open === null ? null : ORDER.lines[open]}
         soldOut={soldOut}
+        tries={tries}
         onClose={() => setOpen(null)}
         onDone={(outcome) => open !== null && done(open, outcome)}
       />
@@ -507,6 +510,7 @@ export default function UnavailablePreview() {
       <AvailableAgainDialog
         key={`available-${restoring ?? "closed"}`}
         item={ITEMS.find((i) => i.id === restoring) ?? null}
+        tries={tries}
         onClose={() => setRestoring(null)}
         onDone={() => {
           setSoldOut((s) => {
