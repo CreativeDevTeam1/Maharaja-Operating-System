@@ -872,6 +872,7 @@
   "order.tax": "الضريبة",
   "order.rounding": "التقريب",
   "order.sent": "تم إرسال الطلب {number}",
+  "order.queued": "تم حفظ الطلب {number} بدون إنترنت وسيُرسل عند عودة الاتصال",
   "nav.kitchen": "المطبخ والطباعة — مراجعة العميل",
   "common.backToKitchen": "العودة إلى المطبخ والطباعة",
   "kitchen.hub.title": "المطبخ والطباعة",

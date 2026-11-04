@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { login, PASSWORD, unique } from "./helpers";
 
+test.describe.configure({ mode: "serial" });
+
 async function ensureDeliveryZone(page: Page) {
   const auth = await page.request.post("/api/real/identity/auth/login", {
     data: { username: "pos.admin", password: PASSWORD },
@@ -42,6 +44,31 @@ test("a takeaway order and its customer persist through the real API", async ({ 
   await page.getByRole("button", { name: "Send order" }).click();
   await expect(page).toHaveURL(/\/preview\/check-payment$/);
 
+  await page.goto("/preview/order?channel=takeaway");
+  await page.getByRole("button", { name: "Find customer" }).click();
+  await page.getByRole("dialog").getByLabel("Customer phone").fill(phone.slice(-6));
+  await expect(page.getByRole("dialog").getByText(customer, { exact: true })).toBeVisible();
+});
+
+test("an offline order is saved locally and sent when the connection returns", async ({ page, context }) => {
+  const customer = unique("Offline Customer");
+  const phone = `012${Date.now().toString().slice(-8)}`;
+  await login(page, "/preview/order?channel=takeaway", "pos.manager");
+
+  await page.getByLabel("Customer phone").fill(phone);
+  await page.getByLabel("Customer name").fill(customer);
+  await page.locator('button[aria-label^="Add "]').first().click();
+  const sizeDialog = page.getByRole("dialog");
+  if (await sizeDialog.isVisible()) await sizeDialog.getByRole("button").filter({ hasText: "EGP" }).first().click();
+
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Send order" }).click();
+  await expect(page.getByText(/saved offline and will send/i)).toBeVisible();
+  await expect(page).toHaveURL(/\/preview\/order/);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("maharaja_pos_offline_orders") ?? "[]").length)).toBe(1);
+
+  await context.setOffline(false);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("maharaja_pos_offline_orders"))).toBeNull();
   await page.goto("/preview/order?channel=takeaway");
   await page.getByRole("button", { name: "Find customer" }).click();
   await page.getByRole("dialog").getByLabel("Customer phone").fill(phone.slice(-6));

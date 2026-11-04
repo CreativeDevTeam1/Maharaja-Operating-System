@@ -321,8 +321,8 @@ function OrderScreen({ menu }: { menu: Menu }) {
     );
     setSending(false);
     if (!result.ok) return;
-    notify.success(t("order.sent", { number: result.value.number }));
-    router.push("/preview/check-payment");
+    notify.success(t(result.value.queued ? "order.queued" : "order.sent", { number: result.value.number }));
+    if (!result.value.queued) router.push("/preview/check-payment");
   }
 
   const sendButton = (

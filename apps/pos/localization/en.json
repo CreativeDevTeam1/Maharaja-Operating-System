@@ -872,6 +872,7 @@
   "order.tax": "Tax",
   "order.rounding": "Rounding",
   "order.sent": "Order {number} sent",
+  "order.queued": "Order {number} saved offline and will send when the connection returns",
   "nav.kitchen": "Kitchen & Printing — Client Review",
   "common.backToKitchen": "Back to Kitchen & Printing",
   "kitchen.hub.title": "Kitchen & Printing",
