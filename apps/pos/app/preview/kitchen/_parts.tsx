@@ -61,6 +61,7 @@ export function Ticket({
   lines,
   language,
   copy,
+  order = ORDER,
   className,
 }: {
   station: Station;
@@ -69,6 +70,7 @@ export function Ticket({
   language: "ar" | "en";
   /** Set on a reprint: who reprinted it and when. */
   copy?: { by: Text; time: string; count: number };
+  order?: { number: string; table: string; waiter?: Text; time: string };
   className?: string;
 }) {
   const tl = (key: string, params?: Record<string, string | number>) => translateKey(language, key, params);
@@ -91,19 +93,19 @@ export function Ticket({
       <div className="mt-2 flex items-end justify-between border-y-2 border-dashed border-black py-2">
         <div>
           <p className="text-xs">{tl("kitchen.ticket.order")}</p>
-          <p className="text-2xl leading-none font-black">#{ORDER.number}</p>
+          <p className="text-2xl leading-none font-black">#{order.number}</p>
         </div>
         <div className="text-end">
           <p className="text-xs">{tl("kitchen.ticket.table")}</p>
-          <p className="text-2xl leading-none font-black">{ORDER.table}</p>
+          <p className="text-2xl leading-none font-black">{order.table}</p>
         </div>
       </div>
       <div className="mt-2 flex justify-between text-xs">
         <span>
-          {tl("kitchen.ticket.waiter")}: <span className="font-semibold">{pick(ORDER.waiter, language)}</span>
+          {order.waiter ? <>{tl("kitchen.ticket.waiter")}: <span className="font-semibold">{pick(order.waiter, language)}</span></> : null}
         </span>
         <span dir="ltr" className="font-semibold">
-          {ORDER.time}
+          {order.time}
         </span>
       </div>
       <ul className="mt-3 space-y-2.5">

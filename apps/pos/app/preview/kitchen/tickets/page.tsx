@@ -2,133 +2,72 @@
 
 import * as React from "react";
 import { Clock } from "lucide-react";
-import {
-  Badge,
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@maharaja/ui";
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, notify, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@maharaja/ui";
 import { PreviewPage } from "@/components/preview-page";
+import { printingApi, type PrintJob, type PrintedOrder, type PosPrinter } from "@/lib/printing-api";
 import { usePosTranslation } from "@/lib/use-pos-translation";
-import { DEFAULT_SETUP, ORDER, pick, PRINTERS, stationKey, Ticket } from "../_parts";
-
-/* ------------------------------------------------------------------ */
-/* POS-4.2 Ticket routing and print queue. A mixed order splits into   */
-/* one ticket per station; a ticket for an offline printer waits in    */
-/* the queue and retries, it is never lost. Demo data only.            */
-/* ------------------------------------------------------------------ */
-
-const ROUTED = (["Kitchen", "Bar"] as const).map((station) => ({
-  station,
-  lines: ORDER.lines.filter((l) => l.station === station),
-  printer: PRINTERS.find((p) => p.id === DEFAULT_SETUP[station])!,
-}));
+import { stationKey, Ticket, type TicketLine } from "../_parts";
 
 export default function TicketsPreview() {
   const { t, language } = usePosTranslation();
   const [ticketLang, setTicketLang] = React.useState<"ar" | "en">(language);
+  const [jobs, setJobs] = React.useState<PrintJob[]>([]);
+  const [printers, setPrinters] = React.useState<PosPrinter[]>([]);
+  const [orders, setOrders] = React.useState<Record<string, PrintedOrder>>({});
+  const [busy, setBusy] = React.useState<string | null>("load");
 
-  return (
-    <PreviewPage
-      appNameKey="nav.kitchen"
-      back={{ href: "/preview/kitchen", label: t("common.backToKitchen") }}
-      next={{ href: "/preview/kitchen/unavailable", label: t("kitchen.hub.unavailable") }}
-      title={t("kitchen.tickets.title")}
-      subtitle={t("kitchen.tickets.subtitle")}
-      width="max-w-7xl"
-    >
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        {/* the order as the cashier sent it, with the station each line goes to */}
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("kitchen.tickets.sentOrder", { number: ORDER.number, table: ORDER.table })}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="divide-y divide-border">
-              {ORDER.lines.map((l, i) => (
-                <li key={i} className="flex items-center justify-between gap-3 py-2 text-sm">
-                  <span>
-                    <span dir="ltr" className="font-semibold">
-                      {l.qty}×
-                    </span>{" "}
-                    {pick(l.name, language)}
-                    {l.size ? ` · ${pick(l.size, language)}` : ""}
-                    {l.note ? <span className="block text-xs text-muted-foreground">{pick(l.note, language)}</span> : null}
-                  </span>
-                  <Badge variant="outline">{t(stationKey(l.station))}</Badge>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 text-xs text-muted-foreground">{t("kitchen.tickets.routingNote")}</p>
-          </CardContent>
-        </Card>
+  const load = React.useCallback(async () => {
+    setBusy("load");
+    try {
+      const [nextJobs, nextPrinters] = await Promise.all([printingApi.listJobs(), printingApi.listPrinters()]);
+      const orderIds = [...new Set(nextJobs.flatMap((job) => job.orderId ? [job.orderId] : []))];
+      const nextOrders = await Promise.all(orderIds.map((id) => printingApi.getOrder(id)));
+      setJobs(nextJobs.filter((job) => job.orderId));
+      setPrinters(nextPrinters);
+      setOrders(Object.fromEntries(nextOrders.map((order) => [order.id, order])));
+    } catch (error) {
+      notify.error(error instanceof Error ? error.message : t("common.error"));
+    } finally {
+      setBusy(null);
+    }
+  }, [t]);
 
-        {/* the print queue: one job per station ticket */}
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("kitchen.tickets.queue")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Table layout="content">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("kitchen.tickets.ticket")}</TableHead>
-                  <TableHead>{t("kitchen.tickets.printer")}</TableHead>
-                  <TableHead>{t("common.status")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {ROUTED.map(({ station, printer }) => (
-                  <TableRow key={station}>
-                    <TableCell className="font-medium">
-                      #{ORDER.number} · {t(stationKey(station))}
-                    </TableCell>
-                    <TableCell>{pick(printer.name, language)}</TableCell>
-                    <TableCell>
-                      {printer.online ? (
-                        <Badge variant="success">{t("kitchen.tickets.printed")}</Badge>
-                      ) : (
-                        <div className="space-y-1">
-                          <Badge variant="warning">
-                            <Clock /> {t("kitchen.tickets.waiting")}
-                          </Badge>
-                          <p className="max-w-56 text-xs whitespace-normal text-muted-foreground">{t("kitchen.tickets.waitingNote")}</p>
-                        </div>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      </div>
+  React.useEffect(() => {
+    // The queue is synchronized from the printing API when this screen opens.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void load();
+  }, [load]);
 
-      {/* the printed tickets, in either language */}
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold">{t("kitchen.tickets.printedTickets")}</h2>
-        <div role="group" aria-label={t("kitchen.tickets.ticketLanguage")} className="flex items-center gap-1.5">
-          <span className="text-xs text-muted-foreground">{t("kitchen.tickets.ticketLanguage")}</span>
-          {(["ar", "en"] as const).map((l) => (
-            <Button key={l} variant={ticketLang === l ? "default" : "outline"} aria-pressed={ticketLang === l} onClick={() => setTicketLang(l)}>
-              {t(l === "ar" ? "kitchen.tickets.arabic" : "kitchen.tickets.english")}
-            </Button>
-          ))}
-        </div>
-      </div>
-      <div className="mt-3 flex flex-wrap justify-center gap-6 rounded-xl bg-muted/40 p-6">
-        {ROUTED.map(({ station, lines }) => (
-          <Ticket key={station} station={station} lines={lines} language={ticketLang} />
-        ))}
-      </div>
-    </PreviewPage>
-  );
+  async function retry(job: PrintJob) {
+    setBusy(job.id);
+    try {
+      const updated = await printingApi.retry(job.id);
+      setJobs((rows) => rows.map((row) => row.id === updated.id ? updated : row));
+      notify.success(t(updated.status === "Printed" ? "kitchen.tickets.printed" : "kitchen.tickets.waiting"));
+    } catch (error) {
+      notify.error(error instanceof Error ? error.message : t("common.error"));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const ticketLines = (job: PrintJob): TicketLine[] => (orders[job.orderId ?? ""]?.lines ?? [])
+    .filter((line) => line.station === job.station)
+    .map((line) => ({ qty: line.quantity, station: line.station, name: { en: line.itemNameEn, ar: line.itemNameAr }, size: { en: line.sizeNameEn, ar: line.sizeNameAr } }));
+
+  return <PreviewPage appNameKey="nav.kitchen" back={{ href: "/preview/kitchen", label: t("common.backToKitchen") }} next={{ href: "/preview/kitchen/unavailable", label: t("kitchen.hub.unavailable") }} title={t("kitchen.tickets.title")} subtitle={t("kitchen.tickets.subtitle")} width="max-w-7xl">
+    <Card><CardHeader><CardTitle>{t("kitchen.tickets.queue")}</CardTitle></CardHeader><CardContent>
+      {busy === "load" ? <p className="text-sm text-muted-foreground">{t("common.loading")}</p> : null}
+      {busy !== "load" && jobs.length === 0 ? <div className="p-6 text-center"><p className="font-semibold">{t("kitchen.tickets.emptyTitle")}</p><p className="text-sm text-muted-foreground">{t("kitchen.tickets.emptyDesc")}</p></div> : null}
+      {jobs.length ? <Table layout="content"><TableHeader><TableRow><TableHead>{t("kitchen.tickets.ticket")}</TableHead><TableHead>{t("kitchen.tickets.printer")}</TableHead><TableHead>{t("common.status")}</TableHead><TableHead /></TableRow></TableHeader><TableBody>{jobs.map((job) => {
+        const order = orders[job.orderId ?? ""];
+        const printer = printers.find((row) => row.id === job.printerId);
+        return <TableRow key={job.id}><TableCell className="font-medium">#{order?.number ?? "—"} · {t(stationKey(job.station))}</TableCell><TableCell>{printer?.name ?? "—"}</TableCell><TableCell>{job.status === "Printed" ? <Badge variant="success">{t("kitchen.tickets.printed")}</Badge> : <div className="space-y-1"><Badge variant="warning"><Clock /> {t("kitchen.tickets.waiting")}</Badge><p className="max-w-72 text-xs text-muted-foreground">{job.lastError ?? t("kitchen.tickets.waitingNote")}</p></div>}</TableCell><TableCell>{job.status === "Waiting" ? <Button size="sm" variant="outline" loading={busy === job.id} onClick={() => retry(job)}>{t("common.retry")}</Button> : null}</TableCell></TableRow>;
+      })}</TableBody></Table> : null}
+    </CardContent></Card>
+    {jobs.length ? <><div className="mt-6 flex flex-wrap items-center justify-between gap-3"><h2 className="text-sm font-semibold">{t("kitchen.tickets.printedTickets")}</h2><div className="flex items-center gap-1.5"><span className="text-xs text-muted-foreground">{t("kitchen.tickets.ticketLanguage")}</span>{(["ar", "en"] as const).map((value) => <Button key={value} variant={ticketLang === value ? "default" : "outline"} aria-pressed={ticketLang === value} onClick={() => setTicketLang(value)}>{t(`kitchen.tickets.${value === "ar" ? "arabic" : "english"}`)}</Button>)}</div></div><div className="mt-3 flex flex-wrap justify-center gap-6 rounded-xl bg-muted/40 p-6">{jobs.map((job) => {
+      const order = orders[job.orderId ?? ""];
+      return order ? <Ticket key={job.id} station={job.station} lines={ticketLines(job)} language={ticketLang} order={{ number: order.number, table: order.table ?? "—", time: new Date(job.createdAtUtc).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }} copy={job.isCopy ? { by: { en: "Manager", ar: "المدير" }, time: new Date(job.createdAtUtc).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), count: job.copyNumber } : undefined} /> : null;
+    })}</div></> : null}
+  </PreviewPage>;
 }

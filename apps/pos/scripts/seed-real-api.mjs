@@ -87,4 +87,22 @@ for (const staff of STAFF) {
   }
 }
 
+const printers = await call("GET", "/pos/printers", undefined, admin.token);
+let printer = printers.find((row) => row.name === "Development Kitchen Printer");
+if (!printer) {
+  printer = await call("POST", "/pos/printers", {
+    name: "Development Kitchen Printer",
+    address: "tcp://127.0.0.1:9100",
+    isOnline: true,
+    isActive: true,
+  }, admin.token);
+  console.info("printer created", printer.name);
+}
+const assignments = await call("GET", "/pos/printer-stations", undefined, admin.token);
+for (const station of ["Cashier", "Kitchen", "Bar", "Pickup"]) {
+  if (!assignments.some((row) => row.station === station)) {
+    await call("PUT", "/pos/printer-stations", { station, printerId: printer.id }, admin.token);
+  }
+}
+
 console.info("done. Branch MAIN; sign in as pos.manager / pos.cashier (", PASSWORD, "), manager PIN", PIN, "; admin: pos.admin");

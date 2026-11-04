@@ -20,6 +20,7 @@ export type MenuItem = {
   station: Station;
   taxRatePercent: number;
   isActive: boolean;
+  isSoldOut: boolean;
   sizes: MenuSize[];
   /** null = no picture. */
   imageId: string | null;
@@ -86,7 +87,7 @@ export type BulkPriceResult = {
 };
 
 /** What the item card edits. A size without `id` is new; an existing size missing here gets deactivated. */
-export type ItemDraft = Omit<MenuItem, "id" | "sizes" | "imageId"> & { sizes: { id?: string; nameEn: string; nameAr: string }[] };
+export type ItemDraft = Omit<MenuItem, "id" | "sizes" | "imageId" | "isSoldOut"> & { sizes: { id?: string; nameEn: string; nameAr: string }[] };
 
 export const IMAGE_TYPES = ["image/jpeg", "image/png"];
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
@@ -100,6 +101,7 @@ export const menuApi = {
     real.put<MenuCategory>(`/pos/menu/categories/${id}`, { nameEn, nameAr, sortOrder, isActive }),
 
   listItems: () => real.get<MenuItem[]>("/pos/menu/items"),
+  setSoldOut: (itemId: string, isSoldOut: boolean) => real.put<MenuItem>(`/pos/menu/items/${itemId}/sold-out`, { isSoldOut }),
   /** Every stock item, inactive ones too: the screen filters locally so typing doesn't wait on the server. */
   listStockItems: () => real.get<StockItem[]>("/pos/stock-items?includeInactive=true"),
   /** JPEG or PNG, at most `MAX_IMAGE_BYTES`. */
