@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Bike, Lock, Minus, Plus, Search, ShoppingBag, Smartphone, Trash2, UserRound, UtensilsCrossed } from "lucide-react";
+import { Bike, Lock, Minus, Plus, Search, ShoppingBag, Smartphone, Trash2, TriangleAlert, UserRound, UtensilsCrossed, X } from "lucide-react";
 import {
   Badge,
   Button,
@@ -33,6 +33,7 @@ import { usePosTranslation } from "@/lib/use-pos-translation";
 import { touch } from "@/lib/touch";
 import { AdminPage, attempt, QueryView, useBranchQuery } from "@/app/admin/admin-query";
 import { APPS, useLabel } from "../menu/_parts";
+import { ORDER as KITCHEN_DEMO_ORDER, stationKey } from "../kitchen/_parts";
 
 /* ------------------------------------------------------------------ */
 /* POS-E3 order screen (POS-3.1 to POS-3.6). Menu, prices, zones,      */
@@ -219,6 +220,9 @@ function OrderScreen({ menu }: { menu: Menu }) {
   const [searching, setSearching] = useState(false);
   const [sizing, setSizing] = useState<MenuItem | null>(null);
   const [sending, setSending] = useState(false);
+  // illustrative only: this demo order/_parts data has no shared backend with the kitchen screens,
+  // so this banner does not react to what actually happens on the Tickets print queue (POS-4.2).
+  const [kitchenAlertDismissed, setKitchenAlertDismissed] = useState(false);
 
   const money = (n: number) => `EGP ${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const locked = isChannelLocked(lines);
@@ -333,6 +337,29 @@ function OrderScreen({ menu }: { menu: Menu }) {
 
   return (
     <>
+      {!kitchenAlertDismissed ? (
+        <div className="mb-4 flex items-start justify-between gap-3 rounded-xl border border-warning/15 bg-warning/[0.05] p-3 text-sm">
+          <div className="flex items-start gap-2">
+            <TriangleAlert className="mt-0.5 size-4 text-warning-foreground" />
+            <div>
+              <p className="font-semibold text-warning-foreground">{t("order.kitchenAlert.title")}</p>
+              <p className="text-muted-foreground">
+                {t("order.kitchenAlert.desc", {
+                  number: KITCHEN_DEMO_ORDER.number,
+                  table: KITCHEN_DEMO_ORDER.table,
+                  station: t(stationKey("Bar")),
+                })}
+              </p>
+              <a href="/preview/kitchen/tickets" className="font-medium text-primary underline-offset-4 hover:underline">
+                {t("order.kitchenAlert.link")}
+              </a>
+            </div>
+          </div>
+          <Button variant="ghost" size="icon-sm" aria-label={t("common.close")} onClick={() => setKitchenAlertDismissed(true)}>
+            <X />
+          </Button>
+        </div>
+      ) : null}
       {/* POS-3.1: big channel tabs, locked after the first item */}
       <div role="tablist" aria-label={t("order.channel")} className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         {PRIMARY_CHANNELS.map(({ id, icon: Icon }) => {

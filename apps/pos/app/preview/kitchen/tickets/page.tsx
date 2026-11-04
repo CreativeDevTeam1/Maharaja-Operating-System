@@ -1,13 +1,19 @@
 "use client";
 
 import * as React from "react";
-import { Clock, ReceiptText } from "lucide-react";
+import { Clock, RefreshCw, ReceiptText, TriangleAlert } from "lucide-react";
 import {
   Badge,
+  Button,
   Card,
   CardContent,
   CardHeader,
   CardTitle,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Table,
   TableBody,
   TableCell,
@@ -16,6 +22,7 @@ import {
   TableRow,
 } from "@maharaja/ui";
 import { PreviewPage } from "@/components/preview-page";
+import { touch } from "@/lib/touch";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { DEFAULT_LANGUAGE, DEFAULT_SETUP, ORDER, pick, PRINTERS, stationKey, Ticket } from "../_parts";
 
@@ -33,8 +40,47 @@ const ROUTED = (["Kitchen", "Bar"] as const).map((station) => ({
   ticketLang: DEFAULT_LANGUAGE[station],
 }));
 
+type StationId = (typeof ROUTED)[number]["station"];
+type JobStatus = "printed" | "waiting" | "failed";
+type Job = { status: JobStatus; attempts: number; since: number; printerId: string };
+
+/** After this many failed retries on the same printer, the ticket is marked Failed. Demo data only. */
+const MAX_ATTEMPTS = 3;
+
+function initialJobs(): Record<StationId, Job> {
+  const jobs = {} as Record<StationId, Job>;
+  for (const { station, printer } of ROUTED) {
+    jobs[station] = { status: printer.online ? "printed" : "waiting", attempts: 0, since: Date.now(), printerId: printer.id };
+  }
+  return jobs;
+}
+
 export default function TicketsPreview() {
   const { t, language } = usePosTranslation();
+  const [jobs, setJobs] = React.useState<Record<StationId, Job>>(initialJobs);
+  const [now, setNow] = React.useState(() => Date.now());
+
+  // ticks every second so the "waiting Xs" text stays live. Demo data only.
+  React.useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const waitSeconds = (since: number) => Math.max(0, Math.floor((now - since) / 1000));
+
+  const retry = (station: StationId) => {
+    setJobs((prev) => {
+      const job = prev[station];
+      const printer = PRINTERS.find((p) => p.id === job.printerId);
+      const attempts = job.attempts + 1;
+      if (printer?.online) return { ...prev, [station]: { ...job, attempts, status: "printed" } };
+      return { ...prev, [station]: { ...job, attempts, status: attempts >= MAX_ATTEMPTS ? "failed" : "waiting" } };
+    });
+  };
+
+  const printOnAnother = (station: StationId, printerId: string) => {
+    setJobs((prev) => ({ ...prev, [station]: { ...prev[station], status: "printed", printerId, since: Date.now() } }));
+  };
 
   return (
     <PreviewPage
@@ -89,26 +135,71 @@ export default function TicketsPreview() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {ROUTED.map(({ station, printer }) => (
-                  <TableRow key={station}>
-                    <TableCell className="font-medium">
-                      #{ORDER.number} · {t(stationKey(station))}
-                    </TableCell>
-                    <TableCell>{pick(printer.name, language)}</TableCell>
-                    <TableCell>
-                      {printer.online ? (
-                        <Badge variant="success">{t("kitchen.tickets.printed")}</Badge>
-                      ) : (
-                        <div className="space-y-1">
-                          <Badge variant="warning">
-                            <Clock /> {t("kitchen.tickets.waiting")}
-                          </Badge>
-                          <p className="max-w-56 text-xs whitespace-normal text-muted-foreground">{t("kitchen.tickets.waitingNote")}</p>
-                        </div>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
+                {ROUTED.map(({ station }) => {
+                  const job = jobs[station];
+                  const printer = PRINTERS.find((p) => p.id === job.printerId)!;
+                  const otherOnline = PRINTERS.filter((p) => p.online && p.id !== job.printerId);
+                  return (
+                    <TableRow key={station}>
+                      <TableCell className="font-medium">
+                        #{ORDER.number} · {t(stationKey(station))}
+                      </TableCell>
+                      <TableCell>
+                        {pick(printer.name, language)}
+                        {job.printerId !== DEFAULT_SETUP[station] ? (
+                          <p className="text-xs text-muted-foreground">{t("kitchen.tickets.printedVia", { printer: pick(printer.name, language) })}</p>
+                        ) : null}
+                      </TableCell>
+                      <TableCell>
+                        {job.status === "printed" ? (
+                          <Badge variant="success">{t("kitchen.tickets.printed")}</Badge>
+                        ) : (
+                          <div className="space-y-2">
+                            {job.status === "waiting" ? (
+                              <>
+                                <Badge variant="warning">
+                                  <Clock /> {t("kitchen.tickets.waiting")}
+                                </Badge>
+                                <p className="max-w-56 text-xs whitespace-normal text-muted-foreground">
+                                  {t("kitchen.tickets.waitingSince", { seconds: String(waitSeconds(job.since)) })} ·{" "}
+                                  {t("kitchen.tickets.attempt", { n: String(job.attempts), max: String(MAX_ATTEMPTS) })}
+                                </p>
+                              </>
+                            ) : (
+                              <>
+                                <Badge variant="destructive">
+                                  <TriangleAlert /> {t("kitchen.tickets.failed")}
+                                </Badge>
+                                <p className="max-w-56 text-xs whitespace-normal text-muted-foreground">
+                                  {t("kitchen.tickets.failedNote", { max: String(MAX_ATTEMPTS) })}
+                                </p>
+                              </>
+                            )}
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Button variant="outline" className={touch.control} onClick={() => retry(station)}>
+                                <RefreshCw /> {t("common.retry")}
+                              </Button>
+                              {otherOnline.length > 0 ? (
+                                <Select onValueChange={(v) => printOnAnother(station, v)}>
+                                  <SelectTrigger aria-label={t("kitchen.tickets.printOnAnother")} className={`w-40 ${touch.control}`}>
+                                    <SelectValue placeholder={t("kitchen.tickets.printOnAnother")} />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {otherOnline.map((p) => (
+                                      <SelectItem key={p.id} value={p.id}>
+                                        {pick(p.name, language)}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              ) : null}
+                            </div>
+                          </div>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           </CardContent>
