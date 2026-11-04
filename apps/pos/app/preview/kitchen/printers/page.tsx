@@ -134,6 +134,10 @@ export default function PrintersPreview() {
                     <SelectContent>
                       {PRINTERS.map((p) => (
                         <SelectItem key={p.id} value={p.id}>
+                          <span
+                            aria-hidden
+                            className={`inline-block size-2 shrink-0 rounded-full ${p.online ? "bg-success" : "bg-danger"}`}
+                          />
                           {pick(p.name, language)} <span dir="ltr" className="text-xs text-muted-foreground">{p.address}</span>
                         </SelectItem>
                       ))}
@@ -165,6 +169,10 @@ export default function PrintersPreview() {
                       <SelectItem value="none">{t("kitchen.printers.noBackup")}</SelectItem>
                       {PRINTERS.filter((p) => p.id !== setup[id]).map((p) => (
                         <SelectItem key={p.id} value={p.id}>
+                          <span
+                            aria-hidden
+                            className={`inline-block size-2 shrink-0 rounded-full ${p.online ? "bg-success" : "bg-danger"}`}
+                          />
                           {pick(p.name, language)} <span dir="ltr" className="text-xs text-muted-foreground">{p.address}</span>
                         </SelectItem>
                       ))}
