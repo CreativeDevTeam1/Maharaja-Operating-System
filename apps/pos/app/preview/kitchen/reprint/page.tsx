@@ -51,12 +51,19 @@ const SENT: { station: Station; time: string }[] = [
 
 type Copy = { station: Station; count: number; by: Text; time: string };
 
+// why the ticket is printed again: the audit log already has who and when, this is the why
+const REASONS = ["paperJam", "lost", "kitchenAsked"] as const;
+type Reason = (typeof REASONS)[number];
+
 export default function ReprintPreview() {
   const { t, language } = usePosTranslation();
   const [role, setRole] = React.useState<Role>("cashier");
   const [confirming, setConfirming] = React.useState<Station | null>(null);
   const [copies, setCopies] = React.useState<Partial<Record<Station, number>>>({});
   const [lastCopy, setLastCopy] = React.useState<Copy | null>(null);
+  const [reason, setReason] = React.useState<Reason | null>(null);
+  const [reasonError, setReasonError] = React.useState(false);
+  const [reasons, setReasons] = React.useState<Partial<Record<Station, Reason>>>({});
   // a waiting ticket sent to another printer instead (same as on the Tickets screen)
   const [rerouted, setRerouted] = React.useState<Partial<Record<Station, string>>>({});
   const current = ROLES.find((r) => r.id === role)!;
@@ -69,7 +76,15 @@ export default function ReprintPreview() {
     notify.warning(t("kitchen.reprint.stillOff", { printer: pick(printer.name, language) }));
   }
 
+  function ask(station: Station) {
+    setReason(null);
+    setReasonError(false);
+    setConfirming(station);
+  }
+
   function reprint(station: Station) {
+    if (!reason) return setReasonError(true);
+    setReasons((r) => ({ ...r, [station]: reason }));
     const count = (copies[station] ?? 0) + 1;
     setCopies((c) => ({ ...c, [station]: count }));
     setLastCopy({ station, count, by: current.user, time: "13:55" });
@@ -124,6 +139,7 @@ export default function ReprintPreview() {
                         {t(waiting ? "kitchen.reprint.notPrinted" : "kitchen.reprint.sentAt", { table: ORDER.table, time })}
                         {rerouted[station] ? ` · ${t("kitchen.tickets.printedVia", { printer: pick(printer.name, language) })}` : ""}
                         {copies[station] ? ` · ${t("kitchen.reprint.copies", { n: copies[station] })}` : ""}
+                        {reasons[station] ? ` · ${t(`kitchen.reprint.reason.${reasons[station]}`)}` : ""}
                       </p>
                       {waiting ? <p className="max-w-80 text-xs text-muted-foreground">{t("kitchen.reprint.waitingNote")}</p> : null}
                     </div>
@@ -155,7 +171,7 @@ export default function ReprintPreview() {
                       </div>
                     ) : current.canReprint ? (
                       /* hidden, not disabled, for roles without reprint permission (POS-4.4) */
-                      <Button variant="outline" className={touch.control} onClick={() => setConfirming(station)}>
+                      <Button variant="outline" className={touch.control} onClick={() => ask(station)}>
                         <RotateCcw /> {t("kitchen.reprint.button")}
                       </Button>
                     ) : null}
@@ -196,6 +212,33 @@ export default function ReprintPreview() {
               {t("kitchen.reprint.confirmDesc", { ticket: confirming ? `#${ORDER.number} · ${t(stationKey(confirming))}` : "" })}
             </DialogDescription>
           </DialogHeader>
+          <div className="space-y-1.5">
+            <p id="reprint-reason" className="text-sm font-medium">
+              {t("kitchen.reprint.reasonLabel")}
+            </p>
+            <div role="radiogroup" aria-labelledby="reprint-reason" className="grid gap-2">
+              {REASONS.map((r) => (
+                <Button
+                  key={r}
+                  role="radio"
+                  aria-checked={reason === r}
+                  variant={reason === r ? "default" : "outline"}
+                  className={`justify-start ${touch.control}`}
+                  onClick={() => {
+                    setReason(r);
+                    setReasonError(false);
+                  }}
+                >
+                  {t(`kitchen.reprint.reason.${r}`)}
+                </Button>
+              ))}
+            </div>
+            {reasonError ? (
+              <p role="alert" className="text-xs text-danger-foreground">
+                {t("kitchen.reprint.needReason")}
+              </p>
+            ) : null}
+          </div>
           <Badge variant="warning" className="w-fit">
             {t("kitchen.reprint.markedCopy")}
           </Badge>
