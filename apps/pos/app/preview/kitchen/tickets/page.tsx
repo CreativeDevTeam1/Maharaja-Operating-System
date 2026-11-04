@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Clock, RefreshCw, ReceiptText, TriangleAlert } from "lucide-react";
+import { Clock, PrinterX, RefreshCw, ReceiptText, TriangleAlert } from "lucide-react";
 import {
   Badge,
   Button,
@@ -9,6 +9,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  ErrorState,
   Select,
   SelectContent,
   SelectItem,
@@ -59,17 +60,40 @@ type Job = { status: JobStatus; attempts: number; since: number; printerId: stri
 /** After this many failed retries on the same printer, the ticket is marked Failed. Demo data only. */
 const MAX_ATTEMPTS = 3;
 
-function initialJobs(): Record<StationId, Job> {
+/** `failed`: start with the offline printer's ticket already past its retries, to review the failure. */
+function initialJobs(failed: boolean): Record<StationId, Job> {
   const jobs = {} as Record<StationId, Job>;
   for (const { station, printer } of ROUTED) {
-    jobs[station] = { status: printer.online ? "printed" : "waiting", attempts: 0, since: Date.now(), printerId: printer.id };
+    const status: JobStatus = printer.online ? "printed" : failed ? "failed" : "waiting";
+    jobs[station] = { status, attempts: status === "failed" ? MAX_ATTEMPTS : 0, since: Date.now(), printerId: printer.id };
   }
   return jobs;
 }
 
 export default function TicketsPreview() {
+  const { t } = usePosTranslation();
+  return (
+    <PreviewPage
+      appNameKey="nav.kitchen"
+      back={{ href: "/preview/kitchen", label: t("common.backToKitchen") }}
+      next={{ href: "/preview/kitchen/unavailable", label: t("kitchen.hub.unavailable") }}
+      title={t("kitchen.tickets.title")}
+      subtitle={t("kitchen.tickets.subtitle")}
+      emptyIcon={ReceiptText}
+      emptyTitle={t("kitchen.tickets.emptyTitle")}
+      emptyDesc={t("kitchen.tickets.emptyDesc")}
+      width="max-w-7xl"
+      // "couldn't load this screen" is not the failure that matters on a busy line: a ticket that didn't print is
+      extraState={{ label: t("kitchen.tickets.failedState"), content: <TicketsScreen failed /> }}
+    >
+      <TicketsScreen />
+    </PreviewPage>
+  );
+}
+
+function TicketsScreen({ failed = false }: { failed?: boolean }) {
   const { t, language } = usePosTranslation();
-  const [jobs, setJobs] = React.useState<Record<StationId, Job>>(initialJobs);
+  const [jobs, setJobs] = React.useState<Record<StationId, Job>>(() => initialJobs(failed));
   const [now, setNow] = React.useState(() => Date.now());
 
   // ticks every second so the "waiting Xs" text stays live. Demo data only.
@@ -94,18 +118,51 @@ export default function TicketsPreview() {
     setJobs((prev) => ({ ...prev, [station]: { ...prev[station], status: "printed", printerId, since: Date.now() } }));
   };
 
+  // a ticket that didn't print means a station that never got the order: say so at the top, with the fix
+  const failedJobs = ROUTED.filter(({ station }) => jobs[station].status === "failed");
+
   return (
-    <PreviewPage
-      appNameKey="nav.kitchen"
-      back={{ href: "/preview/kitchen", label: t("common.backToKitchen") }}
-      next={{ href: "/preview/kitchen/unavailable", label: t("kitchen.hub.unavailable") }}
-      title={t("kitchen.tickets.title")}
-      subtitle={t("kitchen.tickets.subtitle")}
-      emptyIcon={ReceiptText}
-      emptyTitle={t("kitchen.tickets.emptyTitle")}
-      emptyDesc={t("kitchen.tickets.emptyDesc")}
-      width="max-w-7xl"
-    >
+    <>
+      {failedJobs.map(({ station, lines }) => {
+        const job = jobs[station];
+        const printer = PRINTERS.find((p) => p.id === job.printerId)!;
+        const others = PRINTERS.filter((p) => p.online && p.id !== job.printerId);
+        return (
+          <ErrorState
+            key={station}
+            icon={PrinterX}
+            className="mb-5 p-6"
+            title={t("kitchen.tickets.failedTitle", { ticket: `#${ORDER.number} · ${t(stationKey(station))}` })}
+            description={
+              <>
+                {t("kitchen.tickets.failedImpact", { max: MAX_ATTEMPTS, printer: pick(printer.name, language), station: t(stationKey(station)) })}{" "}
+                <span className="font-semibold text-foreground">{lines.map((l) => `${l.qty}× ${pick(l.name, language)}`).join("، ")}</span>
+              </>
+            }
+            action={
+              <>
+                <Button variant="outline" className={touch.control} onClick={() => retry(station)}>
+                  <RefreshCw /> {t("common.retry")}
+                </Button>
+                {others.length > 0 ? (
+                  <Select onValueChange={(v) => printOnAnother(station, v)}>
+                    <SelectTrigger aria-label={t("kitchen.tickets.printOnAnother")} className={`w-48 bg-background ${touch.control}`}>
+                      <SelectValue placeholder={t("kitchen.tickets.printOnAnother")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {others.map((p) => (
+                        <SelectItem key={p.id} value={p.id}>
+                          {pick(p.name, language)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : null}
+              </>
+            }
+          />
+        );
+      })}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         {/* the order as the cashier sent it, with the station each line goes to */}
         <Card>
@@ -250,6 +307,6 @@ export default function TicketsPreview() {
           </div>
         ))}
       </div>
-    </PreviewPage>
+    </>
   );
 }
