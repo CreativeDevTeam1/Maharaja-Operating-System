@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Ban, Minus, Plus, Repeat, UtensilsCrossed, XCircle } from "lucide-react";
+import { Ban, Minus, Plus, Repeat, Trash2, UtensilsCrossed, XCircle } from "lucide-react";
 import {
   Badge,
   Button,
@@ -34,7 +34,7 @@ import { DEFAULT_LANGUAGE, ORDER, pick, stationKey, Ticket, type Text, type Tick
 /* ------------------------------------------------------------------ */
 /* POS-4.3 The kitchen or the bar cannot make an item. Sold-out items  */
 /* are greyed out on every terminal of the branch. A line that can't   */
-/* be made is cancelled without waste, swapped for a substitute from   */
+/* be made is cancelled (with or without waste), swapped for one from  */
 /* the same station, or its item is marked sold out. A substitute, a   */
 /* sold-out mark and undoing one need a manager. Sold-out marks clear  */
 /* when the next business day starts. Every case is audited. Demo.     */
@@ -62,7 +62,8 @@ const MAX_TRIES = 5;
 const DAY_START = "06:00";
 const clock = () => new Date().toTimeString().slice(0, 5);
 
-type Choice = "cancel" | "substitute" | "soldOut";
+// "waste": the kitchen had already made it, so it is cancelled and recorded as waste
+type Choice = "cancel" | "waste" | "substitute" | "soldOut";
 /** `count` is how many of the line it covers ("1 of 2"); `delta` is what it changes on the bill. */
 type Outcome = { kind: Choice; count: number; delta: number; at: string; substitute?: Text; approver?: Text };
 /** Who approved a sold-out mark, and when. */
@@ -70,6 +71,7 @@ type SoldOutMark = { by: Text; at: string };
 
 const CHOICES: { id: Choice; icon: React.ElementType }[] = [
   { id: "cancel", icon: XCircle },
+  { id: "waste", icon: Trash2 },
   { id: "substitute", icon: Repeat },
   { id: "soldOut", icon: Ban },
 ];
@@ -165,7 +167,7 @@ function CantMakeDialog({
   function confirm() {
     if (!choice) return setError(t("kitchen.cant.needChoice"));
     const at = clock();
-    if (choice === "cancel") return onDone({ kind: "cancel", count, delta: -count * price, at });
+    if (choice === "cancel" || choice === "waste") return onDone({ kind: choice, count, delta: -count * price, at });
     if (choice === "substitute" && !picked) return setError(t("kitchen.cant.needSubstitute"));
     // a substitute and a sold-out mark both need a manager
     const result = approval.check();
@@ -483,7 +485,7 @@ export default function UnavailablePreview() {
                         lines={slipLines(index, o)}
                         order={{ ...ORDER, time: o.at }}
                         language={DEFAULT_LANGUAGE[station]}
-                        notice={o.kind === "substitute" ? "change" : "cancel"}
+                        notice={o.kind === "substitute" ? "change" : o.kind === "waste" ? "waste" : "cancel"}
                       />
                     );
                   })}
