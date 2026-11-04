@@ -33,6 +33,9 @@ export const PRINTERS: Printer[] = [
 
 export const DEFAULT_SETUP: Record<Station, string> = { Cashier: "p1", Kitchen: "p2", Bar: "p3", Pickup: "p4" };
 
+// empty means "no backup chosen" for that station
+export const DEFAULT_BACKUP: Record<Station, string> = { Cashier: "", Kitchen: "", Bar: "", Pickup: "" };
+
 export type TicketLine = { qty: number; name: Text; size?: Text; note?: Text; station: Station };
 
 /** A mixed dine-in order: kitchen and bar items, two with notes. */

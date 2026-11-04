@@ -8,6 +8,14 @@ import {
   Button,
   Card,
   CardContent,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Label,
   notify,
   Select,
   SelectContent,
@@ -19,7 +27,7 @@ import type { Station } from "@/lib/menu-api";
 import { PreviewPage } from "@/components/preview-page";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { touch } from "@/lib/touch";
-import { DEFAULT_SETUP, pick, PRINTERS, STATIONS, stationKey } from "../_parts";
+import { DEFAULT_BACKUP, DEFAULT_SETUP, pick, PRINTERS, STATIONS, stationKey } from "../_parts";
 
 /* ------------------------------------------------------------------ */
 /* POS-4.1 Printer and station setup per branch. Four fixed stations;  */
@@ -32,9 +40,14 @@ export default function PrintersPreview() {
   const { t, language } = usePosTranslation();
   const [setup, setSetup] = React.useState(DEFAULT_SETUP);
   const [saved, setSaved] = React.useState(DEFAULT_SETUP);
+  // each station can name a backup printer, used if its own printer is offline when we save
+  const [backup, setBackup] = React.useState(DEFAULT_BACKUP);
+  const [savedBackup, setSavedBackup] = React.useState(DEFAULT_BACKUP);
   const [busy, setBusy] = React.useState<Station | null>(null);
   const [results, setResults] = React.useState<Partial<Record<Station, Result>>>({});
-  const dirty = STATIONS.some(({ id }) => setup[id] !== saved[id]);
+  // stations we're about to save with an offline printer and no backup; non-empty opens the warning dialog
+  const [warnStations, setWarnStations] = React.useState<Station[]>([]);
+  const dirty = STATIONS.some(({ id }) => setup[id] !== saved[id] || backup[id] !== savedBackup[id]);
 
   function test(station: Station) {
     const printer = PRINTERS.find((p) => p.id === setup[station])!;
@@ -53,9 +66,23 @@ export default function PrintersPreview() {
     }, 900);
   }
 
-  function save() {
+  function doSave() {
     setSaved(setup);
+    setSavedBackup(backup);
     notify.success(t("common.saved"));
+    setWarnStations([]);
+  }
+
+  function save() {
+    const atRisk = STATIONS.filter(({ id }) => {
+      const printer = PRINTERS.find((p) => p.id === setup[id])!;
+      return !printer.online && !backup[id];
+    }).map(({ id }) => id);
+    if (atRisk.length > 0) {
+      setWarnStations(atRisk);
+      return;
+    }
+    doSave();
   }
 
   return (
@@ -119,6 +146,36 @@ export default function PrintersPreview() {
                 <Button variant="outline" loading={busy === id} onClick={() => test(id)}>
                   {t("kitchen.printers.test")}
                 </Button>
+                <div className="flex flex-wrap items-center gap-2 sm:col-span-3">
+                  <Label htmlFor={`backup-${id}`} className="text-xs font-medium text-muted-foreground">
+                    {t("kitchen.printers.backup")}
+                  </Label>
+                  <Select
+                    value={backup[id] || "none"}
+                    onValueChange={(v) => setBackup((b) => ({ ...b, [id]: v === "none" ? "" : v }))}
+                  >
+                    <SelectTrigger
+                      id={`backup-${id}`}
+                      aria-label={t("kitchen.printers.backupFor", { station: t(stationKey(id)) })}
+                      className={`w-56 ${touch.comfortable}`}
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">{t("kitchen.printers.noBackup")}</SelectItem>
+                      {PRINTERS.filter((p) => p.id !== setup[id]).map((p) => (
+                        <SelectItem key={p.id} value={p.id}>
+                          {pick(p.name, language)} <span dir="ltr" className="text-xs text-muted-foreground">{p.address}</span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {!printer.online && !backup[id] ? (
+                    <span className="flex items-center gap-1 text-xs text-danger-foreground">
+                      <TriangleAlert className="size-3.5 shrink-0" /> {t("kitchen.printers.offlineNoBackup")}
+                    </span>
+                  ) : null}
+                </div>
                 {result ? (
                   <p
                     role="status"
@@ -143,6 +200,29 @@ export default function PrintersPreview() {
           {t("common.save")}
         </Button>
       </div>
+
+      <Dialog open={warnStations.length > 0} onOpenChange={(open) => !open && setWarnStations([])}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("kitchen.printers.saveWarningTitle")}</DialogTitle>
+            <DialogDescription>{t("kitchen.printers.saveWarningDesc")}</DialogDescription>
+          </DialogHeader>
+          <ul className="space-y-1.5 text-sm">
+            {warnStations.map((id) => (
+              <li key={id} className="flex items-center gap-1.5">
+                <TriangleAlert className="size-3.5 shrink-0 text-danger-foreground" />
+                {t(stationKey(id))}
+              </li>
+            ))}
+          </ul>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">{t("common.cancel")}</Button>
+            </DialogClose>
+            <Button onClick={doSave}>{t("kitchen.printers.saveAnyway")}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </PreviewPage>
   );
 }
