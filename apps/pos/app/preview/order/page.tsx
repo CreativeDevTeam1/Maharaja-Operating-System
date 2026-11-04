@@ -107,15 +107,23 @@ function Field({ label, htmlFor, children }: { label: string; htmlFor: string; c
 function CustomerSearch({ open, onOpenChange, onPick }: { open: boolean; onOpenChange: (open: boolean) => void; onPick: (c: Customer) => void }) {
   const { t } = usePosTranslation();
   const [query, setQuery] = useState("");
-  const [matches, setMatches] = useState<Customer[]>([]);
+  const [found, setFound] = useState<Customer[]>([]);
+  const digits = digitsOf(query);
+  // the branch API only searches 3 or more digits (POS-3.4); asking with fewer is a 400
+  const searchable = digits.length >= 3;
+  const matches = searchable ? found : [];
 
   useEffect(() => {
+    if (!searchable) return;
     let live = true;
-    void orderApi.findCustomers(query).then((list) => live && setMatches(list));
+    orderApi.findCustomers(digits).then(
+      (list) => live && setFound(list),
+      () => live && setFound([]),
+    );
     return () => {
       live = false;
     };
-  }, [query]);
+  }, [digits, searchable]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -154,7 +162,7 @@ function CustomerSearch({ open, onOpenChange, onPick }: { open: boolean; onOpenC
               </li>
             ))}
           </ul>
-        ) : digitsOf(query).length >= 3 ? (
+        ) : searchable ? (
           <p className="text-xs text-muted-foreground">{t("order.noMatch")}</p>
         ) : null}
         <DialogFooter>
@@ -259,9 +267,13 @@ function OrderScreen({ menu }: { menu: Menu }) {
   useEffect(() => {
     if (digits.length !== 11) return;
     let live = true;
-    void orderApi.findCustomers(digits).then((list) => {
-      if (live && list.some((c) => c.phone === digits)) setKnownPhone(digits);
-    });
+    // a failed lookup only means we can't tell it's a returning customer, so it is ignored
+    orderApi.findCustomers(digits).then(
+      (list) => {
+        if (live && list.some((c) => c.phone === digits)) setKnownPhone(digits);
+      },
+      () => {},
+    );
     return () => {
       live = false;
     };
