@@ -1,6 +1,6 @@
 "use client";
 
-import { Lock, Palette } from "lucide-react";
+import { Lock } from "lucide-react";
 import { Button, Card, CardContent, CardHeader, CardTitle, EmptyState, ErrorState, Skeleton } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import { usePosTranslation } from "@/lib/use-pos-translation";
@@ -39,9 +39,6 @@ export default function DesignSystemPreview() {
       back={{ href: "/preview/platform", label: t("common.backToPlatform") }}
       title={t("ds.title")}
       subtitle={t("ds.subtitle")}
-      emptyIcon={Palette}
-      emptyTitle={t("ds.emptyTitle")}
-      emptyDesc={t("ds.emptyDesc")}
     >
       <div className="space-y-4">
         <Section title={t("ds.colors")} desc={t("ds.colors.desc")}>

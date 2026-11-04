@@ -17,6 +17,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  DataTablePagination,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import { can } from "@/lib/auth";
@@ -24,6 +25,7 @@ import { menuApi, type BulkPriceRequest, type BulkPriceResult, type Channel, typ
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { touch } from "@/lib/touch";
 import { AdminPage, QueryView, useBranchQuery } from "@/app/admin/admin-query";
+import { usePagination } from "@/lib/use-pagination";
 import { Field, money, useColumnTitle, useLabel } from "../_parts";
 
 /* ------------------------------------------------------------------ */
@@ -64,6 +66,7 @@ function Wizard({ scope }: { scope: Scope }) {
   const [negative, setNegative] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [result, setResult] = React.useState<BulkPriceResult | null>(null);
+  const { pageItems, pagination } = usePagination(result?.changes ?? []);
 
   const amount = Number(value);
   const toggle = <T,>(list: T[], id: T, on: boolean) => (on ? [...new Set([...list, id])] : list.filter((x) => x !== id));
@@ -268,7 +271,7 @@ function Wizard({ scope }: { scope: Scope }) {
                 {changeText} · {t("menu.bulk.lineCount", { n: count })}
               </p>
               {result.sizesWithoutPrice > 0 ? <p className="text-xs text-muted-foreground">{t("menu.bulk.skipped", { n: result.sizesWithoutPrice })}</p> : null}
-              <div className="max-h-96 overflow-auto">
+              <div className="overflow-x-auto">
                 <Table layout="content">
                   <TableHeader>
                     <TableRow>
@@ -280,7 +283,7 @@ function Wizard({ scope }: { scope: Scope }) {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {result.changes.map((c) => {
+                    {pageItems.map((c) => {
                       const item = itemOf(c.itemId);
                       return (
                         <TableRow key={`${c.sizeId}|${c.channel}|${c.appCode}`}>
@@ -298,6 +301,7 @@ function Wizard({ scope }: { scope: Scope }) {
                     })}
                   </TableBody>
                 </Table>
+                <DataTablePagination {...pagination} />
               </div>
               <div className="flex justify-between gap-2">
                 <Button variant="outline" className={touch.comfortable} onClick={() => setStep("scope")}>
@@ -379,7 +383,6 @@ export default function BulkUpdatePage() {
     <AdminPage
       title={t("menu.bulk.title")}
       subtitle={t("menu.bulk.subtitle")}
-      query={scope}
       permission={can("prices.manage")}
       back={{ href: "/preview/menu", label: t("common.backToMenu") }}
       next={{ href: "/preview/menu/settings", label: t("menu.hub.settings") }}

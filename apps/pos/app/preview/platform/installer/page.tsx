@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { CheckCircle2, Circle, Loader2, TriangleAlert, Wrench, XCircle } from "lucide-react";
+import { CheckCircle2, Circle, Loader2, TriangleAlert, XCircle } from "lucide-react";
 import { Button, Card, CardContent, Input, Label } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import { usePosTranslation } from "@/lib/use-pos-translation";
@@ -60,9 +60,6 @@ export default function InstallerPreview() {
       title={t("inst.title")}
       subtitle={t("inst.subtitle")}
       width="max-w-xl"
-      emptyIcon={Wrench}
-      emptyTitle={t("inst.emptyTitle")}
-      emptyDesc={t("inst.emptyDesc")}
     >
       <ol className="mb-4 flex items-center gap-2 text-xs font-medium" aria-label={t("inst.title")}>
         {(["step1", "step2", "step3"] as const).map((key, i) => (

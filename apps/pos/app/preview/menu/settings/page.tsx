@@ -148,7 +148,6 @@ export default function SettingsPage() {
     <AdminPage
       title={t("menu.settings.title")}
       subtitle={t("menu.settings.subtitle")}
-      query={settings}
       permission={can("settings.read")}
       back={{ href: "/preview/menu", label: t("common.backToMenu") }}
       next={{ href: "/preview/menu/delivery-zones", label: t("menu.hub.zones") }}

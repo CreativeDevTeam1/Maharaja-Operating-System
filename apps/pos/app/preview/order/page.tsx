@@ -661,7 +661,6 @@ function OrderPage() {
       appName={t("nav.newOrder")}
       title={t("order.title")}
       subtitle={t("order.subtitle")}
-      query={query}
       permission={can("order.create")}
       back={{ href: "/preview", label: t("common.backToNewOrder") }}
       width="max-w-7xl"

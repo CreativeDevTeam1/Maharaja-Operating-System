@@ -27,6 +27,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  DataTablePagination,
 } from "@maharaja/ui";
 import { can } from "@/lib/auth";
 import { branchApi, type PosUser } from "@/lib/branch-api";
@@ -34,6 +35,7 @@ import { Can } from "@/lib/guards";
 import { POS_ROLES } from "@/lib/permissions";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { AdminPage, attempt, QueryView, useBranchQuery } from "@/app/admin/admin-query";
+import { usePagination } from "@/lib/use-pagination";
 
 type Draft = { id: string | null; name: string; username: string; email: string; password: string; roleId: string };
 
@@ -46,6 +48,7 @@ function UserGrid({ users, onChange }: { users: PosUser[]; onChange: (users: Pos
   const [busy, setBusy] = React.useState(false);
   const [query, setQuery] = React.useState("");
   const visible = users.filter((u) => `${u.name} ${u.username}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const { pageItems, pagination } = usePagination(visible);
 
   const roleLabel = (name: string) => {
     const text = t(`role.${name}`);
@@ -116,7 +119,7 @@ function UserGrid({ users, onChange }: { users: PosUser[]; onChange: (users: Pos
               </TableRow>
             </TableHeader>
             <TableBody>
-              {visible.map((user) => (
+              {pageItems.map((user) => (
                 <TableRow key={user.id}>
                   <TableCell>
                     <div className="font-medium">{user.name}</div>
@@ -138,7 +141,7 @@ function UserGrid({ users, onChange }: { users: PosUser[]; onChange: (users: Pos
               ))}
             </TableBody>
           </Table>
-          {visible.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">{t("users.noMatch")}</p> : null}
+          {visible.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">{t("users.noMatch")}</p> : <DataTablePagination {...pagination} />}
         </CardContent>
       </Card>
 
@@ -208,13 +211,11 @@ function UserGrid({ users, onChange }: { users: PosUser[]; onChange: (users: Pos
 export default function UsersPage() {
   const { t } = usePosTranslation();
   const users = useBranchQuery(branchApi.listUsers);
-  const query = { reload: users.reload };
 
   return (
     <AdminPage
       title={t("users.title")}
       subtitle={t("users.subtitle")}
-      query={query}
       permission={can("admin.users")}
       back={{ href: "/preview/admin", label: t("common.backToAdmin") }}
       next={{ href: "/preview/admin/roles", label: t("admin.hub.roles") }}

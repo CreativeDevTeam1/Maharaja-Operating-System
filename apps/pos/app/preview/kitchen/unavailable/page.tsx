@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Ban, Repeat, UtensilsCrossed, XCircle } from "lucide-react";
+import { Ban, Repeat, XCircle } from "lucide-react";
 import {
   Badge,
   Button,
@@ -222,9 +222,6 @@ export default function UnavailablePreview() {
       next={{ href: "/preview/kitchen/reprint", label: t("kitchen.hub.reprint") }}
       title={t("kitchen.unavailable.title")}
       subtitle={t("kitchen.unavailable.subtitle")}
-      emptyIcon={UtensilsCrossed}
-      emptyTitle={t("kitchen.unavailable.emptyTitle")}
-      emptyDesc={t("kitchen.unavailable.emptyDesc")}
       width="max-w-7xl"
     >
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">

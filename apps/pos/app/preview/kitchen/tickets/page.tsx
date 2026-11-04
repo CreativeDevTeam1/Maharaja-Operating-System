@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Clock, ReceiptText } from "lucide-react";
+import { Clock } from "lucide-react";
 import {
   Badge,
   Button,
@@ -43,9 +43,6 @@ export default function TicketsPreview() {
       next={{ href: "/preview/kitchen/unavailable", label: t("kitchen.hub.unavailable") }}
       title={t("kitchen.tickets.title")}
       subtitle={t("kitchen.tickets.subtitle")}
-      emptyIcon={ReceiptText}
-      emptyTitle={t("kitchen.tickets.emptyTitle")}
-      emptyDesc={t("kitchen.tickets.emptyDesc")}
       width="max-w-7xl"
     >
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">

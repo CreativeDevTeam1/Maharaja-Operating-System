@@ -116,9 +116,6 @@ function localizeError(error: ApiError) {
   return error;
 }
 
-/** An error the state switch forces on a screen, worded like a real one. */
-export const forcedError = (status: 403 | 500) => localizeError(new ApiError("Reviewer-forced state", status, status === 403 ? "FORBIDDEN" : "SERVER_ERROR"));
-
 const options = {
   getToken: () => storage.read()?.tokens.accessToken ?? null,
   localizeError,

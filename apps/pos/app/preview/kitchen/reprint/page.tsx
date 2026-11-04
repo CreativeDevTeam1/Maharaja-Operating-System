@@ -65,9 +65,6 @@ export default function ReprintPreview() {
       back={{ href: "/preview/kitchen", label: t("common.backToKitchen") }}
       title={t("kitchen.reprint.title")}
       subtitle={t("kitchen.reprint.subtitle")}
-      emptyIcon={RotateCcw}
-      emptyTitle={t("kitchen.reprint.emptyTitle")}
-      emptyDesc={t("kitchen.reprint.emptyDesc")}
       width="max-w-7xl"
     >
       {/* review aid: see the screen as a role that may or may not reprint */}

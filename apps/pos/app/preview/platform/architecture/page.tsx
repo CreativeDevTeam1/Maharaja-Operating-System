@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, Building2, Computer, Network, Printer, Tablet, Banknote } from "lucide-react";
+import { ArrowLeftRight, Building2, Computer, Printer, Tablet, Banknote } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@maharaja/ui";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { PreviewPage } from "@/components/preview-page";
@@ -22,9 +22,6 @@ export default function ArchitecturePreview() {
       next={{ href: "/preview/platform/installer", label: t("inst.title") }}
       title={t("arch.title")}
       subtitle={t("arch.subtitle")}
-      emptyIcon={Network}
-      emptyTitle={t("arch.emptyTitle")}
-      emptyDesc={t("arch.emptyDesc")}
     >
       <div className="grid items-stretch gap-3 md:grid-cols-[1fr_auto_1fr]">
         <Card>

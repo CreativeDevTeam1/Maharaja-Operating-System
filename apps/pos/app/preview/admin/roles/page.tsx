@@ -106,7 +106,6 @@ export default function RolesPage() {
     <AdminPage
       title={t("roles.title")}
       subtitle={t("roles.subtitle")}
-      query={query}
       permission={can("admin.roles")}
       back={{ href: "/preview/admin", label: t("common.backToAdmin") }}
       next={{ href: "/preview/admin/order-locked", label: t("admin.hub.locked") }}

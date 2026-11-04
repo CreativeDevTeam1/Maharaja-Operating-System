@@ -90,17 +90,17 @@ test("T-E2-FE-03 leaving the price grid with 20 unsaved prices warns, and change
   });
   await page.getByRole("link", { name: "Back to Menu & Pricing" }).click();
   await expect(page).toHaveURL(/\/preview\/menu\/prices$/);
-  // leaving the screen would drop the changes, so it asks too
-  await page.getByLabel("Prices for").click();
-  await page.getByRole("option").nth(1).click();
-  await expect(page.getByLabel("Prices for")).toContainText("The whole branch");
   // closing or reloading the tab gets the browser's own prompt
   await page.close({ runBeforeUnload: true });
-  await expect.poll(() => asked.length).toBe(3);
+  await expect.poll(() => asked.length).toBe(2);
   expect(asked[0]).toBe("confirm: You have price changes that aren't saved. Leave and lose them?");
-  expect(asked[1]).toBe(asked[0]);
-  expect(asked[2]).toMatch(/^beforeunload/);
+  expect(asked[1]).toMatch(/^beforeunload/);
   await expect(marked).toHaveCount(20);
+
+  // switching to another category hides the rows but keeps the changes, and they still save
+  await page.getByLabel("Category").click();
+  await page.getByRole("option").filter({ hasNotText: category }).nth(1).click();
+  await expect(page.getByText("20 changed prices aren't saved yet")).toBeVisible();
 
   // saving clears the marks, and leaving no longer asks
   await page.getByRole("button", { name: "Save new prices" }).click();
@@ -108,7 +108,7 @@ test("T-E2-FE-03 leaving the price grid with 20 unsaved prices warns, and change
   await expect(marked).toHaveCount(0);
   await page.getByRole("link", { name: "Back to Menu & Pricing" }).click();
   await expect(page).toHaveURL(/\/preview\/menu$/);
-  expect(asked).toHaveLength(3);
+  expect(asked).toHaveLength(2);
 });
 
 test("T-E2-FE-04 the bulk update preview shows old and new prices side by side", async ({ page }) => {

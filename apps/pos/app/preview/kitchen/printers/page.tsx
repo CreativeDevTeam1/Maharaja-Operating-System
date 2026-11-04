@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { CheckCircle2, Info, Printer, TriangleAlert } from "lucide-react";
+import { CheckCircle2, Info, TriangleAlert } from "lucide-react";
 import {
   Badge,
   Button,
@@ -65,9 +65,6 @@ export default function PrintersPreview() {
       next={{ href: "/preview/kitchen/tickets", label: t("kitchen.hub.tickets") }}
       title={t("kitchen.printers.title")}
       subtitle={t("kitchen.printers.subtitle")}
-      emptyIcon={Printer}
-      emptyTitle={t("kitchen.printers.emptyTitle")}
-      emptyDesc={t("kitchen.printers.emptyDesc")}
     >
       <div role="note" className="mb-4 flex items-start gap-2 rounded-xl border border-info/20 bg-info/[0.05] p-3 text-sm">
         <Info className="mt-0.5 size-4 shrink-0 text-info-foreground" />

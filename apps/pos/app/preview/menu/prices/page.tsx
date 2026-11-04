@@ -20,6 +20,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  DataTablePagination,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import { can, usePosCan } from "@/lib/auth";
@@ -29,6 +30,7 @@ import { useLeaveWarning } from "@/lib/use-leave-warning";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { touch } from "@/lib/touch";
 import { AdminPage, attempt, QueryView, useBranchQuery } from "@/app/admin/admin-query";
+import { usePagination } from "@/lib/use-pagination";
 import { isPrice, money, priceColumns, useColumnTitle, useLabel, type PriceColumn } from "../_parts";
 
 /* ------------------------------------------------------------------ */
@@ -72,6 +74,7 @@ function PriceGrid({ grid, onSaved }: { grid: Grid; onSaved: () => void }) {
   const rows: Row[] = grid.items
     .filter((i) => category === ALL || i.categoryId === category)
     .flatMap((item) => item.sizes.filter((s) => s.isActive).map((size) => ({ item, size })));
+  const { pageItems, pagination } = usePagination(rows);
 
   const current = (sizeId: string, column: PriceColumn) =>
     grid.prices.find(
@@ -98,7 +101,8 @@ function PriceGrid({ grid, onSaved }: { grid: Grid; onSaved: () => void }) {
         changed.map(([key, value]) => {
           const [sizeId, columnKey] = key.split("|");
           const column = columns.find((c) => c.key === columnKey)!;
-          const itemId = rows.find((r) => r.size.id === sizeId)!.item.id;
+          // all items, not the filtered rows: changes survive switching to another category
+          const itemId = grid.items.find((i) => i.sizes.some((s) => s.id === sizeId))!.id;
           return menuApi.setPrice(itemId, {
             sizeId,
             channel: column.channel,
@@ -160,7 +164,7 @@ function PriceGrid({ grid, onSaved }: { grid: Grid; onSaved: () => void }) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {rows.map(({ item, size }) => (
+                {pageItems.map(({ item, size }) => (
                   <TableRow key={size.id}>
                     <TableCell className="font-medium">{label(item)}</TableCell>
                     <TableCell>{label(size)}</TableCell>
@@ -189,6 +193,7 @@ function PriceGrid({ grid, onSaved }: { grid: Grid; onSaved: () => void }) {
                 ))}
               </TableBody>
             </Table>
+            <DataTablePagination {...pagination} />
           </div>
         )}
 
@@ -264,7 +269,6 @@ export default function PricesPage() {
     <AdminPage
       title={t("menu.prices.title")}
       subtitle={t("menu.prices.subtitle")}
-      query={grid}
       permission={can("menu.read")}
       back={{ href: "/preview/menu", label: t("common.backToMenu") }}
       next={{ href: "/preview/menu/bulk-update", label: t("menu.hub.bulkUpdate") }}

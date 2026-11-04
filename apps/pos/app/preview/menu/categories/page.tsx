@@ -29,6 +29,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  DataTablePagination,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import { can, usePosCan } from "@/lib/auth";
@@ -47,6 +48,7 @@ import {
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { touch } from "@/lib/touch";
 import { AdminPage, attempt, QueryView, useBranchQuery, type QueryState } from "@/app/admin/admin-query";
+import { usePagination } from "@/lib/use-pagination";
 import { Field, isPrice, money, useLabel } from "../_parts";
 
 /* ------------------------------------------------------------------ */
@@ -583,6 +585,7 @@ function ItemsCard({
   const { t } = usePosTranslation();
   const label = useLabel();
   const inCategory = (items.data ?? []).filter((i) => i.categoryId === category.id);
+  const { pageItems, pagination } = usePagination(inCategory);
 
   return (
     <Card>
@@ -613,41 +616,44 @@ function ItemsCard({
                 <p className="mt-1 text-xs text-muted-foreground">{t("menu.categories.noItemsDesc")}</p>
               </div>
             ) : (
-              <Table layout="content">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("menu.item.name")}</TableHead>
-                    <TableHead>{t("menu.item.sizes")}</TableHead>
-                    <TableHead>{t("menu.item.type")}</TableHead>
-                    <TableHead>{t("menu.item.station")}</TableHead>
-                    <TableHead>{t("common.status")}</TableHead>
-                    <TableHead>{t("common.actions")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {inCategory.map((item) => (
-                    <TableRow key={item.id} className={cn("cursor-pointer", !item.isActive && "text-muted-foreground")} onClick={() => onOpen(item)}>
-                      <TableCell className="font-medium">{label(item)}</TableCell>
-                      <TableCell>
-                        {item.sizes
-                          .filter((s) => s.isActive)
-                          .map((s) => label(s))
-                          .join(" · ")}
-                      </TableCell>
-                      <TableCell>{t(`menu.type.${key(item.type)}`)}</TableCell>
-                      <TableCell>{t(`menu.station.${key(item.station)}`)}</TableCell>
-                      <TableCell>
-                        <Badge variant={item.isActive ? "success" : "secondary"}>{item.isActive ? t("common.active") : t("common.inactive")}</Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Button size="sm" variant="outline" onClick={(e) => (e.stopPropagation(), onOpen(item))}>
-                          <Pencil /> {t("common.edit")}
-                        </Button>
-                      </TableCell>
+              <>
+                <Table layout="content">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t("menu.item.name")}</TableHead>
+                      <TableHead>{t("menu.item.sizes")}</TableHead>
+                      <TableHead>{t("menu.item.type")}</TableHead>
+                      <TableHead>{t("menu.item.station")}</TableHead>
+                      <TableHead>{t("common.status")}</TableHead>
+                      <TableHead>{t("common.actions")}</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {pageItems.map((item) => (
+                      <TableRow key={item.id} className={cn("cursor-pointer", !item.isActive && "text-muted-foreground")} onClick={() => onOpen(item)}>
+                        <TableCell className="font-medium">{label(item)}</TableCell>
+                        <TableCell>
+                          {item.sizes
+                            .filter((s) => s.isActive)
+                            .map((s) => label(s))
+                            .join(" · ")}
+                        </TableCell>
+                        <TableCell>{t(`menu.type.${key(item.type)}`)}</TableCell>
+                        <TableCell>{t(`menu.station.${key(item.station)}`)}</TableCell>
+                        <TableCell>
+                          <Badge variant={item.isActive ? "success" : "secondary"}>{item.isActive ? t("common.active") : t("common.inactive")}</Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Button size="sm" variant="outline" onClick={(e) => (e.stopPropagation(), onOpen(item))}>
+                            <Pencil /> {t("common.edit")}
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+                <DataTablePagination {...pagination} />
+              </>
             )
           }
         </QueryView>
@@ -664,7 +670,6 @@ export default function CategoriesPage() {
   const [picked, setPicked] = React.useState<string | null>(null);
   const [editing, setEditing] = React.useState<{ item: MenuItem | null } | null>(null);
   const [catOpen, setCatOpen] = React.useState(false);
-  const query = { reload: () => (categories.reload(), items.reload()) };
 
   const sorted = [...(categories.data ?? [])].sort((a, b) => a.sortOrder - b.sortOrder);
   const category = sorted.find((c) => c.id === picked) ?? sorted[0];
@@ -693,7 +698,6 @@ export default function CategoriesPage() {
     <AdminPage
       title={t("menu.categories.title")}
       subtitle={t("menu.categories.subtitle")}
-      query={query}
       permission={can("menu.read")}
       back={{ href: "/preview/menu", label: t("common.backToMenu") }}
       next={{ href: "/preview/menu/stock-items", label: t("menu.hub.stockItems") }}
