@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Ban, Repeat, UtensilsCrossed, XCircle } from "lucide-react";
+import { Ban, Minus, Plus, Repeat, UtensilsCrossed, XCircle } from "lucide-react";
 import {
   Badge,
   Button,
@@ -25,10 +25,11 @@ import {
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import { PreviewPage } from "@/components/preview-page";
+import { translateKey } from "@/lib/i18n";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { touch } from "@/lib/touch";
 import type { Station } from "@/lib/menu-api";
-import { ORDER, pick, stationKey, type Text } from "../_parts";
+import { DEFAULT_LANGUAGE, ORDER, pick, stationKey, Ticket, type Text, type TicketLine } from "../_parts";
 
 /* ------------------------------------------------------------------ */
 /* POS-4.3 The kitchen or the bar cannot make an item. Sold-out items  */
@@ -62,7 +63,8 @@ const DAY_START = "06:00";
 const clock = () => new Date().toTimeString().slice(0, 5);
 
 type Choice = "cancel" | "substitute" | "soldOut";
-type Outcome = { kind: Choice; substitute?: Text; approver?: Text };
+/** `count` is how many of the line it covers ("1 of 2"); `delta` is what it changes on the bill. */
+type Outcome = { kind: Choice; count: number; delta: number; at: string; substitute?: Text; approver?: Text };
 /** Who approved a sold-out mark, and when. */
 type SoldOutMark = { by: Text; at: string };
 
@@ -76,6 +78,10 @@ const CHOICES: { id: Choice; icon: React.ElementType }[] = [
 const DEMO_MANAGER = { username: "pos.manager", pin: "1234", name: { en: "Mona Kamal", ar: "منى كمال" } };
 
 const money = (n: number) => `EGP ${n.toFixed(2)}`;
+/** A bill change with its sign: +25.00, −185.00. Isolated left-to-right so Arabic text keeps the sign before the number. */
+const signed = (n: number) => `\u2066${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toFixed(2)}\u2069`;
+/** The menu price of an order line (demo: looked up by name). */
+const priceOf = (line: (typeof ORDER.lines)[number]) => ITEMS.find((i) => i.name.en === line.name.en)?.price ?? 0;
 
 type Approval = { approver: string; pin: string; wrong: number };
 const NO_APPROVAL: Approval = { approver: "", pin: "", wrong: 0 };
@@ -149,19 +155,25 @@ function CantMakeDialog({
   const approval = useManagerApproval();
   // a substitute comes from the same station: a drink for a drink, a dish for a dish
   const options = ITEMS.filter((i) => i.station === line?.station && !(i.id in soldOut) && i.name.en !== line?.name.en);
+  // part of a line can be affected: 1 of 2 tikka can't be made, the other one can
+  const [count, setCount] = React.useState(line?.qty ?? 1);
+  const price = line ? priceOf(line) : 0;
+  const picked = ITEMS.find((i) => i.id === substitute);
+  // what the choice does to the bill: a cancel takes the items off, a substitute charges the difference
+  const delta = choice === "substitute" ? (picked ? count * (picked.price - price) : null) : choice ? -count * price : null;
 
   function confirm() {
     if (!choice) return setError(t("kitchen.cant.needChoice"));
-    if (choice === "cancel") return onDone({ kind: "cancel" });
-    if (choice === "substitute" && !substitute) return setError(t("kitchen.cant.needSubstitute"));
+    const at = clock();
+    if (choice === "cancel") return onDone({ kind: "cancel", count, delta: -count * price, at });
+    if (choice === "substitute" && !picked) return setError(t("kitchen.cant.needSubstitute"));
     // a substitute and a sold-out mark both need a manager
     const result = approval.check();
     if ("error" in result) return setError(result.error);
-    if (choice === "substitute") {
-      const item = ITEMS.find((i) => i.id === substitute)!;
-      return onDone({ kind: "substitute", substitute: item.name, approver: result.name });
+    if (choice === "substitute" && picked) {
+      return onDone({ kind: "substitute", count, delta: count * (picked.price - price), at, substitute: picked.name, approver: result.name });
     }
-    onDone({ kind: "soldOut", approver: result.name });
+    onDone({ kind: "soldOut", count, delta: -count * price, at, approver: result.name });
   }
 
   return (
@@ -171,6 +183,23 @@ function CantMakeDialog({
           <DialogTitle>{t("kitchen.cant.title", { item: line ? pick(line.name, language) : "" })}</DialogTitle>
           <DialogDescription>{t("kitchen.cant.desc")}</DialogDescription>
         </DialogHeader>
+
+        {line && line.qty > 1 ? (
+          <div className="flex items-center justify-between gap-3">
+            <Label id="cant-count">{t("kitchen.cant.howMany")}</Label>
+            <div role="group" aria-labelledby="cant-count" className="flex items-center gap-2">
+              <Button variant="outline" size="icon" className={touch.control} aria-label={t("kitchen.cant.fewer")} disabled={count <= 1} onClick={() => setCount((n) => n - 1)}>
+                <Minus />
+              </Button>
+              <span className="min-w-16 text-center text-sm font-semibold" aria-live="polite">
+                {t("kitchen.cant.countOf", { n: count, qty: line.qty })}
+              </span>
+              <Button variant="outline" size="icon" className={touch.control} aria-label={t("kitchen.cant.more")} disabled={count >= line.qty} onClick={() => setCount((n) => n + 1)}>
+                <Plus />
+              </Button>
+            </div>
+          </div>
+        ) : null}
 
         <div role="radiogroup" aria-label={t("kitchen.cant.title", { item: "" })} className="space-y-2">
           {CHOICES.map(({ id, icon: Icon }) => (
@@ -208,10 +237,14 @@ function CantMakeDialog({
                     role="radio"
                     aria-checked={substitute === i.id}
                     variant={substitute === i.id ? "default" : "outline"}
-                    className={touch.control}
+                    className={cn("h-auto min-h-11 flex-col gap-0 py-1.5", touch.control)}
                     onClick={() => setSubstitute(i.id)}
                   >
                     {pick(i.name, language)}
+                    {/* the price, and what swapping one changes on the bill */}
+                    <span dir="ltr" className="text-xs font-normal opacity-80">
+                      {money(i.price)} · {signed(i.price - price)}
+                    </span>
                   </Button>
                 ))}
               </div>
@@ -223,6 +256,19 @@ function CantMakeDialog({
         {choice === "soldOut" ? (
           <div className="rounded-xl border border-dashed p-3">
             <ManagerApprovalFields id="soldout-approver" note={t("kitchen.cant.soldOutNeedsApproval")} value={approval.value} onChange={approval.setValue} />
+          </div>
+        ) : null}
+
+        {/* what the choice changes on the bill, and the slip the station gets */}
+        {line && delta !== null ? (
+          <div className="space-y-0.5 text-sm">
+            <p className="font-semibold">
+              {t("kitchen.cant.billChange")}{" "}
+              <span dir="ltr">{signed(delta)}</span>
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {t(choice === "substitute" ? "kitchen.cant.noticeChange" : "kitchen.cant.noticeCancel", { station: t(stationKey(line.station)) })}
+            </p>
           </div>
         ) : null}
 
@@ -298,10 +344,23 @@ export default function UnavailablePreview() {
     notify.success(t("kitchen.cant.logged"));
   }
 
-  const outcomeText = (o: Outcome) =>
-    o.kind === "substitute"
-      ? t("kitchen.cant.result.substitute", { item: o.substitute ? pick(o.substitute, language) : "", name: o.approver ? pick(o.approver, language) : "" })
-      : t(`kitchen.cant.result.${o.kind}`, { name: o.approver ? pick(o.approver, language) : "" });
+  const outcomeText = (o: Outcome, qty: number) =>
+    t(`kitchen.cant.result.${o.kind}`, {
+      n: o.count,
+      qty,
+      item: o.substitute ? pick(o.substitute, language) : "",
+      name: o.approver ? pick(o.approver, language) : "",
+      delta: signed(o.delta),
+    });
+
+  /** The slip the station gets: a cancel for the items it must stop, or a change with what to make instead. */
+  function slipLines(index: number, o: Outcome): TicketLine[] {
+    const line = ORDER.lines[index];
+    if (o.kind !== "substitute" || !o.substitute) return [{ qty: o.count, name: line.name, station: line.station }];
+    const instead = (lang: "en" | "ar") => translateKey(lang, "kitchen.ticket.instead", { item: line.name[lang] });
+    return [{ qty: o.count, name: o.substitute, note: { en: instead("en"), ar: instead("ar") }, station: line.station }];
+  }
+  const slips = Object.entries(outcomes).map(([index, o]) => ({ index: Number(index), o }));
 
   return (
     <PreviewPage
@@ -394,7 +453,7 @@ export default function UnavailablePreview() {
                   <li key={l.index} className="space-y-1.5 py-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="flex flex-wrap items-center gap-2">
-                        <span className={cn("text-sm font-medium", o && o.kind !== "substitute" && "text-muted-foreground line-through")}>
+                        <span className={cn("text-sm font-medium", o && o.kind !== "substitute" && o.count === l.qty && "text-muted-foreground line-through")}>
                           <span dir="ltr">{l.qty}×</span> {pick(l.name, language)}
                         </span>
                         <Badge variant="outline">{t(stationKey(l.station))}</Badge>
@@ -405,12 +464,32 @@ export default function UnavailablePreview() {
                         </Button>
                       )}
                     </div>
-                    {o ? <Badge variant={o.kind === "substitute" ? "info" : "secondary"}>{outcomeText(o)}</Badge> : null}
+                    {o ? <Badge variant={o.kind === "substitute" ? "info" : "secondary"} className="h-auto whitespace-normal">{outcomeText(o, l.qty)}</Badge> : null}
                   </li>
                 );
               })}
             </ul>
             <p className="mt-2 text-xs text-muted-foreground">{t("kitchen.unavailable.stationNote")}</p>
+            {slips.length > 0 ? (
+              <div className="mt-4 space-y-2 border-t pt-4">
+                <p className="text-sm font-semibold">{t("kitchen.cant.slips")}</p>
+                <div className="flex flex-col items-center gap-4 rounded-xl bg-muted/40 p-4">
+                  {slips.map(({ index, o }) => {
+                    const station = ORDER.lines[index].station;
+                    return (
+                      <Ticket
+                        key={index}
+                        station={station}
+                        lines={slipLines(index, o)}
+                        order={{ ...ORDER, time: o.at }}
+                        language={DEFAULT_LANGUAGE[station]}
+                        notice={o.kind === "substitute" ? "change" : "cancel"}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
           </CardContent>
         </Card>
       </div>

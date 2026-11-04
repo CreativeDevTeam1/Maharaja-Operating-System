@@ -74,6 +74,7 @@ export function Ticket({
   language,
   order = ORDER,
   copy,
+  notice,
   className,
 }: {
   station: Station;
@@ -84,6 +85,8 @@ export function Ticket({
   language: "ar" | "en";
   /** Set on a reprint: who reprinted it and when. */
   copy?: { by: Text; time: string; count: number };
+  /** Set on a slip sent to the station when a line is cancelled or swapped after it was sent. */
+  notice?: "cancel" | "change";
   className?: string;
 }) {
   const tl = (key: string, params?: Record<string, string | number>) => translateKey(language, key, params);
@@ -100,6 +103,12 @@ export function Ticket({
           <p className="text-xs font-semibold">
             {tl("kitchen.ticket.copyBy", { n: copy.count, name: pick(copy.by, language), time: copy.time })}
           </p>
+        </div>
+      ) : null}
+      {notice ? (
+        <div className="mb-3 rounded border-2 border-black py-1 text-center">
+          <p className="text-xl font-black tracking-widest">{tl(notice === "cancel" ? "kitchen.ticket.cancelNotice" : "kitchen.ticket.changeNotice")}</p>
+          <p className="text-xs font-semibold">{tl(notice === "cancel" ? "kitchen.ticket.cancelHint" : "kitchen.ticket.changeHint")}</p>
         </div>
       ) : null}
       <p className="text-center text-sm font-bold uppercase">{tl(stationKey(station))}</p>
