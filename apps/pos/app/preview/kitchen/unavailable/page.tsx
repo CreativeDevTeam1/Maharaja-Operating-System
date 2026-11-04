@@ -34,8 +34,9 @@ import { ORDER, pick, stationKey, type Text } from "../_parts";
 /* POS-4.3 The kitchen or the bar cannot make an item. Sold-out items  */
 /* are greyed out on every terminal of the branch. A line that can't   */
 /* be made is cancelled without waste, swapped for a substitute from   */
-/* the same station with manager approval, or its item is marked sold  */
-/* out. Every case is audited. Demo data only.                         */
+/* the same station, or its item is marked sold out. A substitute, a   */
+/* sold-out mark and undoing one need a manager. Sold-out marks clear  */
+/* when the next business day starts. Every case is audited. Demo.     */
 /* ------------------------------------------------------------------ */
 
 type Item = { id: string; name: Text; price: number; station: Station };
@@ -55,9 +56,15 @@ const ITEMS: Item[] = [
 ];
 const GRID_STATIONS: Station[] = ["Kitchen", "Bar"];
 const MAX_TRIES = 5;
+// demo: when the branch's business day starts, which clears every sold-out mark. The real time
+// would come from the branch settings, which don't have it yet.
+const DAY_START = "06:00";
+const clock = () => new Date().toTimeString().slice(0, 5);
 
 type Choice = "cancel" | "substitute" | "soldOut";
-type Outcome = { kind: Choice; substitute?: Text; approver?: string };
+type Outcome = { kind: Choice; substitute?: Text; approver?: Text };
+/** Who approved a sold-out mark, and when. */
+type SoldOutMark = { by: Text; at: string };
 
 const CHOICES: { id: Choice; icon: React.ElementType }[] = [
   { id: "cancel", icon: XCircle },
@@ -70,6 +77,60 @@ const DEMO_MANAGER = { username: "pos.manager", pin: "1234", name: { en: "Mona K
 
 const money = (n: number) => `EGP ${n.toFixed(2)}`;
 
+type Approval = { approver: string; pin: string; wrong: number };
+const NO_APPROVAL: Approval = { approver: "", pin: "", wrong: 0 };
+
+/**
+ * One manager approval for this screen: a substitute, a sold-out mark and making an item available
+ * again all ask for it. `check` returns the manager, or the message to show. Demo: the real branch
+ * checks the PIN on the server and counts the wrong tries there.
+ */
+function useManagerApproval() {
+  const { t } = usePosTranslation();
+  const [value, setValue] = React.useState<Approval>(NO_APPROVAL);
+  function check(): { name: Text } | { error: string } {
+    if (value.wrong >= MAX_TRIES) return { error: t("approval.lockedOut") };
+    if (!value.approver.trim()) return { error: t("approval.needApprover") };
+    if (value.pin.length < 4) return { error: t("approval.needPin") };
+    if (value.approver.trim() !== DEMO_MANAGER.username || value.pin !== DEMO_MANAGER.pin) {
+      const wrong = value.wrong + 1;
+      setValue({ ...value, pin: "", wrong });
+      return { error: wrong >= MAX_TRIES ? t("approval.lockedOut") : t("approval.wrongPin", { left: MAX_TRIES - wrong }) };
+    }
+    return { name: DEMO_MANAGER.name };
+  }
+  return { value, setValue, check };
+}
+
+/** The manager's fields, the same wherever this screen asks for an approval. */
+function ManagerApprovalFields({ id, note, value, onChange }: { id: string; note: string; value: Approval; onChange: (value: Approval) => void }) {
+  const { t } = usePosTranslation();
+  return (
+    <div className="space-y-3">
+      <p className="text-xs font-medium">{note}</p>
+      <div className="space-y-1.5">
+        <Label htmlFor={id}>{t("approval.approver")}</Label>
+        <Input id={id} dir="ltr" autoComplete="off" className={touch.comfortable} value={value.approver} onChange={(e) => onChange({ ...value, approver: e.target.value })} />
+      </div>
+      <div className="space-y-1.5">
+        <Label>{t("approval.pin")}</Label>
+        <div className="flex">
+          <div dir="ltr">
+            <InputOTP maxLength={4} inputMode="numeric" value={value.pin} onChange={(pin) => onChange({ ...value, pin })} aria-label={t("approval.pin")}>
+              <InputOTPGroup>
+                {[0, 1, 2, 3].map((i) => (
+                  <InputOTPSlot key={i} index={i} className="size-11 text-base [-webkit-text-security:disc]" />
+                ))}
+              </InputOTPGroup>
+            </InputOTP>
+          </div>
+        </div>
+        <p className="text-xs text-muted-foreground">{t("approval.hint")}</p>
+      </div>
+    </div>
+  );
+}
+
 function CantMakeDialog({
   line,
   soldOut,
@@ -77,36 +138,30 @@ function CantMakeDialog({
   onDone,
 }: {
   line: (typeof ORDER.lines)[number] | null;
-  soldOut: Set<string>;
+  soldOut: Record<string, SoldOutMark>;
   onClose: () => void;
   onDone: (outcome: Outcome) => void;
 }) {
   const { t, language } = usePosTranslation();
   const [choice, setChoice] = React.useState<Choice | null>(null);
   const [substitute, setSubstitute] = React.useState<string | null>(null);
-  const [approver, setApprover] = React.useState("");
-  const [pin, setPin] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
-  const [wrong, setWrong] = React.useState(0);
+  const approval = useManagerApproval();
   // a substitute comes from the same station: a drink for a drink, a dish for a dish
-  const options = ITEMS.filter((i) => i.station === line?.station && !soldOut.has(i.id) && i.name.en !== line?.name.en);
+  const options = ITEMS.filter((i) => i.station === line?.station && !(i.id in soldOut) && i.name.en !== line?.name.en);
 
   function confirm() {
     if (!choice) return setError(t("kitchen.cant.needChoice"));
+    if (choice === "cancel") return onDone({ kind: "cancel" });
+    if (choice === "substitute" && !substitute) return setError(t("kitchen.cant.needSubstitute"));
+    // a substitute and a sold-out mark both need a manager
+    const result = approval.check();
+    if ("error" in result) return setError(result.error);
     if (choice === "substitute") {
-      if (wrong >= MAX_TRIES) return setError(t("approval.lockedOut"));
-      if (!substitute) return setError(t("kitchen.cant.needSubstitute"));
-      if (!approver.trim()) return setError(t("approval.needApprover"));
-      if (pin.length < 4) return setError(t("approval.needPin"));
-      if (approver.trim() !== DEMO_MANAGER.username || pin !== DEMO_MANAGER.pin) {
-        setPin("");
-        setWrong((n) => n + 1);
-        return setError(wrong + 1 >= MAX_TRIES ? t("approval.lockedOut") : t("approval.wrongPin", { left: MAX_TRIES - wrong - 1 }));
-      }
       const item = ITEMS.find((i) => i.id === substitute)!;
-      return onDone({ kind: "substitute", substitute: item.name, approver: pick(DEMO_MANAGER.name, language) });
+      return onDone({ kind: "substitute", substitute: item.name, approver: result.name });
     }
-    onDone({ kind: choice });
+    onDone({ kind: "soldOut", approver: result.name });
   }
 
   return (
@@ -161,26 +216,13 @@ function CantMakeDialog({
                 ))}
               </div>
             </div>
-            <p className="text-xs font-medium">{t("kitchen.cant.needsApproval")}</p>
-            <div className="space-y-1.5">
-              <Label htmlFor="sub-approver">{t("approval.approver")}</Label>
-              <Input id="sub-approver" dir="ltr" autoComplete="off" className={touch.comfortable} value={approver} onChange={(e) => setApprover(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>{t("approval.pin")}</Label>
-              <div className="flex">
-                <div dir="ltr">
-                  <InputOTP maxLength={4} inputMode="numeric" value={pin} onChange={setPin} aria-label={t("approval.pin")}>
-                    <InputOTPGroup>
-                      {[0, 1, 2, 3].map((i) => (
-                        <InputOTPSlot key={i} index={i} className="size-11 text-base [-webkit-text-security:disc]" />
-                      ))}
-                    </InputOTPGroup>
-                  </InputOTP>
-                </div>
-              </div>
-              <p className="text-xs text-muted-foreground">{t("approval.hint")}</p>
-            </div>
+            <ManagerApprovalFields id="sub-approver" note={t("kitchen.cant.needsApproval")} value={approval.value} onChange={approval.setValue} />
+          </div>
+        ) : null}
+
+        {choice === "soldOut" ? (
+          <div className="rounded-xl border border-dashed p-3">
+            <ManagerApprovalFields id="soldout-approver" note={t("kitchen.cant.soldOutNeedsApproval")} value={approval.value} onChange={approval.setValue} />
           </div>
         ) : null}
 
@@ -201,11 +243,48 @@ function CantMakeDialog({
   );
 }
 
+/** Making a sold-out item available again before the day ends needs a manager too. */
+function AvailableAgainDialog({ item, onClose, onDone }: { item: Item | null; onClose: () => void; onDone: () => void }) {
+  const { t, language } = usePosTranslation();
+  const [error, setError] = React.useState<string | null>(null);
+  const approval = useManagerApproval();
+
+  function confirm() {
+    const result = approval.check();
+    if ("error" in result) return setError(result.error);
+    onDone();
+  }
+
+  return (
+    <Dialog open={item !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle>{t("kitchen.unavailable.availableTitle", { item: item ? pick(item.name, language) : "" })}</DialogTitle>
+          <DialogDescription>{t("kitchen.unavailable.availableDesc")}</DialogDescription>
+        </DialogHeader>
+        <ManagerApprovalFields id="available-approver" note={t("kitchen.unavailable.needsManager")} value={approval.value} onChange={approval.setValue} />
+        {error ? (
+          <p role="alert" className="text-xs text-danger-foreground">
+            {error}
+          </p>
+        ) : null}
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="outline" className={touch.control}>{t("common.cancel")}</Button>
+          </DialogClose>
+          <Button className={touch.control} onClick={confirm}>{t("kitchen.cant.confirm")}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function UnavailablePreview() {
   const { t, language } = usePosTranslation();
-  const [soldOut, setSoldOut] = React.useState<Set<string>>(() => new Set(["lamb"]));
+  const [soldOut, setSoldOut] = React.useState<Record<string, SoldOutMark>>(() => ({ lamb: { by: DEMO_MANAGER.name, at: "12:10" } }));
   const [outcomes, setOutcomes] = React.useState<Record<number, Outcome>>({});
   const [open, setOpen] = React.useState<number | null>(null);
+  const [restoring, setRestoring] = React.useState<string | null>(null);
   // every line of the order can be reported, from the kitchen or the bar
   const orderLines = ORDER.lines.map((l, i) => ({ ...l, index: i }));
 
@@ -213,7 +292,7 @@ export default function UnavailablePreview() {
     setOutcomes((o) => ({ ...o, [index]: outcome }));
     if (outcome.kind === "soldOut") {
       const item = ITEMS.find((i) => i.name.en === ORDER.lines[index].name.en);
-      if (item) setSoldOut((s) => new Set(s).add(item.id));
+      if (item && outcome.approver) setSoldOut((s) => ({ ...s, [item.id]: { by: outcome.approver!, at: clock() } }));
     }
     setOpen(null);
     notify.success(t("kitchen.cant.logged"));
@@ -221,8 +300,8 @@ export default function UnavailablePreview() {
 
   const outcomeText = (o: Outcome) =>
     o.kind === "substitute"
-      ? t("kitchen.cant.result.substitute", { item: o.substitute ? pick(o.substitute, language) : "", name: o.approver ?? "" })
-      : t(`kitchen.cant.result.${o.kind}`);
+      ? t("kitchen.cant.result.substitute", { item: o.substitute ? pick(o.substitute, language) : "", name: o.approver ? pick(o.approver, language) : "" })
+      : t(`kitchen.cant.result.${o.kind}`, { name: o.approver ? pick(o.approver, language) : "" });
 
   return (
     <PreviewPage
@@ -248,7 +327,7 @@ export default function UnavailablePreview() {
                 <h3 className="mb-2 text-xs font-semibold text-muted-foreground">{t(stationKey(station))}</h3>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {ITEMS.filter((i) => i.station === station).map((i) => {
-                    const out = soldOut.has(i.id);
+                    const out = i.id in soldOut;
                     return (
                       <button
                         key={i.id}
@@ -277,25 +356,19 @@ export default function UnavailablePreview() {
             ))}
             <div className="mt-4 space-y-2">
               <p className="text-xs font-medium text-muted-foreground">{t("kitchen.unavailable.soldOutList")}</p>
-              {soldOut.size === 0 ? (
+              {Object.keys(soldOut).length === 0 ? (
                 <p className="text-xs text-muted-foreground">{t("kitchen.unavailable.noneSoldOut")}</p>
               ) : (
                 <ul className="flex flex-wrap gap-2">
-                  {ITEMS.filter((i) => soldOut.has(i.id)).map((i) => (
-                    <li key={i.id} className="flex items-center gap-2 rounded-lg border px-2 py-1 text-sm">
-                      {pick(i.name, language)}
-                      <Button
-                        variant="ghost"
-                        className={touch.control}
-                        onClick={() => {
-                          setSoldOut((s) => {
-                            const next = new Set(s);
-                            next.delete(i.id);
-                            return next;
-                          });
-                          notify.success(t("kitchen.cant.logged"));
-                        }}
-                      >
+                  {ITEMS.filter((i) => i.id in soldOut).map((i) => (
+                    <li key={i.id} className="flex items-center gap-3 rounded-lg border ps-3 pe-1 py-1 text-sm">
+                      <span>
+                        <span className="block font-medium">{pick(i.name, language)}</span>
+                        <span className="block text-xs text-muted-foreground">
+                          {t("kitchen.unavailable.markedBy", { name: pick(soldOut[i.id].by, language), time: soldOut[i.id].at })}
+                        </span>
+                      </span>
+                      <Button variant="ghost" className={touch.control} onClick={() => setRestoring(i.id)}>
                         {t("kitchen.unavailable.availableAgain")}
                       </Button>
                     </li>
@@ -303,6 +376,7 @@ export default function UnavailablePreview() {
                 </ul>
               )}
               <p className="text-xs text-muted-foreground">{t("kitchen.unavailable.everyTerminal")}</p>
+              <p className="text-xs text-muted-foreground">{t("kitchen.unavailable.dailyReset", { time: DAY_START })}</p>
             </div>
           </CardContent>
         </Card>
@@ -342,11 +416,26 @@ export default function UnavailablePreview() {
       </div>
 
       <CantMakeDialog
-        key={open ?? "closed"}
+        key={`cant-${open ?? "closed"}`}
         line={open === null ? null : ORDER.lines[open]}
         soldOut={soldOut}
         onClose={() => setOpen(null)}
         onDone={(outcome) => open !== null && done(open, outcome)}
+      />
+
+      <AvailableAgainDialog
+        key={`available-${restoring ?? "closed"}`}
+        item={ITEMS.find((i) => i.id === restoring) ?? null}
+        onClose={() => setRestoring(null)}
+        onDone={() => {
+          setSoldOut((s) => {
+            const next = { ...s };
+            if (restoring) delete next[restoring];
+            return next;
+          });
+          setRestoring(null);
+          notify.success(t("kitchen.cant.logged"));
+        }}
       />
     </PreviewPage>
   );
