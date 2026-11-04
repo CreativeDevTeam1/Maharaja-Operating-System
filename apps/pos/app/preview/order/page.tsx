@@ -363,6 +363,7 @@ function OrderScreen({ menu }: { menu: Menu }) {
   const [searching, setSearching] = useState(false);
   const [sizing, setSizing] = useState<MenuItem | null>(null);
   const [noting, setNoting] = useState<OrderLine | null>(null);
+  const [confirmingClear, setConfirmingClear] = useState(false);
   // a channel (and app) the cashier asked for while the order already has items: waits for the confirm
   const [switching, setSwitching] = useState<{ channel: Channel; app: string } | null>(null);
   const [soldOut, setSoldOut] = useState<Set<string>>(new Set());
@@ -453,6 +454,14 @@ function OrderScreen({ menu }: { menu: Menu }) {
       if (!found) return delta > 0 ? [...all, { ...target, qty: delta, unitPrice, taxRatePercent }] : all;
       return all.map((l) => (lineKey(l) === key ? { ...l, qty: l.qty + delta } : l)).filter((l) => l.qty > 0);
     });
+
+  /** Wipes the order after the confirm, and offers Undo for a few seconds in case it was still a slip. */
+  function clearOrder() {
+    const removed = lines;
+    setLines([]);
+    setConfirmingClear(false);
+    notify.info(t("order.cleared"), { action: { label: t("order.undo"), onClick: () => setLines(removed) } });
+  }
 
   function requestChannel(next: Channel) {
     if (next === channel) return;
@@ -855,10 +864,14 @@ function OrderScreen({ menu }: { menu: Menu }) {
               {missing ? <p className="text-xs text-muted-foreground">{missing}</p> : null}
               <div className="hidden space-y-2 lg:block">
                 {sendButton}
-                <Button variant="ghost" className="w-full" disabled={!hasItems} onClick={() => setLines([])}>
+                <Button variant="ghost" className="w-full" disabled={!hasItems} onClick={() => setConfirmingClear(true)}>
                   {t("order.clear")}
                 </Button>
               </div>
+              {/* narrow screens: Send lives in the bottom bar, so Clear sits at the end of the order card */}
+              <Button variant="ghost" className={`w-full lg:hidden ${touch.control}`} disabled={!hasItems} onClick={() => setConfirmingClear(true)}>
+                {t("order.clear")}
+              </Button>
             </CardContent>
           </Card>
         </div>
@@ -876,6 +889,24 @@ function OrderScreen({ menu }: { menu: Menu }) {
       </div>
 
       <CustomerSearch open={searching} onOpenChange={setSearching} onPick={pickCustomer} />
+      <Dialog open={confirmingClear} onOpenChange={setConfirmingClear}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("order.clearTitle")}</DialogTitle>
+            <DialogDescription>{t("order.clearDesc", { count: lines.reduce((n, l) => n + l.qty, 0), total: money(totals.total) })}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline" className={touch.control}>
+                {t("common.cancel")}
+              </Button>
+            </DialogClose>
+            <Button variant="destructive" className={touch.control} onClick={clearOrder}>
+              {t("order.clear")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <SwitchDialog
         target={switching}
         lines={lines}
