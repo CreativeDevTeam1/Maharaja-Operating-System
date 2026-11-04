@@ -40,9 +40,6 @@ export type Totals = {
 
 const cents = (n: number) => Math.round(n * 100) / 100;
 
-/** POS-3.1: the channel is fixed once the first item is on the order. */
-export const isChannelLocked = (lines: OrderLine[]) => lines.length > 0;
-
 /**
  * The price a size sells at in this branch on this channel (and app), today.
  */

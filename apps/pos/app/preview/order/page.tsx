@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Bike, Lock, MessageSquareText, Minus, Plus, Search, ShoppingBag, Smartphone, Trash2, TriangleAlert, UserRound, UtensilsCrossed, X } from "lucide-react";
+import { Bike, MessageSquareText, Minus, Plus, Search, ShoppingBag, Smartphone, Trash2, TriangleAlert, UserRound, UtensilsCrossed, X } from "lucide-react";
 import {
   Badge,
   Button,
@@ -28,7 +28,7 @@ import {
 } from "@maharaja/ui";
 import { can } from "@/lib/auth";
 import { menuApi, type Channel, type DeliveryZone, type MenuCategory, type MenuItem, type MenuPrice, type MenuSize, type SalesSettings } from "@/lib/menu-api";
-import { isChannelLocked, orderApi, orderTotals, priceFor, type Customer, type OrderLine } from "@/lib/order-api";
+import { orderApi, orderTotals, priceFor, type Customer, type OrderLine } from "@/lib/order-api";
 import { TABLES, type TableStatus } from "@/lib/tables";
 import { readSoldOut } from "@/lib/sold-out";
 import { usePosTranslation } from "@/lib/use-pos-translation";
@@ -179,6 +179,95 @@ function CustomerSearch({ open, onOpenChange, onPick }: { open: boolean; onOpenC
   );
 }
 
+/**
+ * Changing the channel with items on the order (a mis-tap, or a guest who takes it away) keeps the items and
+ * re-prices them for the new channel. Items that channel doesn't sell are listed and dropped.
+ */
+function SwitchDialog({
+  target,
+  lines,
+  menu,
+  fee,
+  fromTotal,
+  money,
+  onApp,
+  onConfirm,
+  onClose,
+}: {
+  target: { channel: Channel; app: string } | null;
+  lines: OrderLine[];
+  menu: Menu;
+  fee: number;
+  fromTotal: number;
+  money: (n: number) => string;
+  onApp: (code: string) => void;
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  const { t } = usePosTranslation();
+  const label = useLabel();
+  const next = target?.channel ?? "DineIn";
+  const appCode = next === "App" ? target?.app || null : null;
+  const needsApp = next === "App" && !appCode;
+  const priced = lines.map((l) => {
+    const item = menu.items.find((i) => i.id === l.itemId);
+    return { line: l, item, price: item && !needsApp ? priceFor(menu.prices, item, l.sizeId, next, appCode) : null };
+  });
+  const kept = priced.filter((p) => p.price !== null).map((p) => ({ ...p.line, unitPrice: p.price as number }));
+  const removed = needsApp ? [] : priced.filter((p) => p.price === null);
+  const channelName = t(channelKey(next));
+  return (
+    <Dialog open={target !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t("order.switch.title", { channel: channelName })}</DialogTitle>
+          <DialogDescription>{t("order.switch.desc", { channel: channelName })}</DialogDescription>
+        </DialogHeader>
+        {next === "App" ? (
+          <div role="radiogroup" aria-label={t("order.app")} className="grid grid-cols-2 gap-2">
+            {APPS.map((a) => (
+              <Button
+                key={a.code}
+                type="button"
+                role="radio"
+                aria-checked={target?.app === a.code}
+                variant={target?.app === a.code ? "default" : "outline"}
+                className={touch.control}
+                onClick={() => onApp(a.code)}
+              >
+                {label(a)}
+              </Button>
+            ))}
+          </div>
+        ) : null}
+        {needsApp ? <p className="text-sm text-muted-foreground">{t("order.pickAppFirst")}</p> : null}
+        {removed.length > 0 ? (
+          <div className="rounded-xl border border-warning/30 bg-warning/[0.06] p-3 text-sm">
+            <p className="font-medium">{t("order.switch.removed", { channel: channelName })}</p>
+            <p className="mt-1 text-muted-foreground">{removed.map((p) => (p.item ? label(p.item) : "")).join("، ")}</p>
+          </div>
+        ) : null}
+        {!needsApp && kept.length === 0 ? <p className="text-sm font-medium text-destructive">{t("order.switch.none", { channel: channelName })}</p> : null}
+        {!needsApp && kept.length > 0 ? (
+          <p className="text-sm">
+            {t("order.switch.total", { from: money(fromTotal), to: money(orderTotals(kept, next, menu.settings, fee).total) })}
+          </p>
+        ) : null}
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="outline" className={touch.control}>
+              {t("common.cancel")}
+            </Button>
+          </DialogClose>
+          <Button className={touch.control} disabled={needsApp || kept.length === 0} onClick={onConfirm}>
+            {t("order.switch.confirm")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 /** A note for the kitchen on one order line ("no onion"). Quick picks fill the box; the cashier can still type. */
 function NoteDialog({ name, line, onSave, onClose }: { name: string; line: OrderLine | null; onSave: (note: string) => void; onClose: () => void }) {
   const { t } = usePosTranslation();
@@ -274,6 +363,8 @@ function OrderScreen({ menu }: { menu: Menu }) {
   const [searching, setSearching] = useState(false);
   const [sizing, setSizing] = useState<MenuItem | null>(null);
   const [noting, setNoting] = useState<OrderLine | null>(null);
+  // a channel (and app) the cashier asked for while the order already has items: waits for the confirm
+  const [switching, setSwitching] = useState<{ channel: Channel; app: string } | null>(null);
   const [soldOut, setSoldOut] = useState<Set<string>>(new Set());
   const [sending, setSending] = useState(false);
   // illustrative only: this demo order/_parts data has no shared backend with the kitchen screens,
@@ -281,7 +372,7 @@ function OrderScreen({ menu }: { menu: Menu }) {
   const [kitchenAlertDismissed, setKitchenAlertDismissed] = useState(false);
 
   const money = (n: number) => `EGP ${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  const locked = isChannelLocked(lines);
+  const hasItems = lines.length > 0;
   const isDelivery = channel === "Delivery" || channel === "App";
   const needsCustomer = channel === "Takeaway" || channel === "Delivery";
   const zoneInfo = menu.zones.find((z) => z.id === zone);
@@ -362,6 +453,29 @@ function OrderScreen({ menu }: { menu: Menu }) {
       if (!found) return delta > 0 ? [...all, { ...target, qty: delta, unitPrice, taxRatePercent }] : all;
       return all.map((l) => (lineKey(l) === key ? { ...l, qty: l.qty + delta } : l)).filter((l) => l.qty > 0);
     });
+
+  function requestChannel(next: Channel) {
+    if (next === channel) return;
+    if (!hasItems) setChannel(next);
+    else setSwitching({ channel: next, app });
+  }
+
+  /** Keep the items, price them for the new channel (and app), and drop any that aren't sold there. */
+  function confirmSwitch() {
+    if (!switching) return;
+    const next = switching.channel;
+    const nextApp = next === "App" ? switching.app : null;
+    setLines((all) =>
+      all.flatMap((l) => {
+        const item = itemOf(l.itemId);
+        const price = item ? priceFor(menu.prices, item, l.sizeId, next, nextApp) : null;
+        return price === null ? [] : [{ ...l, unitPrice: price }];
+      }),
+    );
+    if (next === "App") setApp(switching.app);
+    setChannel(next);
+    setSwitching(null);
+  }
 
   function saveNote(target: OrderLine, raw: string) {
     const note = raw.trim() || undefined;
@@ -447,7 +561,7 @@ function OrderScreen({ menu }: { menu: Menu }) {
           </Button>
         </div>
       ) : null}
-      {/* POS-3.1: big channel tabs, locked after the first item */}
+      {/* POS-3.1: big channel tabs. Changing the channel with items on the order asks first (see SwitchDialog). */}
       <div role="tablist" aria-label={t("order.channel")} className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         {PRIMARY_CHANNELS.map(({ id, icon: Icon }) => {
           const active = id === "Delivery" ? isDelivery : channel === id;
@@ -456,24 +570,17 @@ function OrderScreen({ menu }: { menu: Menu }) {
               key={id}
               role="tab"
               aria-selected={active}
-              disabled={locked && !active}
-              onClick={() => setChannel(id === "Delivery" && isDelivery ? channel : id)}
-              className={`flex h-16 items-center justify-center gap-2 rounded-xl border text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+              onClick={() => requestChannel(id === "Delivery" && isDelivery ? channel : id)}
+              className={`flex h-16 items-center justify-center gap-2 rounded-xl border text-base font-semibold transition-colors ${
                 active ? "border-primary bg-primary text-primary-foreground" : "border-border/70 bg-card hover:border-primary"
               }`}
             >
               <Icon className="size-5" />
               {t(channelKey(id))}
-              {locked && !active ? <Lock className="size-4" /> : null}
             </button>
           );
         })}
       </div>
-      {locked ? (
-        <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-          <Lock className="size-3.5" /> {t("order.channelLocked")}
-        </p>
-      ) : null}
 
       <div className="mt-4 grid grid-cols-1 gap-5 pb-28 lg:grid-cols-[minmax(0,1fr)_360px] lg:pb-0">
         <div className="min-w-0 space-y-4">
@@ -488,9 +595,8 @@ function OrderScreen({ menu }: { menu: Menu }) {
                       type="button"
                       variant={channel === "Delivery" ? "default" : "outline"}
                       aria-pressed={channel === "Delivery"}
-                      disabled={locked && channel !== "Delivery"}
                       className={touch.comfortable}
-                      onClick={() => setChannel("Delivery")}
+                      onClick={() => requestChannel("Delivery")}
                     >
                       <Bike /> {t("order.deliveryRestaurant")}
                     </Button>
@@ -498,9 +604,8 @@ function OrderScreen({ menu }: { menu: Menu }) {
                       type="button"
                       variant={channel === "App" ? "default" : "outline"}
                       aria-pressed={channel === "App"}
-                      disabled={locked && channel !== "App"}
                       className={touch.comfortable}
-                      onClick={() => setChannel("App")}
+                      onClick={() => requestChannel("App")}
                     >
                       <Smartphone /> {t("order.deliveryApps")}
                     </Button>
@@ -608,11 +713,9 @@ function OrderScreen({ menu }: { menu: Menu }) {
                         role="radio"
                         aria-checked={app === a.code}
                         variant={app === a.code ? "default" : "outline"}
-                        disabled={locked && app !== a.code}
-                        onClick={() => setApp(a.code)}
+                        onClick={() => (hasItems && app !== a.code ? setSwitching({ channel: "App", app: a.code }) : setApp(a.code))}
                       >
                         {label(a)}
-                        {locked && app !== a.code ? <Lock /> : null}
                       </Button>
                     ))}
                   </div>
@@ -752,7 +855,7 @@ function OrderScreen({ menu }: { menu: Menu }) {
               {missing ? <p className="text-xs text-muted-foreground">{missing}</p> : null}
               <div className="hidden space-y-2 lg:block">
                 {sendButton}
-                <Button variant="ghost" className="w-full" disabled={!locked} onClick={() => setLines([])}>
+                <Button variant="ghost" className="w-full" disabled={!hasItems} onClick={() => setLines([])}>
                   {t("order.clear")}
                 </Button>
               </div>
@@ -773,6 +876,17 @@ function OrderScreen({ menu }: { menu: Menu }) {
       </div>
 
       <CustomerSearch open={searching} onOpenChange={setSearching} onPick={pickCustomer} />
+      <SwitchDialog
+        target={switching}
+        lines={lines}
+        menu={menu}
+        fee={zoneInfo?.fee ?? 0}
+        fromTotal={totals.total}
+        money={money}
+        onApp={(code) => setSwitching((cur) => (cur ? { ...cur, app: code } : cur))}
+        onConfirm={confirmSwitch}
+        onClose={() => setSwitching(null)}
+      />
       <NoteDialog
         key={noting ? lineKey(noting) : "none"}
         name={noting ? lineName(noting) : ""}
