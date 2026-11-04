@@ -24,7 +24,7 @@ import {
 import { PreviewPage } from "@/components/preview-page";
 import { touch } from "@/lib/touch";
 import { usePosTranslation } from "@/lib/use-pos-translation";
-import { DEFAULT_LANGUAGE, DEFAULT_SETUP, ORDER, pick, PRINTERS, stationKey, Ticket } from "../_parts";
+import { channelKey, DEFAULT_LANGUAGE, DEFAULT_SETUP, ORDER, pick, PRINTERS, stationKey, Ticket, type TicketOrder } from "../_parts";
 
 /* ------------------------------------------------------------------ */
 /* POS-4.2 Ticket routing and print queue. A mixed order splits into   */
@@ -39,6 +39,18 @@ const ROUTED = (["Kitchen", "Bar"] as const).map((station) => ({
   // each station prints in its own configured language, set on the Printers & stations screen
   ticketLang: DEFAULT_LANGUAGE[station],
 }));
+
+/** Two more demo orders, so the ticket can be checked for every order type, not only dine-in. */
+const OTHER_TYPES: { order: TicketOrder; lines: typeof ORDER.lines }[] = [
+  {
+    order: { number: "1043", type: "Takeaway", customer: { en: "Mona Adel", ar: "منى عادل" }, time: "13:45" },
+    lines: [{ qty: 1, name: { en: "Butter chicken", ar: "زبدة فراخ" }, size: { en: "Large", ar: "كبير" }, station: "Kitchen" }, { qty: 2, name: { en: "Garlic naan", ar: "خبز نان بالثوم" }, station: "Kitchen" }],
+  },
+  {
+    order: { number: "1044", type: "Delivery", customer: { en: "Karim Hassan", ar: "كريم حسن" }, time: "13:47" },
+    lines: [{ qty: 2, name: { en: "Chicken tikka", ar: "تكا فراخ" }, note: { en: "Extra spicy", ar: "حار زيادة" }, station: "Kitchen" }],
+  },
+];
 
 type StationId = (typeof ROUTED)[number]["station"];
 type JobStatus = "printed" | "waiting" | "failed";
@@ -98,7 +110,10 @@ export default function TicketsPreview() {
         {/* the order as the cashier sent it, with the station each line goes to */}
         <Card>
           <CardHeader>
-            <CardTitle>{t("kitchen.tickets.sentOrder", { number: ORDER.number, table: ORDER.table })}</CardTitle>
+            <CardTitle className="flex flex-wrap items-center gap-2">
+              {t("kitchen.tickets.sentOrder", { number: ORDER.number, table: ORDER.table })}
+              <Badge variant="secondary">{t(channelKey(ORDER.type))}</Badge>
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <ul className="divide-y divide-border">
@@ -218,6 +233,20 @@ export default function TicketsPreview() {
             <Badge variant="outline">
               {t(stationKey(station))} · {t(ticketLang === "ar" ? "kitchen.tickets.arabic" : "kitchen.tickets.english")}
             </Badge>
+          </div>
+        ))}
+      </div>
+
+      {/* the order type prints on every ticket, so the kitchen knows whether to plate it or pack it */}
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-sm font-semibold">{t("kitchen.tickets.otherTypes")}</h2>
+        <p className="text-xs text-muted-foreground">{t("kitchen.tickets.otherTypesNote")}</p>
+      </div>
+      <div className="mt-3 flex flex-wrap justify-center gap-6 rounded-xl bg-muted/40 p-6">
+        {OTHER_TYPES.map(({ order, lines }) => (
+          <div key={order.number} className="flex flex-col items-center gap-2">
+            <Ticket station="Kitchen" lines={lines} order={order} language={DEFAULT_LANGUAGE.Kitchen} />
+            <Badge variant="outline">{t(channelKey(order.type))}</Badge>
           </div>
         ))}
       </div>
