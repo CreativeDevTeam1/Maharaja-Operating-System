@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Bike, MessageSquareText, Minus, Plus, Search, ShoppingBag, Smartphone, Trash2, TriangleAlert, UserRound, UtensilsCrossed, X } from "lucide-react";
+import { Bike, ChevronUp, MessageSquareText, Minus, Plus, Search, ShoppingBag, Smartphone, Trash2, TriangleAlert, UserRound, UtensilsCrossed, X } from "lucide-react";
 import {
   Badge,
   Button,
@@ -25,6 +25,11 @@ import {
   SelectTrigger,
   SelectValue,
   Separator,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
 } from "@maharaja/ui";
 import { can } from "@/lib/auth";
 import { menuApi, type Channel, type DeliveryZone, type MenuCategory, type MenuItem, type MenuPrice, type MenuSize, type SalesSettings } from "@/lib/menu-api";
@@ -361,7 +366,7 @@ function SizePicker({
 }
 
 function OrderScreen({ menu }: { menu: Menu }) {
-  const { t } = usePosTranslation();
+  const { t, language } = usePosTranslation();
   const label = useLabel();
   const router = useRouter();
   const params = useSearchParams();
@@ -379,6 +384,7 @@ function OrderScreen({ menu }: { menu: Menu }) {
   const [sizing, setSizing] = useState<MenuItem | null>(null);
   const [noting, setNoting] = useState<OrderLine | null>(null);
   const [confirmingClear, setConfirmingClear] = useState(false);
+  const [viewingOrder, setViewingOrder] = useState(false);
   const [phoneTouched, setPhoneTouched] = useState(false);
   // a channel (and app) the cashier asked for while the order already has items: waits for the confirm
   const [switching, setSwitching] = useState<{ channel: Channel; app: string } | null>(null);
@@ -388,6 +394,11 @@ function OrderScreen({ menu }: { menu: Menu }) {
   // so this banner does not react to what actually happens on the Tickets print queue (POS-4.2).
   const [kitchenAlertDismissed, setKitchenAlertDismissed] = useState(false);
 
+  /** "1 item", "2 items"; Arabic has its own forms for 1, 2, 3 to 10 and 11 and up. */
+  const itemCountLabel = (count: number) => {
+    const form = new Intl.PluralRules(language).select(count);
+    return t(`order.itemCount.${form}`, { count });
+  };
   const money = (n: number) => `EGP ${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const hasItems = lines.length > 0;
   const isDelivery = channel === "Delivery" || channel === "App";
@@ -568,6 +579,50 @@ function OrderScreen({ menu }: { menu: Menu }) {
     notify.success(t(result.value.queued ? "order.queued" : "order.sent", { number: result.value.number }));
     if (!result.value.queued) router.push("/preview/check-payment");
   }
+
+  // the order's lines: in the order card on wide screens, and in the sheet the bottom bar opens on narrow ones
+  const linesList = (
+    <>
+      {lines.length === 0 ? (
+      <p className="py-6 text-center text-sm text-muted-foreground">{t("order.noItems")}</p>
+    ) : (
+      <ul className="space-y-2">
+        {lines.map((l) => {
+          const n = lineName(l);
+          return (
+            <li key={lineKey(l)} className="flex items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium">{n}</p>
+                <p className="text-xs text-muted-foreground">{money(l.unitPrice * l.qty)}</p>
+                {l.note ? <p className="truncate text-xs italic text-primary">{l.note}</p> : null}
+              </div>
+              <Button
+                size="icon"
+                variant={l.note ? "secondary" : "outline"}
+                aria-label={t(l.note ? "order.noteEdit" : "order.noteAdd", { name: n })}
+                onClick={() => setNoting(l)}
+              >
+                <MessageSquareText />
+              </Button>
+              <Button
+                size="icon"
+                variant="outline"
+                aria-label={l.qty === 1 ? t("order.remove", { name: n }) : t("order.less", { name: n })}
+                onClick={() => change(l, -1)}
+              >
+                {l.qty === 1 ? <Trash2 /> : <Minus />}
+              </Button>
+              <span className="w-6 text-center text-sm font-semibold">{l.qty}</span>
+              <Button size="icon" variant="outline" aria-label={t("order.more", { name: n })} onClick={() => change(l, 1)}>
+                <Plus />
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+    )}
+    </>
+  );
 
   const sendButton = (
     <Button className="w-full" disabled={!!missing} loading={sending} onClick={send}>
@@ -847,44 +902,7 @@ function OrderScreen({ menu }: { menu: Menu }) {
             </CardHeader>
             <CardContent className="space-y-3 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
               <div className="min-h-0 lg:flex-1 lg:overflow-y-auto lg:pe-1">
-                {lines.length === 0 ? (
-                  <p className="py-6 text-center text-sm text-muted-foreground">{t("order.noItems")}</p>
-                ) : (
-                  <ul className="space-y-2">
-                    {lines.map((l) => {
-                      const n = lineName(l);
-                      return (
-                        <li key={lineKey(l)} className="flex items-center gap-2">
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-medium">{n}</p>
-                            <p className="text-xs text-muted-foreground">{money(l.unitPrice * l.qty)}</p>
-                            {l.note ? <p className="truncate text-xs italic text-primary">{l.note}</p> : null}
-                          </div>
-                          <Button
-                            size="icon"
-                            variant={l.note ? "secondary" : "outline"}
-                            aria-label={t(l.note ? "order.noteEdit" : "order.noteAdd", { name: n })}
-                            onClick={() => setNoting(l)}
-                          >
-                            <MessageSquareText />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="outline"
-                            aria-label={l.qty === 1 ? t("order.remove", { name: n }) : t("order.less", { name: n })}
-                            onClick={() => change(l, -1)}
-                          >
-                            {l.qty === 1 ? <Trash2 /> : <Minus />}
-                          </Button>
-                          <span className="w-6 text-center text-sm font-semibold">{l.qty}</span>
-                          <Button size="icon" variant="outline" aria-label={t("order.more", { name: n })} onClick={() => change(l, 1)}>
-                            <Plus />
-                          </Button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
+                {linesList}
               </div>
               <Separator />
               <Row label={t("checkPayment.row.subtotal")} value={money(totals.subtotal)} />
@@ -912,23 +930,47 @@ function OrderScreen({ menu }: { menu: Menu }) {
         </div>
       </div>
 
-      {/* Narrow screens: the total and the send button stay pinned to the bottom */}
+      {/* Narrow screens: the total and the send button stay pinned to the bottom; tapping the total opens the order's lines */}
       <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 p-3 backdrop-blur lg:hidden">
+        {missing && hasItems ? <p className="mx-auto mb-2 max-w-7xl text-xs font-medium text-muted-foreground">{missing}</p> : null}
         <div className="mx-auto flex max-w-7xl items-center gap-3">
-          <div className="shrink-0">
-            <p className="text-xs text-muted-foreground">{t("order.itemCount", { count: lines.reduce((s, l) => s + l.qty, 0) })}</p>
+          <button
+            type="button"
+            disabled={!hasItems}
+            aria-label={t("order.viewOrder")}
+            onClick={() => setViewingOrder(true)}
+            className="min-h-11 shrink-0 rounded-md text-start disabled:cursor-default"
+          >
+            <p className="flex items-center gap-1 text-xs text-muted-foreground">
+              {itemCountLabel(lines.reduce((s, l) => s + l.qty, 0))}
+              {hasItems ? <ChevronUp className="size-3.5" /> : null}
+            </p>
             <p className="text-base font-bold">{money(totals.total)}</p>
-          </div>
+          </button>
           <div className="flex-1">{sendButton}</div>
         </div>
       </div>
+
+      <Sheet open={viewingOrder && hasItems} onOpenChange={setViewingOrder}>
+        <SheetContent side="bottom" className="max-h-[80vh] overflow-y-auto">
+          <SheetHeader>
+            <SheetTitle>{channel === "DineIn" && table ? t("order.ticketTable", { id: table }) : t("order.ticket")}</SheetTitle>
+            <SheetDescription className="sr-only">{t("order.viewOrder")}</SheetDescription>
+          </SheetHeader>
+          <div className="space-y-3 px-4 pb-4">
+            {linesList}
+            <Separator />
+            <Row label={t("checkPayment.row.total")} value={money(totals.total)} bold />
+          </div>
+        </SheetContent>
+      </Sheet>
 
       <CustomerSearch open={searching} onOpenChange={setSearching} onPick={pickCustomer} />
       <Dialog open={confirmingClear} onOpenChange={setConfirmingClear}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t("order.clearTitle")}</DialogTitle>
-            <DialogDescription>{t("order.clearDesc", { count: lines.reduce((n, l) => n + l.qty, 0), total: money(totals.total) })}</DialogDescription>
+            <DialogDescription>{t("order.clearDesc", { items: itemCountLabel(lines.reduce((n, l) => n + l.qty, 0)), total: money(totals.total) })}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>
