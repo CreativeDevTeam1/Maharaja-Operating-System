@@ -27,27 +27,33 @@ import { cn } from "@maharaja/ui/lib/utils";
 import { PreviewPage } from "@/components/preview-page";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { touch } from "@/lib/touch";
-import { ORDER, pick, type Text } from "../_parts";
+import type { Station } from "@/lib/menu-api";
+import { ORDER, pick, stationKey, type Text } from "../_parts";
 
 /* ------------------------------------------------------------------ */
-/* POS-4.3 The kitchen cannot make an item. Sold-out items are greyed  */
-/* out on every terminal of the branch. A line that can't be made is   */
-/* cancelled without waste, swapped for a substitute with manager      */
-/* approval, or its item is marked sold out. Every case is audited.    */
-/* Demo data only.                                                     */
+/* POS-4.3 The kitchen or the bar cannot make an item. Sold-out items  */
+/* are greyed out on every terminal of the branch. A line that can't   */
+/* be made is cancelled without waste, swapped for a substitute from   */
+/* the same station with manager approval, or its item is marked sold  */
+/* out. Every case is audited. Demo data only.                         */
 /* ------------------------------------------------------------------ */
 
-type Item = { id: string; name: Text; price: number };
+type Item = { id: string; name: Text; price: number; station: Station };
 
-// the kitchen items of the demo order are on the grid, so marking one sold out greys it here too
+// every item of the demo order is on the grid, kitchen and bar, so marking one sold out greys it here too
 const ITEMS: Item[] = [
-  { id: "tikka", name: { en: "Chicken tikka", ar: "تكا فراخ" }, price: 185 },
-  { id: "butter", name: { en: "Butter chicken", ar: "زبدة فراخ" }, price: 220 },
-  { id: "naan", name: { en: "Garlic naan", ar: "خبز نان بالثوم" }, price: 25 },
-  { id: "seekh", name: { en: "Seekh kebab", ar: "سيخ كباب" }, price: 210 },
-  { id: "lamb", name: { en: "Lamb chops", ar: "ريش ضاني" }, price: 320 },
-  { id: "paneer", name: { en: "Paneer tikka", ar: "تكا بانير" }, price: 160 },
+  { id: "tikka", name: { en: "Chicken tikka", ar: "تكا فراخ" }, price: 185, station: "Kitchen" },
+  { id: "butter", name: { en: "Butter chicken", ar: "زبدة فراخ" }, price: 220, station: "Kitchen" },
+  { id: "naan", name: { en: "Garlic naan", ar: "خبز نان بالثوم" }, price: 25, station: "Kitchen" },
+  { id: "seekh", name: { en: "Seekh kebab", ar: "سيخ كباب" }, price: 210, station: "Kitchen" },
+  { id: "lamb", name: { en: "Lamb chops", ar: "ريش ضاني" }, price: 320, station: "Kitchen" },
+  { id: "paneer", name: { en: "Paneer tikka", ar: "تكا بانير" }, price: 160, station: "Kitchen" },
+  { id: "lassi", name: { en: "Mango lassi", ar: "لاسي مانجو" }, price: 70, station: "Bar" },
+  { id: "coke", name: { en: "Coke", ar: "كوكاكولا" }, price: 30, station: "Bar" },
+  { id: "lime", name: { en: "Fresh lime", ar: "ليمون فريش" }, price: 45, station: "Bar" },
+  { id: "chai", name: { en: "Masala chai", ar: "شاي ماسالا" }, price: 40, station: "Bar" },
 ];
+const GRID_STATIONS: Station[] = ["Kitchen", "Bar"];
 const MAX_TRIES = 5;
 
 type Choice = "cancel" | "substitute" | "soldOut";
@@ -82,7 +88,8 @@ function CantMakeDialog({
   const [pin, setPin] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [wrong, setWrong] = React.useState(0);
-  const options = ITEMS.filter((i) => !soldOut.has(i.id) && pick(i.name, "en") !== line?.name.en);
+  // a substitute comes from the same station: a drink for a drink, a dish for a dish
+  const options = ITEMS.filter((i) => i.station === line?.station && !soldOut.has(i.id) && i.name.en !== line?.name.en);
 
   function confirm() {
     if (!choice) return setError(t("kitchen.cant.needChoice"));
@@ -199,7 +206,8 @@ export default function UnavailablePreview() {
   const [soldOut, setSoldOut] = React.useState<Set<string>>(() => new Set(["lamb"]));
   const [outcomes, setOutcomes] = React.useState<Record<number, Outcome>>({});
   const [open, setOpen] = React.useState<number | null>(null);
-  const kitchenLines = ORDER.lines.map((l, i) => ({ ...l, index: i })).filter((l) => l.station === "Kitchen");
+  // every line of the order can be reported, from the kitchen or the bar
+  const orderLines = ORDER.lines.map((l, i) => ({ ...l, index: i }));
 
   function done(index: number, outcome: Outcome) {
     setOutcomes((o) => ({ ...o, [index]: outcome }));
@@ -235,33 +243,38 @@ export default function UnavailablePreview() {
             <CardTitle>{t("kitchen.unavailable.grid")}</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {ITEMS.map((i) => {
-                const out = soldOut.has(i.id);
-                return (
-                  <button
-                    key={i.id}
-                    type="button"
-                    disabled={out}
-                    aria-label={out ? t("kitchen.unavailable.soldOutItem", { name: pick(i.name, language) }) : t("order.addItem", { name: pick(i.name, language) })}
-                    className={cn(
-                      "relative flex min-h-24 flex-col justify-between rounded-xl border p-3 text-start transition-colors",
-                      out
-                        ? "cursor-not-allowed border-dashed border-border bg-muted/40 text-muted-foreground grayscale"
-                        : "border-border/70 bg-card shadow-xs hover:border-primary active:bg-primary/[0.06]",
-                    )}
-                  >
-                    <span className={cn("text-sm font-semibold", out && "line-through decoration-2")}>{pick(i.name, language)}</span>
-                    <span className={cn("text-sm", out && "line-through")}>{money(i.price)}</span>
-                    {out ? (
-                      <Badge variant="secondary" className="mt-1 w-fit">
-                        <Ban /> {t("kitchen.unavailable.soldOut")}
-                      </Badge>
-                    ) : null}
-                  </button>
-                );
-              })}
-            </div>
+            {GRID_STATIONS.map((station) => (
+              <section key={station} className="mt-4 first:mt-0" aria-label={t(stationKey(station))}>
+                <h3 className="mb-2 text-xs font-semibold text-muted-foreground">{t(stationKey(station))}</h3>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {ITEMS.filter((i) => i.station === station).map((i) => {
+                    const out = soldOut.has(i.id);
+                    return (
+                      <button
+                        key={i.id}
+                        type="button"
+                        disabled={out}
+                        aria-label={out ? t("kitchen.unavailable.soldOutItem", { name: pick(i.name, language) }) : t("order.addItem", { name: pick(i.name, language) })}
+                        className={cn(
+                          "relative flex min-h-24 flex-col justify-between rounded-xl border p-3 text-start transition-colors",
+                          out
+                            ? "cursor-not-allowed border-dashed border-border bg-muted/40 text-muted-foreground grayscale"
+                            : "border-border/70 bg-card shadow-xs hover:border-primary active:bg-primary/[0.06]",
+                        )}
+                      >
+                        <span className={cn("text-sm font-semibold", out && "line-through decoration-2")}>{pick(i.name, language)}</span>
+                        <span className={cn("text-sm", out && "line-through")}>{money(i.price)}</span>
+                        {out ? (
+                          <Badge variant="secondary" className="mt-1 w-fit">
+                            <Ban /> {t("kitchen.unavailable.soldOut")}
+                          </Badge>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
             <div className="mt-4 space-y-2">
               <p className="text-xs font-medium text-muted-foreground">{t("kitchen.unavailable.soldOutList")}</p>
               {soldOut.size === 0 ? (
@@ -301,13 +314,16 @@ export default function UnavailablePreview() {
           </CardHeader>
           <CardContent>
             <ul className="divide-y divide-border">
-              {kitchenLines.map((l) => {
+              {orderLines.map((l) => {
                 const o = outcomes[l.index];
                 return (
                   <li key={l.index} className="space-y-1.5 py-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className={cn("text-sm font-medium", o && o.kind !== "substitute" && "text-muted-foreground line-through")}>
-                        <span dir="ltr">{l.qty}×</span> {pick(l.name, language)}
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className={cn("text-sm font-medium", o && o.kind !== "substitute" && "text-muted-foreground line-through")}>
+                          <span dir="ltr">{l.qty}×</span> {pick(l.name, language)}
+                        </span>
+                        <Badge variant="outline">{t(stationKey(l.station))}</Badge>
                       </span>
                       {o ? null : (
                         <Button variant="outline" className={touch.control} onClick={() => setOpen(l.index)}>
@@ -320,6 +336,7 @@ export default function UnavailablePreview() {
                 );
               })}
             </ul>
+            <p className="mt-2 text-xs text-muted-foreground">{t("kitchen.unavailable.stationNote")}</p>
           </CardContent>
         </Card>
       </div>
