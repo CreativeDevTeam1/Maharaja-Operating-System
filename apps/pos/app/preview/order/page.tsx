@@ -86,6 +86,15 @@ const channelFrom = (v: string | null): Channel => CHANNELS.find((c) => c.toLowe
 const lineKey = (l: Pick<OrderLine, "itemId" | "sizeId" | "note">) => `${l.itemId}|${l.sizeId}|${l.note ?? ""}`;
 const QUICK_NOTES = ["order.noteQuick.noOnion", "order.noteQuick.extraSpicy", "order.noteQuick.lightSugar"];
 const digitsOf = (phone: string) => phone.replace(/\D/g, "");
+/** Egyptian numbers: a +20 / 0020 / 20 prefix becomes the leading 0, so "+20 100 123 4567" is 01001234567. */
+function localPhone(raw: string) {
+  const d = digitsOf(raw);
+  if (d.startsWith("0020")) return `0${d.slice(4)}`;
+  if (d.startsWith("20") && d.length > 10) return `0${d.slice(2)}`;
+  return d;
+}
+/** A mobile is 01 plus 9 digits (11 in all); a landline is 0, its area code and the number (9 to 10 digits). */
+const isValidPhone = (local: string) => /^01\d{9}$/.test(local) || /^0[2-9]\d{7,8}$/.test(local);
 
 function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
   return (
@@ -96,13 +105,18 @@ function Row({ label, value, bold }: { label: string; value: string; bold?: bool
   );
 }
 
-function Field({ label, htmlFor, children }: { label: string; htmlFor: string; children: React.ReactNode }) {
+function Field({ label, htmlFor, error, children }: { label: string; htmlFor: string; error?: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
       <label htmlFor={htmlFor} className="text-xs font-medium text-muted-foreground">
         {label}
       </label>
       {children}
+      {error ? (
+        <p id={`${htmlFor}-error`} className="text-xs font-medium text-destructive">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -115,6 +129,7 @@ function CustomerSearch({ open, onOpenChange, onPick }: { open: boolean; onOpenC
   const digits = digitsOf(query);
   // the branch API only searches 3 or more digits (POS-3.4); asking with fewer is a 400
   const searchable = digits.length >= 3;
+  const complete = isValidPhone(localPhone(query));
   const matches = searchable ? found : [];
 
   useEffect(() => {
@@ -167,7 +182,7 @@ function CustomerSearch({ open, onOpenChange, onPick }: { open: boolean; onOpenC
             ))}
           </ul>
         ) : searchable ? (
-          <p className="text-xs text-muted-foreground">{t("order.noMatch")}</p>
+          <p className="text-xs text-muted-foreground">{t(complete ? "order.noMatchFull" : "order.noMatch")}</p>
         ) : null}
         <DialogFooter>
           <DialogClose asChild>
@@ -364,6 +379,7 @@ function OrderScreen({ menu }: { menu: Menu }) {
   const [sizing, setSizing] = useState<MenuItem | null>(null);
   const [noting, setNoting] = useState<OrderLine | null>(null);
   const [confirmingClear, setConfirmingClear] = useState(false);
+  const [phoneTouched, setPhoneTouched] = useState(false);
   // a channel (and app) the cashier asked for while the order already has items: waits for the confirm
   const [switching, setSwitching] = useState<{ channel: Channel; app: string } | null>(null);
   const [soldOut, setSoldOut] = useState<Set<string>>(new Set());
@@ -407,13 +423,14 @@ function OrderScreen({ menu }: { menu: Menu }) {
   );
   const rates = [...new Set(lines.map((l) => l.taxRatePercent))];
 
-  const digits = digitsOf(phone);
-  const known = digits.length === 11 && knownPhone === digits;
-  const isNewCustomer = digits.length === 11 && !known;
+  const digits = localPhone(phone);
+  const phoneValid = isValidPhone(digits);
+  const known = phoneValid && knownPhone === digits;
+  const isNewCustomer = phoneValid && !known;
 
   // a full phone number that matches a saved customer counts as a returning customer
   useEffect(() => {
-    if (digits.length !== 11) return;
+    if (!isValidPhone(digits)) return;
     let live = true;
     // a failed lookup only means we can't tell it's a returning customer, so it is ignored
     orderApi.findCustomers(digits).then(
@@ -427,16 +444,29 @@ function OrderScreen({ menu }: { menu: Menu }) {
     };
   }, [digits]);
 
-  const missing =
-    lines.length === 0
-      ? t("order.missing.items")
-      : channel === "DineIn" && !table
-        ? t("order.missing.table")
-        : channel === "Delivery" && !(digits.length === 11 && name && address && zone)
-        ? t("order.missing.delivery")
-        : channel === "App" && !(app && appRef)
-          ? t("order.missing.app")
-          : null;
+  // what Send is still waiting for, by field name; each one is also marked on its own field below
+  const problems: string[] = [];
+  if (channel === "DineIn" && !table) problems.push(t("order.table"));
+  if (needsCustomer && (channel === "Delivery" ? !phoneValid : digits.length > 0 && !phoneValid)) problems.push(t("order.phone"));
+  if (channel === "Delivery") {
+    if (!name.trim()) problems.push(t("order.customerName"));
+    if (!address.trim()) problems.push(t("order.address"));
+    if (!zone) problems.push(t("order.zone"));
+  }
+  if (channel === "App") {
+    if (!app) problems.push(t("order.app"));
+    if (!appRef.trim()) problems.push(t("order.appRef"));
+  }
+  const missing = lines.length === 0 ? t("order.missing.items") : problems.length > 0 ? t("order.missing.fields", { fields: problems.join(" · ") }) : null;
+  // fields are marked once there are items, because that is when Send is blocked
+  const showErrors = hasItems;
+  const phoneError = digits ? (!phoneValid && (phoneTouched || showErrors) ? t("order.err.phoneBad") : undefined) : channel === "Delivery" && showErrors ? t("order.err.phoneEmpty") : undefined;
+  const tableError = showErrors && channel === "DineIn" && !table ? t("order.missing.table") : undefined;
+  const nameError = showErrors && channel === "Delivery" && !name.trim() ? t("order.err.name") : undefined;
+  const addressError = showErrors && channel === "Delivery" && !address.trim() ? t("order.err.address") : undefined;
+  const zoneError = showErrors && channel === "Delivery" && !zone ? t("order.err.zone") : undefined;
+  const appError = showErrors && channel === "App" && !app ? t("order.err.app") : undefined;
+  const appRefError = showErrors && channel === "App" && !appRef.trim() ? t("order.err.appRef") : undefined;
 
   const itemOf = (id: string) => menu.items.find((i) => i.id === id);
   const lineName = (l: OrderLine) => {
@@ -526,7 +556,7 @@ function OrderScreen({ menu }: { menu: Menu }) {
           table: channel === "DineIn" ? table : undefined,
           appCode: appCode ?? undefined,
           appRef: channel === "App" ? appRef : undefined,
-          customer: needsCustomer && digits ? { phone: digits, name, address, zoneId: zone } : undefined,
+          customer: needsCustomer && phoneValid ? { phone: digits, name: name.trim(), address: address.trim(), zoneId: zone } : undefined,
           zoneId: channel === "Delivery" ? zone : undefined,
           lines,
         },
@@ -624,9 +654,9 @@ function OrderScreen({ menu }: { menu: Menu }) {
               )}
 
               {channel === "DineIn" && (
-                <Field label={t("order.table")} htmlFor="order-table">
+                <Field label={t("order.table")} htmlFor="order-table" error={tableError}>
                   <Select value={table} onValueChange={setTable}>
-                    <SelectTrigger id="order-table" className={`${touch.comfortable} data-[size=default]:h-12`}>
+                    <SelectTrigger id="order-table" aria-invalid={!!tableError} className={`${touch.comfortable} data-[size=default]:h-12`}>
                       <SelectValue placeholder={t("order.pickTable")} />
                     </SelectTrigger>
                     <SelectContent>
@@ -647,10 +677,12 @@ function OrderScreen({ menu }: { menu: Menu }) {
               {/* POS-3.4: the phone number, with the customer search popup */}
               {needsCustomer && (
                 <>
-                  <Field label={t("order.phone")} htmlFor="order-phone">
+                  <Field label={t("order.phone")} htmlFor="order-phone" error={phoneError}>
                     <div className="flex gap-2">
                       <Input
                         id="order-phone"
+                        aria-invalid={!!phoneError}
+                        onBlur={() => setPhoneTouched(true)}
                         type="tel"
                         inputMode="tel"
                         dir="ltr"
@@ -670,8 +702,8 @@ function OrderScreen({ menu }: { menu: Menu }) {
                   ) : isNewCustomer ? (
                     <Badge variant="info">{t("order.newCustomer")}</Badge>
                   ) : null}
-                  <Field label={t("order.customerName")} htmlFor="order-name">
-                    <Input id="order-name" className={touch.comfortable} value={name} onChange={(e) => setName(e.target.value)} />
+                  <Field label={t("order.customerName")} htmlFor="order-name" error={nameError}>
+                    <Input id="order-name" aria-invalid={!!nameError} className={touch.comfortable} value={name} onChange={(e) => setName(e.target.value)} />
                   </Field>
                 </>
               )}
@@ -680,18 +712,19 @@ function OrderScreen({ menu }: { menu: Menu }) {
               {channel === "Delivery" && (
                 <>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_200px]">
-                    <Field label={t("order.address")} htmlFor="order-address">
+                    <Field label={t("order.address")} htmlFor="order-address" error={addressError}>
                       <Input
                         id="order-address"
+                        aria-invalid={!!addressError}
                         className={touch.comfortable}
                         placeholder={t("delivery.addressPlaceholder")}
                         value={address}
                         onChange={(e) => setAddress(e.target.value)}
                       />
                     </Field>
-                    <Field label={t("order.zone")} htmlFor="order-zone">
+                    <Field label={t("order.zone")} htmlFor="order-zone" error={zoneError}>
                       <Select value={zone} onValueChange={setZone}>
-                        <SelectTrigger id="order-zone" className={`${touch.comfortable} data-[size=default]:h-12`}>
+                        <SelectTrigger id="order-zone" aria-invalid={!!zoneError} className={`${touch.comfortable} data-[size=default]:h-12`}>
                           <SelectValue placeholder={t("order.pickZone")} />
                         </SelectTrigger>
                         <SelectContent>
@@ -728,9 +761,11 @@ function OrderScreen({ menu }: { menu: Menu }) {
                       </Button>
                     ))}
                   </div>
-                  <Field label={t("order.appRef")} htmlFor="order-app-ref">
+                  {appError ? <p className="text-xs font-medium text-destructive">{appError}</p> : null}
+                  <Field label={t("order.appRef")} htmlFor="order-app-ref" error={appRefError}>
                     <Input
                       id="order-app-ref"
+                      aria-invalid={!!appRefError}
                       dir="ltr"
                       className={touch.comfortable}
                       placeholder="TLB-58213"
