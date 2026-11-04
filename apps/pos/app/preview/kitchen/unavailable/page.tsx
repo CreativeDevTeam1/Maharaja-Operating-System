@@ -146,6 +146,7 @@ function CantMakeDialog({
                     role="radio"
                     aria-checked={substitute === i.id}
                     variant={substitute === i.id ? "default" : "outline"}
+                    className={touch.control}
                     onClick={() => setSubstitute(i.id)}
                   >
                     {pick(i.name, language)}
@@ -184,9 +185,9 @@ function CantMakeDialog({
 
         <DialogFooter>
           <DialogClose asChild>
-            <Button variant="outline">{t("common.cancel")}</Button>
+            <Button variant="outline" className={touch.control}>{t("common.cancel")}</Button>
           </DialogClose>
-          <Button onClick={confirm}>{t("kitchen.cant.confirm")}</Button>
+          <Button className={touch.control} onClick={confirm}>{t("kitchen.cant.confirm")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -271,8 +272,8 @@ export default function UnavailablePreview() {
                     <li key={i.id} className="flex items-center gap-2 rounded-lg border px-2 py-1 text-sm">
                       {pick(i.name, language)}
                       <Button
-                        size="sm"
                         variant="ghost"
+                        className={touch.control}
                         onClick={() => {
                           setSoldOut((s) => {
                             const next = new Set(s);
@@ -309,7 +310,7 @@ export default function UnavailablePreview() {
                         <span dir="ltr">{l.qty}×</span> {pick(l.name, language)}
                       </span>
                       {o ? null : (
-                        <Button variant="outline" onClick={() => setOpen(l.index)}>
+                        <Button variant="outline" className={touch.control} onClick={() => setOpen(l.index)}>
                           {t("kitchen.cant.open")}
                         </Button>
                       )}

@@ -21,6 +21,7 @@ import {
 import type { Station } from "@/lib/menu-api";
 import { PreviewPage } from "@/components/preview-page";
 import { usePosTranslation } from "@/lib/use-pos-translation";
+import { touch } from "@/lib/touch";
 import { ORDER, stationKey, Ticket, type Text } from "../_parts";
 
 /* ------------------------------------------------------------------ */
@@ -100,7 +101,7 @@ export default function ReprintPreview() {
                   </div>
                   {/* hidden, not disabled, for roles without reprint permission (POS-4.4) */}
                   {current.canReprint ? (
-                    <Button variant="outline" onClick={() => setConfirming(station)}>
+                    <Button variant="outline" className={touch.control} onClick={() => setConfirming(station)}>
                       <RotateCcw /> {t("kitchen.reprint.button")}
                     </Button>
                   ) : null}
@@ -145,9 +146,9 @@ export default function ReprintPreview() {
           </Badge>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="outline">{t("common.cancel")}</Button>
+              <Button variant="outline" className={touch.control}>{t("common.cancel")}</Button>
             </DialogClose>
-            <Button onClick={() => confirming && reprint(confirming)}>{t("kitchen.reprint.button")}</Button>
+            <Button className={touch.control} onClick={() => confirming && reprint(confirming)}>{t("kitchen.reprint.button")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

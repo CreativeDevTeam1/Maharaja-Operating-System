@@ -147,7 +147,7 @@ export default function PrintersPreview() {
                     {t(printer.online ? "kitchen.printers.online" : "kitchen.printers.offline")}
                   </Badge>
                 </div>
-                <Button variant="outline" loading={busy === id} onClick={() => test(id)}>
+                <Button variant="outline" className={touch.control} loading={busy === id} onClick={() => test(id)}>
                   {t("kitchen.printers.test")}
                 </Button>
                 <div className="flex flex-wrap items-center gap-2 sm:col-span-3">
@@ -201,10 +201,10 @@ export default function PrintersPreview() {
 
       <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
         <span className="text-xs text-muted-foreground">{t(dirty ? "menu.settings.unsaved" : "menu.settings.lastSaved")}</span>
-        <Button variant="outline" disabled={!dirty} onClick={() => setSetup(saved)}>
+        <Button variant="outline" className={touch.control} disabled={!dirty} onClick={() => setSetup(saved)}>
           {t("common.cancel")}
         </Button>
-        <Button disabled={!dirty} onClick={save}>
+        <Button className={touch.control} disabled={!dirty} onClick={save}>
           {t("common.save")}
         </Button>
       </div>
@@ -225,9 +225,9 @@ export default function PrintersPreview() {
           </ul>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="outline">{t("common.cancel")}</Button>
+              <Button variant="outline" className={touch.control}>{t("common.cancel")}</Button>
             </DialogClose>
-            <Button onClick={doSave}>{t("kitchen.printers.saveAnyway")}</Button>
+            <Button className={touch.control} onClick={doSave}>{t("kitchen.printers.saveAnyway")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

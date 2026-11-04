@@ -18,6 +18,7 @@ import {
 } from "@maharaja/ui";
 import { PreviewPage } from "@/components/preview-page";
 import { usePosTranslation } from "@/lib/use-pos-translation";
+import { touch } from "@/lib/touch";
 import { DEFAULT_SETUP, ORDER, pick, PRINTERS, stationKey, Ticket } from "../_parts";
 
 /* ------------------------------------------------------------------ */
@@ -121,7 +122,7 @@ export default function TicketsPreview() {
         <div role="group" aria-label={t("kitchen.tickets.ticketLanguage")} className="flex items-center gap-1.5">
           <span className="text-xs text-muted-foreground">{t("kitchen.tickets.ticketLanguage")}</span>
           {(["ar", "en"] as const).map((l) => (
-            <Button key={l} variant={ticketLang === l ? "default" : "outline"} aria-pressed={ticketLang === l} onClick={() => setTicketLang(l)}>
+            <Button key={l} variant={ticketLang === l ? "default" : "outline"} className={touch.control} aria-pressed={ticketLang === l} onClick={() => setTicketLang(l)}>
               {t(l === "ar" ? "kitchen.tickets.arabic" : "kitchen.tickets.english")}
             </Button>
           ))}
