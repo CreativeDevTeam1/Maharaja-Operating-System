@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, ShieldOff } from "lucide-react";
 import { ApiError } from "@maharaja/api/errors";
-import type { PermissionCheck } from "@maharaja/auth";
+import { useSession, type PermissionCheck } from "@maharaja/auth";
 import { Button, CardSkeleton, EmptyState, ErrorState, notify } from "@maharaja/ui";
 import { PosNavbar } from "@/components/pos-navbar";
 import { forcedError } from "@/lib/branch-api";
@@ -137,7 +137,7 @@ function ScenarioSwitch({ onChange }: { onChange: () => void }) {
     <div
       role="group"
       aria-label={t("state.label")}
-      className="mt-3 flex flex-wrap items-center gap-1.5 rounded-lg border border-dashed border-border bg-muted/30 p-1.5"
+      className="flex flex-wrap items-center gap-1.5 rounded-lg border border-dashed border-border bg-muted/30 p-1.5"
     >
       <span className="px-2 text-xs font-medium text-muted-foreground">{t("state.label")}</span>
       {SCENARIOS.map((s) => (
@@ -175,6 +175,9 @@ export function AdminPage({
   children: React.ReactNode;
 }) {
   const { t } = usePosTranslation();
+  const { status, can } = useSession();
+  // the review switch sits beside the title, and only for people who can open the screen
+  const showSwitch = status === "authenticated" && can(permission);
   return (
     <main className="min-h-screen bg-background text-foreground">
       <PosNavbar appName={appName ?? title} />
@@ -190,10 +193,12 @@ export function AdminPage({
             <h1 className="!text-lg !leading-normal font-semibold">{title}</h1>
             <p className="text-sm text-muted-foreground">{subtitle}</p>
           </div>
-          {actions}
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {showSwitch ? <ScenarioSwitch onChange={query.reload} /> : null}
+            {actions}
+          </div>
         </div>
         <RouteGuard check={permission}>
-          <ScenarioSwitch onChange={query.reload} />
           <div className="mt-4">{children}</div>
           {next ? (
             <div className="mt-6 flex justify-end">

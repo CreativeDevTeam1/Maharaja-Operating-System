@@ -68,26 +68,28 @@ export function PreviewPage({
             <h1 className="!text-lg !leading-normal font-semibold">{title}</h1>
             {subtitle ? <p className="text-sm text-muted-foreground">{subtitle}</p> : null}
           </div>
-          {state === "ready" ? actions : null}
-        </div>
-
-        <div
-          role="group"
-          aria-label={t("state.label")}
-          className="mt-3 flex flex-wrap items-center gap-1.5 rounded-lg border border-dashed border-border bg-muted/30 p-1.5"
-        >
-          <span className="px-2 text-xs font-medium text-muted-foreground">{t("state.label")}</span>
-          {STATES.map((s) => (
-            <Button
-              key={s}
-              size="sm"
-              variant={state === s ? "default" : "ghost"}
-              aria-pressed={state === s}
-              onClick={() => setState(s)}
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {/* review aid beside the title, so it doesn't push the screen down */}
+            <div
+              role="group"
+              aria-label={t("state.label")}
+              className="flex flex-wrap items-center gap-1.5 rounded-lg border border-dashed border-border bg-muted/30 p-1.5"
             >
-              {t(`state.${s}`)}
-            </Button>
-          ))}
+              <span className="px-2 text-xs font-medium text-muted-foreground">{t("state.label")}</span>
+              {STATES.map((s) => (
+                <Button
+                  key={s}
+                  size="sm"
+                  variant={state === s ? "default" : "ghost"}
+                  aria-pressed={state === s}
+                  onClick={() => setState(s)}
+                >
+                  {t(`state.${s}`)}
+                </Button>
+              ))}
+            </div>
+            {state === "ready" ? actions : null}
+          </div>
         </div>
 
         <div className="mt-4">
