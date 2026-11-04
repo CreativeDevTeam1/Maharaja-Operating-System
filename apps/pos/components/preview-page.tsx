@@ -14,7 +14,7 @@ import { touch } from "@/lib/touch";
 /* without a backend. It is a review aid, not product UI.              */
 /* ------------------------------------------------------------------ */
 
-export type PreviewState = "ready" | "loading" | "empty" | "error" | "denied";
+export type PreviewState = "ready" | "loading" | "empty" | "error" | "denied" | "extra";
 
 const STATES: PreviewState[] = ["ready", "loading", "empty", "error", "denied"];
 
@@ -33,6 +33,8 @@ type PreviewPageProps = {
   emptyAction?: React.ReactNode;
   children: React.ReactNode;
   width?: string;
+  /** One more state for this screen only, shown after the others (e.g. a ticket that failed to print). */
+  extraState?: { label: string; content: React.ReactNode };
 };
 
 export function PreviewPage({
@@ -48,6 +50,7 @@ export function PreviewPage({
   emptyAction,
   children,
   width = "max-w-6xl",
+  extraState,
 }: PreviewPageProps) {
   const { t } = usePosTranslation();
   const [state, setState] = React.useState<PreviewState>("ready");
@@ -87,6 +90,11 @@ export function PreviewPage({
                   {t(`state.${s}`)}
                 </Button>
               ))}
+              {extraState ? (
+                <Button size="sm" variant={state === "extra" ? "default" : "ghost"} aria-pressed={state === "extra"} onClick={() => setState("extra")}>
+                  {extraState.label}
+                </Button>
+              ) : null}
             </div>
             {state === "ready" ? actions : null}
           </div>
@@ -115,6 +123,7 @@ export function PreviewPage({
               onRetry={() => setState("ready")}
             />
           )}
+          {state === "extra" && extraState?.content}
           {state === "denied" && (
             <EmptyState icon={Lock} title={t("state.deniedTitle")} description={t("state.deniedDesc")} />
           )}
