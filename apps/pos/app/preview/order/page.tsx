@@ -1,8 +1,8 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Bike, ChevronUp, MessageSquareText, Minus, Plus, Search, ShoppingBag, Smartphone, Trash2, TriangleAlert, UserRound, UtensilsCrossed, X } from "lucide-react";
+import { Bike, ChevronUp, MessageSquareText, Minus, Plus, Search, ShoppingBag, Smartphone, Star, Trash2, TriangleAlert, UserRound, UtensilsCrossed, X } from "lucide-react";
 import {
   Badge,
   Button,
@@ -89,6 +89,11 @@ async function loadMenu(): Promise<Menu> {
 /** Links use either spelling (`takeaway`, `Takeaway`); unknown values start on dine-in. */
 const channelFrom = (v: string | null): Channel => CHANNELS.find((c) => c.toLowerCase() === v?.toLowerCase()) ?? "DineIn";
 const lineKey = (l: Pick<OrderLine, "itemId" | "sizeId" | "note">) => `${l.itemId}|${l.sizeId}|${l.note ?? ""}`;
+const FAVOURITES_KEY = "maharaja_pos_favourites";
+const FAVOURITES = "favourites";
+/** The app's own order numbers: a sample per app. A number is letters, digits and dashes, 4 to 20 long. */
+const APP_REF_EXAMPLE: Record<string, string> = { TALABAT: "TLB-58213" };
+const isAppRef = (v: string) => /^[A-Z0-9-]{4,20}$/.test(v);
 const QUICK_NOTES = ["order.noteQuick.noOnion", "order.noteQuick.extraSpicy", "order.noteQuick.lightSugar"];
 const digitsOf = (phone: string) => phone.replace(/\D/g, "");
 /** Egyptian numbers: a +20 / 0020 / 20 prefix becomes the leading 0, so "+20 100 123 4567" is 01001234567. */
@@ -385,6 +390,10 @@ function OrderScreen({ menu }: { menu: Menu }) {
   const [noting, setNoting] = useState<OrderLine | null>(null);
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [viewingOrder, setViewingOrder] = useState(false);
+  const [search, setSearch] = useState("");
+  const [favs, setFavs] = useState<Set<string>>(new Set());
+  const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressed = useRef(false);
   const [phoneTouched, setPhoneTouched] = useState(false);
   // a channel (and app) the cashier asked for while the order already has items: waits for the confirm
   const [switching, setSwitching] = useState<{ channel: Channel; app: string } | null>(null);
@@ -399,7 +408,9 @@ function OrderScreen({ menu }: { menu: Menu }) {
     const form = new Intl.PluralRules(language).select(count);
     return t(`order.itemCount.${form}`, { count });
   };
-  const money = (n: number) => `EGP ${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  // Arabic shows the Arabic currency sign ("810.77 ج.م.") with the same Latin digits as the rest of the POS
+  const moneyFormat = useMemo(() => new Intl.NumberFormat(language === "ar" ? "ar-EG-u-nu-latn" : "en-EG", { style: "currency", currency: "EGP" }), [language]);
+  const money = (n: number) => moneyFormat.format(n);
   const hasItems = lines.length > 0;
   const isDelivery = channel === "Delivery" || channel === "App";
   const needsCustomer = channel === "Takeaway" || channel === "Delivery";
@@ -417,8 +428,14 @@ function OrderScreen({ menu }: { menu: Menu }) {
 
   const categories = menu.categories.filter((c) => menu.items.some((i) => i.categoryId === c.id && sellable(i).length > 0));
   const [picked, setCategory] = useState("");
-  const category = categories.some((c) => c.id === picked) ? picked : (categories[0]?.id ?? "");
-  const shown = menu.items.filter((i) => i.categoryId === category && sellable(i).length > 0);
+  const category = picked === FAVOURITES || categories.some((c) => c.id === picked) ? picked : (categories[0]?.id ?? "");
+  const query = search.trim().toLowerCase();
+  // a search looks through every category; otherwise the picked category (or the favourites) is shown
+  const shown = menu.items.filter((i) => {
+    if (sellable(i).length === 0) return false;
+    if (query) return `${i.nameEn} ${i.nameAr}`.toLowerCase().includes(query);
+    return category === FAVOURITES ? favs.has(i.id) : i.categoryId === category;
+  });
 
   // items marked sold out can't be added; re-read when another tab (the kitchen) changes the list
   useEffect(() => {
@@ -427,6 +444,25 @@ function OrderScreen({ menu }: { menu: Menu }) {
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
   }, []);
+
+  // favourites are a per-device convenience, kept in the browser
+  useEffect(() => {
+    try {
+      setFavs(new Set(JSON.parse(window.localStorage.getItem(FAVOURITES_KEY) ?? "[]") as string[]));
+    } catch {
+      setFavs(new Set());
+    }
+  }, []);
+  function toggleFavourite(id: string) {
+    setFavs((cur) => {
+      const next = new Set(cur);
+      if (!next.delete(id)) next.add(id);
+      try {
+        window.localStorage.setItem(FAVOURITES_KEY, JSON.stringify([...next]));
+      } catch {}
+      return next;
+    });
+  }
 
   const totals = useMemo(
     () => orderTotals(lines, channel, menu.settings, zoneInfo?.fee ?? 0),
@@ -466,7 +502,7 @@ function OrderScreen({ menu }: { menu: Menu }) {
   }
   if (channel === "App") {
     if (!app) problems.push(t("order.app"));
-    if (!appRef.trim()) problems.push(t("order.appRef"));
+    if (!isAppRef(appRef)) problems.push(t("order.appRef"));
   }
   const missing = lines.length === 0 ? t("order.missing.items") : problems.length > 0 ? t("order.missing.fields", { fields: problems.join(" · ") }) : null;
   // fields are marked once there are items, because that is when Send is blocked
@@ -477,7 +513,8 @@ function OrderScreen({ menu }: { menu: Menu }) {
   const addressError = showErrors && channel === "Delivery" && !address.trim() ? t("order.err.address") : undefined;
   const zoneError = showErrors && channel === "Delivery" && !zone ? t("order.err.zone") : undefined;
   const appError = showErrors && channel === "App" && !app ? t("order.err.app") : undefined;
-  const appRefError = showErrors && channel === "App" && !appRef.trim() ? t("order.err.appRef") : undefined;
+  const appRefError =
+    channel === "App" && appRef && !isAppRef(appRef) ? t("order.err.appRefBad") : showErrors && channel === "App" && !appRef ? t("order.err.appRef") : undefined;
 
   const itemOf = (id: string) => menu.items.find((i) => i.id === id);
   const lineName = (l: OrderLine) => {
@@ -541,6 +578,12 @@ function OrderScreen({ menu }: { menu: Menu }) {
       return merged;
     });
     setNoting(null);
+  }
+
+  /** One less of this item: from its most recent line, when it is on the order more than once. */
+  function lessOf(item: MenuItem) {
+    const last = [...lines].reverse().find((l) => l.itemId === item.id);
+    if (last) change(last, -1);
   }
 
   function tapItem(item: MenuItem) {
@@ -823,9 +866,9 @@ function OrderScreen({ menu }: { menu: Menu }) {
                       aria-invalid={!!appRefError}
                       dir="ltr"
                       className={touch.comfortable}
-                      placeholder="TLB-58213"
+                      placeholder={APP_REF_EXAMPLE[app] ?? t("order.appRefPlaceholder")}
                       value={appRef}
-                      onChange={(e) => setAppRef(e.target.value)}
+                      onChange={(e) => setAppRef(e.target.value.toUpperCase().replace(/\s/g, ""))}
                     />
                   </Field>
                   <p className="text-xs text-muted-foreground">{t("order.appNote")}</p>
@@ -843,50 +886,112 @@ function OrderScreen({ menu }: { menu: Menu }) {
             <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{t("order.noPrices")}</p>
           ) : (
             <>
-              <div role="tablist" aria-label={t("order.categories")} className="flex gap-2 overflow-x-auto pb-1">
+              <Input
+                type="search"
+                aria-label={t("order.itemSearch")}
+                placeholder={t("order.itemSearch")}
+                className={touch.comfortable}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              <div role="tablist" aria-label={t("order.categories")} className="flex flex-wrap gap-2">
+                <Button
+                  role="tab"
+                  aria-selected={!query && category === FAVOURITES}
+                  variant={!query && category === FAVOURITES ? "default" : "outline"}
+                  onClick={() => {
+                    setSearch("");
+                    setCategory(FAVOURITES);
+                  }}
+                >
+                  <Star /> {t("order.favourites")}
+                </Button>
                 {categories.map((c) => (
                   <Button
                     key={c.id}
                     role="tab"
-                    aria-selected={category === c.id}
-                    variant={category === c.id ? "default" : "outline"}
-                    className="shrink-0"
-                    onClick={() => setCategory(c.id)}
+                    aria-selected={!query && category === c.id}
+                    variant={!query && category === c.id ? "default" : "outline"}
+                    onClick={() => {
+                      setSearch("");
+                      setCategory(c.id);
+                    }}
                   >
                     {label(c)}
                   </Button>
                 ))}
               </div>
+              {shown.length === 0 ? (
+                <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+                  {query ? t("order.noResults", { query: search.trim() }) : t("order.favouritesEmpty")}
+                </p>
+              ) : null}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
                 {shown.map((i) => {
                   const sizes = sellable(i);
                   const from = Math.min(...sizes.map((s) => s.price));
                   const qty = qtyOf(i.id);
                   const out = soldOut.has(i.id);
+                  const fav = favs.has(i.id);
+                  const startPress = () => {
+                    longPressed.current = false;
+                    if (!qty || out) return;
+                    pressTimer.current = setTimeout(() => {
+                      longPressed.current = true;
+                      lessOf(i);
+                    }, 550);
+                  };
+                  const endPress = () => {
+                    if (pressTimer.current) clearTimeout(pressTimer.current);
+                    pressTimer.current = null;
+                  };
                   return (
-                    <button
-                      key={i.id}
-                      type="button"
-                      disabled={out}
-                      onClick={() => tapItem(i)}
-                      aria-label={out ? t("order.soldOutItem", { name: label(i) }) : t("order.addItem", { name: label(i) })}
-                      className="relative flex min-h-24 flex-col justify-between rounded-xl border border-border/70 bg-card p-3 text-start shadow-xs transition-colors hover:border-primary active:bg-primary/[0.06] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-border/70"
-                    >
-                      <span className="text-sm font-semibold">{label(i)}</span>
-                      <span className="text-sm text-muted-foreground">
-                        {sizes.length > 1 ? t("order.priceFrom", { price: money(from) }) : money(from)}
-                      </span>
+                    <div key={i.id} className="relative">
+                      <button
+                        type="button"
+                        disabled={out}
+                        onPointerDown={startPress}
+                        onPointerUp={endPress}
+                        onPointerLeave={endPress}
+                        onPointerCancel={endPress}
+                        onContextMenu={(e) => qty && e.preventDefault()}
+                        onClick={() => {
+                          // a long press already took one off; don't also add one when the finger lifts
+                          if (longPressed.current) longPressed.current = false;
+                          else tapItem(i);
+                        }}
+                        aria-label={out ? t("order.soldOutItem", { name: label(i) }) : t("order.addItem", { name: label(i) })}
+                        className="flex min-h-24 w-full select-none flex-col justify-between rounded-xl border border-border/70 bg-card p-3 text-start shadow-xs transition-colors hover:border-primary active:bg-primary/[0.06] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-border/70"
+                      >
+                        <span className="pe-8 text-sm font-semibold">{label(i)}</span>
+                        <span className="text-sm text-muted-foreground">
+                          {sizes.length > 1 ? t("order.priceFrom", { price: money(from) }) : money(from)}
+                        </span>
+                      </button>
                       {out ? (
                         <Badge variant="destructive" className="absolute end-2 top-2">
                           {t("order.soldOut")}
                         </Badge>
+                      ) : qty ? (
+                        <button
+                          type="button"
+                          aria-label={t("order.less", { name: label(i) })}
+                          onClick={() => lessOf(i)}
+                          className="absolute end-0 top-0 flex size-11 items-center justify-center"
+                        >
+                          <span className="flex size-6 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">{qty}</span>
+                        </button>
                       ) : null}
-                      {qty && !out ? (
-                        <span className="absolute end-2 top-2 flex size-6 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-                          {qty}
-                        </span>
-                      ) : null}
-                    </button>
+                      <button
+                        type="button"
+                        aria-pressed={fav}
+                        aria-label={t(fav ? "order.favRemove" : "order.favAdd", { name: label(i) })}
+                        onClick={() => toggleFavourite(i.id)}
+                        className="absolute bottom-0 end-0 flex size-11 items-center justify-center text-muted-foreground"
+                      >
+                        <Star className={`size-4 ${fav ? "fill-warning text-warning" : ""}`} />
+                      </button>
+                    </div>
                   );
                 })}
               </div>
