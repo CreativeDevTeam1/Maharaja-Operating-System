@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Info, RotateCcw } from "lucide-react";
+import { Clock, Info, RefreshCw, RotateCcw } from "lucide-react";
 import {
   Badge,
   Button,
@@ -17,18 +17,25 @@ import {
   DialogHeader,
   DialogTitle,
   notify,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@maharaja/ui";
 import type { Station } from "@/lib/menu-api";
 import { PreviewPage } from "@/components/preview-page";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { touch } from "@/lib/touch";
-import { ORDER, stationKey, Ticket, type Text } from "../_parts";
+import { DEFAULT_SETUP, ORDER, pick, PRINTERS, stationKey, Ticket, type Text } from "../_parts";
 
 /* ------------------------------------------------------------------ */
 /* POS-4.4 Reprint control. The Reprint button exists only for roles   */
 /* the permission matrix allows; a reprint is marked COPY on paper and */
-/* written to the audit log. The role switch is a review aid only.     */
-/* Demo data only.                                                     */
+/* written to the audit log. A ticket still waiting in the print queue */
+/* was never printed, so it gets Retry or another printer, never a     */
+/* reprint (that would print twice when the printer is back). The role */
+/* switch is a review aid only. Demo data only.                        */
 /* ------------------------------------------------------------------ */
 
 type Role = "cashier" | "manager";
@@ -50,7 +57,17 @@ export default function ReprintPreview() {
   const [confirming, setConfirming] = React.useState<Station | null>(null);
   const [copies, setCopies] = React.useState<Partial<Record<Station, number>>>({});
   const [lastCopy, setLastCopy] = React.useState<Copy | null>(null);
+  // a waiting ticket sent to another printer instead (same as on the Tickets screen)
+  const [rerouted, setRerouted] = React.useState<Partial<Record<Station, string>>>({});
   const current = ROLES.find((r) => r.id === role)!;
+  // the station's printer, or the one it was sent to instead; a ticket on a printer that's off is still waiting
+  const printerOf = (station: Station) => PRINTERS.find((p) => p.id === (rerouted[station] ?? DEFAULT_SETUP[station]))!;
+
+  function retry(station: Station) {
+    const printer = printerOf(station);
+    if (printer.online) return;
+    notify.warning(t("kitchen.reprint.stillOff", { printer: pick(printer.name, language) }));
+  }
 
   function reprint(station: Station) {
     const count = (copies[station] ?? 0) + 1;
@@ -88,25 +105,63 @@ export default function ReprintPreview() {
           </CardHeader>
           <CardContent>
             <ul className="divide-y divide-border">
-              {SENT.map(({ station, time }) => (
-                <li key={station} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                  <div>
-                    <p className="text-sm font-semibold">
-                      #{ORDER.number} · {t(stationKey(station))}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {t("kitchen.reprint.sentAt", { table: ORDER.table, time })}
-                      {copies[station] ? ` · ${t("kitchen.reprint.copies", { n: copies[station] })}` : ""}
-                    </p>
-                  </div>
-                  {/* hidden, not disabled, for roles without reprint permission (POS-4.4) */}
-                  {current.canReprint ? (
-                    <Button variant="outline" className={touch.control} onClick={() => setConfirming(station)}>
-                      <RotateCcw /> {t("kitchen.reprint.button")}
-                    </Button>
-                  ) : null}
-                </li>
-              ))}
+              {SENT.map(({ station, time }) => {
+                const printer = printerOf(station);
+                const waiting = !printer.online;
+                const others = PRINTERS.filter((p) => p.online && p.id !== printer.id);
+                return (
+                  <li key={station} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                    <div className="space-y-1">
+                      <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                        #{ORDER.number} · {t(stationKey(station))}
+                        {waiting ? (
+                          <Badge variant="warning">
+                            <Clock /> {t("kitchen.tickets.waiting")}
+                          </Badge>
+                        ) : null}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {t(waiting ? "kitchen.reprint.notPrinted" : "kitchen.reprint.sentAt", { table: ORDER.table, time })}
+                        {rerouted[station] ? ` · ${t("kitchen.tickets.printedVia", { printer: pick(printer.name, language) })}` : ""}
+                        {copies[station] ? ` · ${t("kitchen.reprint.copies", { n: copies[station] })}` : ""}
+                      </p>
+                      {waiting ? <p className="max-w-80 text-xs text-muted-foreground">{t("kitchen.reprint.waitingNote")}</p> : null}
+                    </div>
+                    {/* never printed: Retry or another printer, never Reprint, or it prints twice when the printer is back */}
+                    {waiting ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button variant="outline" className={touch.control} onClick={() => retry(station)}>
+                          <RefreshCw /> {t("common.retry")}
+                        </Button>
+                        {others.length > 0 ? (
+                          <Select
+                            onValueChange={(id) => {
+                              setRerouted((r) => ({ ...r, [station]: id }));
+                              notify.success(t("kitchen.tickets.printedVia", { printer: pick(PRINTERS.find((p) => p.id === id)!.name, language) }));
+                            }}
+                          >
+                            <SelectTrigger aria-label={t("kitchen.tickets.printOnAnother")} className={`w-44 ${touch.control}`}>
+                              <SelectValue placeholder={t("kitchen.tickets.printOnAnother")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {others.map((p) => (
+                                <SelectItem key={p.id} value={p.id}>
+                                  {pick(p.name, language)}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        ) : null}
+                      </div>
+                    ) : current.canReprint ? (
+                      /* hidden, not disabled, for roles without reprint permission (POS-4.4) */
+                      <Button variant="outline" className={touch.control} onClick={() => setConfirming(station)}>
+                        <RotateCcw /> {t("kitchen.reprint.button")}
+                      </Button>
+                    ) : null}
+                  </li>
+                );
+              })}
             </ul>
             {!current.canReprint ? (
               <p className="mt-3 flex items-start gap-1.5 text-xs text-muted-foreground">
