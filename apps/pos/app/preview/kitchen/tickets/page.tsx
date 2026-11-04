@@ -4,7 +4,6 @@ import * as React from "react";
 import { Clock, ReceiptText } from "lucide-react";
 import {
   Badge,
-  Button,
   Card,
   CardContent,
   CardHeader,
@@ -18,8 +17,7 @@ import {
 } from "@maharaja/ui";
 import { PreviewPage } from "@/components/preview-page";
 import { usePosTranslation } from "@/lib/use-pos-translation";
-import { touch } from "@/lib/touch";
-import { DEFAULT_SETUP, ORDER, pick, PRINTERS, stationKey, Ticket } from "../_parts";
+import { DEFAULT_LANGUAGE, DEFAULT_SETUP, ORDER, pick, PRINTERS, stationKey, Ticket } from "../_parts";
 
 /* ------------------------------------------------------------------ */
 /* POS-4.2 Ticket routing and print queue. A mixed order splits into   */
@@ -31,11 +29,12 @@ const ROUTED = (["Kitchen", "Bar"] as const).map((station) => ({
   station,
   lines: ORDER.lines.filter((l) => l.station === station),
   printer: PRINTERS.find((p) => p.id === DEFAULT_SETUP[station])!,
+  // each station prints in its own configured language, set on the Printers & stations screen
+  ticketLang: DEFAULT_LANGUAGE[station],
 }));
 
 export default function TicketsPreview() {
   const { t, language } = usePosTranslation();
-  const [ticketLang, setTicketLang] = React.useState<"ar" | "en">(language);
 
   return (
     <PreviewPage
@@ -116,21 +115,19 @@ export default function TicketsPreview() {
         </Card>
       </div>
 
-      {/* the printed tickets, in either language */}
+      {/* each station prints in its own configured language (set on Printers & stations) */}
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-sm font-semibold">{t("kitchen.tickets.printedTickets")}</h2>
-        <div role="group" aria-label={t("kitchen.tickets.ticketLanguage")} className="flex items-center gap-1.5">
-          <span className="text-xs text-muted-foreground">{t("kitchen.tickets.ticketLanguage")}</span>
-          {(["ar", "en"] as const).map((l) => (
-            <Button key={l} variant={ticketLang === l ? "default" : "outline"} className={touch.control} aria-pressed={ticketLang === l} onClick={() => setTicketLang(l)}>
-              {t(l === "ar" ? "kitchen.tickets.arabic" : "kitchen.tickets.english")}
-            </Button>
-          ))}
-        </div>
+        <p className="text-xs text-muted-foreground">{t("kitchen.tickets.languageNote")}</p>
       </div>
       <div className="mt-3 flex flex-wrap justify-center gap-6 rounded-xl bg-muted/40 p-6">
-        {ROUTED.map(({ station, lines }) => (
-          <Ticket key={station} station={station} lines={lines} language={ticketLang} />
+        {ROUTED.map(({ station, lines, ticketLang }) => (
+          <div key={station} className="flex flex-col items-center gap-2">
+            <Ticket station={station} lines={lines} language={ticketLang} />
+            <Badge variant="outline">
+              {t(stationKey(station))} · {t(ticketLang === "ar" ? "kitchen.tickets.arabic" : "kitchen.tickets.english")}
+            </Badge>
+          </div>
         ))}
       </div>
     </PreviewPage>

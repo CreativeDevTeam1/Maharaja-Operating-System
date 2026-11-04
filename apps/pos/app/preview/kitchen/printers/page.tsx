@@ -27,7 +27,7 @@ import type { Station } from "@/lib/menu-api";
 import { PreviewPage } from "@/components/preview-page";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { touch } from "@/lib/touch";
-import { DEFAULT_BACKUP, DEFAULT_SETUP, pick, PRINTERS, STATIONS, stationKey } from "../_parts";
+import { DEFAULT_BACKUP, DEFAULT_LANGUAGE, DEFAULT_SETUP, pick, PRINTERS, STATIONS, stationKey } from "../_parts";
 
 /* ------------------------------------------------------------------ */
 /* POS-4.1 Printer and station setup per branch. Four fixed stations;  */
@@ -43,11 +43,16 @@ export default function PrintersPreview() {
   // each station can name a backup printer, used if its own printer is offline when we save
   const [backup, setBackup] = React.useState(DEFAULT_BACKUP);
   const [savedBackup, setSavedBackup] = React.useState(DEFAULT_BACKUP);
+  // each station prints its tickets in its own language (POS-4.2); the Tickets screen reads this
+  const [lang, setLang] = React.useState(DEFAULT_LANGUAGE);
+  const [savedLang, setSavedLang] = React.useState(DEFAULT_LANGUAGE);
   const [busy, setBusy] = React.useState<Station | null>(null);
   const [results, setResults] = React.useState<Partial<Record<Station, Result>>>({});
   // stations we're about to save with an offline printer and no backup; non-empty opens the warning dialog
   const [warnStations, setWarnStations] = React.useState<Station[]>([]);
-  const dirty = STATIONS.some(({ id }) => setup[id] !== saved[id] || backup[id] !== savedBackup[id]);
+  const dirty = STATIONS.some(
+    ({ id }) => setup[id] !== saved[id] || backup[id] !== savedBackup[id] || lang[id] !== savedLang[id],
+  );
 
   function test(station: Station) {
     const printer = PRINTERS.find((p) => p.id === setup[station])!;
@@ -69,6 +74,7 @@ export default function PrintersPreview() {
   function doSave() {
     setSaved(setup);
     setSavedBackup(backup);
+    setSavedLang(lang);
     notify.success(t("common.saved"));
     setWarnStations([]);
   }
@@ -183,6 +189,24 @@ export default function PrintersPreview() {
                       <TriangleAlert className="size-3.5 shrink-0" /> {t("kitchen.printers.offlineNoBackup")}
                     </span>
                   ) : null}
+                </div>
+                <div className="flex flex-wrap items-center gap-2 sm:col-span-3">
+                  <Label htmlFor={`lang-${id}`} className="text-xs font-medium text-muted-foreground">
+                    {t("kitchen.printers.ticketLanguage")}
+                  </Label>
+                  <Select value={lang[id]} onValueChange={(v: "ar" | "en") => setLang((s) => ({ ...s, [id]: v }))}>
+                    <SelectTrigger
+                      id={`lang-${id}`}
+                      aria-label={t("kitchen.printers.ticketLanguageFor", { station: t(stationKey(id)) })}
+                      className={`w-40 ${touch.control}`}
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ar">{t("kitchen.tickets.arabic")}</SelectItem>
+                      <SelectItem value="en">{t("kitchen.tickets.english")}</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
                 {result ? (
                   <p

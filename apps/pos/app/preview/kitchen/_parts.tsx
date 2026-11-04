@@ -36,6 +36,9 @@ export const DEFAULT_SETUP: Record<Station, string> = { Cashier: "p1", Kitchen: 
 // empty means "no backup chosen" for that station
 export const DEFAULT_BACKUP: Record<Station, string> = { Cashier: "", Kitchen: "", Bar: "", Pickup: "" };
 
+// each station's printer can be set to print tickets in its own language (POS-4.2)
+export const DEFAULT_LANGUAGE: Record<Station, "ar" | "en"> = { Cashier: "ar", Kitchen: "ar", Bar: "en", Pickup: "ar" };
+
 export type TicketLine = { qty: number; name: Text; size?: Text; note?: Text; station: Station };
 
 /** A mixed dine-in order: kitchen and bar items, two with notes. */
