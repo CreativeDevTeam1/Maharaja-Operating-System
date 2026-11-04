@@ -29,6 +29,7 @@ import {
 import { can } from "@/lib/auth";
 import { menuApi, type Channel, type DeliveryZone, type MenuCategory, type MenuItem, type MenuPrice, type MenuSize, type SalesSettings } from "@/lib/menu-api";
 import { isChannelLocked, orderApi, orderTotals, priceFor, type Customer, type OrderLine } from "@/lib/order-api";
+import { TABLES, type TableStatus } from "@/lib/tables";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { touch } from "@/lib/touch";
 import { AdminPage, attempt, QueryView, useBranchQuery } from "@/app/admin/admin-query";
@@ -45,9 +46,10 @@ const PRIMARY_CHANNELS: { id: Exclude<Channel, "App">; icon: React.ElementType }
   { id: "Takeaway", icon: ShoppingBag },
   { id: "Delivery", icon: Bike },
 ];
+const TABLE_DOT: Record<TableStatus, string> = { Available: "bg-success", Occupied: "bg-warning", Reserved: "bg-info" };
+const TABLE_STATUS_KEY: Record<TableStatus, string> = { Available: "table.available", Occupied: "table.occupied", Reserved: "table.reserved" };
 const CHANNELS: Channel[] = ["DineIn", "Takeaway", "Delivery", "App"];
 const channelKey = (c: Channel) => `menu.channel.${c[0].toLowerCase()}${c.slice(1)}`;
-const TABLES = Array.from({ length: 12 }, (_, i) => String(i + 1));
 const NO_SETTINGS = { serviceChargePercent: 0, roundingStep: 0 };
 
 type Menu = {
@@ -216,7 +218,7 @@ function OrderScreen({ menu }: { menu: Menu }) {
   const router = useRouter();
   const params = useSearchParams();
   const [channel, setChannel] = useState<Channel>(() => channelFrom(params.get("channel")));
-  const [table, setTable] = useState(params.get("table") ?? "1");
+  const [table, setTable] = useState(params.get("table") ?? "");
   const [lines, setLines] = useState<OrderLine[]>([]);
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
@@ -282,7 +284,9 @@ function OrderScreen({ menu }: { menu: Menu }) {
   const missing =
     lines.length === 0
       ? t("order.missing.items")
-      : channel === "Delivery" && !(digits.length === 11 && name && address && zone)
+      : channel === "DineIn" && !table
+        ? t("order.missing.table")
+        : channel === "Delivery" && !(digits.length === 11 && name && address && zone)
         ? t("order.missing.delivery")
         : channel === "App" && !(app && appRef)
           ? t("order.missing.app")
@@ -438,12 +442,16 @@ function OrderScreen({ menu }: { menu: Menu }) {
                 <Field label={t("order.table")} htmlFor="order-table">
                   <Select value={table} onValueChange={setTable}>
                     <SelectTrigger id="order-table" className={`${touch.comfortable} data-[size=default]:h-12`}>
-                      <SelectValue />
+                      <SelectValue placeholder={t("order.pickTable")} />
                     </SelectTrigger>
                     <SelectContent>
-                      {TABLES.map((n) => (
-                        <SelectItem key={n} value={n}>
-                          {t("openOrder.table", { id: n })}
+                      {TABLES.map((tb) => (
+                        <SelectItem key={tb.id} value={String(tb.id)}>
+                          <span className="flex items-center gap-2">
+                            <span aria-hidden className={`size-2 rounded-full ${TABLE_DOT[tb.status]}`} />
+                            {t("openOrder.table", { id: tb.id })}
+                            <span className="text-xs text-muted-foreground">{t(TABLE_STATUS_KEY[tb.status])}</span>
+                          </span>
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -610,7 +618,7 @@ function OrderScreen({ menu }: { menu: Menu }) {
         <div className="min-w-0">
           <Card className="lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)]">
             <CardHeader>
-              <CardTitle>{channel === "DineIn" ? t("order.ticketTable", { id: table }) : t("order.ticket")}</CardTitle>
+              <CardTitle>{channel === "DineIn" && table ? t("order.ticketTable", { id: table }) : t("order.ticket")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
               <div className="min-h-0 lg:flex-1 lg:overflow-y-auto lg:pe-1">
