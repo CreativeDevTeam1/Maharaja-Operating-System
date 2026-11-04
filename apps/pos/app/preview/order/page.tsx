@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Bike, Lock, Minus, Plus, Search, ShoppingBag, Smartphone, Trash2, TriangleAlert, UserRound, UtensilsCrossed, X } from "lucide-react";
+import { Bike, Lock, MessageSquareText, Minus, Plus, Search, ShoppingBag, Smartphone, Trash2, TriangleAlert, UserRound, UtensilsCrossed, X } from "lucide-react";
 import {
   Badge,
   Button,
@@ -30,6 +30,7 @@ import { can } from "@/lib/auth";
 import { menuApi, type Channel, type DeliveryZone, type MenuCategory, type MenuItem, type MenuPrice, type MenuSize, type SalesSettings } from "@/lib/menu-api";
 import { isChannelLocked, orderApi, orderTotals, priceFor, type Customer, type OrderLine } from "@/lib/order-api";
 import { TABLES, type TableStatus } from "@/lib/tables";
+import { readSoldOut } from "@/lib/sold-out";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { touch } from "@/lib/touch";
 import { AdminPage, attempt, QueryView, useBranchQuery } from "@/app/admin/admin-query";
@@ -82,7 +83,8 @@ async function loadMenu(): Promise<Menu> {
 
 /** Links use either spelling (`takeaway`, `Takeaway`); unknown values start on dine-in. */
 const channelFrom = (v: string | null): Channel => CHANNELS.find((c) => c.toLowerCase() === v?.toLowerCase()) ?? "DineIn";
-const lineKey = (l: Pick<OrderLine, "itemId" | "sizeId">) => `${l.itemId}|${l.sizeId}`;
+const lineKey = (l: Pick<OrderLine, "itemId" | "sizeId" | "note">) => `${l.itemId}|${l.sizeId}|${l.note ?? ""}`;
+const QUICK_NOTES = ["order.noteQuick.noOnion", "order.noteQuick.extraSpicy", "order.noteQuick.lightSugar"];
 const digitsOf = (phone: string) => phone.replace(/\D/g, "");
 
 function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
@@ -177,6 +179,48 @@ function CustomerSearch({ open, onOpenChange, onPick }: { open: boolean; onOpenC
   );
 }
 
+/** A note for the kitchen on one order line ("no onion"). Quick picks fill the box; the cashier can still type. */
+function NoteDialog({ name, line, onSave, onClose }: { name: string; line: OrderLine | null; onSave: (note: string) => void; onClose: () => void }) {
+  const { t } = usePosTranslation();
+  const [text, setText] = useState(line?.note ?? "");
+  return (
+    <Dialog open={line !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            onSave(text);
+          }}
+          className="space-y-4"
+        >
+          <DialogHeader>
+            <DialogTitle>{t("order.noteTitle", { name })}</DialogTitle>
+            <DialogDescription>{t("order.noteHint")}</DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-wrap gap-2">
+            {QUICK_NOTES.map((key) => (
+              <Button key={key} type="button" variant="outline" className={touch.control} onClick={() => setText((cur) => (cur.trim() ? `${cur.trim()}, ${t(key)}` : t(key)))}>
+                {t(key)}
+              </Button>
+            ))}
+          </div>
+          <Input aria-label={t("order.noteField")} className={touch.comfortable} maxLength={80} placeholder={t("order.notePlaceholder")} value={text} onChange={(e) => setText(e.target.value)} autoFocus />
+          <DialogFooter>
+            {line?.note ? (
+              <Button type="button" variant="ghost" className={touch.control} onClick={() => onSave("")}>
+                {t("order.noteRemove")}
+              </Button>
+            ) : null}
+            <Button type="submit" className={touch.control}>
+              {t("order.noteSave")}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 /** POS-3.2: an item sold in more than one size asks which one, with each size's price. */
 function SizePicker({
   item,
@@ -229,6 +273,8 @@ function OrderScreen({ menu }: { menu: Menu }) {
   const [knownPhone, setKnownPhone] = useState("");
   const [searching, setSearching] = useState(false);
   const [sizing, setSizing] = useState<MenuItem | null>(null);
+  const [noting, setNoting] = useState<OrderLine | null>(null);
+  const [soldOut, setSoldOut] = useState<Set<string>>(new Set());
   const [sending, setSending] = useState(false);
   // illustrative only: this demo order/_parts data has no shared backend with the kitchen screens,
   // so this banner does not react to what actually happens on the Tickets print queue (POS-4.2).
@@ -254,6 +300,14 @@ function OrderScreen({ menu }: { menu: Menu }) {
   const [picked, setCategory] = useState("");
   const category = categories.some((c) => c.id === picked) ? picked : (categories[0]?.id ?? "");
   const shown = menu.items.filter((i) => i.categoryId === category && sellable(i).length > 0);
+
+  // items marked sold out can't be added; re-read when another tab (the kitchen) changes the list
+  useEffect(() => {
+    const sync = () => setSoldOut(readSoldOut());
+    sync();
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
 
   const totals = useMemo(
     () => orderTotals(lines, channel, menu.settings, zoneInfo?.fee ?? 0),
@@ -301,7 +355,7 @@ function OrderScreen({ menu }: { menu: Menu }) {
   };
   const qtyOf = (itemId: string) => lines.filter((l) => l.itemId === itemId).reduce((s, l) => s + l.qty, 0);
 
-  const change = (target: Pick<OrderLine, "itemId" | "sizeId">, delta: number, unitPrice = 0, taxRatePercent = 0) =>
+  const change = (target: Pick<OrderLine, "itemId" | "sizeId" | "note">, delta: number, unitPrice = 0, taxRatePercent = 0) =>
     setLines((all) => {
       const key = lineKey(target);
       const found = all.find((l) => lineKey(l) === key);
@@ -309,7 +363,24 @@ function OrderScreen({ menu }: { menu: Menu }) {
       return all.map((l) => (lineKey(l) === key ? { ...l, qty: l.qty + delta } : l)).filter((l) => l.qty > 0);
     });
 
+  function saveNote(target: OrderLine, raw: string) {
+    const note = raw.trim() || undefined;
+    const from = lineKey(target);
+    setLines((all) => {
+      const merged: OrderLine[] = [];
+      for (const l of all.map((x) => (lineKey(x) === from ? { ...x, note } : x))) {
+        // two lines with the same item, size and note become one line
+        const same = merged.find((m) => lineKey(m) === lineKey(l));
+        if (same) same.qty += l.qty;
+        else merged.push({ ...l });
+      }
+      return merged;
+    });
+    setNoting(null);
+  }
+
   function tapItem(item: MenuItem) {
+    if (soldOut.has(item.id)) return;
     const sizes = sellable(item);
     if (sizes.length === 1) change({ itemId: item.id, sizeId: sizes[0].size.id }, 1, sizes[0].price, item.taxRatePercent);
     else setSizing(item);
@@ -589,19 +660,26 @@ function OrderScreen({ menu }: { menu: Menu }) {
                   const sizes = sellable(i);
                   const from = Math.min(...sizes.map((s) => s.price));
                   const qty = qtyOf(i.id);
+                  const out = soldOut.has(i.id);
                   return (
                     <button
                       key={i.id}
                       type="button"
+                      disabled={out}
                       onClick={() => tapItem(i)}
-                      aria-label={t("order.addItem", { name: label(i) })}
-                      className="relative flex min-h-24 flex-col justify-between rounded-xl border border-border/70 bg-card p-3 text-start shadow-xs transition-colors hover:border-primary active:bg-primary/[0.06]"
+                      aria-label={out ? t("order.soldOutItem", { name: label(i) }) : t("order.addItem", { name: label(i) })}
+                      className="relative flex min-h-24 flex-col justify-between rounded-xl border border-border/70 bg-card p-3 text-start shadow-xs transition-colors hover:border-primary active:bg-primary/[0.06] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-border/70"
                     >
                       <span className="text-sm font-semibold">{label(i)}</span>
                       <span className="text-sm text-muted-foreground">
                         {sizes.length > 1 ? t("order.priceFrom", { price: money(from) }) : money(from)}
                       </span>
-                      {qty ? (
+                      {out ? (
+                        <Badge variant="destructive" className="absolute end-2 top-2">
+                          {t("order.soldOut")}
+                        </Badge>
+                      ) : null}
+                      {qty && !out ? (
                         <span className="absolute end-2 top-2 flex size-6 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
                           {qty}
                         </span>
@@ -633,7 +711,16 @@ function OrderScreen({ menu }: { menu: Menu }) {
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-medium">{n}</p>
                             <p className="text-xs text-muted-foreground">{money(l.unitPrice * l.qty)}</p>
+                            {l.note ? <p className="truncate text-xs italic text-primary">{l.note}</p> : null}
                           </div>
+                          <Button
+                            size="icon"
+                            variant={l.note ? "secondary" : "outline"}
+                            aria-label={t(l.note ? "order.noteEdit" : "order.noteAdd", { name: n })}
+                            onClick={() => setNoting(l)}
+                          >
+                            <MessageSquareText />
+                          </Button>
                           <Button
                             size="icon"
                             variant="outline"
@@ -686,6 +773,13 @@ function OrderScreen({ menu }: { menu: Menu }) {
       </div>
 
       <CustomerSearch open={searching} onOpenChange={setSearching} onPick={pickCustomer} />
+      <NoteDialog
+        key={noting ? lineKey(noting) : "none"}
+        name={noting ? lineName(noting) : ""}
+        line={noting}
+        onSave={(note) => noting && saveNote(noting, note)}
+        onClose={() => setNoting(null)}
+      />
       <SizePicker
         item={sizing}
         sizes={sizing ? sellable(sizing) : []}
