@@ -8,7 +8,8 @@ import { real } from "./branch-api";
  * then the server prices and validates the saved order again.
  */
 
-export type OrderLine = { itemId: string; sizeId: string; qty: number; unitPrice: number; taxRatePercent: number };
+/** `note` goes to the kitchen on the ticket ("no onion"). */
+export type OrderLine = { itemId: string; sizeId: string; qty: number; unitPrice: number; taxRatePercent: number; note?: string };
 
 export type Customer = { phone: string; name: string; address: string; zoneId: string };
 
@@ -38,9 +39,6 @@ export type Totals = {
 };
 
 const cents = (n: number) => Math.round(n * 100) / 100;
-
-/** POS-3.1: the channel is fixed once the first item is on the order. */
-export const isChannelLocked = (lines: OrderLine[]) => lines.length > 0;
 
 /**
  * The price a size sells at in this branch on this channel (and app), today.
@@ -89,7 +87,7 @@ const requestBody = (draft: OrderDraft) => ({
   customer: draft.customer ? { phone: draft.customer.phone, name: draft.customer.name, address: draft.customer.address } : undefined,
   zoneId: draft.zoneId,
   extraDeliveryFee: 0,
-  lines: draft.lines.map((line) => ({ itemId: line.itemId, sizeId: line.sizeId, quantity: line.qty })),
+  lines: draft.lines.map((line) => ({ itemId: line.itemId, sizeId: line.sizeId, quantity: line.qty, note: line.note })),
 });
 
 function readQueue(): QueuedOrder[] {

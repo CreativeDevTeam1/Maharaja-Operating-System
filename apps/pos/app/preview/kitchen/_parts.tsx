@@ -2,7 +2,7 @@
 
 import { Bike, ChefHat, CupSoda, Receipt } from "lucide-react";
 import { cn } from "@maharaja/ui/lib/utils";
-import type { Station } from "@/lib/menu-api";
+import type { Channel, Station } from "@/lib/menu-api";
 import { translateKey } from "@/lib/i18n";
 
 /* ------------------------------------------------------------------ */
@@ -20,6 +20,8 @@ export const STATIONS: { id: Station; icon: React.ElementType }[] = [
   { id: "Pickup", icon: Bike },
 ];
 export const stationKey = (s: Station) => `menu.station.${s.toLowerCase()}`;
+/** Dine-in, Takeaway, Delivery or App, as named on the order screen (POS-3.1). */
+export const channelKey = (c: Channel) => `menu.channel.${c[0].toLowerCase()}${c.slice(1)}`;
 
 export type Printer = { id: string; name: Text; address: string; online: boolean };
 
@@ -33,11 +35,21 @@ export const PRINTERS: Printer[] = [
 
 export const DEFAULT_SETUP: Record<Station, string> = { Cashier: "p1", Kitchen: "p2", Bar: "p3", Pickup: "p4" };
 
+// empty means "no backup chosen" for that station
+export const DEFAULT_BACKUP: Record<Station, string> = { Cashier: "", Kitchen: "", Bar: "", Pickup: "" };
+
+// each station's printer can be set to print tickets in its own language (POS-4.2)
+export const DEFAULT_LANGUAGE: Record<Station, "ar" | "en"> = { Cashier: "ar", Kitchen: "ar", Bar: "en", Pickup: "ar" };
+
 export type TicketLine = { qty: number; name: Text; size?: Text; note?: Text; station: Station };
+
+/** What the ticket header needs: the order type, plus the table (dine-in) or the customer (takeaway, delivery, app). */
+export type TicketOrder = { number: string; type: Channel; table?: string; waiter?: Text; customer?: Text; time: string };
 
 /** A mixed dine-in order: kitchen and bar items, two with notes. */
 export const ORDER = {
   number: "1042",
+  type: "DineIn" as Channel,
   table: "7",
   waiter: { en: "Ahmed Samir", ar: "أحمد سمير" },
   time: "13:42",
@@ -60,17 +72,21 @@ export function Ticket({
   station,
   lines,
   language,
-  copy,
   order = ORDER,
+  copy,
+  notice,
   className,
 }: {
   station: Station;
   lines: TicketLine[];
+  /** The order the ticket belongs to; the dine-in demo order unless set. */
+  order?: TicketOrder;
   /** The ticket's own language, so both can be checked side by side. */
   language: "ar" | "en";
   /** Set on a reprint: who reprinted it and when. */
   copy?: { by: Text; time: string; count: number };
-  order?: { number: string; table: string; waiter?: Text; time: string };
+  /** Set on a slip sent to the station when a line is cancelled or swapped after it was sent. */
+  notice?: "cancel" | "change" | "waste";
   className?: string;
 }) {
   const tl = (key: string, params?: Record<string, string | number>) => translateKey(language, key, params);
@@ -89,21 +105,40 @@ export function Ticket({
           </p>
         </div>
       ) : null}
+      {notice ? (
+        <div className="mb-3 rounded border-2 border-black py-1 text-center">
+          <p className="text-xl font-black tracking-widest">{tl(notice === "change" ? "kitchen.ticket.changeNotice" : "kitchen.ticket.cancelNotice")}</p>
+          <p className="text-xs font-semibold">{tl(`kitchen.ticket.${notice}Hint`)}</p>
+        </div>
+      ) : null}
       <p className="text-center text-sm font-bold uppercase">{tl(stationKey(station))}</p>
+      {/* the order type prints in reverse (white on black) so the kitchen knows at a glance how to plate or pack it */}
+      <p className="mt-2 rounded bg-black py-1 text-center text-lg font-black tracking-wide text-white uppercase">{tl(channelKey(order.type))}</p>
       <div className="mt-2 flex items-end justify-between border-y-2 border-dashed border-black py-2">
         <div>
           <p className="text-xs">{tl("kitchen.ticket.order")}</p>
           <p className="text-2xl leading-none font-black">#{order.number}</p>
         </div>
-        <div className="text-end">
-          <p className="text-xs">{tl("kitchen.ticket.table")}</p>
-          <p className="text-2xl leading-none font-black">{order.table}</p>
-        </div>
+        {order.type === "DineIn" && order.table ? (
+          <div className="text-end">
+            <p className="text-xs">{tl("kitchen.ticket.table")}</p>
+            <p className="text-2xl leading-none font-black">{order.table}</p>
+          </div>
+        ) : order.customer ? (
+          <div className="text-end">
+            <p className="text-xs">{tl("kitchen.ticket.customer")}</p>
+            <p className="text-base leading-tight font-bold">{pick(order.customer, language)}</p>
+          </div>
+        ) : null}
       </div>
       <div className="mt-2 flex justify-between text-xs">
-        <span>
-          {order.waiter ? <>{tl("kitchen.ticket.waiter")}: <span className="font-semibold">{pick(order.waiter, language)}</span></> : null}
-        </span>
+        {order.waiter ? (
+          <span>
+            {tl("kitchen.ticket.waiter")}: <span className="font-semibold">{pick(order.waiter, language)}</span>
+          </span>
+        ) : (
+          <span />
+        )}
         <span dir="ltr" className="font-semibold">
           {order.time}
         </span>

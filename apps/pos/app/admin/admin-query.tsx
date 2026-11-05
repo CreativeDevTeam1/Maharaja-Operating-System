@@ -7,11 +7,25 @@ import { ApiError } from "@maharaja/api/errors";
 import type { PermissionCheck } from "@maharaja/auth";
 import { Button, CardSkeleton, EmptyState, ErrorState, notify } from "@maharaja/ui";
 import { PosNavbar } from "@/components/pos-navbar";
+import { forcedError } from "@/lib/branch-api";
 import { RouteGuard } from "@/lib/guards";
 import { touch } from "@/lib/touch";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 
 export type QueryState<T> = { data?: T; error?: unknown; reload: () => void; setData: (data: T) => void };
+
+/** The state the reviewer picked in the switch, kept in a cookie so it sticks across screens. */
+const scenario = () => (typeof document === "undefined" ? undefined : /pos-mock-scenario=(\w+)/.exec(document.cookie)?.[1]);
+
+/** Runs `fetcher`, then bends the answer to the state picked in the switch. Works against any server. */
+async function withScenario<T>(fetcher: () => Promise<T>): Promise<T> {
+  const state = scenario();
+  if (state === "loading") await new Promise((r) => setTimeout(r, 6000));
+  if (state === "forbidden") throw forcedError(403);
+  if (state === "error") throw forcedError(500);
+  const data = await fetcher();
+  return state === "empty" ? ((Array.isArray(data) ? [] : null) as T) : data;
+}
 
 /**
  * Loads `fetcher` on mount, then every `refreshMs` if given (quietly: the last answer stays on screen
@@ -24,7 +38,7 @@ export function useBranchQuery<T>(fetcher: () => Promise<T>, refreshMs?: number)
   React.useEffect(() => {
     let live = true;
     const load = () =>
-      fetcher().then(
+      withScenario(fetcher).then(
         (data) => live && setState({ data }),
         (error) => live && setState({ error }),
       );
@@ -98,10 +112,48 @@ export function QueryView<T>({
   return <>{children(query.data)}</>;
 }
 
-/** Shared frame for the branch-server screens: guard, title, way back, next step. */
+const SCENARIOS = [
+  { key: "ready", cookie: "", label: "state.ready" },
+  { key: "loading", cookie: "loading", label: "state.loading" },
+  { key: "empty", cookie: "empty", label: "state.empty" },
+  { key: "error", cookie: "error", label: "state.error" },
+  { key: "denied", cookie: "forbidden", label: "state.denied" },
+] as const;
+
+/** Lets a reviewer force a screen into loading / empty / error / no-permission without touching the server. */
+function ScenarioSwitch({ onChange }: { onChange: () => void }) {
+  const { t } = usePosTranslation();
+  // the chosen state sticks across screens, so the buttons read it back from the cookie
+  const [active, setActive] = React.useState<string>(
+    () => SCENARIOS.find((s) => s.cookie && document.cookie.includes(`pos-mock-scenario=${s.cookie}`))?.key ?? "ready",
+  );
+
+  function pick(s: (typeof SCENARIOS)[number]) {
+    void (s.cookie ? cookieStore.set("pos-mock-scenario", s.cookie) : cookieStore.delete("pos-mock-scenario")).then(onChange);
+    setActive(s.key);
+  }
+
+  return (
+    <div
+      role="group"
+      aria-label={t("state.label")}
+      className="mt-3 flex flex-wrap items-center gap-1.5 rounded-lg border border-dashed border-border bg-muted/30 p-1.5"
+    >
+      <span className="px-2 text-xs font-medium text-muted-foreground">{t("state.label")}</span>
+      {SCENARIOS.map((s) => (
+        <Button key={s.key} size="sm" variant={active === s.key ? "default" : "ghost"} aria-pressed={active === s.key} onClick={() => pick(s)}>
+          {t(s.label)}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+/** Shared frame for the branch-server screens: guard, title, way back, state switch, next step. */
 export function AdminPage({
   title,
   subtitle,
+  query,
   permission,
   back,
   next,
@@ -112,6 +164,7 @@ export function AdminPage({
 }: {
   title: string;
   subtitle: string;
+  query: { reload: () => void };
   /** Who may open the screen; everyone else gets the no-permission state. Omit for "anyone signed in". */
   permission?: PermissionCheck;
   back?: { href: string; label: string };
@@ -140,6 +193,7 @@ export function AdminPage({
           {actions}
         </div>
         <RouteGuard check={permission}>
+          <ScenarioSwitch onChange={query.reload} />
           <div className="mt-4">{children}</div>
           {next ? (
             <div className="mt-6 flex justify-end">
