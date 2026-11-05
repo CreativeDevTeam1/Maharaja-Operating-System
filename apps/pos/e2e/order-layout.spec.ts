@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login } from "./helpers";
+import { login, menuItems } from "./helpers";
 
 test("long orders keep totals and send action in the desktop viewport", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 500 });
@@ -10,7 +10,7 @@ test("long orders keep totals and send action in the desktop viewport", async ({
   const categories = categoryList.getByRole("tab");
   for (let category = 0; category < await categories.count(); category += 1) {
     await categories.nth(category).click();
-    const items = page.locator('button[aria-label^="Add "]');
+    const items = menuItems(page);
     for (let item = 0; item < await items.count(); item += 1) {
       await items.nth(item).click();
       const sizeDialog = page.getByRole("dialog");
@@ -27,7 +27,7 @@ test("long orders keep totals and send action in the desktop viewport", async ({
 
 test("an order with forty items stays usable in Arabic RTL", async ({ page }) => {
   await login(page, "/preview/order", "pos.manager");
-  const item = page.locator('button[aria-label^="Add "]').first();
+  const item = menuItems(page).first();
   await expect(item).toBeVisible();
   for (let count = 0; count < 40; count += 1) await item.click();
 

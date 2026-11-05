@@ -4,6 +4,7 @@ import { Bike, ChefHat, CupSoda, Receipt } from "lucide-react";
 import { cn } from "@maharaja/ui/lib/utils";
 import type { Channel, Station } from "@/lib/menu-api";
 import { translateKey } from "@/lib/i18n";
+import type { PrintedOrder } from "@/lib/printing-api";
 
 /* ------------------------------------------------------------------ */
 /* Shared demo data and the printed ticket for the E4 wireframes.      */
@@ -35,16 +36,19 @@ export const PRINTERS: Printer[] = [
 
 export const DEFAULT_SETUP: Record<Station, string> = { Cashier: "p1", Kitchen: "p2", Bar: "p3", Pickup: "p4" };
 
-// empty means "no backup chosen" for that station
-export const DEFAULT_BACKUP: Record<Station, string> = { Cashier: "", Kitchen: "", Bar: "", Pickup: "" };
-
-// each station's printer can be set to print tickets in its own language (POS-4.2)
-export const DEFAULT_LANGUAGE: Record<Station, "ar" | "en"> = { Cashier: "ar", Kitchen: "ar", Bar: "en", Pickup: "ar" };
-
 export type TicketLine = { qty: number; name: Text; size?: Text; note?: Text; station: Station };
 
 /** What the ticket header needs: the order type, plus the table (dine-in) or the customer (takeaway, delivery, app). */
 export type TicketOrder = { number: string; type: Channel; table?: string; waiter?: Text; customer?: Text; time: string };
+
+/** The ticket header for a real order, stamped with the time its print job was created. */
+export const ticketOrder = (order: PrintedOrder, createdAtUtc: string): TicketOrder => ({
+  number: order.number,
+  type: order.channel,
+  table: order.table ?? undefined,
+  customer: order.customer ? { en: order.customer.name, ar: order.customer.name } : undefined,
+  time: new Date(createdAtUtc).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+});
 
 /** A mixed dine-in order: kitchen and bar items, two with notes. */
 export const ORDER = {

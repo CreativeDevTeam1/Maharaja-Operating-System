@@ -1,10 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { login, PASSWORD } from "./helpers";
+import { login, PASSWORD, menuItems } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
 async function sendOrder(page: Page, itemCount: number) {
-  const addButtons = page.locator('button[aria-label^="Add "]');
+  const addButtons = menuItems(page);
   for (let index = 0; index < itemCount; index++) {
     await addButtons.nth(index).click();
     const dialog = page.getByRole("dialog");
@@ -146,4 +146,67 @@ test("an offline printer queues a ticket and retry prints it after recovery", as
   } finally {
     await setOnline(true);
   }
+});
+
+test("a ticket that keeps failing is called out and offers Retry, never Reprint", async ({ page }) => {
+  const headers = await adminApi(page);
+  await restoreSoldOutItems(page, headers);
+  const printers = await (await page.request.get("/api/real/pos/printers", { headers })).json();
+  const printer = printers.find((row: { name: string }) => row.name === "Development Kitchen Printer");
+  const setOnline = (isOnline: boolean) => page.request.put(`/api/real/pos/printers/${printer.id}`, {
+    headers: mutationHeaders(headers),
+    data: { name: printer.name, address: printer.address, isOnline, isActive: true },
+  });
+
+  try {
+    expect((await setOnline(false)).ok()).toBeTruthy();
+    await login(page, "/preview/order?channel=takeaway", "pos.manager");
+    await sendOrder(page, 1);
+    await page.goto("/preview/kitchen/tickets");
+    const row = page.getByRole("row").filter({ hasText: "Attempt 1 of 3" }).first();
+    const ticket = (await row.getByRole("cell").first().innerText()).split(" Takeaway")[0].trim();
+    const jobRow = page.getByRole("row").filter({ hasText: ticket });
+
+    await jobRow.getByRole("button", { name: "Try again" }).click();
+    await expect(jobRow.getByText("Attempt 2 of 3")).toBeVisible();
+    await jobRow.getByRole("button", { name: "Try again" }).click();
+    await expect(jobRow.getByText("Failed to print")).toBeVisible();
+    await expect(page.getByText(`Ticket ${ticket} didn't print`)).toBeVisible();
+
+    await page.goto("/preview/kitchen/reprint");
+    const sent = page.getByRole("listitem").filter({ hasText: ticket });
+    await expect(sent.getByRole("button", { name: "Try again" })).toBeVisible();
+    await expect(sent.getByRole("button", { name: "Reprint" })).toHaveCount(0);
+
+    expect((await setOnline(true)).ok()).toBeTruthy();
+    await sent.getByRole("button", { name: "Try again" }).click();
+    await expect(sent.getByRole("button", { name: "Reprint" })).toBeVisible();
+  } finally {
+    await setOnline(true);
+  }
+});
+
+test("part of a line can be cancelled and the bill change is shown first", async ({ page }) => {
+  await restoreSoldOutItems(page, await adminApi(page));
+  await login(page, "/preview/order?channel=takeaway", "pos.manager");
+  const add = menuItems(page).first();
+  for (let times = 0; times < 2; times++) {
+    await add.click();
+    const dialog = page.getByRole("dialog");
+    if (await dialog.isVisible()) await dialog.getByRole("button").filter({ hasText: "EGP" }).first().click();
+  }
+  await page.getByRole("button", { name: "Send order" }).click();
+  await page.waitForURL("/preview/check-payment");
+
+  await page.goto("/preview/kitchen/unavailable");
+  const line = page.getByRole("listitem").filter({ hasText: "2×" }).first();
+  await line.getByRole("button", { name: "Can't make it" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Fewer" }).click();
+  await expect(dialog.getByText("1 of 2")).toBeVisible();
+  await expect(dialog.getByText(/Bill change/)).toContainText("−");
+  await dialog.getByRole("button", { name: /^Cancel/ }).first().click();
+  await dialog.getByRole("button", { name: "Confirm" }).click();
+  await expect(page.getByText(/Done. Logged/)).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "1×" }).first()).toBeVisible();
 });

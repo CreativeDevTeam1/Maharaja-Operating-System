@@ -27,6 +27,7 @@ export type PrintedOrderLine = {
   sizeNameAr: string;
   station: Station;
   quantity: number;
+  unitPrice: number;
 };
 export type PrintedOrder = {
   id: string;
@@ -34,6 +35,7 @@ export type PrintedOrder = {
   channel: Channel;
   appCode: string | null;
   table: string | null;
+  customer: { name: string } | null;
   createdAtUtc: string;
   lines: PrintedOrderLine[];
 };
@@ -60,5 +62,8 @@ export const printingApi = {
     }),
   substitute: (orderId: string, lineId: string, itemId: string, sizeId: string, approvalId: string) =>
     real.put<PrintedOrder>(`/pos/orders/${orderId}/lines/${lineId}/substitute`, { itemId, sizeId, approvalId }),
+  /** Cancels part of a line: `quantity` is how many stay on it. */
+  reduceLine: (orderId: string, lineId: string, quantity: number) =>
+    real.put<PrintedOrder>(`/pos/orders/${orderId}/lines/${lineId}`, { quantity }),
   cancelLine: (orderId: string, lineId: string) => real.delete<PrintedOrder>(`/pos/orders/${orderId}/lines/${lineId}`),
 };
