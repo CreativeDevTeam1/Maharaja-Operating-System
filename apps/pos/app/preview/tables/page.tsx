@@ -181,9 +181,10 @@ function Floor() {
     const target = first?.checks.find((c) => c.status !== "Printed");
     if (!target) return;
     const sources = rest.flatMap((x) => x.checks.filter((c) => c.status !== "Printed"));
+    // every item of every other check, in one request: the tables merge together or not at all
     const done = await change(async () => {
-      for (const source of sources) await diningApi.merge(target.orderId, source.orderId);
-      return true;
+      const full = await Promise.all(sources.map((c) => diningApi.get(c.orderId)));
+      return diningApi.rearrange(full.flatMap((c) => c.lines.map((l) => ({ fromOrderId: c.id, lineId: l.id, quantity: l.quantity, toOrderId: target.orderId }))));
     });
     setMergeSelection([]);
     if (done) {
@@ -225,7 +226,12 @@ function Floor() {
   async function confirmPrint() {
     if (!printing) return;
     const done = await change(() => diningApi.printCheck(printing.id));
-    if (done) notify.success(t("tables.lock.message"));
+    if (done) {
+      // the check locks either way; say so honestly when the printer has not taken the job yet
+      const job = (await printingApi.listJobs().catch(() => [])).find((j) => j.id === done.guestCheckJobId);
+      if (job?.status === "Waiting") notify.info(t("tables.print.queued"));
+      else notify.success(t("tables.lock.message"));
+    }
     setPrinting(null);
   }
 
@@ -270,6 +276,7 @@ function Floor() {
   const transferFrom = transfer ? tables.find((x) => x.id === transfer.check.diningTableId) : undefined;
   const transferTarget = transfer?.targetId ? tables.find((x) => x.id === transfer.targetId) : undefined;
   // only a free table can take a check; one that already has a check is a merge, not a transfer
+  const splitFollowers = transfer ? (checks ?? []).filter((c) => c.splitFromOrderId === transfer.check.id).length : 0;
   const validTarget = (x: DiningTable) => x.status === "Free" && x.id !== transfer?.check.diningTableId;
 
   const details = selected ? (
@@ -341,6 +348,8 @@ function Floor() {
                     : t("tables.transfer.pickTarget", { check: transfer.check.number, from: transferFrom?.number ?? "" })}
                 </p>
                 {tables.some(validTarget) ? null : <p className="text-xs text-muted-foreground">{t("tables.transfer.none")}</p>}
+                {/* the server moves the checks split from this one along with it */}
+                {splitFollowers ? <p className="text-xs font-medium text-warning-foreground">{t("tables.transfer.withSplits", { count: splitFollowers })}</p> : null}
               </div>
               <div className="flex gap-2">
                 <Button variant="outline" className={touch.control} onClick={() => setTransfer(null)}><X /> {t("common.cancel")}</Button>

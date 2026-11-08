@@ -74,6 +74,8 @@ export const diningApi = {
   split: (orderId: string, lines: { lineId: string; quantity: number }[]) => real.post<Check>(`/pos/orders/${orderId}/split`, { lines }),
   splitByAmount: (orderId: string, amounts: number[]) => real.post<Check>(`/pos/orders/${orderId}/split-amount`, { amounts }),
   merge: (targetId: string, sourceId: string) => real.post<Check>(`/pos/orders/${targetId}/merge`, { sourceOrderId: sourceId }),
+  /** Every move of the split and merge screen in one transaction: all of it is saved, or none. */
+  rearrange: (moves: CheckMove[]) => real.post<Check[]>("/pos/orders/rearrange", { moves }),
   printCheck: (orderId: string) => real.post<Check>(`/pos/orders/${orderId}/print-check`, {}),
   cancelEmpty: (orderId: string) => real.post<Check>(`/pos/orders/${orderId}/cancel-empty`, {}),
   saveSection: (input: SectionInput, id?: string) =>
@@ -91,52 +93,25 @@ export function evenParts(total: number, n: number): number[] {
   return Array.from({ length: n }, (_, i) => (i < n - 1 ? share : cents(total) - share * (n - 1)) / 100);
 }
 
-/** Where one unit of a line ended up in the split screen. `to` is a check id, or a new-check id. */
+/** Where one unit of a line ended up in the split screen. `to` is a check id, or a new-check id ("new:…"). */
 export type Placement = { orderId: string; lineId: string; to: string };
-/** `split`: move these lines off `from` into a new check that becomes `to`. `join`: all of `from` becomes `to`. */
-export type SplitStep =
-  | { kind: "split"; from: string; lines: { lineId: string; quantity: number }[]; to: string }
-  | { kind: "join"; from: string; to: string };
+export type CheckMove = { fromOrderId: string; lineId: string; quantity: number; toOrderId?: string; toNew?: number };
 
 /**
- * Turns the split screen's result into server calls. The server can split items off to a NEW
- * check (at least one item must stay behind) and merge a whole check into another, so moving items
- * from A to B is a split off A, then a merge of that new check into B. When every item leaves A,
- * its last group is not split off: A itself joins that destination.
+ * The split screen's result as the server's moves: one per line and destination, with new checks
+ * numbered 1, 2, ... Units that stayed on their own check are not moves.
  */
-export function planSplit(placements: Placement[]): SplitStep[] {
-  const steps: SplitStep[] = [];
-  for (const from of [...new Set(placements.map((p) => p.orderId))]) {
-    const groups = new Map<string, Map<string, number>>();
-    for (const p of placements.filter((x) => x.orderId === from && x.to !== from)) {
-      const lines = groups.get(p.to) ?? new Map<string, number>();
-      lines.set(p.lineId, (lines.get(p.lineId) ?? 0) + 1);
-      groups.set(p.to, lines);
-    }
-    const emptied = !placements.some((p) => p.orderId === from && p.to === from);
-    const destinations = [...groups.keys()];
-    const last = emptied ? destinations.at(-1) : undefined;
-    for (const to of destinations) {
-      if (to === last) continue;
-      steps.push({ kind: "split", from, to, lines: [...groups.get(to)!].map(([lineId, quantity]) => ({ lineId, quantity })) });
-    }
-    if (last) steps.push({ kind: "join", from, to: last });
+export function movesOf(placements: Placement[]): CheckMove[] {
+  const newChecks = [...new Set(placements.map((p) => p.to).filter((to) => to.startsWith("new:")))];
+  const moves = new Map<string, CheckMove>();
+  for (const p of placements.filter((x) => x.to !== x.orderId)) {
+    const key = `${p.orderId}|${p.lineId}|${p.to}`;
+    const move = moves.get(key) ?? {
+      fromOrderId: p.orderId, lineId: p.lineId, quantity: 0,
+      ...(p.to.startsWith("new:") ? { toNew: newChecks.indexOf(p.to) + 1 } : { toOrderId: p.to }),
+    };
+    move.quantity += 1;
+    moves.set(key, move);
   }
-  // every split before any join: a join voids its source, which later splits might still need
-  return [...steps.filter((s) => s.kind === "split"), ...steps.filter((s) => s.kind === "join")];
-}
-
-/** Runs the plan. A new-check id becomes the first real check that lands in it; later ones merge in. */
-export async function applySplit(steps: SplitStep[], api: Pick<typeof diningApi, "split" | "merge"> = diningApi) {
-  const real = new Map<string, string>();
-  const isNew = (to: string) => to.startsWith("new:");
-  const land = async (to: string, checkId: string) => {
-    const target = isNew(to) ? real.get(to) : to;
-    if (target) await api.merge(target, checkId);
-    else real.set(to, checkId);
-  };
-  for (const step of steps) {
-    if (step.kind === "split") await land(step.to, (await api.split(step.from, step.lines)).id);
-    else await land(step.to, step.from);
-  }
+  return [...moves.values()];
 }

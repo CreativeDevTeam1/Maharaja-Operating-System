@@ -487,7 +487,7 @@
   "landing.title": "نقطة البيع",
   "landing.summary": "الطلبات والدفع وإجراءات المتجر الخاصة بنقطة البيع موجودة في هذا التطبيق.",
   "landing.start": "ابدأ الدفع",
-  "home.dineIn.statusLabel": "حالة الطاولات الآن: {available} متاحة، {occupied} مشغولة، {reserved} محجوزة",
+  "home.dineIn.statusLabel": "حالة الطاولات الآن: {available} متاحة، {occupied} مشغولة، {reserved} مطبوعة",
   "admin.printTest.error.failed": "تعذّر الوصول إلى {name}. حاول مرة أخرى، ثم راجع إعداداته.",
   "admin.integrations.simulate.cut": "قطع الاتصال",
   "admin.integrations.simulate.restore": "إعادة الاتصال",
@@ -783,9 +783,6 @@
   "nav.newOrder": "طلب جديد",
   "order.title": "طلب جديد",
   "order.subtitle": "اختر نوع الطلب، أضف الأصناف، ثم أرسل الطلب.",
-  "order.kitchenAlert.title": "تذكرة المطبخ لم تُطبع",
-  "order.kitchenAlert.desc": "الطلب #{number} (ترابيزة {table}): تذكرة {station} في الانتظار — الطابعة الخاصة بيها مقفولة.",
-  "order.kitchenAlert.link": "افتح طابور الطباعة",
   "order.channel": "نوع الطلب",
   "order.deliveryType": "نوع التوصيل",
   "order.deliveryRestaurant": "توصيل المطعم",
@@ -1160,5 +1157,12 @@
   "tables.merge.clear": "مسح",
   "tables.merge.clearSelection": "مسح التحديد",
   "tables.merge.select": "تحديد طاولة {number} للدمج",
-  "tables.merge.done": "تم دمج {count} طاولة في طاولة {table} وأصبحت متاحة"
+  "tables.merge.done": "تم دمج {count} طاولة في طاولة {table} وأصبحت متاحة",
+  "tables.transfer.withSplits": "تنتقل معه الشيكات المقسومة منه ({count}).",
+  "tables.print.queued": "تم قفل الشيك. شيك الضيف في انتظار الطابعة.",
+  "err.THIS_CHECK_WAS_CHANGED_ON_ANOTHER_DEVICE_REFRESH_AND_TRY_AGAIN": "تم تعديل هذا الشيك للتو من جهاز آخر. حدّث الصفحة وحاول مرة أخرى.",
+  "err.ONLY_A_DINE_IN_CHECK_TAKES_MORE_ITEMS_AFTER_IT_IS_SENT": "شيك الصالة فقط يقبل أصنافًا إضافية بعد إرساله.",
+  "err.THIS_WAITER_S_ACCOUNT_IS_SWITCHED_OFF": "حساب هذا الموظف متوقف.",
+  "err.THIS_PERSON_CANNOT_TAKE_ORDERS": "هذا الموظف لا يمكنه استلام الطلبات.",
+  "home.dineIn.printed": "مطبوعة"
 }

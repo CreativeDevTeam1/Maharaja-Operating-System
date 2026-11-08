@@ -278,3 +278,12 @@ test("no permission: a user without dine-in access gets the no-access state", as
   await page.goto("/preview/tables");
   await expect(page.getByText("You don't have access to this screen")).toBeVisible();
 });
+
+test("transfer warns that the checks split from this one move with it", async ({ page }) => {
+  const check = await checkWithItems("A");
+  await admin.post(`/pos/orders/${check.id}/split`, { lines: [{ lineId: check.lines[0].id, quantity: 1 }] });
+  await openFloor(page);
+  await tableButton(page, "A").click();
+  await page.locator(`[data-check="${check.number}"]`).getByRole("button", { name: "Transfer Table" }).click();
+  await expect(page.getByText("Its 1 split checks move with it.")).toBeVisible();
+});

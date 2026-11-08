@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, ClipboardList, Lock, UtensilsCrossed, Wallet } from "lucide-react";
 import {
@@ -15,7 +15,9 @@ import {
   WalletIcon,
 } from "@maharaja/ui";
 import { PosNavbar } from "@/components/pos-navbar";
+import { diningApi } from "@/lib/dining-api";
 import { usePosTranslation } from "@/lib/use-pos-translation";
+import { floorTables } from "./tables/_parts";
 
 /** Shared shape of every lucide-animated icon's imperative handle. */
 interface AnimatedIconHandle {
@@ -23,34 +25,23 @@ interface AnimatedIconHandle {
   stopAnimation: () => void;
 }
 
-type TableStatus = "available" | "occupied" | "reserved";
-
-// Mirrors the Dine-in table grid's live distribution (4 occupied / 2 reserved / 6 available)
-const TABLE_STATUSES: TableStatus[] = [
-  "available",
-  "available",
-  "occupied",
-  "occupied",
-  "reserved",
-  "available",
-  "occupied",
-  "available",
-  "available",
-  "reserved",
-  "available",
-  "occupied",
-];
-
-const countTables = (status: TableStatus) => TABLE_STATUSES.filter((s) => s === status).length;
+type TableStatus = "available" | "occupied" | "printed";
+const STATUS_OF: Record<string, TableStatus> = { Free: "available", Open: "occupied", Printed: "printed" };
 
 const DOT_TONE: Record<TableStatus, string> = {
   available: "bg-success",
   occupied: "bg-warning",
-  reserved: "bg-info",
+  printed: "bg-info",
 };
 
 export default function OrderEntryPreview() {
   const { t } = usePosTranslation();
+  // the dine-in card shows the real tables (POS-5.1); nothing is shown until they load
+  const [tableStatuses, setTableStatuses] = useState<TableStatus[]>([]);
+  useEffect(() => {
+    diningApi.map().then((map) => setTableStatuses(floorTables(map).map((x) => STATUS_OF[x.status])), () => setTableStatuses([]));
+  }, []);
+  const countTables = (status: TableStatus) => tableStatuses.filter((s) => s === status).length;
 
   const dineInIconRef = useRef<AnimatedIconHandle>(null);
   const takeawayIconRef = useRef<AnimatedIconHandle>(null);
@@ -77,7 +68,7 @@ export default function OrderEntryPreview() {
           <KpiCard
             icon={UtensilsCrossed}
             label={t("home.kpi.occupiedTables")}
-            value="4 / 12"
+            value={`${countTables("occupied") + countTables("printed")} / ${tableStatuses.length}`}
             sub={t("home.kpi.occupiedTablesSub")}
             tone="warning"
             density="compact"
@@ -117,10 +108,10 @@ export default function OrderEntryPreview() {
                 aria-label={t("home.dineIn.statusLabel", {
                   available: countTables("available"),
                   occupied: countTables("occupied"),
-                  reserved: countTables("reserved"),
+                  reserved: countTables("printed"),
                 })}
               >
-                {TABLE_STATUSES.map((status, i) => (
+                {tableStatuses.map((status, i) => (
                   <span
                     key={i}
                     className={`size-2.5 rounded-[2px] ${DOT_TONE[status]}`}
@@ -133,13 +124,13 @@ export default function OrderEntryPreview() {
               <p className="mt-1 text-sm text-muted-foreground">{t("home.dineIn.desc")}</p>
               <div className="mt-3 flex items-center gap-3 text-xs font-medium text-muted-foreground">
                 <span className="flex items-center gap-1.5">
-                  <span className="size-2 rounded-[2px] bg-success" /> 6 {t("home.dineIn.available")}
+                  <span className="size-2 rounded-[2px] bg-success" /> {countTables("available")} {t("home.dineIn.available")}
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="size-2 rounded-[2px] bg-warning" /> 4 {t("home.dineIn.occupied")}
+                  <span className="size-2 rounded-[2px] bg-warning" /> {countTables("occupied")} {t("home.dineIn.occupied")}
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="size-2 rounded-[2px] bg-info" /> 2 {t("home.dineIn.reserved")}
+                  <span className="size-2 rounded-[2px] bg-info" /> {countTables("printed")} {t("home.dineIn.printed")}
                 </span>
               </div>
             </div>

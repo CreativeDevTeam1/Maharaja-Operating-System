@@ -487,7 +487,7 @@
   "landing.title": "Point of Sale",
   "landing.summary": "POS-specific ordering, checkout, and store workflows live in this app.",
   "landing.start": "Start checkout",
-  "home.dineIn.statusLabel": "Live table status: {available} available, {occupied} occupied, {reserved} reserved",
+  "home.dineIn.statusLabel": "Live table status: {available} available, {occupied} occupied, {reserved} printed",
   "admin.printTest.error.failed": "Couldn't reach {name}. Try again, then check its settings.",
   "admin.integrations.simulate.cut": "Cut connection",
   "admin.integrations.simulate.restore": "Restore connection",
@@ -783,9 +783,6 @@
   "nav.newOrder": "New order",
   "order.title": "New order",
   "order.subtitle": "Pick the channel, add items, then send the order.",
-  "order.kitchenAlert.title": "Kitchen ticket didn't print",
-  "order.kitchenAlert.desc": "Order #{number} (table {table}): the {station} ticket is waiting — its printer is offline.",
-  "order.kitchenAlert.link": "Open print queue",
   "order.channel": "Order channel",
   "order.deliveryType": "Delivery type",
   "order.deliveryRestaurant": "Restaurant delivery",
@@ -1156,5 +1153,12 @@
   "tables.merge.clear": "Clear",
   "tables.merge.clearSelection": "Clear selection",
   "tables.merge.select": "Select table {number} for merge",
-  "tables.merge.done": "Merged {count} tables into table {table}; they are free now"
+  "tables.merge.done": "Merged {count} tables into table {table}; they are free now",
+  "tables.transfer.withSplits": "Its {count} split checks move with it.",
+  "tables.print.queued": "Check locked. The guest check is waiting for the printer.",
+  "err.THIS_CHECK_WAS_CHANGED_ON_ANOTHER_DEVICE_REFRESH_AND_TRY_AGAIN": "This check was just changed on another device. Refresh and try again.",
+  "err.ONLY_A_DINE_IN_CHECK_TAKES_MORE_ITEMS_AFTER_IT_IS_SENT": "Only a dine-in check takes more items after it is sent.",
+  "err.THIS_WAITER_S_ACCOUNT_IS_SWITCHED_OFF": "That person's account is switched off.",
+  "err.THIS_PERSON_CANNOT_TAKE_ORDERS": "That person can't take orders.",
+  "home.dineIn.printed": "printed"
 }

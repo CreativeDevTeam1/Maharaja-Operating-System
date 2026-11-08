@@ -6,7 +6,7 @@ import { Divide, GripVertical, Lock, Merge, Plus } from "lucide-react";
 import { Button, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, notify } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import { attempt } from "@/app/admin/admin-query";
-import { applySplit, diningApi, evenParts, planSplit, type Check, type CheckLine, type DiningTable, type Placement } from "@/lib/dining-api";
+import { diningApi, evenParts, movesOf, type Check, type CheckLine, type DiningTable, type Placement } from "@/lib/dining-api";
 import { touch } from "@/lib/touch";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { useMoney } from "./_parts";
@@ -23,7 +23,7 @@ const unitsOf = (check: Check): Unit[] =>
  * POS-5.4: drag an item from one check to another; each drop moves one of it, so three naan can go
  * to three guests. Dropping on "New check" splits. Tapping an item then "Move here" does the same
  * without dragging. Pointer events, not HTML drag and drop, so it works with a finger on a tablet.
- * Nothing changes until Save, which sends the moves to the server as splits and merges.
+ * Nothing changes until Save, which sends every move to the server in one transaction.
  */
 export function SplitMergeDialog({ open, onOpenChange, table, checks, otherTables, onSaved }: {
   open: boolean;
@@ -90,10 +90,11 @@ export function SplitMergeDialog({ open, onOpenChange, table, checks, otherTable
 
   async function save() {
     setSaving(true);
-    const result = await attempt(() => applySplit(planSplit(units)));
+    // one request: the server saves every move together, or none of them
+    const result = await attempt(() => diningApi.rearrange(movesOf(units)));
     setSaving(false);
-    if (result.ok) notify.success(t("tables.split.saved"));
-    // a half-applied plan is still what the server now holds: refresh either way
+    if (!result.ok) return;
+    notify.success(t("tables.split.saved"));
     onSaved();
   }
 
