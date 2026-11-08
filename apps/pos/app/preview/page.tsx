@@ -102,7 +102,7 @@ export default function OrderEntryPreview() {
 
         <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-3 sm:grid-rows-2">
           <Link
-            href="/preview/open-order"
+            href="/preview/tables"
             onMouseEnter={() => dineInIconRef.current?.startAnimation()}
             onMouseLeave={() => dineInIconRef.current?.stopAnimation()}
             className="flex flex-col justify-between rounded-xl border border-border/70 bg-card p-6 shadow-xs transition-[color,background-color,border-color,box-shadow,transform] duration-150 hover:border-primary active:scale-[0.99] sm:col-span-2 sm:row-span-2"

@@ -2,7 +2,8 @@
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Bike, ChevronUp, MessageSquareText, Minus, Plus, Search, ShoppingBag, Smartphone, Star, Trash2, TriangleAlert, UserRound, UtensilsCrossed, X } from "lucide-react";
+import Link from "next/link";
+import { Bike, ChevronUp, Lock, MessageSquareText, Minus, Plus, Search, ShoppingBag, Smartphone, Star, Trash2, TriangleAlert, UserRound, UtensilsCrossed, X } from "lucide-react";
 import {
   Badge,
   Button,
@@ -12,6 +13,7 @@ import {
   CardTitle,
   Dialog,
   DialogClose,
+  EmptyState,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -34,7 +36,7 @@ import {
 import { can } from "@/lib/auth";
 import { menuApi, type Channel, type DeliveryZone, type MenuCategory, type MenuItem, type MenuPrice, type MenuSize, type SalesSettings } from "@/lib/menu-api";
 import { orderApi, orderTotals, priceFor, type Customer, type OrderLine } from "@/lib/order-api";
-import { TABLES, type TableStatus } from "@/lib/tables";
+import { diningApi, type Check, type DiningTable } from "@/lib/dining-api";
 import { readSoldOut } from "@/lib/sold-out";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { touch } from "@/lib/touch";
@@ -52,8 +54,6 @@ const PRIMARY_CHANNELS: { id: Exclude<Channel, "App">; icon: React.ElementType }
   { id: "Takeaway", icon: ShoppingBag },
   { id: "Delivery", icon: Bike },
 ];
-const TABLE_DOT: Record<TableStatus, string> = { Available: "bg-success", Occupied: "bg-warning", Reserved: "bg-info" };
-const TABLE_STATUS_KEY: Record<TableStatus, string> = { Available: "table.available", Occupied: "table.occupied", Reserved: "table.reserved" };
 const CHANNELS: Channel[] = ["DineIn", "Takeaway", "Delivery", "App"];
 const channelKey = (c: Channel) => `menu.channel.${c[0].toLowerCase()}${c.slice(1)}`;
 const NO_SETTINGS = { serviceChargePercent: 0, roundingStep: 0 };
@@ -370,13 +370,28 @@ function SizePicker({
   );
 }
 
-function OrderScreen({ menu }: { menu: Menu }) {
+/**
+ * `check`: an open dine-in check (POS-5.1, `?order=`). Its items already went to the kitchen and are
+ * shown apart; Send adds only the new items to it. A printed (locked) check takes no new items.
+ */
+function OrderScreen({ menu, check }: { menu: Menu; check?: Check | null }) {
   const { t, language } = usePosTranslation();
   const label = useLabel();
   const router = useRouter();
   const params = useSearchParams();
-  const [channel, setChannel] = useState<Channel>(() => channelFrom(params.get("channel")));
-  const [table, setTable] = useState(params.get("table") ?? "");
+  const [channel, setChannel] = useState<Channel>(() => (check ? "DineIn" : channelFrom(params.get("channel"))));
+  const [table, setTable] = useState(check?.table ?? params.get("table") ?? "");
+  // dine-in without an open check: the free tables of the real floor
+  const [freeTables, setFreeTables] = useState<DiningTable[]>();
+  useEffect(() => {
+    if (check || channel !== "DineIn") return;
+    let live = true;
+    diningApi.map().then(
+      (map) => live && setFreeTables(map.tables.filter((x) => x.isActive && x.status === "Free" && map.sections.some((s) => s.id === x.sectionId && s.isActive))),
+      () => live && setFreeTables([]),
+    );
+    return () => { live = false; };
+  }, [check, channel]);
   const [lines, setLines] = useState<OrderLine[]>([]);
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
@@ -603,6 +618,14 @@ function OrderScreen({ menu }: { menu: Menu }) {
 
   async function send() {
     setSending(true);
+    if (check) {
+      const added = await attempt(() => diningApi.addLines(check.id, lines.map((l) => ({ itemId: l.itemId, sizeId: l.sizeId, quantity: l.qty, note: l.note }))));
+      setSending(false);
+      if (!added.ok) return;
+      notify.success(t("order.addedToCheck", { number: added.value.number }));
+      router.push("/preview/tables");
+      return;
+    }
     const result = await attempt(() =>
       orderApi.send(
         {
@@ -620,12 +643,27 @@ function OrderScreen({ menu }: { menu: Menu }) {
     setSending(false);
     if (!result.ok) return;
     notify.success(t(result.value.queued ? "order.queued" : "order.sent", { number: result.value.number }));
-    if (!result.value.queued) router.push("/preview/check-payment");
+    if (!result.value.queued) router.push(channel === "DineIn" ? "/preview/tables" : "/preview/check-payment");
   }
 
   // the order's lines: in the order card on wide screens, and in the sheet the bottom bar opens on narrow ones
   const linesList = (
     <>
+      {check && check.lines.length ? (
+        <div className="mb-3 space-y-1.5" data-testid="sent-lines">
+          <p className="text-xs font-semibold text-muted-foreground">{t("order.sentItems")}</p>
+          <ul className="space-y-1">
+            {check.lines.map((l) => (
+              <li key={l.id} className="flex items-center gap-2 rounded-md bg-muted/50 px-2 py-1 text-sm text-muted-foreground">
+                <span dir="ltr" className="font-semibold">{l.quantity}×</span>
+                <span className="min-w-0 flex-1 truncate">{language === "ar" ? l.itemNameAr : l.itemNameEn}</span>
+                <Badge variant="secondary">{t("order.sentBadge")}</Badge>
+              </li>
+            ))}
+          </ul>
+          <p className="pt-2 text-xs font-semibold text-foreground">{t("order.newItems")}</p>
+        </div>
+      ) : null}
       {lines.length === 0 ? (
       <p className="py-6 text-center text-sm text-muted-foreground">{t("order.noItems")}</p>
     ) : (
@@ -699,7 +737,12 @@ function OrderScreen({ menu }: { menu: Menu }) {
         </div>
       ) : null}
       {/* POS-3.1: big channel tabs. Changing the channel with items on the order asks first (see SwitchDialog). */}
-      <div role="tablist" aria-label={t("order.channel")} className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+      {check ? (
+        <Link href="/preview/tables" className="inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline">
+          {t("order.backToFloor")}
+        </Link>
+      ) : null}
+      <div role="tablist" aria-label={t("order.channel")} className={`grid grid-cols-1 gap-2 sm:grid-cols-3 ${check ? "hidden" : ""}`}>
         {PRIMARY_CHANNELS.map(({ id, icon: Icon }) => {
           const active = id === "Delivery" ? isDelivery : channel === id;
           return (
@@ -751,26 +794,31 @@ function OrderScreen({ menu }: { menu: Menu }) {
                 </fieldset>
               )}
 
-              {channel === "DineIn" && (
+              {channel === "DineIn" && check ? (
+                <p className="flex items-center justify-between rounded-lg border bg-muted/40 px-3 py-2 text-sm">
+                  <span className="font-semibold">{t("order.checkOnTable", { number: check.number, table: check.table ?? "" })}</span>
+                  <span className="text-muted-foreground">{t("tables.check.waiter", { name: check.waiterName })}</span>
+                </p>
+              ) : channel === "DineIn" ? (
                 <Field label={t("order.table")} htmlFor="order-table" error={tableError}>
                   <Select value={table} onValueChange={setTable}>
                     <SelectTrigger id="order-table" aria-invalid={!!tableError} className={`${touch.comfortable} data-[size=default]:h-12`}>
-                      <SelectValue placeholder={t("order.pickTable")} />
+                      <SelectValue placeholder={t(freeTables && freeTables.length === 0 ? "order.noFreeTable" : "order.pickTable")} />
                     </SelectTrigger>
                     <SelectContent>
-                      {TABLES.map((tb) => (
-                        <SelectItem key={tb.id} value={String(tb.id)}>
+                      {(freeTables ?? []).map((tb) => (
+                        <SelectItem key={tb.id} value={tb.number}>
                           <span className="flex items-center gap-2">
-                            <span aria-hidden className={`size-2 rounded-full ${TABLE_DOT[tb.status]}`} />
-                            {t("openOrder.table", { id: tb.id })}
-                            <span className="text-xs text-muted-foreground">{t(TABLE_STATUS_KEY[tb.status])}</span>
+                            <span aria-hidden className="size-2 rounded-full bg-success" />
+                            {t("tables.panel.title", { number: tb.number })}
+                            <span className="text-xs text-muted-foreground">{t("tables.seats", { count: tb.seats })}</span>
                           </span>
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </Field>
-              )}
+              ) : null}
 
               {/* POS-3.4: the phone number, with the customer search popup */}
               {needsCustomer && (
@@ -1010,6 +1058,7 @@ function OrderScreen({ menu }: { menu: Menu }) {
                 {linesList}
               </div>
               <Separator />
+              {check ? <Row label={t("order.onCheck")} value={money(check.total)} /> : null}
               <Row label={t("checkPayment.row.subtotal")} value={money(totals.subtotal)} />
               {channel === "DineIn" && (
                 <Row label={t("order.service", { rate: menu.settings.serviceChargePercent })} value={money(totals.service)} />
@@ -1123,7 +1172,8 @@ function OrderScreen({ menu }: { menu: Menu }) {
 
 function OrderPage() {
   const { t } = usePosTranslation();
-  const query = useBranchQuery(loadMenu);
+  const orderId = useSearchParams().get("order");
+  const query = useBranchQuery(async () => ({ menu: await loadMenu(), check: orderId ? await diningApi.get(orderId) : null }));
   return (
     <AdminPage
       appName={t("nav.newOrder")}
@@ -1133,8 +1183,20 @@ function OrderPage() {
       back={{ href: "/preview", label: t("common.backToNewOrder") }}
       width="max-w-7xl"
     >
-      <QueryView query={query} emptyTitle={t("order.emptyTitle")} emptyDesc={t("order.emptyDesc")} emptyIcon={UtensilsCrossed} isEmpty={(m) => !m || m.items.length === 0}>
-        {(menu) => <OrderScreen menu={menu} />}
+      <QueryView query={query} emptyTitle={t("order.emptyTitle")} emptyDesc={t("order.emptyDesc")} emptyIcon={UtensilsCrossed} isEmpty={(d) => !d || d.menu.items.length === 0}>
+        {({ menu, check }) =>
+          check?.isLocked ? (
+            // POS-5.5: a printed guest check takes no new items, for anyone
+            <EmptyState
+              icon={Lock}
+              title={t("tables.lock.message")}
+              description={t("order.lockedDesc", { number: check.number })}
+              action={<Button asChild className={touch.comfortable}><Link href="/preview/tables">{t("order.backToFloor")}</Link></Button>}
+            />
+          ) : (
+            <OrderScreen menu={menu} check={check} />
+          )
+        }
       </QueryView>
     </AdminPage>
   );
