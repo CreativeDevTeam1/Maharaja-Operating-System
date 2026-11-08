@@ -105,21 +105,15 @@ for (const station of ["Cashier", "Kitchen", "Bar", "Pickup"]) {
   }
 }
 
-// E5: a floor that looks like a small restaurant, added once (positions are cells on the 12 x 8 grid)
+// E5: one dine-in area with 12 tables, added once (the API files tables under a section)
 const floor = await call("GET", "/pos/tables", undefined, admin.token);
-if (!floor.sections.some((row) => row.nameEn === "Main hall")) {
-  const layout = [
-    { nameEn: "Main hall", nameAr: "الصالة الرئيسية", tables: [["1", 2, 0, 0], ["2", 2, 3, 0], ["3", 2, 6, 0], ["4", 4, 0, 3], ["5", 4, 3, 3], ["6", 4, 6, 3], ["7", 8, 0, 6], ["8", 6, 9, 0], ["9", 4, 9, 4]] },
-    { nameEn: "Terrace", nameAr: "التراس", tables: [["T1", 2, 1, 1], ["T2", 2, 5, 1], ["T3", 2, 1, 5], ["T4", 2, 5, 5]] },
-    { nameEn: "Family room", nameAr: "القاعة العائلية", tables: [["F1", 6, 1, 1], ["F2", 10, 1, 5]] },
-  ];
-  for (const [sortOrder, section] of layout.entries()) {
-    const saved = await call("POST", "/pos/table-sections", { nameEn: section.nameEn, nameAr: section.nameAr, sortOrder }, admin.token);
-    for (const [number, seats, positionX, positionY] of section.tables) {
-      await call("POST", "/pos/tables", { sectionId: saved.id, number, seats, positionX, positionY }, admin.token);
-    }
+if (!floor.sections.some((row) => row.isActive)) {
+  const area = await call("POST", "/pos/table-sections", { nameEn: "Dine-in", nameAr: "الصالة", sortOrder: 0 }, admin.token);
+  const seats = [2, 4, 4, 6, 2, 4, 4, 2, 6, 4, 2, 4];
+  for (const [i, n] of seats.entries()) {
+    await call("POST", "/pos/tables", { sectionId: area.id, number: String(i + 1), seats: n, positionX: 0, positionY: 0 }, admin.token);
   }
-  console.info("floor created: 3 sections, 15 tables");
+  console.info("dine-in tables created: 12");
 }
 
 console.info("done. Branch MAIN; sign in as pos.manager / pos.cashier (", PASSWORD, "), manager PIN", PIN, "; admin: pos.admin");

@@ -43,7 +43,6 @@ const tableButton = (page: Page, key: string) => page.getByRole("button", { name
 
 async function openFloor(page: Page, user = "pos.cashier") {
   await login(page, "/preview/tables", user);
-  await page.getByRole("tab", { name: new RegExp(section.nameEn) }).click();
 }
 
 /** Opens a table through the API and sends items to it, as another terminal would. */
@@ -62,7 +61,7 @@ async function checkWithItems(key: string, user = admin) {
 test("T-E5-FE-01: open a table, send, then add more; new items show apart from sent ones", async ({ page }) => {
   await openFloor(page);
   await tableButton(page, "A").click();
-  await page.getByRole("button", { name: "Open check" }).click();
+  await page.getByRole("button", { name: `Open New Order — Table ${tables.A.number}` }).click();
   await expect(page).toHaveURL(/\/preview\/order\?order=/);
 
   await menuItems(page).first().click();
@@ -71,10 +70,9 @@ test("T-E5-FE-01: open a table, send, then add more; new items show apart from s
   await page.getByRole("button", { name: "Send order" }).click();
   await expect(page).toHaveURL(/\/preview\/tables$/);
 
-  await page.getByRole("tab", { name: new RegExp(section.nameEn) }).click();
   await expect(tableButton(page, "A")).toHaveAttribute("data-status", "Open");
   await tableButton(page, "A").click();
-  await page.getByRole("link", { name: "Add items" }).click();
+  await page.getByRole("link", { name: "Open Check →" }).click();
   const sent = page.getByTestId("sent-lines").first();
   await expect(sent).toContainText("Already sent to the kitchen");
   await expect(sent).toContainText("Sent");
@@ -99,12 +97,11 @@ test("T-E5-FE-05 and UX-02: transfer lists only free tables and takes 3 taps", a
   await openFloor(page);
   await tableButton(page, "A").click();
 
-  await page.getByRole("button", { name: "Transfer" }).click(); // tap 1
-  const targets = page.getByRole("listbox", { name: "Free tables" });
-  await expect(targets.getByRole("option", { name: new RegExp(tables.B.number) })).toBeVisible();
-  await expect(targets.getByRole("option", { name: new RegExp(tables.C.number) })).toHaveCount(0); // has a check
-  await expect(targets.getByRole("option", { name: new RegExp(tables.A.number) })).toHaveCount(0); // where it is now
+  await page.getByRole("button", { name: "Transfer Table" }).click(); // tap 1
+  // only free tables can be picked: not the one with a check, not the one the check is on
+  await expect(tableButton(page, "B")).toBeEnabled();
   await expect(tableButton(page, "C")).toBeDisabled();
+  await expect(tableButton(page, "A")).toBeDisabled();
 
   await tableButton(page, "B").click(); // tap 2
   await page.getByRole("button", { name: "Move here" }).click(); // tap 3
@@ -130,7 +127,7 @@ test("T-E5-FE-04: a waiter has no handover; a manager sees both waiters before c
   await dialog.getByRole("button", { name: "Mona Kamal" }).click();
   await expect(dialog.getByText("Mona Kamal").last()).toBeVisible();
   await dialog.getByRole("button", { name: "Hand over", exact: true }).click();
-  await expect(page.getByText("Waiter: Mona Kamal")).toBeVisible();
+  await expect(page.locator("#table-panel [data-check]").getByText("Mona Kamal", { exact: true })).toBeVisible();
   expect(before).not.toBe("Mona Kamal");
 });
 
@@ -202,9 +199,9 @@ test("T-E5-UX-03 and lock: printing locks the check, the order screen refuses it
   const card = page.locator(`[data-check="${check.number}"]`);
   await expect(card.getByText("Guest check printed. Order locked.")).toBeVisible();
   await expect(card.getByLabel("Locked")).toBeVisible();
-  await expect(card.getByRole("link", { name: "Add items" })).toHaveCount(0);
+  await expect(card.getByRole("link", { name: "Open Check →" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Split or merge checks" })).toBeDisabled();
-  await expect(card.getByRole("button", { name: "Transfer" })).toBeVisible(); // a printed check may still move
+  await expect(card.getByRole("button", { name: "Transfer Table" })).toBeVisible(); // a printed check may still move
 
   await card.getByRole("button", { name: "Reprint" }).click();
   await expect(page.getByText(/copy 1 sent to the printer, marked COPY/)).toBeVisible();
@@ -222,15 +219,24 @@ test("a waiter cannot reprint the guest check", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Reprint" })).toHaveCount(0);
 });
 
-test("Arabic is right to left and the room is not mirrored", async ({ page }) => {
+test("Arabic is right to left", async ({ page }) => {
   await openFloor(page);
   await page.getByRole("button", { name: "Switch to Arabic" }).click();
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.getByRole("heading", { name: "الصالة والطاولات" })).toBeVisible();
-  const a = (await page.getByRole("button", { name: new RegExp(`^طاولة ${tables.A.number}،`) }).boundingBox())!;
-  const c = (await page.getByRole("button", { name: new RegExp(`^طاولة ${tables.C.number}،`) }).boundingBox())!;
-  expect(a.x).toBeLessThan(c.x); // column 0 stays by the left wall
-  await page.getByRole("button", { name: "التبديل إلى الإنجليزية" }).click().catch(() => undefined);
+  await expect(page.getByRole("heading", { name: "اختر طاولة" })).toBeVisible();
+  await expect(page.getByRole("button", { name: new RegExp(`^طاولة ${tables.A.number}،`) })).toHaveAttribute("data-status", "Free");
+});
+
+test("merging ticked tables combines their checks and frees the others", async ({ page }) => {
+  const a = await checkWithItems("A");
+  await checkWithItems("B");
+  await openFloor(page);
+  await page.getByRole("checkbox", { name: `Select table ${tables.A.number} for merge` }).click();
+  await page.getByRole("checkbox", { name: `Select table ${tables.B.number} for merge` }).click();
+  await page.getByRole("button", { name: "Merge Tables" }).click();
+  await expect(tableButton(page, "B")).toHaveAttribute("data-status", "Free");
+  const merged = await admin.get(`/pos/orders/${a.id}`);
+  expect(merged.lines.reduce((s: number, l: any) => s + l.quantity, 0)).toBe(6);
 });
 
 test("states: loading, error, offline and the manager's empty floor", async ({ page }) => {
@@ -243,7 +249,7 @@ test("states: loading, error, offline and the manager's empty floor", async ({ p
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await page.route("**/api/real/pos/tables", (route) => route.fulfill({ status: 500, json: { message: "boom", code: "SERVER_ERROR" } }));
   await page.reload();
-  await expect(page.getByText("We couldn't load the floor")).toBeVisible();
+  await expect(page.getByText("We couldn't load the tables")).toBeVisible();
 
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await page.route("**/api/real/pos/tables", (route) => route.abort("internetdisconnected"));
@@ -254,8 +260,8 @@ test("states: loading, error, offline and the manager's empty floor", async ({ p
   await page.route("**/api/real/pos/tables", (route) => route.fulfill({ json: { sections: [], tables: [] } }));
   await page.reload();
   await expect(page.getByText("No tables set up yet")).toBeVisible();
-  await page.getByRole("button", { name: "Floor setup" }).click();
-  await expect(page.getByRole("heading", { name: "Floor setup" })).toBeVisible();
+  await page.getByRole("button", { name: "Table setup" }).click();
+  await expect(page.getByRole("heading", { name: "Table setup" })).toBeVisible();
 });
 
 test("no permission: a user without dine-in access gets the no-access state", async ({ page }) => {

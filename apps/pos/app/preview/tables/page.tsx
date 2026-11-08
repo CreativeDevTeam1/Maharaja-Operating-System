@@ -3,9 +3,10 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeftRight, Check as CheckIcon, ChevronRight, Copy, Lock, Plus, Printer, Settings2, Split, Trash2, UserRoundCog, WifiOff, X } from "lucide-react";
+import { ArrowLeftRight, Check as CheckIcon, ChevronRight, Copy, Lock, Merge, Plus, Printer, Settings2, Split, Trash2, UserRoundCog, WifiOff, X } from "lucide-react";
 import { NetworkError } from "@maharaja/api/errors";
 import {
+  Badge,
   Button,
   Card,
   CardContent,
@@ -20,26 +21,36 @@ import {
   DialogTitle,
   EmptyState,
   ErrorState,
+  IconButton,
   notify,
+  Separator,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
   Skeleton,
+  TooltipProvider,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import { attempt } from "@/app/admin/admin-query";
-import { PreviewPage } from "@/components/preview-page";
+import { PosNavbar } from "@/components/pos-navbar";
 import { can, usePosCan } from "@/lib/auth";
 import { diningApi, type Check, type DiningTable, type TableMap, type Waiter } from "@/lib/dining-api";
 import { RouteGuard } from "@/lib/guards";
 import { printingApi } from "@/lib/printing-api";
 import { touch } from "@/lib/touch";
 import { usePosTranslation, type PosTranslator } from "@/lib/use-pos-translation";
-import { FloorMap, Legend, sectionName, STATUS_DOT, useMoney } from "./_parts";
+import { floorTables, STATUS_BADGE, tableTotal, useMoney } from "./_parts";
 import { SplitMergeDialog } from "./_checks";
 import { FloorSetup } from "./_setup";
 
-/** How often the floor refreshes, so tables other terminals open or close show up on their own. */
+/** How often the tables refresh, so tables other terminals open or close show up on their own. */
 const REFRESH_MS = 5_000;
 
-/** The floor map, refreshed in the background. A failed refresh keeps the last floor on screen and marks it offline. */
+/** The tables, refreshed in the background. A failed refresh keeps the last answer on screen and marks it offline. */
 function useFloor() {
   const [map, setMap] = React.useState<TableMap>();
   const [error, setError] = React.useState<unknown>();
@@ -52,7 +63,7 @@ function useFloor() {
     }
   }, []);
   React.useEffect(() => {
-    // the floor is server state: load it now, then keep it fresh
+    // the tables are server state: load them now, then keep them fresh
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
     const timer = window.setInterval(load, REFRESH_MS);
@@ -61,16 +72,16 @@ function useFloor() {
   return { map, error, reload: load };
 }
 
-/** Full checks (lines, lock, guest check job) for the selected table, refetched when the map says they changed. */
+/** Full checks (lines, lock, guest check job) for the selected table, refetched when the list says they changed. */
 function useChecks(table?: DiningTable) {
   const [checks, setChecks] = React.useState<Check[]>();
   const ids = table?.checks.map((c) => c.orderId) ?? [];
-  const signature = table ? table.checks.map((c) => `${c.orderId}:${c.status}:${c.total}:${c.waiterUserId}`).join("|") : "";
+  const signature = table ? `${table.id}|` + table.checks.map((c) => `${c.orderId}:${c.status}:${c.total}:${c.waiterUserId}`).join("|") : "";
   const reload = React.useCallback(async () => {
     try {
       setChecks(await Promise.all(ids.map((id) => diningApi.get(id))));
     } catch {
-      // keep the last answer; the map's own refresh shows the offline state
+      // keep the last answer; the list's own refresh shows the offline state
     }
     // signature stands for the table's checks
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -82,14 +93,40 @@ function useChecks(table?: DiningTable) {
   return { checks, reload };
 }
 
+function SelectSquare({ checked }: { checked: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={`flex size-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors ${checked ? "border-primary bg-primary text-primary-foreground" : "border-input bg-background"}`}
+    >
+      {checked && <CheckIcon className="size-3" strokeWidth={3} />}
+    </span>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between gap-3 text-sm">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="min-w-0 truncate font-medium">{value}</span>
+    </div>
+  );
+}
+
 export default function TablesPage() {
   const { t } = usePosTranslation();
   return (
-    <PreviewPage appNameKey="nav.dineIn" back={{ href: "/preview", label: t("common.backToNewOrder") }} title={t("tables.title")} subtitle={t("tables.subtitle")} width="max-w-7xl">
-      <RouteGuard check={can("order.create")}>
-        <Floor />
-      </RouteGuard>
-    </PreviewPage>
+    <main className="min-h-screen bg-primary/[0.02] text-foreground">
+      <PosNavbar appName={t("nav.dineIn")} />
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+        <Link href="/preview" className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground">
+          <ChevronRight className="size-4 rotate-180 rtl:rotate-0" /> {t("common.backToNewOrder")}
+        </Link>
+        <RouteGuard check={can("order.create")}>
+          <Floor />
+        </RouteGuard>
+      </div>
+    </main>
   );
 }
 
@@ -102,8 +139,9 @@ function Floor() {
   const canHandOver = usePosCan(can("order.handover"));
   const canReprint = usePosCan(can("kitchen.reprint"));
   const canSetUp = usePosCan(can("settings.manage"));
-  const [sectionId, setSectionId] = React.useState<string>();
   const [selectedId, setSelectedId] = React.useState<string>();
+  const [mergeSelection, setMergeSelection] = React.useState<string[]>([]);
+  const [sheetOpen, setSheetOpen] = React.useState(false);
   const [transfer, setTransfer] = React.useState<{ check: Check; targetId?: string } | null>(null);
   const [handover, setHandover] = React.useState<{ check: Check; toId?: string; waiters?: Waiter[] } | null>(null);
   const [printing, setPrinting] = React.useState<Check | null>(null);
@@ -111,13 +149,13 @@ function Floor() {
   const [setupOpen, setSetupOpen] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
 
-  const sections = (map?.sections ?? []).filter((s) => s.isActive).sort((a, b) => a.sortOrder - b.sortOrder);
-  const tables = (map?.tables ?? []).filter((x) => x.isActive && sections.some((s) => s.id === x.sectionId));
-  const section = sections.find((s) => s.id === sectionId) ?? sections[0];
+  const tables = map ? floorTables(map) : [];
   const selected = tables.find((x) => x.id === selectedId);
   const { checks, reload: reloadChecks } = useChecks(selected);
+  // a table can join a merge while it has a check that is not printed
+  const mergeable = (x: DiningTable) => x.checks.some((c) => c.status !== "Printed");
 
-  /** Runs a change, then refreshes the floor and the open table's checks. */
+  /** Runs a change, then refreshes the tables and the open table's checks. */
   async function change<T>(call: () => Promise<T>): Promise<T | undefined> {
     setBusy(true);
     const result = await attempt(call);
@@ -129,8 +167,29 @@ function Floor() {
   function tapTable(table: DiningTable) {
     if (transfer) return setTransfer({ ...transfer, targetId: table.id });
     setSelectedId(table.id);
-    // narrow screens stack the panel under the map: bring it into view
-    if (window.matchMedia("(max-width: 1023px)").matches) document.getElementById("table-panel")?.scrollIntoView({ behavior: "smooth" });
+    if (window.matchMedia("(max-width: 1023px)").matches) setSheetOpen(true);
+  }
+
+  function toggleMerge(id: string, e: React.MouseEvent) {
+    e.stopPropagation();
+    setMergeSelection((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
+  /** POS-5.4: every open check of the other ticked tables joins the first ticked table's check; their tables are freed. */
+  async function mergeTables() {
+    const [first, ...rest] = mergeSelection.map((id) => tables.find((x) => x.id === id)!).filter(Boolean);
+    const target = first?.checks.find((c) => c.status !== "Printed");
+    if (!target) return;
+    const sources = rest.flatMap((x) => x.checks.filter((c) => c.status !== "Printed"));
+    const done = await change(async () => {
+      for (const source of sources) await diningApi.merge(target.orderId, source.orderId);
+      return true;
+    });
+    setMergeSelection([]);
+    if (done) {
+      setSelectedId(first.id);
+      notify.success(t("tables.merge.done", { table: first.number, count: rest.length }));
+    }
   }
 
   async function openCheck(table: DiningTable) {
@@ -145,7 +204,6 @@ function Floor() {
     setTransfer(null);
     if (moved) {
       setSelectedId(target.id);
-      setSectionId(target.sectionId);
       notify.success(t("tables.transfer.done", { check: moved.number, table: target.number }));
     }
   }
@@ -182,15 +240,12 @@ function Floor() {
 
   if (!map) {
     if (error instanceof NetworkError) {
-      return <EmptyState className="rounded-xl border bg-card p-10" icon={WifiOff} title={t("tables.offline.title")} description={t("tables.offline.desc")} action={<Button className={touch.comfortable} onClick={reload}>{t("common.retry")}</Button>} />;
+      return <EmptyState className="mt-4 rounded-xl border bg-card p-10" icon={WifiOff} title={t("tables.offline.title")} description={t("tables.offline.desc")} action={<Button className={touch.comfortable} onClick={reload}>{t("common.retry")}</Button>} />;
     }
-    if (error) return <ErrorState className="rounded-xl border bg-card p-10" title={t("tables.error.title")} description={t("state.errorDesc")} retryLabel={t("common.retry")} onRetry={reload} />;
+    if (error) return <ErrorState className="mt-4 rounded-xl border bg-card p-10" title={t("tables.error.title")} description={t("state.errorDesc")} retryLabel={t("common.retry")} onRetry={reload} />;
     return (
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]" aria-busy="true" aria-label={t("state.loadingLabel")}>
-        <div className="space-y-3">
-          <div className="flex gap-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-11 w-36" />)}</div>
-          <Skeleton className="aspect-[12/8] w-full rounded-xl" />
-        </div>
+      <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]" aria-busy="true" aria-label={t("state.loadingLabel")}>
+        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-28 rounded-xl" />)}</div>
         <Skeleton className="h-80 w-full rounded-xl" />
       </div>
     );
@@ -202,7 +257,7 @@ function Floor() {
     return (
       <>
         <EmptyState
-          className="rounded-xl border bg-card p-10"
+          className="mt-4 rounded-xl border bg-card p-10"
           title={t("tables.empty.title")}
           description={t(canSetUp ? "tables.empty.descManager" : "tables.empty.desc")}
           action={canSetUp ? <Button className={touch.comfortable} onClick={() => setSetupOpen(true)}><Settings2 /> {t("tables.setup.open")}</Button> : undefined}
@@ -214,126 +269,167 @@ function Floor() {
 
   const transferFrom = transfer ? tables.find((x) => x.id === transfer.check.diningTableId) : undefined;
   const transferTarget = transfer?.targetId ? tables.find((x) => x.id === transfer.targetId) : undefined;
-  // only a free table can take a check; one that has a check is a merge, not a transfer
+  // only a free table can take a check; one that already has a check is a merge, not a transfer
   const validTarget = (x: DiningTable) => x.status === "Free" && x.id !== transfer?.check.diningTableId;
-  const targets = tables.filter(validTarget);
+
+  const details = selected ? (
+    <TableDetails
+      table={selected}
+      checks={checks}
+      money={money}
+      t={t}
+      language={language}
+      busy={busy}
+      onOpen={() => openCheck(selected)}
+      onTransfer={canTransfer && !transfer ? (check) => { setSheetOpen(false); setTransfer({ check }); } : undefined}
+      onHandover={canHandOver ? startHandover : undefined}
+      onPrint={setPrinting}
+      onReprint={canReprint ? reprint : undefined}
+      onCancelEmpty={cancelEmpty}
+      onSplit={canTransfer ? () => { setSheetOpen(false); setSplitOpen(true); } : undefined}
+    />
+  ) : null;
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
-      <div className="min-w-0 space-y-3">
-        {error ? (
-          <p role="status" className="flex items-center gap-2 rounded-lg border border-warning/40 bg-warning/10 p-2 text-sm font-medium">
-            <WifiOff className="size-4" /> {t("tables.offline.banner")}
-          </p>
-        ) : null}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div role="tablist" aria-label={t("tables.sections")} className="flex gap-2 overflow-x-auto">
-            {sections.map((s) => {
-              const own = tables.filter((x) => x.sectionId === s.id);
-              return (
-                <Button key={s.id} role="tab" aria-selected={section?.id === s.id} variant={section?.id === s.id ? "default" : "outline"} className={cn(touch.control, "shrink-0")} onClick={() => setSectionId(s.id)}>
-                  {sectionName(s, language)}
-                  <span className="text-xs opacity-80">{t("tables.sectionBusy", { busy: own.filter((x) => x.status !== "Free").length, total: own.length })}</span>
-                </Button>
-              );
-            })}
-          </div>
-          {canSetUp ? <Button variant="ghost" className={touch.control} onClick={() => setSetupOpen(true)}><Settings2 /> {t("tables.setup.open")}</Button> : null}
-        </div>
+    <>
+      <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-4">
+          <div className="flex items-start justify-between gap-3 sm:items-center">
+            <div>
+              <h1 className="!text-lg !leading-normal font-semibold">{t("tables.title")}</h1>
+              <p className="text-sm text-muted-foreground">{t("tables.subtitle", { count: tables.length })}</p>
+            </div>
 
-        {transfer ? (
-          <div className="space-y-3 rounded-xl border-2 border-primary bg-primary/[0.04] p-3" role="status">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex shrink-0 items-center gap-2">
+              {canSetUp ? (
+                <TooltipProvider>
+                  <IconButton label={t("tables.setup.open")} onClick={() => setSetupOpen(true)}><Settings2 /></IconButton>
+                </TooltipProvider>
+              ) : null}
+              {/* Phone-narrow: icon-only merge controls */}
+              {canTransfer ? (
+                <TooltipProvider>
+                  <div className="flex items-center gap-2 sm:hidden">
+                    <IconButton label={t("tables.merge.selected")} variant="default" disabled={mergeSelection.length < 2 || busy} onClick={mergeTables}><Merge /></IconButton>
+                    <IconButton label={t("tables.merge.clearSelection")} disabled={mergeSelection.length === 0} onClick={() => setMergeSelection([])}><X /></IconButton>
+                  </div>
+                </TooltipProvider>
+              ) : null}
+              {/* Tablet/desktop: labelled merge buttons in the bordered bar */}
+              {canTransfer ? (
+                <div className="hidden items-center gap-2 rounded-lg border border-border/70 bg-muted/40 px-3 py-2 sm:flex">
+                  <Button size="sm" disabled={mergeSelection.length < 2} loading={busy && mergeSelection.length > 1} onClick={mergeTables}><Merge /> {t("tables.merge.button")}</Button>
+                  <Button size="sm" variant="ghost" disabled={mergeSelection.length === 0} onClick={() => setMergeSelection([])}>{t("tables.merge.clear")}</Button>
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          {error ? (
+            <p role="status" className="flex items-center gap-2 rounded-lg border border-warning/40 bg-warning/10 p-2 text-sm font-medium">
+              <WifiOff className="size-4" /> {t("tables.offline.banner")}
+            </p>
+          ) : null}
+
+          {/* POS-5.2: Transfer on the check, a free table, Move here: 3 taps */}
+          {transfer ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-primary bg-primary/[0.04] p-3" role="status">
               <div className="space-y-1">
                 <p className="text-sm font-semibold">
                   {transferTarget
                     ? t("tables.transfer.confirmLine", { check: transfer.check.number, from: transferFrom?.number ?? "", to: transferTarget.number })
                     : t("tables.transfer.pickTarget", { check: transfer.check.number, from: transferFrom?.number ?? "" })}
                 </p>
-                <ol className="flex flex-wrap gap-3 text-xs text-muted-foreground">
-                  {(["step1", "step2", "step3"] as const).map((s, i) => (
-                    <li key={s} className={cn("flex items-center gap-1", (i === 0 || (i === 1 && transferTarget)) && "font-semibold text-foreground")}>
-                      <span className="flex size-4 items-center justify-center rounded-full border text-[10px]">{i + 1}</span> {t(`tables.transfer.${s}`)}
-                    </li>
-                  ))}
-                </ol>
+                {tables.some(validTarget) ? null : <p className="text-xs text-muted-foreground">{t("tables.transfer.none")}</p>}
               </div>
               <div className="flex gap-2">
                 <Button variant="outline" className={touch.control} onClick={() => setTransfer(null)}><X /> {t("common.cancel")}</Button>
                 <Button className={touch.control} disabled={!transferTarget} loading={busy} onClick={confirmTransfer}><ArrowLeftRight /> {t("tables.transfer.confirm")}</Button>
               </div>
             </div>
-            {/* the same choice as a list, across every section: only tables the check may move to */}
-            <div role="listbox" aria-label={t("tables.transfer.targets")} className="flex flex-wrap gap-2">
-              {targets.map((x) => (
-                <Button key={x.id} role="option" aria-selected={transfer.targetId === x.id} variant={transfer.targetId === x.id ? "default" : "outline"} className={touch.control} onClick={() => setTransfer({ ...transfer, targetId: x.id })}>
-                  {t("tables.panel.title", { number: x.number })}
-                  <span className="text-xs opacity-80">{sectionName(sections.find((s) => s.id === x.sectionId)!, language)}</span>
-                </Button>
-              ))}
-              {targets.length === 0 ? <p className="text-sm text-muted-foreground">{t("tables.transfer.none")}</p> : null}
-            </div>
-          </div>
-        ) : null}
+          ) : null}
 
-        <FloorMap
-          tables={tables.filter((x) => x.sectionId === section?.id)}
-          selectedId={transfer ? transfer.targetId : selectedId}
-          pickable={transfer ? validTarget : undefined}
-          onTap={tapTable}
-          t={t}
-          language={language}
-        />
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Legend t={t} />
-          <p className="text-xs text-muted-foreground">{t("tables.map.notMirrored")}</p>
+          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4" role="list" aria-label={transfer ? t("tables.transfer.targets") : t("tables.title")}>
+            {tables.map((table) => {
+              const isChecked = mergeSelection.includes(table.id);
+              const disabled = transfer ? !validTarget(table) : false;
+              const highlighted = transfer ? transfer.targetId === table.id : selectedId === table.id;
+              return (
+                <div key={table.id} role="listitem" className="min-w-0">
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => tapTable(table)}
+                    data-status={table.status}
+                    aria-pressed={highlighted}
+                    aria-label={t("tables.map.tableLabel", { number: table.number, seats: table.seats, status: t(`tables.status.${table.status}`) })}
+                    className={cn(
+                      "w-full min-w-0 rounded-xl border bg-card p-3.5 text-start shadow-xs transition-colors",
+                      highlighted ? "border-primary ring-1 ring-primary" : "border-border/70 hover:border-border",
+                      transfer && !disabled && !highlighted && "border-primary/60",
+                      disabled && "cursor-not-allowed opacity-40",
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold">{t("tables.panel.title", { number: table.number })}</span>
+                      <Badge variant={STATUS_BADGE[table.status]}>
+                        {table.status === "Printed" ? <Lock /> : null}
+                        {t(`tables.status.${table.status}`)}
+                      </Badge>
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {t("tables.seats", { count: table.seats })}
+                      {table.checks.length > 1 ? ` · ${t("tables.checksCount", { count: table.checks.length })}` : ""}
+                    </p>
+                    {table.status === "Free" ? (
+                      <p className="mt-2 text-xs text-muted-foreground">{t("tables.runningTotalEmpty")}</p>
+                    ) : (
+                      <p className="mt-2 text-xs font-semibold">{t("tables.runningTotal", { total: money(tableTotal(table)) })}</p>
+                    )}
+                    <p className={cn("mt-1 text-xs font-medium", table.status === "Free" ? "text-success-foreground" : table.status === "Printed" ? "text-info-foreground" : "text-primary")}>
+                      {t(`tables.hint.${table.status}`)}
+                    </p>
+                  </button>
+                  {/* the merge tick sits outside the card button, so it is its own control */}
+                  {canTransfer && !transfer && mergeable(table) ? (
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={isChecked}
+                      aria-label={t("tables.merge.select", { number: table.number })}
+                      onClick={(e) => toggleMerge(table.id, e)}
+                      className="-mt-9 ms-auto me-2 flex size-8 items-center justify-center"
+                    >
+                      <SelectSquare checked={isChecked} />
+                    </button>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Desktop/tablet: the table's details beside the grid */}
+        <div className="hidden min-w-0 lg:block">
+          <Card id="table-panel" className="h-fit">
+            {details ?? <CardContent className="py-10 text-center text-sm text-muted-foreground">{t("tables.panel.pick")}</CardContent>}
+          </Card>
         </div>
       </div>
 
-      <Card id="table-panel" className="h-fit scroll-mt-4">
-        {!selected ? (
-          <CardContent className="py-10 text-center text-sm text-muted-foreground">{t("tables.panel.pick")}</CardContent>
-        ) : (
-          <>
-            <CardHeader className="flex-row items-center justify-between gap-2">
-              <CardTitle>{t("tables.panel.title", { number: selected.number })}</CardTitle>
-              <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                <span className={cn("size-2.5 rounded-[3px]", STATUS_DOT[selected.status])} /> {t(`tables.status.${selected.status}`)} · {t("tables.seats", { count: selected.seats })}
-              </span>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {selected.status === "Free" ? (
-                <div className="space-y-3">
-                  <p className="text-sm text-muted-foreground">{t("tables.panel.free")}</p>
-                  <Button className={cn(touch.primary, "w-full")} loading={busy} onClick={() => openCheck(selected)}><Plus /> {t("tables.open.button")}</Button>
-                </div>
-              ) : !checks || checks.length !== selected.checks.length ? (
-                <Skeleton className="h-40 w-full" />
-              ) : (
-                checks.map((check) => (
-                  <CheckCard
-                    key={check.id}
-                    check={check}
-                    money={money}
-                    t={t}
-                    busy={busy}
-                    onTransfer={canTransfer && !transfer ? () => setTransfer({ check }) : undefined}
-                    onHandover={canHandOver ? () => startHandover(check) : undefined}
-                    onPrint={() => setPrinting(check)}
-                    onReprint={canReprint && check.guestCheckJobId ? () => reprint(check) : undefined}
-                    onCancelEmpty={() => cancelEmpty(check)}
-                  />
-                ))
-              )}
-              {selected.status !== "Free" && canTransfer ? (
-                <Button variant="outline" className={cn(touch.comfortable, "w-full")} disabled={!checks?.some((c) => !c.isLocked && c.lines.length > 0)} onClick={() => setSplitOpen(true)}>
-                  <Split /> {t("tables.split.button")}
-                </Button>
-              ) : null}
-            </CardContent>
-          </>
-        )}
-      </Card>
+      {/* Phone/tablet-narrow: the details open as a side sheet */}
+      <Sheet open={sheetOpen && !!selected} onOpenChange={setSheetOpen}>
+        <SheetContent side="end" className="flex flex-col p-0">
+          <SheetHeader className="border-b">
+            <SheetTitle>{selected ? t("tables.detailTitle", { number: selected.number, status: t(`tables.status.${selected.status}`) }) : ""}</SheetTitle>
+            <SheetDescription className="sr-only">{t("tables.sheetDescription")}</SheetDescription>
+          </SheetHeader>
+          <SheetBody>{details}</SheetBody>
+          <SheetFooter layout="stacked" className="border-t">
+            <Button variant="outline" className={touch.control} onClick={() => setSheetOpen(false)}>{t("common.close")}</Button>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
 
       {/* POS-5.3: shown only to managers; the current and new waiter are both on screen before confirming */}
       <Dialog open={handover !== null} onOpenChange={(open) => !open && setHandover(null)}>
@@ -411,56 +507,75 @@ function Floor() {
         />
       ) : null}
       {setup}
-    </div>
+    </>
   );
 }
 
-function CheckCard({ check, money, t, busy, onTransfer, onHandover, onPrint, onReprint, onCancelEmpty }: {
-  check: Check; money: (n: number) => string; t: PosTranslator; busy: boolean;
-  onTransfer?: () => void; onHandover?: () => void; onPrint: () => void; onReprint?: () => void; onCancelEmpty: () => void;
+/** The old detail card: the table's checks with their fields, and the actions the user may take. */
+function TableDetails({ table, checks, money, t, language, busy, onOpen, onTransfer, onHandover, onPrint, onReprint, onCancelEmpty, onSplit }: {
+  table: DiningTable; checks?: Check[]; money: (n: number) => string; t: PosTranslator; language: string; busy: boolean;
+  onOpen: () => void; onTransfer?: (c: Check) => void; onHandover?: (c: Check) => void; onPrint: (c: Check) => void;
+  onReprint?: (c: Check) => void; onCancelEmpty: (c: Check) => void; onSplit?: () => void;
 }) {
-  const items = check.lines.reduce((s, l) => s + l.quantity, 0);
+  const time = (iso: string) => new Date(iso).toLocaleTimeString(language === "ar" ? "ar-EG-u-nu-latn" : "en-EG", { hour: "2-digit", minute: "2-digit" });
   return (
-    <div className={cn("space-y-3 rounded-xl border p-3", check.isLocked && "border-info/60 bg-info/5")} data-check={check.number}>
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-sm font-semibold break-all">
-            {check.isLocked ? <Lock className="size-4 text-info" aria-label={t("tables.legend.locked")} /> : null}
-            {t("tables.check.number", { number: check.number })}
-          </p>
-          <p className="text-xs text-muted-foreground">{t("tables.check.waiter", { name: check.waiterName })} · {t("tables.check.items", { count: items })}</p>
-        </div>
-        <span className="text-sm font-semibold">{money(check.total)}</span>
-      </div>
-      {check.checkParts.length ? (
-        <p className="text-xs text-muted-foreground">{t("tables.split.amountParts", { parts: check.checkParts.map((p) => money(p.amount)).join(" + ") })}</p>
-      ) : null}
-
-      {check.isLocked ? (
-        <>
-          <p className="flex items-start gap-2 rounded-lg bg-info/10 p-2 text-sm text-info-foreground">
-            <Lock className="mt-0.5 size-4 shrink-0" /> {t("tables.lock.message")}
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            {onTransfer ? <Button variant="outline" className={touch.control} onClick={onTransfer}><ArrowLeftRight /> {t("tables.transfer.button")}</Button> : null}
-            {onReprint ? <Button variant="outline" className={touch.control} loading={busy} onClick={onReprint}><Copy /> {t("tables.lock.reprint")}</Button> : null}
-            {onHandover ? <Button variant="outline" className={cn(touch.control, "col-span-2")} onClick={onHandover}><UserRoundCog /> {t("tables.handover.button")}</Button> : null}
-          </div>
-        </>
-      ) : (
-        <div className="grid grid-cols-2 gap-2">
-          <Button asChild variant={items ? "outline" : "default"} className={cn(touch.control, "col-span-2")}>
-            <Link href={`/preview/order?order=${check.id}`}><Plus /> {t("tables.check.addItems")}</Link>
+    <>
+      <CardHeader className="hidden lg:flex">
+        <CardTitle>{t("tables.detailTitle", { number: table.number, status: t(`tables.status.${table.status}`) })}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3 px-0 lg:px-6">
+        <Separator className="hidden lg:block" />
+        {table.status === "Free" ? (
+          <>
+            <Row label={t("tables.field.orderNumber")} value="—" />
+            <Row label={t("tables.field.channel")} value="—" />
+            <Row label={t("tables.field.runningTotal")} value="—" />
+            <Separator />
+            <Button className={cn(touch.comfortable, "w-full")} loading={busy} onClick={onOpen}><Plus /> {t("tables.open.newOrder", { number: table.number })}</Button>
+          </>
+        ) : !checks || checks.length !== table.checks.length ? (
+          <Skeleton className="h-40 w-full" />
+        ) : (
+          checks.map((check, i) => {
+            const items = check.lines.reduce((s, l) => s + l.quantity, 0);
+            return (
+              <div key={check.id} className="space-y-3" data-check={check.number}>
+                {i > 0 ? <Separator /> : null}
+                <Row label={t("tables.field.orderNumber")} value={check.number} />
+                <Row label={t("tables.field.openedAt")} value={time(check.createdAtUtc)} />
+                <Row label={t("tables.field.channel")} value={t("tables.value.dineIn")} />
+                <Row label={t("tables.field.waiter")} value={check.waiterName} />
+                <Row label={t("tables.field.items")} value={t("tables.check.items", { count: items })} />
+                <Row label={t("tables.field.runningTotal")} value={money(check.total)} />
+                {check.checkParts.length ? <p className="text-xs text-muted-foreground">{t("tables.split.amountParts", { parts: check.checkParts.map((p) => money(p.amount)).join(" + ") })}</p> : null}
+                {check.isLocked ? (
+                  <p className="flex items-start gap-2 rounded-lg bg-info/10 p-2 text-sm text-info-foreground">
+                    <Lock className="mt-0.5 size-4 shrink-0" aria-label={t("tables.legend.locked")} /> {t("tables.lock.message")}
+                  </p>
+                ) : null}
+                <Separator />
+                <div className="space-y-2">
+                  {!check.isLocked ? (
+                    <Button asChild className={cn(touch.control, "w-full")}>
+                      <Link href={`/preview/order?order=${check.id}`}>{t("tables.check.addItems")}</Link>
+                    </Button>
+                  ) : null}
+                  {onTransfer ? <Button variant="outline" className={cn(touch.control, "w-full")} onClick={() => onTransfer(check)}><ArrowLeftRight /> {t("tables.transfer.button")}</Button> : null}
+                  {!check.isLocked && items ? <Button variant="outline" className={cn(touch.control, "w-full")} onClick={() => onPrint(check)}><Printer /> {t("tables.print.button")}</Button> : null}
+                  {check.isLocked && check.guestCheckJobId && onReprint ? <Button variant="outline" className={cn(touch.control, "w-full")} loading={busy} onClick={() => onReprint(check)}><Copy /> {t("tables.lock.reprint")}</Button> : null}
+                  {onHandover ? <Button variant="outline" className={cn(touch.control, "w-full")} onClick={() => onHandover(check)}><UserRoundCog /> {t("tables.handover.button")}</Button> : null}
+                  {!check.isLocked && !items ? <Button variant="destructive" className={cn(touch.control, "w-full")} loading={busy} onClick={() => onCancelEmpty(check)}><Trash2 /> {t("tables.check.cancelEmpty")}</Button> : null}
+                </div>
+              </div>
+            );
+          })
+        )}
+        {table.status !== "Free" && onSplit ? (
+          <Button variant="outline" className={cn(touch.control, "w-full")} disabled={!checks?.some((c) => !c.isLocked && c.lines.length > 0)} onClick={onSplit}>
+            <Split /> {t("tables.split.button")}
           </Button>
-          {onTransfer ? <Button variant="outline" className={touch.control} onClick={onTransfer}><ArrowLeftRight /> {t("tables.transfer.button")}</Button> : null}
-          {items ? (
-            <Button variant="outline" className={touch.control} onClick={onPrint}><Printer /> {t("tables.print.button")}</Button>
-          ) : (
-            <Button variant="outline" className={touch.control} loading={busy} onClick={onCancelEmpty}><Trash2 /> {t("tables.check.cancelEmpty")}</Button>
-          )}
-          {onHandover ? <Button variant="outline" className={cn(touch.control, "col-span-2")} onClick={onHandover}><UserRoundCog /> {t("tables.handover.button")}</Button> : null}
-        </div>
-      )}
-    </div>
+        ) : null}
+      </CardContent>
+    </>
   );
 }

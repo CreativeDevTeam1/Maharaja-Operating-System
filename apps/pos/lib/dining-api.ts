@@ -9,7 +9,7 @@ import type { Station } from "./menu-api";
 export type TableStatus = "Free" | "Open" | "Printed";
 export type DiningSection = { id: string; nameEn: string; nameAr: string; sortOrder: number; isActive: boolean };
 export type TableCheck = { orderId: string; number: string; status: string; total: number; waiterUserId: string; waiterName: string };
-/** positionX / positionY are cells on the 12 × 8 floor grid (see FLOOR). */
+/** positionX / positionY are stored by the API; the screens list tables by number instead. */
 export type DiningTable = {
   id: string;
   sectionId: string;
@@ -42,6 +42,7 @@ export type Check = {
   channel: string;
   table: string | null;
   status: "Open" | "Sent" | "Printed" | "Paid" | "Voided";
+  createdAtUtc: string;
   subtotal: number;
   service: number;
   tax: number;
@@ -60,9 +61,6 @@ export type Waiter = { userId: string; fullName: string };
 export type TableInput = { sectionId: string; number: string; seats: number; positionX: number; positionY: number; isActive: boolean };
 export type SectionInput = { nameEn: string; nameAr: string; sortOrder: number; isActive: boolean };
 
-/** The floor grid every table is placed on, and the cells a table takes by its seats. */
-export const FLOOR = { cols: 12, rows: 8 } as const;
-export const footprint = (seats: number) => ({ w: seats <= 4 ? 2 : seats <= 6 ? 3 : 4, h: 2 });
 
 export const diningApi = {
   map: () => real.get<TableMap>("/pos/tables"),
