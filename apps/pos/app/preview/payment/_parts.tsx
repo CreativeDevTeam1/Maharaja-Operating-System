@@ -75,12 +75,15 @@ export type Totals = {
   due: number;
 };
 
-/** Discount off the items, then service on what is left, then VAT on items and service, then rounding. The tip is added last and is not taxed. */
-export function billTotals(lines: BillLine[], coupon: Coupon | null, tip: number): Totals {
+/**
+ * Discount off the items, then service on what is left (dine-in only), then VAT on items and service, then rounding.
+ * The tip is added last and is not taxed.
+ */
+export function billTotals(lines: BillLine[], coupon: Coupon | null, tip: number, withService = true): Totals {
   const subtotal = cents(lines.reduce((s, l) => s + l.qty * l.unitPrice, 0));
   const discount = coupon ? couponDiscount(coupon, subtotal) : 0;
   const net = cents(subtotal - discount);
-  const service = cents((net * SERVICE_PERCENT) / 100);
+  const service = withService ? cents((net * SERVICE_PERCENT) / 100) : 0;
   const vat = cents(((net + service) * VAT_PERCENT) / 100);
   const beforeRounding = cents(net + service + vat);
   const bill = cents(Math.round(beforeRounding / ROUNDING_STEP) * ROUNDING_STEP);
@@ -162,7 +165,13 @@ export function ManagerPinField({ note, pin, locked, onChange }: { note: string;
 export type PaymentMethod = "cash" | "card" | "wallet";
 export type Payment = { method: PaymentMethod; amount: number; received?: number; ref?: string };
 
+/** Where the order came from. Service is charged on dine-in only. */
+export type ReceiptOrder = { type: "DineIn" | "Takeaway" | "Delivery"; number: string; table?: string };
+
 export type ReceiptData = {
+  /** The order and its lines; the demo dine-in order #1042 when left out. */
+  order?: ReceiptOrder;
+  lines?: BillLine[];
   receiptNo: string;
   invoiceNo: string;
   time: string;
@@ -170,8 +179,14 @@ export type ReceiptData = {
   tip: number;
   payments: Payment[];
   copy?: { n: number; by: Text; time: string };
-  cancelled?: { reason: string; by: Text; approvedBy: Text; time: string };
+  cancelled?: { reason: string; note?: string; by: Text; approvedBy: Text; time: string };
 };
+
+/** The totals a receipt was paid against. */
+export function receiptTotals(data: ReceiptData) {
+  const coupon = data.coupon ? (COUPONS.find((c) => c.code === data.coupon) ?? null) : null;
+  return { coupon, totals: billTotals(data.lines ?? BILL.lines, coupon, data.tip, (data.order?.type ?? "DineIn") === "DineIn") };
+}
 
 /** The receipt the payment demo ends on: WELCOME10, a 20 EGP tip, paid with a 1,000 note. */
 export const SAMPLE_RECEIPT: ReceiptData = {
@@ -201,8 +216,9 @@ export function decodeReceipt(raw: string | null): ReceiptData | null {
 export function Receipt({ data, className }: { data: ReceiptData; className?: string }) {
   const { t, language } = usePosTranslation();
   const money = useMoney();
-  const coupon = data.coupon ? COUPONS.find((c) => c.code === data.coupon) ?? null : null;
-  const totals = billTotals(BILL.lines, coupon, data.tip);
+  const { coupon, totals } = receiptTotals(data);
+  const order = data.order ?? { type: "DineIn" as const, number: BILL.order, table: BILL.table };
+  const lines = data.lines ?? BILL.lines;
   const paid = cents(data.payments.reduce((s, p) => s + p.amount, 0));
   const change = cents(data.payments.reduce((s, p) => s + (p.received ? p.received - p.amount : 0), 0));
   const row = (label: string, value: string, strong = false) => (
@@ -240,12 +256,16 @@ export function Receipt({ data, className }: { data: ReceiptData; className?: st
         </div>
       </div>
       <div className="mt-2 space-y-0.5 text-xs">
-        <p>{t("payment.receipt.order", { number: BILL.order, table: BILL.table })}</p>
-        <p>{t("payment.receipt.staff", { waiter: pick(BILL.waiter, language), cashier: pick(BILL.cashier, language) })}</p>
+        <p>{order.type === "DineIn" ? t("payment.receipt.order", { number: order.number, table: order.table ?? "" }) : t(`payment.receipt.order${order.type}`, { number: order.number })}</p>
+        <p>
+          {order.type === "DineIn"
+            ? t("payment.receipt.staff", { waiter: pick(BILL.waiter, language), cashier: pick(BILL.cashier, language) })
+            : t("payment.receipt.cashierOnly", { cashier: pick(BILL.cashier, language) })}
+        </p>
         <p dir="ltr" className="text-start rtl:text-end">{data.time}</p>
       </div>
       <ul className="mt-3 space-y-1.5 border-t border-black pt-2">
-        {BILL.lines.map((l, i) => (
+        {lines.map((l, i) => (
           <li key={i} className="flex justify-between gap-3 text-sm">
             <span>
               <span dir="ltr" className="inline-block min-w-7 font-bold">{l.qty}×</span> {pick(l.name, language)}
@@ -257,7 +277,7 @@ export function Receipt({ data, className }: { data: ReceiptData; className?: st
       <div className="mt-3 space-y-1 border-t border-black pt-2">
         {row(t("payment.receipt.subtotal"), money(totals.subtotal))}
         {coupon ? row(t("payment.receipt.coupon", { code: coupon.code }), money(-totals.discount)) : null}
-        {row(t("payment.receipt.service", { rate: SERVICE_PERCENT }), money(totals.service))}
+        {order.type === "DineIn" ? row(t("payment.receipt.service", { rate: SERVICE_PERCENT }), money(totals.service)) : null}
         {row(t("payment.receipt.vat", { rate: VAT_PERCENT }), money(totals.vat))}
         {/* POS-6.4: rounding is its own line, with the rule it follows */}
         {totals.rounding !== 0 ? row(t("payment.receipt.rounding", { step: money(ROUNDING_STEP) }), money(totals.rounding)) : null}
