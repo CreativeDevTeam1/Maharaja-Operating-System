@@ -1,0 +1,281 @@
+"use client";
+
+import * as React from "react";
+import { InputOTP, InputOTPGroup, InputOTPSlot, Label } from "@maharaja/ui";
+import { cn } from "@maharaja/ui/lib/utils";
+import { usePosTranslation } from "@/lib/use-pos-translation";
+import { pick, type Text } from "../kitchen/_parts";
+
+/* ------------------------------------------------------------------ */
+/* POS-E6 shared parts: the demo bill, its totals, coupons, the        */
+/* manager PIN and the printed receipt. Demo data only; the screens   */
+/* are not connected to each other or to the branch API.              */
+/* ------------------------------------------------------------------ */
+
+export { pick };
+export type { Text };
+
+export const SERVICE_PERCENT = 12;
+export const VAT_PERCENT = 14;
+/** The bill (not the tip) is rounded to the nearest 0.50 EGP; the difference prints as its own line. */
+export const ROUNDING_STEP = 0.5;
+
+export type BillLine = { qty: number; name: Text; unitPrice: number };
+
+/** Dine-in order #1042 at table 7, the same order the kitchen screens use. */
+export const BILL = {
+  order: "1042",
+  table: "7",
+  waiter: { en: "Omar Khaled", ar: "عمر خالد" } satisfies Text,
+  cashier: { en: "Ahmed Samir", ar: "أحمد سمير" } satisfies Text,
+  lines: [
+    { qty: 1, name: { en: "Butter chicken", ar: "زبدة فراخ" }, unitPrice: 220 },
+    { qty: 2, name: { en: "Chicken tikka", ar: "تكا فراخ" }, unitPrice: 185 },
+    { qty: 3, name: { en: "Garlic naan", ar: "خبز نان بالثوم" }, unitPrice: 25 },
+    { qty: 2, name: { en: "Mango lassi", ar: "لاسي مانجو" }, unitPrice: 55 },
+  ] satisfies BillLine[],
+};
+
+/** Coupons the branch has set up. A bill takes one coupon; it comes off the items before service and VAT. */
+export type Coupon = { code: string; kind: "percent" | "amount"; value: number; max?: number; minSubtotal?: number };
+export const COUPONS: Coupon[] = [
+  { code: "WELCOME10", kind: "percent", value: 10, max: 100 },
+  { code: "SAVE50", kind: "amount", value: 50, minSubtotal: 300 },
+];
+
+export const cents = (n: number) => Math.round(n * 100) / 100;
+
+export function couponDiscount(coupon: Coupon, subtotal: number) {
+  const raw = coupon.kind === "percent" ? (subtotal * coupon.value) / 100 : coupon.value;
+  return cents(Math.min(raw, coupon.max ?? raw, subtotal));
+}
+
+/** Finds a typed code (any case, spaces ignored) and checks it can be used on this bill. */
+export function checkCoupon(raw: string, subtotal: number): { coupon: Coupon } | { error: string; params?: Record<string, string | number> } {
+  const code = raw.trim().toUpperCase().replace(/\s/g, "");
+  if (!code) return { error: "payment.coupon.empty" };
+  const coupon = COUPONS.find((c) => c.code === code);
+  if (!coupon) return { error: "payment.coupon.unknown", params: { code } };
+  if (coupon.minSubtotal && subtotal < coupon.minSubtotal) return { error: "payment.coupon.minimum", params: { code, min: coupon.minSubtotal } };
+  return { coupon };
+}
+
+export type Totals = {
+  subtotal: number;
+  discount: number;
+  service: number;
+  vat: number;
+  /** The bill before rounding, to show where the rounding line comes from. */
+  beforeRounding: number;
+  rounding: number;
+  /** What the order costs: items, service and VAT, rounded. */
+  bill: number;
+  tip: number;
+  /** What the guest pays: the bill plus the tip. */
+  due: number;
+};
+
+/** Discount off the items, then service on what is left, then VAT on items and service, then rounding. The tip is added last and is not taxed. */
+export function billTotals(lines: BillLine[], coupon: Coupon | null, tip: number): Totals {
+  const subtotal = cents(lines.reduce((s, l) => s + l.qty * l.unitPrice, 0));
+  const discount = coupon ? couponDiscount(coupon, subtotal) : 0;
+  const net = cents(subtotal - discount);
+  const service = cents((net * SERVICE_PERCENT) / 100);
+  const vat = cents(((net + service) * VAT_PERCENT) / 100);
+  const beforeRounding = cents(net + service + vat);
+  const bill = cents(Math.round(beforeRounding / ROUNDING_STEP) * ROUNDING_STEP);
+  return { subtotal, discount, service, vat, beforeRounding, rounding: cents(bill - beforeRounding), bill, tip: cents(tip), due: cents(bill + tip) };
+}
+
+/** Money in the screen's language: "EGP 890.50" in English, "890.50 ج.م." in Arabic, Latin digits in both. */
+export function useMoney() {
+  const { language } = usePosTranslation();
+  const format = React.useMemo(
+    () => new Intl.NumberFormat(language === "ar" ? "ar-EG-u-nu-latn" : "en-EG", { style: "currency", currency: "EGP" }),
+    [language],
+  );
+  return (n: number) => format.format(n);
+}
+
+/** Parses a typed amount ("1,000", "250.5"); null when it isn't a number of 0 or more with at most 2 decimals. */
+export function parseAmount(raw: string): number | null {
+  const v = raw.replace(/,/g, "").trim();
+  if (!/^\d+(\.\d{1,2})?$/.test(v)) return null;
+  return Number(v);
+}
+
+/* ------------------------------ manager PIN ------------------------------ */
+
+export const MAX_TRIES = 5;
+// demo: the branch manager, found by her PIN alone (PIN 1234), the same as on the kitchen screens.
+// The real branch looks the PIN up on the server, which also counts wrong tries.
+export const DEMO_MANAGER = { pin: "1234", name: { en: "Mona Kamal", ar: "منى كمال" } satisfies Text };
+
+/** Wrong tries for the whole screen, so closing and reopening a dialog does not reset them. */
+export function usePinTries() {
+  const [wrong, setWrong] = React.useState(0);
+  return { wrong, miss: () => setWrong((w) => w + 1) };
+}
+export type PinTries = ReturnType<typeof usePinTries>;
+
+export function useManagerApproval(tries: PinTries) {
+  const { t } = usePosTranslation();
+  const [pin, setPin] = React.useState("");
+  const locked = tries.wrong >= MAX_TRIES;
+  function check(): { name: Text } | { error: string } {
+    if (locked) return { error: t("approval.lockedOut") };
+    if (pin.length < 4) return { error: t("approval.needPin") };
+    if (pin !== DEMO_MANAGER.pin) {
+      const wrong = tries.wrong + 1;
+      tries.miss();
+      setPin("");
+      return { error: wrong >= MAX_TRIES ? t("approval.lockedOut") : t("approval.wrongPin", { left: MAX_TRIES - wrong }) };
+    }
+    return { name: DEMO_MANAGER.name };
+  }
+  return { pin, setPin, locked, check };
+}
+
+export function ManagerPinField({ note, pin, locked, onChange }: { note: string; pin: string; locked: boolean; onChange: (pin: string) => void }) {
+  const { t } = usePosTranslation();
+  return (
+    <div className="space-y-2">
+      <p className="text-xs font-medium">{note}</p>
+      <Label>{t("approval.pin")}</Label>
+      <div className="flex">
+        <div dir="ltr">
+          <InputOTP maxLength={4} inputMode="numeric" value={pin} disabled={locked} onChange={onChange} aria-label={t("approval.pin")}>
+            <InputOTPGroup>
+              {[0, 1, 2, 3].map((i) => (
+                <InputOTPSlot key={i} index={i} className="size-11 text-base [-webkit-text-security:disc]" />
+              ))}
+            </InputOTPGroup>
+          </InputOTP>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------------- receipt -------------------------------- */
+
+export type PaymentMethod = "cash" | "card" | "wallet";
+export type Payment = { method: PaymentMethod; amount: number; received?: number; ref?: string };
+
+export type ReceiptData = {
+  receiptNo: string;
+  invoiceNo: string;
+  time: string;
+  coupon: string | null;
+  tip: number;
+  payments: Payment[];
+  copy?: { n: number; by: Text; time: string };
+  cancelled?: { reason: string; by: Text; approvedBy: Text; time: string };
+};
+
+/** The receipt the payment demo ends on: WELCOME10, a 20 EGP tip, paid with a 1,000 note. */
+export const SAMPLE_RECEIPT: ReceiptData = {
+  receiptNo: "R-000457",
+  invoiceNo: "EG-BR014-2026-004571",
+  time: "12/11/2026 14:32",
+  coupon: "WELCOME10",
+  tip: 20,
+  payments: [{ method: "cash", amount: 910.5, received: 1000 }],
+};
+
+/** Carries a receipt from the payment screen to the receipt screen in the link (demo only). */
+export const encodeReceipt = (r: ReceiptData) => btoa(encodeURIComponent(JSON.stringify(r)));
+export function decodeReceipt(raw: string | null): ReceiptData | null {
+  if (!raw) return null;
+  try {
+    return JSON.parse(decodeURIComponent(atob(raw))) as ReceiptData;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The guest receipt as it comes out of an 80 mm printer: black on white whatever the screen theme.
+ * The receipt number and the tax invoice number sit together near the top, each with its own label.
+ */
+export function Receipt({ data, className }: { data: ReceiptData; className?: string }) {
+  const { t, language } = usePosTranslation();
+  const money = useMoney();
+  const coupon = data.coupon ? COUPONS.find((c) => c.code === data.coupon) ?? null : null;
+  const totals = billTotals(BILL.lines, coupon, data.tip);
+  const paid = cents(data.payments.reduce((s, p) => s + p.amount, 0));
+  const change = cents(data.payments.reduce((s, p) => s + (p.received ? p.received - p.amount : 0), 0));
+  const row = (label: string, value: string, strong = false) => (
+    <div className={cn("flex justify-between gap-3", strong ? "text-base font-black" : "text-sm")}>
+      <span>{label}</span>
+      <span dir="ltr">{value}</span>
+    </div>
+  );
+  return (
+    <div aria-label={t("payment.receipt.label")} className={cn("w-80 shrink-0 rounded-md bg-white p-4 font-sans text-black shadow-md ring-1 ring-black/10", className)}>
+      {data.cancelled ? (
+        <div className="mb-3 rounded border-2 border-black py-1 text-center">
+          <p className="text-xl font-black tracking-widest">{t("payment.receipt.cancelled")}</p>
+          <p className="text-xs font-semibold">{t("payment.receipt.cancelledBy", { reason: t(data.cancelled.reason), name: pick(data.cancelled.approvedBy, language), time: data.cancelled.time })}</p>
+        </div>
+      ) : null}
+      {data.copy ? (
+        <div className="mb-3 rounded border-2 border-black py-1 text-center">
+          <p className="text-xl font-black tracking-widest">{t("payment.receipt.copy")}</p>
+          <p className="text-xs font-semibold">{t("payment.receipt.copyBy", { n: data.copy.n, name: pick(data.copy.by, language), time: data.copy.time })}</p>
+        </div>
+      ) : null}
+      <p className="text-center text-lg font-black">{t("payment.receipt.brand")}</p>
+      <p className="text-center text-xs">{t("payment.receipt.branch")}</p>
+      <p className="text-center text-xs">{t("payment.receipt.taxReg")}</p>
+      {/* POS-6.3: both numbers, each with its own label, set apart from the rest */}
+      <div className="mt-3 space-y-1 border-y-2 border-dashed border-black py-2">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-xs">{t("payment.receipt.receiptNo")}</span>
+          <span dir="ltr" className="text-base font-black">{data.receiptNo}</span>
+        </div>
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-xs">{t("payment.receipt.invoiceNo")}</span>
+          <span dir="ltr" className="text-sm font-black">{data.invoiceNo}</span>
+        </div>
+      </div>
+      <div className="mt-2 space-y-0.5 text-xs">
+        <p>{t("payment.receipt.order", { number: BILL.order, table: BILL.table })}</p>
+        <p>{t("payment.receipt.staff", { waiter: pick(BILL.waiter, language), cashier: pick(BILL.cashier, language) })}</p>
+        <p dir="ltr" className="text-start rtl:text-end">{data.time}</p>
+      </div>
+      <ul className="mt-3 space-y-1.5 border-t border-black pt-2">
+        {BILL.lines.map((l, i) => (
+          <li key={i} className="flex justify-between gap-3 text-sm">
+            <span>
+              <span dir="ltr" className="inline-block min-w-7 font-bold">{l.qty}×</span> {pick(l.name, language)}
+            </span>
+            <span dir="ltr">{money(l.qty * l.unitPrice)}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 space-y-1 border-t border-black pt-2">
+        {row(t("payment.receipt.subtotal"), money(totals.subtotal))}
+        {coupon ? row(t("payment.receipt.coupon", { code: coupon.code }), money(-totals.discount)) : null}
+        {row(t("payment.receipt.service", { rate: SERVICE_PERCENT }), money(totals.service))}
+        {row(t("payment.receipt.vat", { rate: VAT_PERCENT }), money(totals.vat))}
+        {/* POS-6.4: rounding is its own line, with the rule it follows */}
+        {totals.rounding !== 0 ? row(t("payment.receipt.rounding", { step: money(ROUNDING_STEP) }), money(totals.rounding)) : null}
+        {row(t("payment.receipt.total"), money(totals.bill), true)}
+        {totals.tip > 0 ? row(t("payment.receipt.tip"), money(totals.tip)) : null}
+        {totals.tip > 0 ? row(t("payment.receipt.totalPaid"), money(totals.due), true) : null}
+      </div>
+      <div className="mt-3 space-y-1 border-t border-black pt-2">
+        {data.payments.map((p, i) => (
+          <div key={i}>
+            {row(t(`payment.method.${p.method}`), money(p.received ?? p.amount))}
+            {p.ref ? <p className="text-xs">{t("payment.receipt.ref", { ref: p.ref })}</p> : null}
+          </div>
+        ))}
+        {change > 0 ? row(t("payment.receipt.change"), money(change), true) : null}
+        {paid < totals.due ? row(t("payment.receipt.unpaid"), money(cents(totals.due - paid))) : null}
+      </div>
+      <p className="mt-4 text-center text-xs">{t("payment.receipt.thanks")}</p>
+    </div>
+  );
+}
