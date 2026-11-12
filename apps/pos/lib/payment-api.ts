@@ -5,9 +5,14 @@ import type { PrintJob } from "./printing-api";
  * POS-E6 (MOS-53 / MOS-54): cashier shifts, paying a check, receipts and coupons.
  *
  * DRAFT CONTRACT. The E6 back end does not exist yet; these shapes and routes follow the other POS
- * endpoints (camelCase fields, `...Utc` times, money as numbers, server-calculated totals, manager
- * approval as an `approvalId` from POST /pos/approvals passed to the action) and are to be confirmed
- * with the back end. The screens only talk to this file, so a change here is a change in one place.
+ * endpoints (camelCase fields, `...Utc` times, money as numbers, server-calculated totals) and are to
+ * be confirmed with the back end. The screens only talk to this file, so a change here is a change in
+ * one place.
+ *
+ * No manager approval step (no PIN, no approver): an action a manager may do (cancelling a receipt,
+ * closing a shift with a large difference, a manual discount) is sent straight away by a signed-in
+ * user who holds the permission, and the server checks that permission. Users without it don't see
+ * the button.
  */
 
 export type PaymentMethod = "Cash" | "Card" | "Wallet";
@@ -46,7 +51,8 @@ export type Shift = {
   difference: number | null;
   differenceReason: string | null;
   differenceNote: string | null;
-  differenceApprovedByName: string | null;
+  /** Who closed the shift; a difference over the branch limit can only be closed by a manager. */
+  closedByName: string | null;
 };
 
 export type CloseShiftInput = {
@@ -54,8 +60,6 @@ export type CloseShiftInput = {
   /** Needed when counted and expected differ. */
   reason?: string;
   note?: string;
-  /** Needed when the difference is over the branch limit (manager approval action "shift_difference"). */
-  approvalId?: string;
 };
 
 /** POS-6.7: a coupon checked against a check, with the discount it would give. */
@@ -73,8 +77,8 @@ export type PaymentInput = { method: PaymentMethod; amount: number; received?: n
 
 export type PayInput = {
   couponCode: string | null;
-  /** A manual discount needs a manager (approval action "discount"). */
-  discountApprovalId: string | null;
+  /** A manual discount; only a user with the discount permission (a manager) can send one. */
+  manualDiscount: { amount: number; reason: string } | null;
   tip: number;
   payments: PaymentInput[];
 };
@@ -121,14 +125,11 @@ export type Receipt = {
   change: number;
   payments: ReceiptPayment[];
   status: "Paid" | "Cancelled";
-  cancellation: { reason: string; note: string | null; cancelledByName: string; approvedByName: string; cancelledAtUtc: string } | null;
+  cancellation: { reason: string; note: string | null; cancelledByName: string; cancelledAtUtc: string } | null;
   copies: number;
 };
 
-export type CancelReceiptInput = { reason: string; note?: string; approvalId: string };
-
-/** Manager approval actions E6 adds next to the existing "void" and "discount". */
-export type PaymentApprovalAction = "discount" | "cancel_receipt" | "shift_difference";
+export type CancelReceiptInput = { reason: string; note?: string };
 
 export const paymentApi = {
   /** null when the signed-in cashier has no open shift. */
@@ -144,11 +145,8 @@ export const paymentApi = {
   listReceipts: () => real.get<Receipt[]>("/pos/receipts?shift=current"),
   getReceipt: (id: string) => real.get<Receipt>(`/pos/receipts/${id}`),
   reprintReceipt: (id: string, reason: string) => real.post<PrintJob>(`/pos/receipts/${id}/reprint`, { reason }),
+  /** Manager only (pos_receipts.cancel). */
   cancelReceipt: (id: string, input: CancelReceiptInput) => real.post<Receipt>(`/pos/receipts/${id}/cancel`, input),
-
-  /** Same endpoint as the other approvals; returns the id the action needs. */
-  requestApproval: (action: PaymentApprovalAction, targetEntityType: "Order" | "Receipt" | "Shift", targetEntityId: string, reason: string, approverUsername: string, pin: string) =>
-    real.post<{ approvalId: string; approvedByName: string }>("/pos/approvals", { action, reason, approverUsername, pin, targetEntityType, targetEntityId }),
 };
 
 /**
@@ -157,6 +155,7 @@ export const paymentApi = {
  * pos_payments.take -> payment.take (take payment on a check)
  * pos_receipts.read -> payment.receipts (list and open receipts)
  * pos_receipts.reprint -> payment.reprint
- * pos_receipts.cancel -> payment.cancel (still needs a manager approval)
- * pos_approvals.grant (existing) -> approval.grant
+ * pos_receipts.cancel -> payment.cancel (managers)
+ * pos_payments.discount -> payment.discount (managers: manual discount)
+ * pos_shifts.close_difference -> payment.shiftDifference (managers: close a shift over the difference limit)
  */
