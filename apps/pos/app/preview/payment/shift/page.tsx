@@ -17,6 +17,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  ErrorState,
   Input,
   Label,
   notify,
@@ -26,30 +27,27 @@ import {
   SelectTrigger,
   SelectValue,
   Separator,
+  Skeleton,
   Textarea,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
+import { useSession } from "@maharaja/auth";
 import { PreviewPage } from "@/components/preview-page";
+import { paymentApi, type Shift } from "@/lib/payment-api";
 import { touch } from "@/lib/touch";
 import { usePosTranslation } from "@/lib/use-pos-translation";
-import { BILL, cents, ManagerPinField, parseAmount, pick, shiftTotals, TODAY_RECEIPTS, useManagerApproval, useMoney, usePinTries, type Text } from "../_parts";
+import { cents, parseAmount, useMoney } from "../_parts";
 
 /* ------------------------------------------------------------------ */
 /* POS-6.1 Cashier shift and drawer. A shift opens with the cash that  */
 /* is in the drawer and closes with a count; the difference between    */
-/* expected and counted cash needs a reason. Demo data only.           */
+/* expected and counted cash needs a reason. Data from paymentApi      */
+/* (mock until the E6 endpoints exist). No manager PIN.                */
 /* ------------------------------------------------------------------ */
 
 /** Egyptian notes and coins, largest first, for counting the drawer. */
 const DENOMINATIONS = [200, 100, 50, 20, 10, 5, 1, 0.5, 0.25];
-/** A difference larger than this needs a manager's PIN as well as a reason. */
-const MANAGER_LIMIT = 50;
 const REASONS = ["wrongChange", "wrongMethod", "pettyCash", "other"] as const;
-
-/** What happened in the drawer during the demo shift: worked out from today's receipts, as the receipts list shows them. */
-const DEMO_SHIFT = { openedAt: "08:02", ...shiftTotals(TODAY_RECEIPTS) };
-
-type Phase = { kind: "closed" } | { kind: "open"; start: number } | { kind: "done"; start: number; counted: number; reason: string | null; note: string; approvedBy: Text | null; at: string };
 
 /** Count by notes and coins; the total goes into the amount field above it. */
 function DrawerCount({ onTotal }: { onTotal: (total: number) => void }) {
@@ -126,10 +124,15 @@ function ShiftScreen() {
     n ? t("payment.shift.reasonLine", { reason: t(`payment.shift.reason.${r}`), note: n }) : t("payment.shift.reasonOnly", { reason: t(`payment.shift.reason.${r}`) });
   /** A difference said in words: "Short by 30.00", "Over by 100.00", "Matches". */
   const diffLabel = (d: number) => (d === 0 ? t("payment.shift.matches") : t(d < 0 ? "payment.shift.short" : "payment.shift.over", { amount: money(Math.abs(d)) }));
+  const time = (iso: string) => new Date(iso).toLocaleTimeString(language === "ar" ? "ar-EG-u-nu-latn" : "en-EG", { hour: "2-digit", minute: "2-digit" });
   const money = useMoney();
-  const tries = usePinTries();
-  const approval = useManagerApproval(tries);
-  const [phase, setPhase] = React.useState<Phase>({ kind: "closed" });
+  const { session } = useSession();
+  /** undefined while loading, null when the cashier has no open shift. */
+  const [shift, setShift] = React.useState<Shift | null | undefined>(undefined);
+  const [loadError, setLoadError] = React.useState(false);
+  /** The shift just closed, shown until the next one is opened. */
+  const [closed, setClosed] = React.useState<Shift | null>(null);
+  const [busy, setBusy] = React.useState(false);
   const [startRaw, setStartRaw] = React.useState("");
   const [startTouched, setStartTouched] = React.useState(false);
   const [closing, setClosing] = React.useState(false);
@@ -139,59 +142,33 @@ function ShiftScreen() {
   const [confirming, setConfirming] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
+  const load = React.useCallback(() => {
+    setLoadError(false);
+    setShift(undefined);
+    paymentApi.currentShift().then(setShift, () => setLoadError(true));
+  }, []);
+  React.useEffect(load, [load]);
+
   const start = parseAmount(startRaw);
   const startError = startTouched && start === null ? t(startRaw.trim() ? "payment.shift.badAmount" : "payment.shift.needStart") : undefined;
+  const failed = (e: unknown) => setError(e instanceof Error && e.message ? e.message : t("state.errorDesc"));
 
-  if (phase.kind === "closed") {
-    return (
-      <Card className="max-w-2xl">
-        <CardHeader>
-          <CardTitle>{t("payment.shift.openTitle")}</CardTitle>
-          <CardDescription>{t("payment.shift.openDesc", { cashier: pick(BILL.cashier, language) })}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          <CashField
-            id="start-cash"
-            label={t("payment.shift.startCash")}
-            hint={t("payment.shift.startHint")}
-            value={startRaw}
-            onChange={(v) => {
-              setStartRaw(v);
-              setStartTouched(true);
-            }}
-            error={startError}
-          />
-          <Button
-            className={cn("w-full sm:w-auto", touch.primary)}
-            onClick={() => {
-              setStartTouched(true);
-              if (start !== null) setPhase({ kind: "open", start });
-            }}
-          >
-            {t("payment.shift.open")}
-          </Button>
-        </CardContent>
-      </Card>
-    );
-  }
+  if (loadError) return <ErrorState className="rounded-xl border bg-card p-10" title={t("payment.shift.errorTitle")} description={t("state.errorDesc")} retryLabel={t("common.retry")} onRetry={load} />;
 
-  if (phase.kind === "done") {
-    const expected = cents(phase.start + DEMO_SHIFT.cashSales + DEMO_SHIFT.cashTips - DEMO_SHIFT.cashRefunds);
-    const diff = cents(phase.counted - expected);
+  if (closed) {
     return (
       <Card className="max-w-2xl">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <CheckCircle2 className="size-5 text-success" /> {t("payment.shift.doneTitle", { time: phase.at })}
+            <CheckCircle2 className="size-5 text-success" /> {t("payment.shift.doneTitle", { time: closed.closedAtUtc ? time(closed.closedAtUtc) : "" })}
           </CardTitle>
-          <CardDescription>{t("payment.shift.doneDesc", { cashier: pick(BILL.cashier, language) })}</CardDescription>
+          <CardDescription>{t("payment.shift.doneDesc", { cashier: closed.cashierName })}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2">
-          <Row label={t("payment.shift.expected")} value={money(expected)} />
-          <Row label={t("payment.shift.counted")} value={money(phase.counted)} />
-          <Row label={t("payment.shift.difference")} value={diffLabel(diff)} strong />
-          {phase.reason ? <p className="text-sm">{reasonText(phase.reason, phase.note)}</p> : null}
-          {phase.approvedBy ? <p className="text-sm">{t("payment.shift.approvedBy", { name: pick(phase.approvedBy, language) })}</p> : null}
+          <Row label={t("payment.shift.expected")} value={money(closed.expectedCash)} />
+          <Row label={t("payment.shift.counted")} value={money(closed.countedCash ?? 0)} />
+          <Row label={t("payment.shift.difference")} value={diffLabel(closed.difference ?? 0)} strong />
+          {closed.differenceReason ? <p className="text-sm">{reasonText(closed.differenceReason, closed.differenceNote ?? "")}</p> : null}
           <div className="flex flex-wrap gap-2 pt-3">
             <Button variant="outline" className={touch.comfortable} onClick={() => notify.success(t("payment.shift.reportSent"))}>
               <Printer /> {t("payment.shift.printReport")}
@@ -200,13 +177,9 @@ function ShiftScreen() {
               variant="ghost"
               className={touch.comfortable}
               onClick={() => {
-                setPhase({ kind: "closed" });
+                setClosed(null);
                 setStartRaw("");
                 setStartTouched(false);
-                setCountedRaw("");
-                setReason("");
-                setNote("");
-                approval.setPin("");
               }}
             >
               {t("payment.shift.openNext")}
@@ -217,12 +190,64 @@ function ShiftScreen() {
     );
   }
 
+  if (shift === undefined) {
+    return (
+      <div className="max-w-2xl space-y-3" aria-busy="true" aria-label={t("state.loadingLabel")}>
+        <Skeleton className="h-10 w-1/2" />
+        <Skeleton className="h-40 w-full rounded-xl" />
+      </div>
+    );
+  }
+
+  if (shift === null) {
+    async function openShift() {
+      setStartTouched(true);
+      if (start === null) return;
+      setBusy(true);
+      setError(null);
+      try {
+        setShift(await paymentApi.openShift(start));
+      } catch (e) {
+        failed(e);
+      } finally {
+        setBusy(false);
+      }
+    }
+    return (
+      <Card className="max-w-2xl">
+        <CardHeader>
+          <CardTitle>{t("payment.shift.openTitle")}</CardTitle>
+          <CardDescription>{t("payment.shift.openDesc", { cashier: session?.user.name ?? "" })}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <CashField
+            id="start-cash"
+            label={t("payment.shift.startCash")}
+            hint={t("payment.shift.startHint")}
+            value={startRaw}
+            onChange={(v) => {
+              setStartRaw(v);
+              setStartTouched(true);
+              setError(null);
+            }}
+            error={startError}
+          />
+          {error ? <p className="text-sm font-medium text-destructive">{error}</p> : null}
+          <Button className={cn("w-full sm:w-auto", touch.primary)} loading={busy} onClick={openShift}>
+            {t("payment.shift.open")}
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
   // the shift is open
-  const expected = cents(phase.start + DEMO_SHIFT.cashSales + DEMO_SHIFT.cashTips - DEMO_SHIFT.cashRefunds);
+  const open = shift;
+  const totals = open.totals;
+  const expected = open.expectedCash;
   const counted = parseAmount(countedRaw);
   const diff = counted === null ? null : cents(counted - expected);
   const needsReason = diff !== null && diff !== 0;
-  const needsManager = diff !== null && Math.abs(diff) > MANAGER_LIMIT;
   const reasonMissing = needsReason && (!reason || (reason === "other" && !note.trim()));
 
   function tryClose() {
@@ -232,34 +257,45 @@ function ShiftScreen() {
     setConfirming(true);
   }
 
-  function closeShift() {
-    if (phase.kind !== "open" || counted === null) return;
-    let approvedBy: Text | null = null;
-    if (needsManager) {
-      const result = approval.check();
-      if ("error" in result) return setError(result.error);
-      approvedBy = result.name;
+  async function closeShift() {
+    if (counted === null) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const done = await paymentApi.closeShift(open.id, { countedCash: counted, reason: needsReason ? reason : undefined, note: needsReason && note.trim() ? note.trim() : undefined });
+      setConfirming(false);
+      setClosing(false);
+      setCountedRaw("");
+      setReason("");
+      setNote("");
+      setShift(null);
+      setClosed(done);
+    } catch (e) {
+      failed(e);
+    } finally {
+      setBusy(false);
     }
-    setConfirming(false);
-    setPhase({ kind: "done", start: phase.start, counted, reason: needsReason ? reason : null, note: note.trim(), approvedBy, at: "22:10" });
   }
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <Card>
         <CardHeader>
-          <CardTitle>{t("payment.shift.openNow", { time: DEMO_SHIFT.openedAt })}</CardTitle>
-          <CardDescription>{t("payment.shift.openBy", { cashier: pick(BILL.cashier, language) })}</CardDescription>
+          <CardTitle>{t("payment.shift.openNow", { time: time(open.openedAtUtc) })}</CardTitle>
+          <CardDescription>{t("payment.shift.openBy", { cashier: open.cashierName })}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2">
-          <Row label={t("payment.shift.startedWith")} value={money(phase.start)} />
+          <Row label={t("payment.shift.startedWith")} value={money(open.openingCash)} />
           <Separator />
-          <p className="pt-1 text-xs font-medium text-muted-foreground">{t("payment.shift.salesSoFar", { receipts: receiptsLabel(DEMO_SHIFT.receipts) })}</p>
-          <Row label={t("payment.method.cash")} value={money(DEMO_SHIFT.cashSales)} />
-          <Row label={t("payment.method.card")} value={money(DEMO_SHIFT.card)} />
-          <Row label={t("payment.method.wallet")} value={money(DEMO_SHIFT.wallet)} />
-          <Row label={t("payment.shift.tipsCash")} value={money(DEMO_SHIFT.cashTips)} />
-          <Row label={t("payment.shift.refundsCash", { n: DEMO_SHIFT.cancelled })} value={money(-DEMO_SHIFT.cashRefunds)} />
+          <p className="pt-1 text-xs font-medium text-muted-foreground">{t("payment.shift.salesSoFar", { receipts: receiptsLabel(totals.receipts) })}</p>
+          <Row label={t("payment.method.cash")} value={money(totals.cashSales)} />
+          <Row label={t("payment.method.card")} value={money(totals.card)} />
+          <Row label={t("payment.method.wallet")} value={money(totals.wallet)} />
+          <Row label={t("payment.shift.tipsCash")} value={money(totals.cashTips)} />
+          <Row label={t("payment.shift.refundsCash", { n: totals.cancelledReceipts })} value={money(totals.cashRefunds ? -totals.cashRefunds : 0)} />
+          <Separator />
+          {/* POS-6.6: every tip on the shift, whatever the method */}
+          <Row label={t("payment.shift.tipsTotal")} value={money(totals.tips)} strong />
           <div className="flex flex-wrap gap-2 pt-3">
             <Button asChild className={touch.comfortable}>
               <Link href="/preview/payment/pay">
@@ -284,10 +320,10 @@ function ShiftScreen() {
           <CardContent className="space-y-4">
             {/* expected cash, line by line, so the cashier can see where the number comes from */}
             <div className="space-y-1.5 rounded-xl bg-muted/40 p-3">
-              <Row label={t("payment.shift.startedWith")} value={money(phase.start)} />
-              <Row label={t("payment.shift.cashSales")} value={money(DEMO_SHIFT.cashSales)} />
-              <Row label={t("payment.shift.tipsCash")} value={money(DEMO_SHIFT.cashTips)} />
-              <Row label={t("payment.shift.refundsCash", { n: DEMO_SHIFT.cancelled })} value={money(-DEMO_SHIFT.cashRefunds)} />
+              <Row label={t("payment.shift.startedWith")} value={money(open.openingCash)} />
+              <Row label={t("payment.shift.cashSales")} value={money(totals.cashSales)} />
+              <Row label={t("payment.shift.tipsCash")} value={money(totals.cashTips)} />
+              <Row label={t("payment.shift.refundsCash", { n: totals.cancelledReceipts })} value={money(totals.cashRefunds ? -totals.cashRefunds : 0)} />
               <Separator />
               <Row label={t("payment.shift.expected")} value={money(expected)} strong />
             </div>
@@ -343,7 +379,6 @@ function ShiftScreen() {
                     }}
                   />
                 </div>
-                {needsManager ? <p className="text-xs font-medium">{t("payment.shift.managerRule", { limit: money(MANAGER_LIMIT) })}</p> : null}
               </div>
             ) : null}
             {error && !confirming ? <p className="text-sm font-medium text-destructive">{error}</p> : null}
@@ -375,9 +410,6 @@ function ShiftScreen() {
             <Row label={t("payment.shift.difference")} value={diff === null ? "—" : diffLabel(diff)} strong />
             {needsReason && reason ? <p className="text-sm">{reasonText(reason, note.trim())}</p> : null}
           </div>
-          {needsManager ? (
-            <ManagerPinField note={t("payment.shift.managerRule", { limit: money(MANAGER_LIMIT) })} pin={approval.pin} locked={approval.locked} onChange={approval.setPin} />
-          ) : null}
           {error ? <p className="text-sm font-medium text-destructive">{error}</p> : null}
           <DialogFooter>
             <DialogClose asChild>
@@ -385,7 +417,7 @@ function ShiftScreen() {
                 {t("common.cancel")}
               </Button>
             </DialogClose>
-            <Button className={touch.control} onClick={closeShift}>
+            <Button className={touch.control} loading={busy} onClick={closeShift}>
               {t("payment.shift.confirm")}
             </Button>
           </DialogFooter>

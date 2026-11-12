@@ -1379,5 +1379,7 @@
   "err.ONLY_A_DINE_IN_CHECK_TAKES_MORE_ITEMS_AFTER_IT_IS_SENT": "Only a dine-in check takes more items after it is sent.",
   "err.THIS_WAITER_S_ACCOUNT_IS_SWITCHED_OFF": "That person's account is switched off.",
   "err.THIS_PERSON_CANNOT_TAKE_ORDERS": "That person can't take orders.",
-  "home.dineIn.printed": "printed"
+  "home.dineIn.printed": "printed",
+  "payment.shift.errorTitle": "We couldn't load your shift",
+  "payment.shift.tipsTotal": "All tips on this shift"
 }

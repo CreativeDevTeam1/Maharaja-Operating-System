@@ -1387,5 +1387,7 @@
   "err.ONLY_A_DINE_IN_CHECK_TAKES_MORE_ITEMS_AFTER_IT_IS_SENT": "شيك الصالة فقط يقبل أصنافًا إضافية بعد إرساله.",
   "err.THIS_WAITER_S_ACCOUNT_IS_SWITCHED_OFF": "حساب هذا الموظف متوقف.",
   "err.THIS_PERSON_CANNOT_TAKE_ORDERS": "هذا الموظف لا يمكنه استلام الطلبات.",
-  "home.dineIn.printed": "مطبوعة"
+  "home.dineIn.printed": "مطبوعة",
+  "payment.shift.errorTitle": "تعذر تحميل الوردية",
+  "payment.shift.tipsTotal": "إجمالي البقشيش في الوردية"
 }
