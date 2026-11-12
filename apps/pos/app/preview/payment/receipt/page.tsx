@@ -17,18 +17,23 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  EmptyState,
+  ErrorState,
   notify,
+  Skeleton,
 } from "@maharaja/ui";
+import { useSession } from "@maharaja/auth";
 import { PreviewPage } from "@/components/preview-page";
+import { paymentApi, type Receipt as ReceiptRecord } from "@/lib/payment-api";
 import { touch } from "@/lib/touch";
 import { usePosTranslation } from "@/lib/use-pos-translation";
-import { BILL, decodeReceipt, Receipt, SAMPLE_RECEIPT, type ReceiptData } from "../_parts";
+import { Receipt, useClock, type ReceiptCopy } from "../_parts";
 
 /* ------------------------------------------------------------------ */
 /* POS-6.3 Receipt and invoice numbering, 6.4 rounding on the receipt. */
-/* Shows the receipt the payment screen just took (or a sample), says  */
-/* what each number is for, and reprints as a COPY with a reason.      */
-/* Demo data only.                                                     */
+/* Shows one receipt (?id=, or the newest on the shift), says what     */
+/* each number is for, and reprints as a COPY with a reason. Data from */
+/* paymentApi (mock until the E6 endpoints exist).                     */
 /* ------------------------------------------------------------------ */
 
 // the same three reasons as a kitchen ticket reprint (E4), so a reprint is explained the same way everywhere
@@ -36,25 +41,72 @@ const REPRINT_REASONS = ["guestAsked", "paperJam", "lost"] as const;
 
 function ReceiptScreen() {
   const { t } = usePosTranslation();
-  const params = useSearchParams();
-  const [data, setData] = React.useState<ReceiptData>(() => decodeReceipt(params.get("r")) ?? SAMPLE_RECEIPT);
+  const clock = useClock();
+  const { session } = useSession();
+  const id = useSearchParams().get("id");
+  /** undefined while loading, null when there is no receipt to show. */
+  const [data, setData] = React.useState<ReceiptRecord | null | undefined>(undefined);
+  const [loadError, setLoadError] = React.useState(false);
+  const [copy, setCopy] = React.useState<ReceiptCopy | null>(null);
   const [reprinting, setReprinting] = React.useState(false);
   const [reason, setReason] = React.useState<string | null>(null);
+  const [busy, setBusy] = React.useState(false);
 
-  function reprint() {
+  const load = React.useCallback(() => {
+    setLoadError(false);
+    setData(undefined);
+    (id ? paymentApi.getReceipt(id) : paymentApi.listReceipts().then((list) => list[0] ?? null)).then(setData, () => setLoadError(true));
+  }, [id]);
+  React.useEffect(load, [load]);
+
+  if (loadError) return <ErrorState className="rounded-xl border bg-card p-10" title={t("payment.receiptPage.errorTitle")} description={t("state.errorDesc")} retryLabel={t("common.retry")} onRetry={load} />;
+  if (data === undefined) {
+    return (
+      <div className="grid gap-5 md:grid-cols-[auto_minmax(0,1fr)]" aria-busy="true" aria-label={t("state.loadingLabel")}>
+        <Skeleton className="h-[520px] w-80 rounded-xl" />
+        <Skeleton className="h-48 w-full rounded-xl" />
+      </div>
+    );
+  }
+  if (data === null) {
+    return (
+      <EmptyState
+        className="rounded-xl border bg-card p-10"
+        icon={ReceiptText}
+        title={t("payment.receiptPage.emptyTitle")}
+        description={t("payment.receiptPage.emptyDesc")}
+        action={
+          <Button asChild variant="outline" className={touch.comfortable}>
+            <Link href="/preview/payment/receipts">
+              <ListChecks /> {t("payment.receiptPage.toList")}
+            </Link>
+          </Button>
+        }
+      />
+    );
+  }
+  const shown = data;
+
+  async function reprint() {
     if (!reason) return;
-    const n = (data.copy?.n ?? 0) + 1;
-    const time = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-    setData((d) => ({ ...d, copy: { n, by: BILL.cashier, time } }));
-    setReprinting(false);
-    setReason(null);
-    notify.success(t("payment.receiptPage.reprinted", { n, reason: t(`payment.receiptPage.reason.${reason}`) }));
+    setBusy(true);
+    try {
+      const job = await paymentApi.reprintReceipt(shown.id, reason);
+      setCopy({ n: job.copyNumber, by: session?.user.name ?? "", time: clock(job.createdAtUtc) });
+      setReprinting(false);
+      setReason(null);
+      notify.success(t("payment.receiptPage.reprinted", { n: job.copyNumber, reason: t(`payment.receiptPage.reason.${reason}`) }));
+    } catch (e) {
+      notify.error(e instanceof Error && e.message ? e.message : t("state.errorDesc"));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
     <div className="grid gap-5 md:grid-cols-[auto_minmax(0,1fr)]">
       <div className="flex justify-center rounded-xl bg-muted/50 p-4">
-        <Receipt data={data} />
+        <Receipt receipt={shown} copy={copy} />
       </div>
 
       <div className="space-y-4">
@@ -66,13 +118,13 @@ function ReceiptScreen() {
             {/* POS-6.3: the two numbers, and what each one is for */}
             <div>
               <p className="font-semibold">
-                {t("payment.receipt.receiptNo")} · <span dir="ltr">{data.receiptNo}</span>
+                {t("payment.receipt.receiptNo")} · <span dir="ltr">{shown.receiptNumber}</span>
               </p>
               <p className="text-muted-foreground">{t("payment.receiptPage.receiptNoDesc")}</p>
             </div>
             <div>
               <p className="font-semibold">
-                {t("payment.receipt.invoiceNo")} · <span dir="ltr">{data.invoiceNo}</span>
+                {t("payment.receipt.invoiceNo")} · <span dir="ltr">{shown.taxInvoiceNumber}</span>
               </p>
               <p className="text-muted-foreground">{t("payment.receiptPage.invoiceNoDesc")}</p>
             </div>
@@ -110,7 +162,7 @@ function ReceiptScreen() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t("payment.receiptPage.reprintTitle", { number: data.receiptNo })}</DialogTitle>
+            <DialogTitle>{t("payment.receiptPage.reprintTitle", { number: shown.receiptNumber })}</DialogTitle>
             <DialogDescription>{t("payment.receiptPage.reprintDesc")}</DialogDescription>
           </DialogHeader>
           <div role="radiogroup" aria-label={t("payment.receiptPage.reasonLabel")} className="grid gap-2">
@@ -126,7 +178,7 @@ function ReceiptScreen() {
                 {t("common.cancel")}
               </Button>
             </DialogClose>
-            <Button className={touch.control} disabled={!reason} onClick={reprint}>
+            <Button className={touch.control} disabled={!reason} loading={busy} onClick={reprint}>
               <Printer /> {t("payment.receiptPage.reprintConfirm")}
             </Button>
           </DialogFooter>

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { InputOTP, InputOTPGroup, InputOTPSlot, Label } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
+import type { Receipt as ReceiptRecord } from "@/lib/payment-api";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { pick, type Text } from "../kitchen/_parts";
 
@@ -209,18 +210,29 @@ export function decodeReceipt(raw: string | null): ReceiptData | null {
   }
 }
 
+/** A reprint, printed as a COPY band at the top of the receipt. */
+export type ReceiptCopy = { n: number; by: string; time: string };
+
+/** "14:32", 24-hour like the printed receipt, the same in both languages. */
+export function useClock() {
+  return (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+}
+
 /**
  * The guest receipt as it comes out of an 80 mm printer: black on white whatever the screen theme.
  * The receipt number and the tax invoice number sit together near the top, each with its own label.
+ * Every amount is the server's; the receipt only prints it.
  */
-export function Receipt({ data, className }: { data: ReceiptData; className?: string }) {
+export function Receipt({ receipt, copy, className }: { receipt: ReceiptRecord; copy?: ReceiptCopy | null; className?: string }) {
   const { t, language } = usePosTranslation();
   const money = useMoney();
-  const { coupon, totals } = receiptTotals(data);
-  const order = data.order ?? { type: "DineIn" as const, number: BILL.order, table: BILL.table };
-  const lines = data.lines ?? BILL.lines;
-  const paid = cents(data.payments.reduce((s, p) => s + p.amount, 0));
-  const change = cents(data.payments.reduce((s, p) => s + (p.received ? p.received - p.amount : 0), 0));
+  const clock = useClock();
+  const ar = language === "ar";
+  const net = cents(receipt.subtotal - receipt.discount);
+  // the rates are printed next to their lines; worked out from the amounts so they always match them
+  const serviceRate = net ? Math.round((receipt.service / net) * 100) : 0;
+  const vatRate = net + receipt.service ? Math.round((receipt.tax / (net + receipt.service)) * 100) : 0;
+  const issued = new Date(receipt.issuedAtUtc).toLocaleString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", "");
   const row = (label: string, value: string, strong = false) => (
     <div className={cn("flex justify-between gap-3", strong ? "text-base font-black" : "text-sm")}>
       <span>{label}</span>
@@ -229,16 +241,18 @@ export function Receipt({ data, className }: { data: ReceiptData; className?: st
   );
   return (
     <div aria-label={t("payment.receipt.label")} className={cn("w-80 shrink-0 rounded-md bg-white p-4 font-sans text-black shadow-md ring-1 ring-black/10", className)}>
-      {data.cancelled ? (
+      {receipt.cancellation ? (
         <div className="mb-3 rounded border-2 border-black py-1 text-center">
           <p className="text-xl font-black tracking-widest">{t("payment.receipt.cancelled")}</p>
-          <p className="text-xs font-semibold">{t("payment.receipt.cancelledBy", { reason: t(data.cancelled.reason), name: pick(data.cancelled.approvedBy, language), time: data.cancelled.time })}</p>
+          <p className="text-xs font-semibold">
+            {t("payment.receipt.cancelledBy", { reason: t(`payment.receipts.reason.${receipt.cancellation.reason}`), name: receipt.cancellation.cancelledByName, time: clock(receipt.cancellation.cancelledAtUtc) })}
+          </p>
         </div>
       ) : null}
-      {data.copy ? (
+      {copy ? (
         <div className="mb-3 rounded border-2 border-black py-1 text-center">
           <p className="text-xl font-black tracking-widest">{t("payment.receipt.copy")}</p>
-          <p className="text-xs font-semibold">{t("payment.receipt.copyBy", { n: data.copy.n, name: pick(data.copy.by, language), time: data.copy.time })}</p>
+          <p className="text-xs font-semibold">{t("payment.receipt.copyBy", { n: copy.n, name: copy.by, time: copy.time })}</p>
         </div>
       ) : null}
       <p className="text-center text-lg font-black">{t("payment.receipt.brand")}</p>
@@ -248,52 +262,55 @@ export function Receipt({ data, className }: { data: ReceiptData; className?: st
       <div className="mt-3 space-y-1 border-y-2 border-dashed border-black py-2">
         <div className="flex items-baseline justify-between gap-2">
           <span className="text-xs">{t("payment.receipt.receiptNo")}</span>
-          <span dir="ltr" className="text-base font-black">{data.receiptNo}</span>
+          <span dir="ltr" className="text-base font-black">{receipt.receiptNumber}</span>
         </div>
         <div className="flex items-baseline justify-between gap-2">
           <span className="text-xs">{t("payment.receipt.invoiceNo")}</span>
-          <span dir="ltr" className="text-sm font-black">{data.invoiceNo}</span>
+          <span dir="ltr" className="text-sm font-black">{receipt.taxInvoiceNumber}</span>
         </div>
       </div>
       <div className="mt-2 space-y-0.5 text-xs">
-        <p>{order.type === "DineIn" ? t("payment.receipt.order", { number: order.number, table: order.table ?? "" }) : t(`payment.receipt.order${order.type}`, { number: order.number })}</p>
+        <p>{receipt.channel === "DineIn" ? t("payment.receipt.order", { number: receipt.orderNumber, table: receipt.table ?? "" }) : t(`payment.receipt.order${receipt.channel}`, { number: receipt.orderNumber })}</p>
         <p>
-          {order.type === "DineIn"
-            ? t("payment.receipt.staff", { waiter: pick(BILL.waiter, language), cashier: pick(BILL.cashier, language) })
-            : t("payment.receipt.cashierOnly", { cashier: pick(BILL.cashier, language) })}
+          {receipt.waiterName
+            ? t("payment.receipt.staff", { waiter: receipt.waiterName, cashier: receipt.cashierName })
+            : t("payment.receipt.cashierOnly", { cashier: receipt.cashierName })}
         </p>
-        <p dir="ltr" className="text-start rtl:text-end">{data.time}</p>
+        <p dir="ltr" className="text-start rtl:text-end">{issued}</p>
       </div>
       <ul className="mt-3 space-y-1.5 border-t border-black pt-2">
-        {lines.map((l, i) => (
-          <li key={i} className="flex justify-between gap-3 text-sm">
-            <span>
-              <span dir="ltr" className="inline-block min-w-7 font-bold">{l.qty}×</span> {pick(l.name, language)}
-            </span>
-            <span dir="ltr">{money(l.qty * l.unitPrice)}</span>
-          </li>
-        ))}
+        {receipt.lines.map((l, i) => {
+          const size = ar ? l.sizeNameAr : l.sizeNameEn;
+          return (
+            <li key={i} className="flex justify-between gap-3 text-sm">
+              <span>
+                <span dir="ltr" className="inline-block min-w-7 font-bold">{l.quantity}×</span> {ar ? l.itemNameAr : l.itemNameEn}
+                {size ? ` · ${size}` : ""}
+              </span>
+              <span dir="ltr">{money(l.total)}</span>
+            </li>
+          );
+        })}
       </ul>
       <div className="mt-3 space-y-1 border-t border-black pt-2">
-        {row(t("payment.receipt.subtotal"), money(totals.subtotal))}
-        {coupon ? row(t("payment.receipt.coupon", { code: coupon.code }), money(-totals.discount)) : null}
-        {order.type === "DineIn" ? row(t("payment.receipt.service", { rate: SERVICE_PERCENT }), money(totals.service)) : null}
-        {row(t("payment.receipt.vat", { rate: VAT_PERCENT }), money(totals.vat))}
+        {row(t("payment.receipt.subtotal"), money(receipt.subtotal))}
+        {receipt.discount && receipt.couponCode ? row(t("payment.receipt.coupon", { code: receipt.couponCode }), money(-receipt.discount)) : null}
+        {receipt.service ? row(t("payment.receipt.service", { rate: serviceRate }), money(receipt.service)) : null}
+        {row(t("payment.receipt.vat", { rate: vatRate }), money(receipt.tax))}
         {/* POS-6.4: rounding is its own line, with the rule it follows */}
-        {totals.rounding !== 0 ? row(t("payment.receipt.rounding", { step: money(ROUNDING_STEP) }), money(totals.rounding)) : null}
-        {row(t("payment.receipt.total"), money(totals.bill), true)}
-        {totals.tip > 0 ? row(t("payment.receipt.tip"), money(totals.tip)) : null}
-        {totals.tip > 0 ? row(t("payment.receipt.totalPaid"), money(totals.due), true) : null}
+        {receipt.rounding !== 0 ? row(t("payment.receipt.rounding", { step: money(ROUNDING_STEP) }), money(receipt.rounding)) : null}
+        {row(t("payment.receipt.total"), money(receipt.total), true)}
+        {receipt.tip > 0 ? row(t("payment.receipt.tip"), money(receipt.tip)) : null}
+        {receipt.tip > 0 ? row(t("payment.receipt.totalPaid"), money(receipt.totalPaid), true) : null}
       </div>
       <div className="mt-3 space-y-1 border-t border-black pt-2">
-        {data.payments.map((p, i) => (
+        {receipt.payments.map((p, i) => (
           <div key={i}>
-            {row(t(`payment.method.${p.method}`), money(p.received ?? p.amount))}
-            {p.ref ? <p className="text-xs">{t("payment.receipt.ref", { ref: p.ref })}</p> : null}
+            {row(t(`payment.method.${p.method.toLowerCase()}`), money(p.received ?? p.amount))}
+            {p.reference ? <p className="text-xs">{t("payment.receipt.ref", { ref: p.reference })}</p> : null}
           </div>
         ))}
-        {change > 0 ? row(t("payment.receipt.change"), money(change), true) : null}
-        {paid < totals.due ? row(t("payment.receipt.unpaid"), money(cents(totals.due - paid))) : null}
+        {receipt.change > 0 ? row(t("payment.receipt.change"), money(receipt.change), true) : null}
       </div>
       <p className="mt-4 text-center text-xs">{t("payment.receipt.thanks")}</p>
     </div>

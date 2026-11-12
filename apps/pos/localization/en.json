@@ -1071,7 +1071,7 @@
   "payment.receipt.copy": "COPY",
   "payment.receipt.copyBy": "Reprint {n} · {name} · {time}",
   "payment.receipt.cancelled": "CANCELLED",
-  "payment.receipt.cancelledBy": "{reason} · approved by {name} · {time}",
+  "payment.receipt.cancelledBy": "{reason} · by {name} · {time}",
   "payment.backToHub": "Back to Payment, receipts and shifts",
   "payment.shift.title": "Cashier shift",
   "payment.shift.subtitle": "A shift starts with the cash in the drawer and ends with a count. Every sale in between belongs to it.",
@@ -1224,7 +1224,7 @@
   "payment.receipts.cancelledTitle": "Cancelled at {time}",
   "payment.receipts.cancelledReason": "Reason: {reason}",
   "payment.receipts.cancelledNote": "Note: {note}",
-  "payment.receipts.cancelledWho": "Cancelled by {by}, approved by {approver}",
+  "payment.receipts.cancelledWho": "Cancelled by {by}",
   "payment.receipts.reprint": "Reprint as COPY",
   "payment.receipts.reprinted": "A copy of {number} was sent to the Cashier printer at the front counter. Reason: {reason}.",
   "payment.receipts.cancel": "Cancel receipt",
@@ -1381,5 +1381,7 @@
   "err.THIS_PERSON_CANNOT_TAKE_ORDERS": "That person can't take orders.",
   "home.dineIn.printed": "printed",
   "payment.shift.errorTitle": "We couldn't load your shift",
-  "payment.shift.tipsTotal": "All tips on this shift"
+  "payment.shift.tipsTotal": "All tips on this shift",
+  "payment.receipts.errorTitle": "We couldn't load the receipts",
+  "payment.receiptPage.errorTitle": "We couldn't load the receipt"
 }

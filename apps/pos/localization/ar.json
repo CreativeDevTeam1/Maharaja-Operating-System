@@ -1075,7 +1075,7 @@
   "payment.receipt.copy": "نسخة",
   "payment.receipt.copyBy": "إعادة طباعة {n} · {name} · {time}",
   "payment.receipt.cancelled": "ملغي",
-  "payment.receipt.cancelledBy": "{reason} · بموافقة {name} · {time}",
+  "payment.receipt.cancelledBy": "{reason} · بواسطة {name} · {time}",
   "payment.backToHub": "الرجوع إلى الدفع والإيصالات والورديات",
   "payment.shift.title": "وردية الكاشير",
   "payment.shift.subtitle": "تبدأ الوردية بالنقدية الموجودة في الدرج وتنتهي بعدّها. كل بيع بينهما يُحسب عليها.",
@@ -1232,7 +1232,7 @@
   "payment.receipts.cancelledTitle": "أُلغي الساعة {time}",
   "payment.receipts.cancelledReason": "السبب: {reason}",
   "payment.receipts.cancelledNote": "ملاحظة: {note}",
-  "payment.receipts.cancelledWho": "ألغاه {by}، بموافقة {approver}",
+  "payment.receipts.cancelledWho": "ألغاه {by}",
   "payment.receipts.reprint": "إعادة الطباعة كنسخة",
   "payment.receipts.reprinted": "أُرسلت نسخة من {number} إلى طابعة الكاشير في الكاونتر الأمامي. السبب: {reason}.",
   "payment.receipts.cancel": "إلغاء الإيصال",
@@ -1389,5 +1389,7 @@
   "err.THIS_PERSON_CANNOT_TAKE_ORDERS": "هذا الموظف لا يمكنه استلام الطلبات.",
   "home.dineIn.printed": "مطبوعة",
   "payment.shift.errorTitle": "تعذر تحميل الوردية",
-  "payment.shift.tipsTotal": "إجمالي البقشيش في الوردية"
+  "payment.shift.tipsTotal": "إجمالي البقشيش في الوردية",
+  "payment.receipts.errorTitle": "تعذر تحميل الإيصالات",
+  "payment.receiptPage.errorTitle": "تعذر تحميل الإيصال"
 }
