@@ -145,9 +145,6 @@ export default function ReceiptPreview() {
       next={{ href: "/preview/payment/receipts", label: t("payment.hub.receipts") }}
       title={t("payment.receiptPage.title")}
       subtitle={t("payment.receiptPage.subtitle")}
-      emptyIcon={ReceiptText}
-      emptyTitle={t("payment.receiptPage.emptyTitle")}
-      emptyDesc={t("payment.receiptPage.emptyDesc")}
       width="max-w-6xl"
     >
       <React.Suspense>

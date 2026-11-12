@@ -92,7 +92,6 @@ export default function IntegrationsPage() {
     <AdminPage
       title={t("admin.integrations.title")}
       subtitle={t("admin.integrations.subtitle")}
-      query={query}
       permission={can("admin.integrations")}
       actions={
         simulated ? (

@@ -2,12 +2,13 @@
 
 import * as React from "react";
 import { ClipboardList } from "lucide-react";
-import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, ViewDetailsDialog } from "@maharaja/ui";
+import { Button, DataTablePagination, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, ViewDetailsDialog } from "@maharaja/ui";
 import { can } from "@/lib/auth";
 import { branchApi, type AuditEntry } from "@/lib/branch-api";
 import { useAuditText } from "@/lib/audit-text";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { AdminPage, QueryView, useBranchQuery } from "@/app/admin/admin-query";
+import { usePagination } from "@/lib/use-pagination";
 
 type Category = "branch" | "people" | "approvals";
 
@@ -52,6 +53,7 @@ function AuditList({ entries }: { entries: AuditEntry[] }) {
   const shown = entries.filter(
     (e) => (category === "all" || CATEGORY_OF[e.entity] === category) && (person === "all" || actor(e.actor) === person),
   );
+  const { pageItems, pagination } = usePagination(shown);
 
   return (
     <>
@@ -92,7 +94,7 @@ function AuditList({ entries }: { entries: AuditEntry[] }) {
 
       {shown.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">{t("audit.noMatch")}</p> : null}
       <ol className="relative space-y-4 border-s border-border ps-6">
-        {shown.map((entry) => {
+        {pageItems.map((entry) => {
           const when = new Date(entry.at).toLocaleString(language, { dateStyle: "medium", timeStyle: "short" });
           return (
             <li key={entry.id} className="relative">
@@ -123,6 +125,7 @@ function AuditList({ entries }: { entries: AuditEntry[] }) {
           );
         })}
       </ol>
+      {shown.length > 0 ? <DataTablePagination {...pagination} className="mt-4" /> : null}
     </>
   );
 }
@@ -135,7 +138,6 @@ export default function AuditPage() {
     <AdminPage
       title={t("audit.title")}
       subtitle={t("audit.subtitle")}
-      query={query}
       permission={can("admin.audit")}
       back={{ href: "/preview/admin", label: t("common.backToAdmin") }}
       appName={t("nav.admin")}

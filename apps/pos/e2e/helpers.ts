@@ -11,6 +11,9 @@ export async function login(page: Page, path: string, username = "pos.admin") {
   await page.waitForURL((url) => `${url.pathname}${url.search}` === path);
 }
 
+/** The menu tiles on the order screen; note and favourite buttons also start with "Add". */
+export const menuItems = (page: Page) => page.locator('button[aria-label^="Add "]:not([aria-label^="Add a note"]):not([aria-label$="to favourites"])');
+
 /** A name no earlier run has used, so tests can run again against the same database. */
 export const unique = (name: string) => `${name} ${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
 

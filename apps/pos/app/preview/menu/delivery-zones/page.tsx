@@ -24,6 +24,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  DataTablePagination,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import { can } from "@/lib/auth";
@@ -32,6 +33,7 @@ import { menuApi, type DeliveryZone } from "@/lib/menu-api";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { touch } from "@/lib/touch";
 import { AdminPage, attempt, QueryView, useBranchQuery } from "@/app/admin/admin-query";
+import { usePagination } from "@/lib/use-pagination";
 import { Field, isPrice, money, useLabel } from "../_parts";
 
 /* ------------------------------------------------------------------ */
@@ -137,6 +139,7 @@ export default function DeliveryZonesPage() {
   const label = useLabel();
   const zones = useBranchQuery(menuApi.listZones);
   const [editing, setEditing] = React.useState<Zone | "new" | null>(null);
+  const { pageItems, pagination } = usePagination(zones.data ?? []);
 
   function save(zone: Zone) {
     const list = zones.data ?? [];
@@ -160,7 +163,6 @@ export default function DeliveryZonesPage() {
     <AdminPage
       title={t("menu.zones.title")}
       subtitle={t("menu.zones.subtitle")}
-      query={zones}
       permission={can("settings.read")}
       back={{ href: "/preview/menu", label: t("common.backToMenu") }}
       next={{ href: "/preview/menu/transfer", label: t("menu.hub.transfer") }}
@@ -168,7 +170,7 @@ export default function DeliveryZonesPage() {
       width="max-w-6xl"
     >
       <QueryView query={zones} emptyIcon={Truck} emptyTitle={t("menu.zones.emptyTitle")} emptyDesc={t("menu.zones.emptyDesc")} emptyAction={addButton}>
-        {(list) => (
+        {() => (
           <Card>
             <CardHeader>
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -191,7 +193,7 @@ export default function DeliveryZonesPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {list.map((zone) => (
+                  {pageItems.map((zone) => (
                     <TableRow key={zone.id} className={cn(!zone.isActive && "text-muted-foreground")}>
                       <TableCell className="font-medium">{label(zone)}</TableCell>
                       <TableCell dir="ltr" className="text-start">
@@ -217,6 +219,7 @@ export default function DeliveryZonesPage() {
                   ))}
                 </TableBody>
               </Table>
+              <DataTablePagination {...pagination} />
             </CardContent>
           </Card>
         )}

@@ -87,4 +87,33 @@ for (const staff of STAFF) {
   }
 }
 
+const printers = await call("GET", "/pos/printers", undefined, admin.token);
+let printer = printers.find((row) => row.name === "Development Kitchen Printer");
+if (!printer) {
+  printer = await call("POST", "/pos/printers", {
+    name: "Development Kitchen Printer",
+    address: "tcp://127.0.0.1:9100",
+    isOnline: true,
+    isActive: true,
+  }, admin.token);
+  console.info("printer created", printer.name);
+}
+const assignments = await call("GET", "/pos/printer-stations", undefined, admin.token);
+for (const station of ["Cashier", "Kitchen", "Bar", "Pickup"]) {
+  if (!assignments.some((row) => row.station === station)) {
+    await call("PUT", "/pos/printer-stations", { station, printerId: printer.id }, admin.token);
+  }
+}
+
+// E5: one dine-in area with 12 tables, added once (the API files tables under a section)
+const floor = await call("GET", "/pos/tables", undefined, admin.token);
+if (!floor.sections.some((row) => row.isActive)) {
+  const area = await call("POST", "/pos/table-sections", { nameEn: "Dine-in", nameAr: "الصالة", sortOrder: 0 }, admin.token);
+  const seats = [2, 4, 4, 6, 2, 4, 4, 2, 6, 4, 2, 4];
+  for (const [i, n] of seats.entries()) {
+    await call("POST", "/pos/tables", { sectionId: area.id, number: String(i + 1), seats: n, positionX: 0, positionY: 0 }, admin.token);
+  }
+  console.info("dine-in tables created: 12");
+}
+
 console.info("done. Branch MAIN; sign in as pos.manager / pos.cashier (", PASSWORD, "), manager PIN", PIN, "; admin: pos.admin");

@@ -289,20 +289,17 @@ function ImportCard() {
 
 export default function TransferPage() {
   const { t } = usePosTranslation();
-  // each card loads what it needs; the frame only needs something to reload
-  const [key, setKey] = React.useState(0);
 
   return (
     <AdminPage
       title={t("menu.transfer.title")}
       subtitle={t("menu.transfer.subtitle")}
-      query={{ reload: () => setKey((k) => k + 1) }}
       permission={can("menu.read")}
       back={{ href: "/preview/menu", label: t("common.backToMenu") }}
       appName={t("nav.menu")}
       width="max-w-6xl"
     >
-      <div key={key} className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <ExportCard />
         <Can check={can("menu.import")}>
           <ImportCard />

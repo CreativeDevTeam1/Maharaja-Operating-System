@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Ban, ChevronRight, ListChecks, Printer, Search } from "lucide-react";
+import { Ban, ChevronRight, Printer, Search } from "lucide-react";
 import {
   Badge,
   Button,
@@ -335,9 +335,6 @@ export default function ReceiptsPreview() {
       next={{ href: "/preview/payment/shift", label: t("payment.receipts.toClose") }}
       title={t("payment.receipts.title")}
       subtitle={t("payment.receipts.subtitle")}
-      emptyIcon={ListChecks}
-      emptyTitle={t("payment.receipts.emptyTitle")}
-      emptyDesc={t("payment.receipts.emptyDesc")}
       width="max-w-4xl"
     >
       <ReceiptsScreen />

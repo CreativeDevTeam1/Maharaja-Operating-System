@@ -61,7 +61,6 @@ export default function BranchPage() {
     <AdminPage
       title={t("branch.title")}
       subtitle={t("branch.subtitle")}
-      query={branch}
       permission={can("admin.branch")}
       back={{ href: "/preview/admin", label: t("common.backToAdmin") }}
       next={{ href: "/preview/admin/users", label: t("admin.hub.users") }}

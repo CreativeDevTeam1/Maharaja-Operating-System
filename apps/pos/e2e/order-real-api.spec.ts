@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { login, PASSWORD, unique } from "./helpers";
+import { login, PASSWORD, unique, menuItems } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -38,7 +38,7 @@ test("a takeaway order and its customer persist through the real API", async ({ 
 
   await page.getByLabel("Customer phone").fill(phone);
   await page.getByLabel("Customer name").fill(customer);
-  await page.locator('button[aria-label^="Add "]').first().click();
+  await menuItems(page).first().click();
   const sizeDialog = page.getByRole("dialog");
   if (await sizeDialog.isVisible()) await sizeDialog.getByRole("button").filter({ hasText: "EGP" }).first().click();
   await page.getByRole("button", { name: "Send order" }).click();
@@ -57,7 +57,7 @@ test("an offline order is saved locally and sent when the connection returns", a
 
   await page.getByLabel("Customer phone").fill(phone);
   await page.getByLabel("Customer name").fill(customer);
-  await page.locator('button[aria-label^="Add "]').first().click();
+  await menuItems(page).first().click();
   const sizeDialog = page.getByRole("dialog");
   if (await sizeDialog.isVisible()) await sizeDialog.getByRole("button").filter({ hasText: "EGP" }).first().click();
 
@@ -87,7 +87,7 @@ test("a delivery order shows and saves the selected zone fee", async ({ page }) 
   await page.getByRole("option").first().click();
   await expect(page.getByText(/Delivery fee EGP/)).toBeVisible();
 
-  await page.locator('button[aria-label^="Add "]').first().click();
+  await menuItems(page).first().click();
   const sizeDialog = page.getByRole("dialog");
   if (await sizeDialog.isVisible()) await sizeDialog.getByRole("button").filter({ hasText: "EGP" }).first().click();
   await page.getByRole("button", { name: "Send order" }).click();

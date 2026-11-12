@@ -413,9 +413,6 @@ export default function PayPreview() {
       next={{ href: "/preview/payment/receipt", label: t("payment.hub.receipt") }}
       title={t("payment.pay.title")}
       subtitle={t("payment.pay.subtitle")}
-      emptyIcon={Banknote}
-      emptyTitle={t("payment.pay.emptyTitle")}
-      emptyDesc={t("payment.pay.emptyDesc")}
       width="max-w-6xl"
     >
       <PayScreen />

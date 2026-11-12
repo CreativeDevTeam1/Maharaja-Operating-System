@@ -404,9 +404,6 @@ export default function ShiftPreview() {
       next={{ href: "/preview/payment/pay", label: t("payment.hub.pay") }}
       title={t("payment.shift.title")}
       subtitle={t("payment.shift.subtitle")}
-      emptyIcon={Wallet}
-      emptyTitle={t("payment.shift.emptyTitle")}
-      emptyDesc={t("payment.shift.emptyDesc")}
       width="max-w-6xl"
     >
       <ShiftScreen />

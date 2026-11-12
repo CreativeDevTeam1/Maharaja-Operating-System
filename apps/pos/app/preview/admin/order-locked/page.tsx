@@ -105,7 +105,6 @@ export default function OrderLockedPage() {
     <AdminPage
       title={t("locked.title")}
       subtitle={t("locked.subtitle")}
-      query={query}
       back={{ href: "/preview/admin", label: t("common.backToAdmin") }}
       next={{ href: "/preview/admin/audit", label: t("admin.hub.audit") }}
       appName={t("nav.admin")}

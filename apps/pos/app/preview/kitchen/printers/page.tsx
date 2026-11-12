@@ -2,237 +2,118 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { CheckCircle2, Info, Printer, TriangleAlert } from "lucide-react";
-import {
-  Badge,
-  Button,
-  Card,
-  CardContent,
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Label,
-  notify,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@maharaja/ui";
+import { CheckCircle2, Info, TriangleAlert } from "lucide-react";
+import { Badge, Button, Card, CardContent, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, Label, notify, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@maharaja/ui";
 import type { Station } from "@/lib/menu-api";
+import { can, usePosCan } from "@/lib/auth";
+import { printingApi, type PosPrinter } from "@/lib/printing-api";
 import { PreviewPage } from "@/components/preview-page";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { touch } from "@/lib/touch";
-import { DEFAULT_BACKUP, DEFAULT_LANGUAGE, DEFAULT_SETUP, pick, PRINTERS, STATIONS, stationKey } from "../_parts";
-
-/* ------------------------------------------------------------------ */
-/* POS-4.1 Printer and station setup per branch. Four fixed stations;  */
-/* each gets one printer and a test print. Demo data only.             */
-/* ------------------------------------------------------------------ */
+import { STATIONS, stationKey } from "../_parts";
 
 type Result = { ok: boolean; message: string };
+const emptySetup = (): Record<Station, string> => ({ Cashier: "", Kitchen: "", Bar: "", Pickup: "" });
 
 export default function PrintersPreview() {
-  const { t, language } = usePosTranslation();
-  const [setup, setSetup] = React.useState(DEFAULT_SETUP);
-  const [saved, setSaved] = React.useState(DEFAULT_SETUP);
-  // each station can name a backup printer, used if its own printer is offline when we save
-  const [backup, setBackup] = React.useState(DEFAULT_BACKUP);
-  const [savedBackup, setSavedBackup] = React.useState(DEFAULT_BACKUP);
-  // each station prints its tickets in its own language (POS-4.2); the Tickets screen reads this
-  const [lang, setLang] = React.useState(DEFAULT_LANGUAGE);
-  const [savedLang, setSavedLang] = React.useState(DEFAULT_LANGUAGE);
-  const [busy, setBusy] = React.useState<Station | null>(null);
+  const { t } = usePosTranslation();
+  const canManage = usePosCan(can("kitchen.printers.manage"));
+  const [printers, setPrinters] = React.useState<PosPrinter[]>([]);
+  const [setup, setSetup] = React.useState(emptySetup);
+  const [saved, setSaved] = React.useState(emptySetup);
+  const [busy, setBusy] = React.useState<string | null>("load");
   const [results, setResults] = React.useState<Partial<Record<Station, Result>>>({});
-  // stations we're about to save with an offline printer and no backup; non-empty opens the warning dialog
+  const [name, setName] = React.useState("");
+  const [address, setAddress] = React.useState("");
+  // stations about to be saved onto an offline printer; non-empty opens the warning dialog
   const [warnStations, setWarnStations] = React.useState<Station[]>([]);
-  const dirty = STATIONS.some(
-    ({ id }) => setup[id] !== saved[id] || backup[id] !== savedBackup[id] || lang[id] !== savedLang[id],
-  );
+  const dirty = STATIONS.some(({ id }) => setup[id] && setup[id] !== saved[id]);
 
-  function test(station: Station) {
-    const printer = PRINTERS.find((p) => p.id === setup[station])!;
-    setBusy(station);
-    setResults((r) => ({ ...r, [station]: undefined }));
-    // the demo answers after a short wait, like a real printer would
-    window.setTimeout(() => {
-      const name = pick(printer.name, language);
-      setResults((r) => ({
-        ...r,
-        [station]: printer.online
-          ? { ok: true, message: t("kitchen.printers.testSent", { printer: name }) }
-          : { ok: false, message: t("kitchen.printers.testOffline", { printer: name }) },
-      }));
+  const load = React.useCallback(async () => {
+    setBusy("load");
+    try {
+      const [nextPrinters, assignments] = await Promise.all([printingApi.listPrinters(), printingApi.listAssignments()]);
+      const next = emptySetup();
+      assignments.forEach((row) => { next[row.station] = row.printerId; });
+      setPrinters(nextPrinters);
+      setSetup(next);
+      setSaved(next);
+    } catch (error) {
+      notify.error(error instanceof Error ? error.message : t("common.error"));
+    } finally {
       setBusy(null);
-    }, 900);
-  }
+    }
+  }, [t]);
 
-  function doSave() {
-    setSaved(setup);
-    setSavedBackup(backup);
-    setSavedLang(lang);
-    notify.success(t("common.saved"));
-    setWarnStations([]);
+  React.useEffect(() => { void load(); }, [load]);
+
+  async function test(station: Station) {
+    const printer = printers.find((row) => row.id === setup[station]);
+    if (!printer) return;
+    setBusy(station);
+    try {
+      const job = await printingApi.test(printer.id);
+      setResults((rows) => ({ ...rows, [station]: { ok: job.status === "Printed", message: t(job.status === "Printed" ? "kitchen.printers.testSent" : "kitchen.printers.testOffline", { printer: printer.name }) } }));
+    } catch (error) {
+      setResults((rows) => ({ ...rows, [station]: { ok: false, message: error instanceof Error ? error.message : t("common.error") } }));
+    } finally {
+      setBusy(null);
+    }
   }
 
   function save() {
     const atRisk = STATIONS.filter(({ id }) => {
-      const printer = PRINTERS.find((p) => p.id === setup[id])!;
-      return !printer.online && !backup[id];
+      const printer = printers.find((row) => row.id === setup[id]);
+      return setup[id] !== saved[id] && printer && !printer.isOnline;
     }).map(({ id }) => id);
-    if (atRisk.length > 0) {
-      setWarnStations(atRisk);
-      return;
+    if (atRisk.length > 0) setWarnStations(atRisk);
+    else void doSave();
+  }
+
+  async function doSave() {
+    setWarnStations([]);
+    setBusy("save");
+    try {
+      await Promise.all(STATIONS.filter(({ id }) => setup[id] && setup[id] !== saved[id]).map(({ id }) => printingApi.assign(id, setup[id])));
+      setSaved({ ...setup });
+      notify.success(t("common.saved"));
+    } catch (error) {
+      notify.error(error instanceof Error ? error.message : t("common.error"));
+    } finally {
+      setBusy(null);
     }
-    doSave();
+  }
+
+  async function addPrinter() {
+    if (!name.trim() || !address.trim()) return;
+    setBusy("add");
+    try {
+      const printer = await printingApi.createPrinter({ name: name.trim(), address: address.trim(), isOnline: true, isActive: true });
+      setPrinters((rows) => [...rows, printer]);
+      setName("");
+      setAddress("");
+      notify.success(t("common.saved"));
+    } catch (error) {
+      notify.error(error instanceof Error ? error.message : t("common.error"));
+    } finally {
+      setBusy(null);
+    }
   }
 
   return (
-    <PreviewPage
-      appNameKey="nav.kitchen"
-      back={{ href: "/preview/kitchen", label: t("common.backToKitchen") }}
-      next={{ href: "/preview/kitchen/tickets", label: t("kitchen.hub.tickets") }}
-      title={t("kitchen.printers.title")}
-      subtitle={t("kitchen.printers.subtitle")}
-      emptyIcon={Printer}
-      emptyTitle={t("kitchen.printers.emptyTitle")}
-      emptyDesc={t("kitchen.printers.emptyDesc")}
-    >
-      <div role="note" className="mb-4 flex items-start gap-2 rounded-xl border border-info/20 bg-info/[0.05] p-3 text-sm">
-        <Info className="mt-0.5 size-4 shrink-0 text-info-foreground" />
-        <p>
-          {t("kitchen.printers.routingNote")}{" "}
-          <Link href="/preview/menu/categories" className="font-semibold text-primary underline-offset-4 hover:underline">
-            {t("menu.hub.categories")}
-          </Link>
-        </p>
-      </div>
-
-      <Card>
-        <CardContent className="divide-y divide-border p-0">
-          {STATIONS.map(({ id, icon: Icon }) => {
-            const printer = PRINTERS.find((p) => p.id === setup[id])!;
-            const result = results[id];
-            return (
-              <div key={id} className="grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_240px_auto] sm:items-center">
-                <div className="flex items-start gap-3">
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/[0.08] text-primary">
-                    <Icon className="size-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold">{t(stationKey(id))}</p>
-                    <p className="text-xs text-muted-foreground">{t(`${stationKey(id)}Desc`)}</p>
-                  </div>
-                </div>
-                <div className="space-y-1">
-                  <Select value={setup[id]} onValueChange={(v) => {
-                      setSetup((s) => ({ ...s, [id]: v }));
-                      // an old test result belongs to the old printer
-                      setResults((r) => ({ ...r, [id]: undefined }));
-                    }}>
-                    <SelectTrigger aria-label={t("kitchen.printers.printerFor", { station: t(stationKey(id)) })} className={`w-full ${touch.comfortable} data-[size=default]:h-12`}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {PRINTERS.map((p) => (
-                        <SelectItem key={p.id} value={p.id}>
-                          <span
-                            aria-hidden
-                            className={`inline-block size-2 shrink-0 rounded-full ${p.online ? "bg-success" : "bg-danger"}`}
-                          />
-                          {pick(p.name, language)} <span dir="ltr" className="text-xs text-muted-foreground">{p.address}</span>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Badge variant={printer.online ? "success" : "destructive"}>
-                    {t(printer.online ? "kitchen.printers.online" : "kitchen.printers.offline")}
-                  </Badge>
-                </div>
-                <Button variant="outline" className={touch.control} loading={busy === id} onClick={() => test(id)}>
-                  {t("kitchen.printers.test")}
-                </Button>
-                <div className="flex flex-wrap items-center gap-2 sm:col-span-3">
-                  <Label htmlFor={`backup-${id}`} className="text-xs font-medium text-muted-foreground">
-                    {t("kitchen.printers.backup")}
-                  </Label>
-                  <Select
-                    value={backup[id] || "none"}
-                    onValueChange={(v) => setBackup((b) => ({ ...b, [id]: v === "none" ? "" : v }))}
-                  >
-                    <SelectTrigger
-                      id={`backup-${id}`}
-                      aria-label={t("kitchen.printers.backupFor", { station: t(stationKey(id)) })}
-                      className={`w-56 ${touch.comfortable}`}
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">{t("kitchen.printers.noBackup")}</SelectItem>
-                      {PRINTERS.filter((p) => p.id !== setup[id]).map((p) => (
-                        <SelectItem key={p.id} value={p.id}>
-                          <span
-                            aria-hidden
-                            className={`inline-block size-2 shrink-0 rounded-full ${p.online ? "bg-success" : "bg-danger"}`}
-                          />
-                          {pick(p.name, language)} <span dir="ltr" className="text-xs text-muted-foreground">{p.address}</span>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {!printer.online && !backup[id] ? (
-                    <span className="flex items-center gap-1 text-xs text-danger-foreground">
-                      <TriangleAlert className="size-3.5 shrink-0" /> {t("kitchen.printers.offlineNoBackup")}
-                    </span>
-                  ) : null}
-                </div>
-                <div className="flex flex-wrap items-center gap-2 sm:col-span-3">
-                  <Label htmlFor={`lang-${id}`} className="text-xs font-medium text-muted-foreground">
-                    {t("kitchen.printers.ticketLanguage")}
-                  </Label>
-                  <Select value={lang[id]} onValueChange={(v: "ar" | "en") => setLang((s) => ({ ...s, [id]: v }))}>
-                    <SelectTrigger
-                      id={`lang-${id}`}
-                      aria-label={t("kitchen.printers.ticketLanguageFor", { station: t(stationKey(id)) })}
-                      className={`w-40 ${touch.control}`}
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="ar">{t("kitchen.tickets.arabic")}</SelectItem>
-                      <SelectItem value="en">{t("kitchen.tickets.english")}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                {result ? (
-                  <p
-                    role="status"
-                    className={`flex items-start gap-1.5 text-sm sm:col-span-3 ${result.ok ? "text-success-foreground" : "text-danger-foreground"}`}
-                  >
-                    {result.ok ? <CheckCircle2 className="mt-0.5 size-4 shrink-0" /> : <TriangleAlert className="mt-0.5 size-4 shrink-0" />}
-                    {result.message}
-                  </p>
-                ) : null}
-              </div>
-            );
-          })}
-        </CardContent>
-      </Card>
-
-      <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
-        <span className="text-xs text-muted-foreground">{t(dirty ? "menu.settings.unsaved" : "menu.settings.lastSaved")}</span>
-        <Button variant="outline" className={touch.control} disabled={!dirty} onClick={() => setSetup(saved)}>
-          {t("common.cancel")}
-        </Button>
-        <Button className={touch.control} disabled={!dirty} onClick={save}>
-          {t("common.save")}
-        </Button>
-      </div>
-
+    <PreviewPage appNameKey="nav.kitchen" back={{ href: "/preview/kitchen", label: t("common.backToKitchen") }} next={{ href: "/preview/kitchen/tickets", label: t("kitchen.hub.tickets") }} title={t("kitchen.printers.title")} subtitle={t("kitchen.printers.subtitle")}>
+      <div role="note" className="mb-4 flex items-start gap-2 rounded-xl border border-info/20 bg-info/[0.05] p-3 text-sm"><Info className="mt-0.5 size-4 shrink-0 text-info-foreground" /><p>{t("kitchen.printers.routingNote")} <Link href="/preview/menu/categories" className="font-semibold text-primary hover:underline">{t("menu.hub.categories")}</Link></p></div>
+      {canManage ? <Card className="mb-4"><CardContent className="grid gap-3 p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"><div className="space-y-1.5"><Label htmlFor="printer-name">{t("kitchen.printers.name")}</Label><Input id="printer-name" value={name} onChange={(event) => setName(event.target.value)} /></div><div className="space-y-1.5"><Label htmlFor="printer-address">{t("kitchen.printers.address")}</Label><Input id="printer-address" dir="ltr" value={address} onChange={(event) => setAddress(event.target.value)} placeholder="tcp://192.168.1.20:9100" /></div><Button loading={busy === "add"} disabled={!name.trim() || !address.trim()} onClick={addPrinter}>{t("kitchen.printers.add")}</Button></CardContent></Card> : null}
+      <Card><CardContent className="divide-y divide-border p-0">
+        {busy === "load" ? <p className="p-6 text-sm text-muted-foreground">{t("common.loading")}</p> : null}
+        {busy !== "load" && printers.length === 0 ? <div className="p-6 text-center"><p className="font-semibold">{t("kitchen.printers.emptyTitle")}</p><p className="text-sm text-muted-foreground">{t("kitchen.printers.emptyDesc")}</p></div> : null}
+        {printers.length ? STATIONS.map(({ id, icon: Icon }) => {
+          const printer = printers.find((row) => row.id === setup[id]);
+          const result = results[id];
+          return <div key={id} className="grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_240px_auto] sm:items-center"><div className="flex items-start gap-3"><div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/[0.08] text-primary"><Icon className="size-4" /></div><div><p className="text-sm font-semibold">{t(stationKey(id))}</p><p className="text-xs text-muted-foreground">{t(`${stationKey(id)}Desc`)}</p></div></div><div className="space-y-1"><Select disabled={!canManage} value={setup[id]} onValueChange={(value) => { setSetup((rows) => ({ ...rows, [id]: value })); setResults((rows) => ({ ...rows, [id]: undefined })); }}><SelectTrigger aria-label={t("kitchen.printers.printerFor", { station: t(stationKey(id)) })} className={`w-full ${touch.comfortable} data-[size=default]:h-12`}><SelectValue placeholder={t("kitchen.printers.select")} /></SelectTrigger><SelectContent>{printers.filter((row) => row.isActive).map((row) => <SelectItem key={row.id} value={row.id}><span aria-hidden className={`inline-block size-2 shrink-0 rounded-full ${row.isOnline ? "bg-success" : "bg-danger"}`} />{row.name} <span dir="ltr" className="text-xs text-muted-foreground">{row.address}</span></SelectItem>)}</SelectContent></Select>{printer ? <Badge variant={printer.isOnline ? "success" : "destructive"}>{t(printer.isOnline ? "kitchen.printers.online" : "kitchen.printers.offline")}</Badge> : null}</div><Button variant="outline" disabled={!printer} loading={busy === id} onClick={() => test(id)}>{t("kitchen.printers.test")}</Button>{result ? <p role="status" className={`flex items-start gap-1.5 text-sm sm:col-span-3 ${result.ok ? "text-success-foreground" : "text-danger-foreground"}`}>{result.ok ? <CheckCircle2 className="mt-0.5 size-4" /> : <TriangleAlert className="mt-0.5 size-4" />}{result.message}</p> : null}</div>;
+        }) : null}
+      </CardContent></Card>
+      {canManage && printers.length ? <div className="mt-4 flex items-center justify-end gap-2"><span className="text-xs text-muted-foreground">{t(dirty ? "menu.settings.unsaved" : "menu.settings.lastSaved")}</span><Button variant="outline" disabled={!dirty} onClick={() => setSetup({ ...saved })}>{t("common.cancel")}</Button><Button disabled={!dirty} loading={busy === "save"} onClick={save}>{t("common.save")}</Button></div> : null}
       <Dialog open={warnStations.length > 0} onOpenChange={(open) => !open && setWarnStations([])}>
         <DialogContent>
           <DialogHeader>
@@ -240,18 +121,11 @@ export default function PrintersPreview() {
             <DialogDescription>{t("kitchen.printers.saveWarningDesc")}</DialogDescription>
           </DialogHeader>
           <ul className="space-y-1.5 text-sm">
-            {warnStations.map((id) => (
-              <li key={id} className="flex items-center gap-1.5">
-                <TriangleAlert className="size-3.5 shrink-0 text-danger-foreground" />
-                {t(stationKey(id))}
-              </li>
-            ))}
+            {warnStations.map((id) => <li key={id} className="flex items-center gap-1.5"><TriangleAlert className="size-3.5 shrink-0 text-danger-foreground" />{t(stationKey(id))}</li>)}
           </ul>
           <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="outline" className={touch.control}>{t("common.cancel")}</Button>
-            </DialogClose>
-            <Button className={touch.control} onClick={doSave}>{t("kitchen.printers.saveAnyway")}</Button>
+            <DialogClose asChild><Button variant="outline" className={touch.control}>{t("common.cancel")}</Button></DialogClose>
+            <Button className={touch.control} onClick={() => void doSave()}>{t("kitchen.printers.saveAnyway")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

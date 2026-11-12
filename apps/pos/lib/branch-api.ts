@@ -104,6 +104,13 @@ function normalizeCode(code: string) {
   if (code.startsWith("THE_ITEM_ALREADY_HAS_A_SIZE_NAMED_")) return "SIZE_NAME_TAKEN";
   if (code.startsWith("THE_CHANGE_WOULD_MAKE_A_PRICE_OF_")) return "PRICE_WOULD_GO_NEGATIVE";
   if (/^DELIVERY_ZONE_.+_ALREADY_EXISTS_IN_BRANCH_/.test(code)) return "ZONE_NAME_TAKEN";
+  // E5: messages that name the table or the status
+  if (/^TABLE_.+_IS_ALREADY_OPEN$/.test(code)) return "TABLE_ALREADY_OPEN";
+  if (/^TABLE_.+_(ALREADY_HAS_A_CHECK|HAS_AN_OPEN_CHECK)/.test(code)) return "TABLE_HAS_A_CHECK";
+  if (/^TABLE_.+_IS_NOT_IN_USE$/.test(code)) return "TABLE_NOT_IN_USE";
+  if (/^TABLE_.+_ALREADY_EXISTS$/.test(code)) return "TABLE_NUMBER_TAKEN";
+  if (/^A_[A-Z]+_ORDER_IS_LOCKED_AND_CANNOT_BE_EDITED$/.test(code)) return "ORDER_LOCKED";
+  if (code.startsWith("THE_PARTS_MUST_ADD_UP_TO_THE_CHECK_TOTAL")) return "PARTS_MUST_ADD_UP";
   return code;
 }
 
@@ -115,9 +122,6 @@ function localizeError(error: ApiError) {
   if (text !== key) error.message = text;
   return error;
 }
-
-/** An error the state switch forces on a screen, worded like a real one. */
-export const forcedError = (status: 403 | 500) => localizeError(new ApiError("Reviewer-forced state", status, status === 403 ? "FORBIDDEN" : "SERVER_ERROR"));
 
 const options = {
   getToken: () => storage.read()?.tokens.accessToken ?? null,

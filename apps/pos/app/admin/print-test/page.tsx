@@ -50,7 +50,6 @@ export default function PrintTestPage() {
     <AdminPage
       title={t("admin.printTest.title")}
       subtitle={t("admin.printTest.subtitle")}
-      query={query}
       permission={can("admin.devices")}
       next={{
         href: "/admin/integrations",

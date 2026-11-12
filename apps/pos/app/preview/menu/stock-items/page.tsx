@@ -20,6 +20,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  DataTablePagination,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import { can } from "@/lib/auth";
@@ -27,6 +28,7 @@ import { menuApi, type StockClassification, type StockItem } from "@/lib/menu-ap
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { touch } from "@/lib/touch";
 import { AdminPage, QueryView, useBranchQuery } from "@/app/admin/admin-query";
+import { usePagination } from "@/lib/use-pagination";
 import { useLabel } from "../_parts";
 
 /* ------------------------------------------------------------------ */
@@ -56,6 +58,7 @@ function StockTable({ items }: { items: StockItem[] }) {
         item.nameEn.toLowerCase().includes(query) ||
         item.nameAr.includes(search.trim())),
   );
+  const { pageItems, pagination } = usePagination(rows);
 
   return (
     <Card>
@@ -102,42 +105,45 @@ function StockTable({ items }: { items: StockItem[] }) {
             <p className="mt-1 text-xs text-muted-foreground">{t("menu.stock.noMatchDesc")}</p>
           </div>
         ) : (
-          <Table layout="content">
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("menu.stock.code")}</TableHead>
-                <TableHead>{t("menu.stock.name")}</TableHead>
-                <TableHead>{t("menu.stock.unit")}</TableHead>
-                <TableHead>{t("menu.stock.type")}</TableHead>
-                <TableHead>{t("common.status")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((item) => (
-                <TableRow key={item.id} className={cn(!item.isActive && "text-muted-foreground")}>
-                  <TableCell dir="ltr" className="text-start font-mono text-xs">
-                    {item.code}
-                  </TableCell>
-                  <TableCell className="font-medium">{label(item)}</TableCell>
-                  <TableCell>
-                    {label({
-                      nameEn: item.unitNameEn,
-                      nameAr: item.unitNameAr,
-                    })}{" "}
-                    <span dir="ltr" className="text-muted-foreground">
-                      ({item.unitCode})
-                    </span>
-                  </TableCell>
-                  <TableCell>{t(`menu.stock.type.${item.classification.toLowerCase()}`)}</TableCell>
-                  <TableCell>
-                    <Badge variant={item.isActive ? "success" : "secondary"}>
-                      {item.isActive ? t("common.active") : t("common.inactive")}
-                    </Badge>
-                  </TableCell>
+          <>
+            <Table layout="content">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("menu.stock.code")}</TableHead>
+                  <TableHead>{t("menu.stock.name")}</TableHead>
+                  <TableHead>{t("menu.stock.unit")}</TableHead>
+                  <TableHead>{t("menu.stock.type")}</TableHead>
+                  <TableHead>{t("common.status")}</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {pageItems.map((item) => (
+                  <TableRow key={item.id} className={cn(!item.isActive && "text-muted-foreground")}>
+                    <TableCell dir="ltr" className="text-start font-mono text-xs">
+                      {item.code}
+                    </TableCell>
+                    <TableCell className="font-medium">{label(item)}</TableCell>
+                    <TableCell>
+                      {label({
+                        nameEn: item.unitNameEn,
+                        nameAr: item.unitNameAr,
+                      })}{" "}
+                      <span dir="ltr" className="text-muted-foreground">
+                        ({item.unitCode})
+                      </span>
+                    </TableCell>
+                    <TableCell>{t(`menu.stock.type.${item.classification.toLowerCase()}`)}</TableCell>
+                    <TableCell>
+                      <Badge variant={item.isActive ? "success" : "secondary"}>
+                        {item.isActive ? t("common.active") : t("common.inactive")}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            <DataTablePagination {...pagination} />
+          </>
         )}
         <p className="text-xs text-muted-foreground">{t("menu.stock.count", { n: rows.length, total: items.length })}</p>
       </CardContent>
@@ -153,7 +159,6 @@ export default function StockItemsPage() {
     <AdminPage
       title={t("menu.stock.title")}
       subtitle={t("menu.stock.subtitle")}
-      query={items}
       permission={can("menu.read")}
       back={{ href: "/preview/menu", label: t("common.backToMenu") }}
       next={{ href: "/preview/menu/prices", label: t("menu.hub.prices") }}
