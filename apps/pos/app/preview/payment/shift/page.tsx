@@ -32,7 +32,7 @@ import { cn } from "@maharaja/ui/lib/utils";
 import { PreviewPage } from "@/components/preview-page";
 import { touch } from "@/lib/touch";
 import { usePosTranslation } from "@/lib/use-pos-translation";
-import { BILL, cents, ManagerPinField, parseAmount, pick, useManagerApproval, useMoney, usePinTries, type Text } from "../_parts";
+import { BILL, cents, ManagerPinField, parseAmount, pick, shiftTotals, TODAY_RECEIPTS, useManagerApproval, useMoney, usePinTries, type Text } from "../_parts";
 
 /* ------------------------------------------------------------------ */
 /* POS-6.1 Cashier shift and drawer. A shift opens with the cash that  */
@@ -46,8 +46,8 @@ const DENOMINATIONS = [200, 100, 50, 20, 10, 5, 1, 0.5, 0.25];
 const MANAGER_LIMIT = 50;
 const REASONS = ["wrongChange", "wrongMethod", "pettyCash", "other"] as const;
 
-/** What happened in the drawer during the demo shift, so the close has something to count against. */
-const DEMO_SHIFT = { openedAt: "08:02", cashSales: 1840.5, cashTips: 60, cashRefunds: 228, card: 1230, wallet: 410, receipts: 23, cancelled: 1 };
+/** What happened in the drawer during the demo shift: worked out from today's receipts, as the receipts list shows them. */
+const DEMO_SHIFT = { openedAt: "08:02", ...shiftTotals(TODAY_RECEIPTS) };
 
 type Phase = { kind: "closed" } | { kind: "open"; start: number } | { kind: "done"; start: number; counted: number; reason: string | null; note: string; approvedBy: Text | null; at: string };
 

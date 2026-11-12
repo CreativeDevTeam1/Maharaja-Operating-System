@@ -299,3 +299,57 @@ export function Receipt({ data, className }: { data: ReceiptData; className?: st
     </div>
   );
 }
+
+/* ----------------------------- today's receipts ----------------------------- */
+
+const L = (en: string, ar: string): Text => ({ en, ar });
+const ITEM = {
+  butter: { name: L("Butter chicken", "زبدة فراخ"), unitPrice: 220 },
+  tikka: { name: L("Chicken tikka", "تكا فراخ"), unitPrice: 185 },
+  biryani: { name: L("Chicken biryani", "برياني فراخ"), unitPrice: 195 },
+  naan: { name: L("Garlic naan", "خبز نان بالثوم"), unitPrice: 25 },
+  lassi: { name: L("Mango lassi", "لاسي مانجو"), unitPrice: 55 },
+};
+const line = (qty: number, item: keyof typeof ITEM): BillLine => ({ qty, ...ITEM[item] });
+
+/** Builds a demo receipt and pays it in full with the given methods (cash takes whatever the others leave). */
+function demo(receiptNo: string, time: string, order: ReceiptOrder, lines: BillLine[], methods: PaymentMethod[], extra: Partial<ReceiptData> = {}): ReceiptData {
+  const draft: ReceiptData = { receiptNo, invoiceNo: `EG-BR014-2026-${String(4571 - (457 - Number(receiptNo.slice(-3)))).padStart(6, "0")}`, time: `12/11/2026 ${time}`, order, lines, coupon: null, tip: 0, payments: [], ...extra };
+  const due = receiptTotals(draft).totals.due;
+  const others = methods.filter((m) => m !== "cash");
+  const share = others.length && methods.includes("cash") ? cents(Math.round(due / 2)) : due;
+  const payments: Payment[] = others.map((m) => ({ method: m, amount: share, ref: m === "card" ? `A${receiptNo.slice(-3)}77` : `VF-${receiptNo.slice(-4)}11` }));
+  const left = cents(due - payments.reduce((s, p) => s + p.amount, 0));
+  if (methods.includes("cash")) payments.push({ method: "cash", amount: left, received: Math.ceil(left / 50) * 50 });
+  return { ...draft, payments };
+}
+
+/** Today's receipts on the open shift; the shift screen counts its cash from the same list. */
+export const TODAY_RECEIPTS: ReceiptData[] = [
+  demo("R-000452", "08:41", { type: "DineIn", number: "1036", table: "3" }, [line(2, "butter"), line(1, "naan")], ["cash"], {
+    cancelled: { reason: "payment.receipts.reason.duplicate", by: BILL.cashier, approvedBy: L("Mona Kamal", "منى كمال"), time: "09:05" },
+  }),
+  demo("R-000453", "09:12", { type: "Takeaway", number: "1038" }, [line(1, "biryani"), line(2, "naan")], ["card"]),
+  demo("R-000454", "10:30", { type: "Delivery", number: "1039" }, [line(2, "tikka")], ["wallet"]),
+  demo("R-000455", "12:05", { type: "DineIn", number: "1040", table: "5" }, [line(3, "butter"), line(4, "naan"), line(3, "lassi")], ["cash"]),
+  demo("R-000456", "13:20", { type: "DineIn", number: "1041", table: "1" }, [line(1, "biryani"), line(1, "tikka"), line(2, "lassi")], ["card", "cash"]),
+  { ...SAMPLE_RECEIPT, order: { type: "DineIn", number: BILL.order, table: BILL.table } },
+];
+
+/** The shift's money, worked out from today's receipts so the shift and the receipts list always agree. */
+export function shiftTotals(receipts: ReceiptData[]) {
+  const sum = (list: ReceiptData[], method: PaymentMethod) => cents(list.flatMap((x) => x.payments).filter((x) => x.method === method).reduce((s, x) => s + x.amount, 0));
+  const live = receipts.filter((x) => !x.cancelled);
+  const cancelled = receipts.filter((x) => x.cancelled);
+  // a tip paid with cash sits in the drawer; it is shown on its own line
+  const cashTips = cents(live.filter((x) => x.payments.some((y) => y.method === "cash")).reduce((s, x) => s + x.tip, 0));
+  return {
+    receipts: receipts.length,
+    cancelled: cancelled.length,
+    cashSales: cents(sum(receipts, "cash") - cashTips),
+    cashTips,
+    cashRefunds: sum(cancelled, "cash"),
+    card: sum(live, "card"),
+    wallet: sum(live, "wallet"),
+  };
+}

@@ -28,21 +28,16 @@ import { touch } from "@/lib/touch";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import {
   BILL,
-  cents,
   ManagerPinField,
   pick,
   Receipt,
   receiptTotals,
-  SAMPLE_RECEIPT,
+  TODAY_RECEIPTS,
   useManagerApproval,
   useMoney,
   usePinTries,
-  type BillLine,
-  type Payment,
   type PaymentMethod,
   type ReceiptData,
-  type ReceiptOrder,
-  type Text,
 } from "../_parts";
 
 /* ------------------------------------------------------------------ */
@@ -54,39 +49,6 @@ import {
 
 const REPRINT_REASONS = ["guestAsked", "paperJam", "lost"] as const;
 const REASONS = ["wrongItems", "wrongMethod", "complaint", "duplicate", "other"] as const;
-const L = (en: string, ar: string): Text => ({ en, ar });
-const ITEM = {
-  butter: { name: L("Butter chicken", "زبدة فراخ"), unitPrice: 220 },
-  tikka: { name: L("Chicken tikka", "تكا فراخ"), unitPrice: 185 },
-  biryani: { name: L("Chicken biryani", "برياني فراخ"), unitPrice: 195 },
-  naan: { name: L("Garlic naan", "خبز نان بالثوم"), unitPrice: 25 },
-  lassi: { name: L("Mango lassi", "لاسي مانجو"), unitPrice: 55 },
-};
-const line = (qty: number, item: keyof typeof ITEM): BillLine => ({ qty, ...ITEM[item] });
-
-/** Builds a demo receipt and pays it in full with the given methods (cash takes whatever the others leave). */
-function demo(receiptNo: string, time: string, order: ReceiptOrder, lines: BillLine[], methods: PaymentMethod[], extra: Partial<ReceiptData> = {}): ReceiptData {
-  const draft: ReceiptData = { receiptNo, invoiceNo: `EG-BR014-2026-${String(4571 - (457 - Number(receiptNo.slice(-3)))).padStart(6, "0")}`, time: `12/11/2026 ${time}`, order, lines, coupon: null, tip: 0, payments: [], ...extra };
-  const due = receiptTotals(draft).totals.due;
-  const others = methods.filter((m) => m !== "cash");
-  const share = others.length && methods.includes("cash") ? cents(Math.round(due / 2)) : due;
-  const payments: Payment[] = others.map((m) => ({ method: m, amount: share, ref: m === "card" ? `A${receiptNo.slice(-3)}77` : `VF-${receiptNo.slice(-4)}11` }));
-  const left = cents(due - payments.reduce((s, p) => s + p.amount, 0));
-  if (methods.includes("cash")) payments.push({ method: "cash", amount: left, received: Math.ceil(left / 50) * 50 });
-  return { ...draft, payments };
-}
-
-const INITIAL: ReceiptData[] = [
-  demo("R-000452", "08:41", { type: "DineIn", number: "1036", table: "3" }, [line(2, "butter"), line(1, "naan")], ["cash"], {
-    cancelled: { reason: "payment.receipts.reason.duplicate", by: BILL.cashier, approvedBy: L("Mona Kamal", "منى كمال"), time: "09:05" },
-  }),
-  demo("R-000453", "09:12", { type: "Takeaway", number: "1038" }, [line(1, "biryani"), line(2, "naan")], ["card"]),
-  demo("R-000454", "10:30", { type: "Delivery", number: "1039" }, [line(2, "tikka")], ["wallet"]),
-  demo("R-000455", "12:05", { type: "DineIn", number: "1040", table: "5" }, [line(3, "butter"), line(4, "naan"), line(3, "lassi")], ["cash"]),
-  demo("R-000456", "13:20", { type: "DineIn", number: "1041", table: "1" }, [line(1, "biryani"), line(1, "tikka"), line(2, "lassi")], ["card", "cash"]),
-  { ...SAMPLE_RECEIPT, order: { type: "DineIn", number: BILL.order, table: BILL.table } },
-];
-
 type Filter = "all" | "paid" | "cancelled";
 
 function ReceiptsScreen() {
@@ -94,7 +56,7 @@ function ReceiptsScreen() {
   const money = useMoney();
   const tries = usePinTries();
   const approval = useManagerApproval(tries);
-  const [receipts, setReceipts] = React.useState(INITIAL);
+  const [receipts, setReceipts] = React.useState(TODAY_RECEIPTS);
   const [query, setQuery] = React.useState("");
   const [filter, setFilter] = React.useState<Filter>("all");
   const [openNo, setOpenNo] = React.useState<string | null>(null);
