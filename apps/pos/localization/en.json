@@ -1393,5 +1393,14 @@
   "payment.pay.alreadyPaidDesc": "Its receipt is in today's receipts.",
   "payment.pay.notPrinted": "This check isn't printed yet",
   "payment.pay.issuing": "Issuing the receipt…",
-  "payment.pay.issueFailed": "The receipt wasn't issued. The payments are still on screen: try again, or undo them."
+  "payment.pay.issueFailed": "The receipt wasn't issued. The payments are still on screen: try again, or undo them.",
+  "payment.pay.discount": "Manual discount",
+  "payment.pay.discountTitle": "Give a discount",
+  "payment.pay.discountDesc": "It comes off the items before service and VAT, like a coupon. Only a manager can give a discount.",
+  "payment.pay.discountAmount": "Amount (EGP)",
+  "payment.pay.discountHint": "Less than {amount}: the items, less any coupon. A bill can't be brought to 0.",
+  "payment.pay.discountTooBig": "The discount has to be less than the items ({amount}).",
+  "payment.pay.discountApply": "Apply discount",
+  "payment.pay.discountRemove": "Remove the manual discount",
+  "payment.receipt.manualDiscount": "Discount · {reason}"
 }

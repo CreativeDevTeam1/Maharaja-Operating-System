@@ -294,7 +294,8 @@ export function Receipt({ receipt, copy, className }: { receipt: ReceiptRecord; 
       </ul>
       <div className="mt-3 space-y-1 border-t border-black pt-2">
         {row(t("payment.receipt.subtotal"), money(receipt.subtotal))}
-        {receipt.discount && receipt.couponCode ? row(t("payment.receipt.coupon", { code: receipt.couponCode }), money(-receipt.discount)) : null}
+        {receipt.couponCode ? row(t("payment.receipt.coupon", { code: receipt.couponCode }), money(-cents(receipt.discount - (receipt.manualDiscount?.amount ?? 0)))) : null}
+        {receipt.manualDiscount ? row(t("payment.receipt.manualDiscount", { reason: t(`approval.reason.${receipt.manualDiscount.reason}`) }), money(-receipt.manualDiscount.amount)) : null}
         {receipt.service ? row(t("payment.receipt.service", { rate: serviceRate }), money(receipt.service)) : null}
         {row(t("payment.receipt.vat", { rate: vatRate }), money(receipt.tax))}
         {/* POS-6.4: rounding is its own line, with the rule it follows */}

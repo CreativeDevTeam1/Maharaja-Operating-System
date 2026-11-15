@@ -118,7 +118,10 @@ export type Receipt = {
   lines: ReceiptLine[];
   subtotal: number;
   couponCode: string | null;
+  /** Everything taken off the items: the coupon plus any manual discount. */
   discount: number;
+  /** A manager's manual discount, part of `discount`, with its reason code; null when there is none. */
+  manualDiscount: { amount: number; reason: string } | null;
   service: number;
   tax: number;
   rounding: number;
@@ -199,7 +202,7 @@ function sample(
     id: `sample-${n}`, receiptNumber: `R-000${n}`, taxInvoiceNumber: `EG-BR014-2026-00${n + 4114}`,
     orderId: `sample-order-${order.number}`, orderNumber: order.number, channel: order.channel, table: order.table ?? null,
     waiterName: order.channel === "DineIn" ? "Omar Khaled" : null, cashierName: "Ahmed Samir", shiftId: SAMPLE_SHIFT_ID, issuedAtUtc: minutesAgo(ago),
-    lines, subtotal, couponCode: extra.couponCode ?? null, discount, service, tax, rounding: cents(total - before), roundingStep: 0.5, total, tip, totalPaid: due,
+    lines, subtotal, couponCode: extra.couponCode ?? null, discount, manualDiscount: null, service, tax, rounding: cents(total - before), roundingStep: 0.5, total, tip, totalPaid: due,
     change: cents(payments.reduce((s, p) => s + (p.change ?? 0), 0)), payments,
     status: extra.cancelled ? "Cancelled" : "Paid",
     cancellation: extra.cancelled ? { reason: extra.cancelled.reason, note: null, cancelledByName: "Ahmed Samir", cancelledAtUtc: minutesAgo(extra.cancelled.ago) } : null,
@@ -349,7 +352,7 @@ export const paymentApi = {
       orderId: check.id, orderNumber: check.number, channel: check.channel, table: check.table, waiterName: check.waiterName, cashierName: me().name,
       shiftId: mock.shift?.id ?? "", issuedAtUtc: new Date().toISOString(),
       lines: check.lines.map((l) => ({ itemNameEn: l.itemNameEn, itemNameAr: l.itemNameAr, sizeNameEn: l.sizeNameEn, sizeNameAr: l.sizeNameAr, quantity: l.quantity, unitPrice: l.unitPrice, total: cents(l.quantity * l.unitPrice) })),
-      subtotal: check.subtotal, couponCode: input.couponCode, discount, service, tax, rounding, roundingStep: settings.roundingStep, total,
+      subtotal: check.subtotal, couponCode: input.couponCode, discount, manualDiscount: input.manualDiscount, service, tax, rounding, roundingStep: settings.roundingStep, total,
       tip: input.tip, totalPaid: cents(total + input.tip), change: cents(payments.reduce((s, p) => s + (p.change ?? 0), 0)), payments,
       status: "Paid", cancellation: null, copies: 1,
     };

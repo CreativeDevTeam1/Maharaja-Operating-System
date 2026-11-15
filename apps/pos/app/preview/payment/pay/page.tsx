@@ -3,9 +3,34 @@
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Banknote, CheckCircle2, ChevronRight, CreditCard, ReceiptText, Smartphone, TicketPercent, Wallet, X } from "lucide-react";
+import { BadgePercent, Banknote, CheckCircle2, ChevronRight, CreditCard, ReceiptText, Smartphone, TicketPercent, Wallet, X } from "lucide-react";
 import { ApiError } from "@maharaja/api/errors";
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, EmptyState, ErrorState, Input, Label, Separator, Skeleton } from "@maharaja/ui";
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  EmptyState,
+  ErrorState,
+  Input,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Separator,
+  Skeleton,
+} from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import { PreviewPage } from "@/components/preview-page";
 import { diningApi, type Check } from "@/lib/dining-api";
@@ -47,6 +72,9 @@ function Row({ label, value, strong, muted }: { label: string; value: string; st
     </div>
   );
 }
+
+/** The same reasons as the order discount (approval-dialog), so a discount reads the same everywhere. */
+const DISCOUNT_REASONS = ["customerChange", "kitchenError", "wrongEntry", "goodwill", "other"] as const;
 
 /** The screen's lower-case method to the API's. */
 const apiMethod = (m: PaymentMethod) => (m === "cash" ? "Cash" : m === "card" ? "Card" : "Wallet");
@@ -130,6 +158,12 @@ function PayCheck({ orderId }: { orderId: string }) {
   const [code, setCode] = React.useState("");
   const [couponError, setCouponError] = React.useState<string | null>(null);
   const [checking, setChecking] = React.useState(false);
+  /** POS-6.7: a manager's manual discount, taken off the items like a coupon. */
+  const [manual, setManual] = React.useState<{ amount: number; reason: string } | null>(null);
+  const [discounting, setDiscounting] = React.useState(false);
+  const [discountRaw, setDiscountRaw] = React.useState("");
+  const [discountReason, setDiscountReason] = React.useState("");
+  const [discountError, setDiscountError] = React.useState<string | null>(null);
   const [tipChoice, setTipChoice] = React.useState<TipChoice>("none");
   const [tipRaw, setTipRaw] = React.useState("");
   const [payments, setPayments] = React.useState<Payment[]>([]);
@@ -175,7 +209,9 @@ function PayCheck({ orderId }: { orderId: string }) {
     return <EmptyState className="rounded-xl border bg-card p-10" icon={ReceiptText} title={t("payment.pay.notPrinted")} description={t("payment.pay.emptyDesc")} action={backToList} />;
   }
 
-  const base = billWithDiscount(bill, coupon?.discount ?? 0, roundingStep);
+  const base = billWithDiscount(bill, cents((coupon?.discount ?? 0) + (manual?.amount ?? 0)), roundingStep);
+  /** What a manual discount can still take off: the items, less the coupon. */
+  const discountRoom = cents(bill.subtotal - (coupon?.discount ?? 0));
   // a percentage tip is rounded to the whole pound
   const tip = tipChoice === "none" ? 0 : tipChoice === "custom" ? (parseAmount(tipRaw) ?? 0) : Math.round((base.total * Number(tipChoice)) / 100);
   const tipError = tipChoice === "custom" && tipRaw.trim() && parseAmount(tipRaw) === null ? t("payment.pay.badAmount") : tip > base.total ? t("payment.pay.tipTooBig") : null;
@@ -189,7 +225,8 @@ function PayCheck({ orderId }: { orderId: string }) {
   const locked = payments.length > 0;
   const net = cents(base.subtotal - base.discount);
   const serviceRate = net ? Math.round((base.service / net) * 100) : 0;
-  const vatRate = net + base.service ? Math.round((base.tax / (net + base.service)) * 100) : 0;
+  const itemRates = [...new Set(bill.lines.map((l) => l.taxRatePercent))];
+  const vatRate = itemRates.length === 1 ? itemRates[0] : net + base.service ? Math.round((base.tax / (net + base.service)) * 100) : 0;
   const lineName = (l: Check["lines"][number]) => {
     const size = language === "ar" ? l.sizeNameAr : l.sizeNameEn;
     return `${language === "ar" ? l.itemNameAr : l.itemNameEn}${size ? ` · ${size}` : ""}`;
@@ -200,7 +237,12 @@ function PayCheck({ orderId }: { orderId: string }) {
     if (!typed) return setCouponError(t("payment.coupon.empty"));
     setChecking(true);
     try {
-      setCoupon(await paymentApi.checkCoupon(bill.id, typed));
+      const checked = await paymentApi.checkCoupon(bill.id, typed);
+      if (manual && checked.discount + manual.amount >= bill.subtotal) {
+        setCouponError(t("payment.pay.discountTooBig", { amount: money(bill.subtotal) }));
+        return;
+      }
+      setCoupon(checked);
       setCode("");
       setCouponError(null);
     } catch (e) {
@@ -222,7 +264,7 @@ function PayCheck({ orderId }: { orderId: string }) {
         bill.id,
         {
           couponCode: coupon?.code ?? null,
-          manualDiscount: null,
+          manualDiscount: manual,
           tip: tipTaken,
           payments: list.map((p) => ({ method: apiMethod(p.method), amount: p.amount, received: p.received, reference: p.ref })),
         },
@@ -234,6 +276,23 @@ function PayCheck({ orderId }: { orderId: string }) {
     } finally {
       setIssuing(false);
     }
+  }
+
+  function openDiscount() {
+    setDiscountRaw(manual ? manual.amount.toFixed(2) : "");
+    setDiscountReason(manual?.reason ?? "");
+    setDiscountError(null);
+    setDiscounting(true);
+  }
+
+  function applyDiscount() {
+    const amount = parseAmount(discountRaw);
+    if (amount === null || amount <= 0) return setDiscountError(t("payment.pay.badAmount"));
+    // a bill brought to 0 can't be paid; giving the whole bill away is cancelling it, not a discount
+    if (amount >= discountRoom) return setDiscountError(t("payment.pay.discountTooBig", { amount: money(discountRoom) }));
+    if (!discountReason) return setDiscountError(t("approval.needReason"));
+    setManual({ amount: cents(amount), reason: discountReason });
+    setDiscounting(false);
   }
 
   function addPayment(p: Payment) {
@@ -342,6 +401,22 @@ function PayCheck({ orderId }: { orderId: string }) {
             <p className={cn("text-xs", couponError ? "font-medium text-destructive" : "text-muted-foreground")}>{couponError ?? t("payment.pay.couponHint")}</p>
           </div>
 
+          {/* POS-6.7 manual discount: no approval step, the server checks the user may give one */}
+          {manual ? (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-success/30 bg-success/[0.06] px-3 py-2">
+              <span className="text-sm">
+                <span className="font-semibold">{t("payment.pay.discount")}</span> · {money(manual.amount)} · {t(`approval.reason.${manual.reason}`)}
+              </span>
+              <Button variant="ghost" className={touch.control} disabled={locked} onClick={() => setManual(null)} aria-label={t("payment.pay.discountRemove")}>
+                <X /> {t("payment.pay.remove")}
+              </Button>
+            </div>
+          ) : (
+            <Button variant="outline" className={touch.comfortable} disabled={locked} onClick={openDiscount}>
+              <BadgePercent /> {t("payment.pay.discount")}
+            </Button>
+          )}
+
           {/* POS-6.6 tip */}
           <div className="space-y-2">
             <Label>{t("payment.pay.tip")}</Label>
@@ -380,7 +455,8 @@ function PayCheck({ orderId }: { orderId: string }) {
 
           <div className="space-y-1.5">
             <Row label={t("payment.receipt.subtotal")} value={money(base.subtotal)} />
-            {coupon ? <Row label={t("payment.receipt.coupon", { code: coupon.code })} value={money(-base.discount)} /> : null}
+            {coupon ? <Row label={t("payment.receipt.coupon", { code: coupon.code })} value={money(-coupon.discount)} /> : null}
+            {manual ? <Row label={t("payment.receipt.manualDiscount", { reason: t(`approval.reason.${manual.reason}`) })} value={money(-manual.amount)} /> : null}
             {base.service ? <Row label={t("payment.receipt.service", { rate: serviceRate })} value={money(base.service)} /> : null}
             <Row label={t("payment.receipt.vat", { rate: vatRate })} value={money(base.tax)} />
             {/* POS-6.4: the rounding is its own line, and says the rule */}
@@ -565,6 +641,72 @@ function PayCheck({ orderId }: { orderId: string }) {
           )}
         </CardContent>
       </Card>
+
+      <Dialog open={discounting} onOpenChange={setDiscounting}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("payment.pay.discountTitle")}</DialogTitle>
+            <DialogDescription>{t("payment.pay.discountDesc")}</DialogDescription>
+          </DialogHeader>
+          <form
+            id="discount-form"
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              applyDiscount();
+            }}
+          >
+            <div className="space-y-1.5">
+              <Label htmlFor="discount-amount">{t("payment.pay.discountAmount")}</Label>
+              <Input
+                id="discount-amount"
+                dir="ltr"
+                inputMode="decimal"
+                className={cn("max-w-40", touch.comfortable)}
+                placeholder="0.00"
+                value={discountRaw}
+                onChange={(e) => {
+                  setDiscountRaw(e.target.value);
+                  setDiscountError(null);
+                }}
+              />
+              <p className="text-xs text-muted-foreground">{t("payment.pay.discountHint", { amount: money(discountRoom) })}</p>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="discount-reason">{t("approval.reason")}</Label>
+              <Select
+                value={discountReason}
+                onValueChange={(v) => {
+                  setDiscountReason(v);
+                  setDiscountError(null);
+                }}
+              >
+                <SelectTrigger id="discount-reason" className={`${touch.comfortable} data-[size=default]:h-12`}>
+                  <SelectValue placeholder={t("approval.reasonPlaceholder")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {DISCOUNT_REASONS.map((r) => (
+                    <SelectItem key={r} value={r}>
+                      {t(`approval.reason.${r}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {discountError ? <p className="text-sm font-medium text-destructive">{discountError}</p> : null}
+          </form>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline" className={touch.control}>
+                {t("common.cancel")}
+              </Button>
+            </DialogClose>
+            <Button type="submit" form="discount-form" className={touch.control}>
+              {t("payment.pay.discountApply")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

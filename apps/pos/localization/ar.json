@@ -1401,5 +1401,14 @@
   "payment.pay.alreadyPaidDesc": "إيصاله موجود في إيصالات اليوم.",
   "payment.pay.notPrinted": "لم يُطبع هذا الشيك بعد",
   "payment.pay.issuing": "جارٍ إصدار الإيصال…",
-  "payment.pay.issueFailed": "لم يصدر الإيصال. المبالغ ما زالت على الشاشة: حاول مرة أخرى، أو تراجع عنها."
+  "payment.pay.issueFailed": "لم يصدر الإيصال. المبالغ ما زالت على الشاشة: حاول مرة أخرى، أو تراجع عنها.",
+  "payment.pay.discount": "خصم يدوي",
+  "payment.pay.discountTitle": "إضافة خصم",
+  "payment.pay.discountDesc": "يُخصم من الأصناف قبل الخدمة والضريبة، مثل الكوبون. المدير فقط يمكنه إعطاء خصم.",
+  "payment.pay.discountAmount": "المبلغ (ج.م.)",
+  "payment.pay.discountHint": "أقل من {amount}: قيمة الأصناف بعد الكوبون إن وُجد. لا يمكن أن يصبح الحساب صفراً.",
+  "payment.pay.discountTooBig": "يجب أن يكون الخصم أقل من قيمة الأصناف ({amount}).",
+  "payment.pay.discountApply": "تطبيق الخصم",
+  "payment.pay.discountRemove": "إزالة الخصم اليدوي",
+  "payment.receipt.manualDiscount": "خصم · {reason}"
 }
