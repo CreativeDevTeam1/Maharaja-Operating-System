@@ -27,7 +27,7 @@ import { PreviewPage } from "@/components/preview-page";
 import { paymentApi, type Receipt as ReceiptRecord } from "@/lib/payment-api";
 import { touch } from "@/lib/touch";
 import { usePosTranslation } from "@/lib/use-pos-translation";
-import { Receipt, useClock, type ReceiptCopy } from "../_parts";
+import { Receipt, useClock, useMoney, type ReceiptCopy } from "../_parts";
 
 /* ------------------------------------------------------------------ */
 /* POS-6.3 Receipt and invoice numbering, 6.4 rounding on the receipt. */
@@ -42,6 +42,7 @@ const REPRINT_REASONS = ["guestAsked", "paperJam", "lost"] as const;
 function ReceiptScreen() {
   const { t } = usePosTranslation();
   const clock = useClock();
+  const money = useMoney();
   const { session } = useSession();
   const id = useSearchParams().get("id");
   /** undefined while loading, null when there is no receipt to show. */
@@ -128,10 +129,12 @@ function ReceiptScreen() {
               </p>
               <p className="text-muted-foreground">{t("payment.receiptPage.invoiceNoDesc")}</p>
             </div>
-            <div>
-              <p className="font-semibold">{t("payment.receiptPage.roundingTitle")}</p>
-              <p className="text-muted-foreground">{t("payment.receiptPage.roundingDesc")}</p>
-            </div>
+            {shown.roundingStep > 0 ? (
+              <div>
+                <p className="font-semibold">{t("payment.receiptPage.roundingTitle")}</p>
+                <p className="text-muted-foreground">{t("payment.receiptPage.roundingDesc", { step: money(shown.roundingStep) })}</p>
+              </div>
+            ) : null}
           </CardContent>
         </Card>
 

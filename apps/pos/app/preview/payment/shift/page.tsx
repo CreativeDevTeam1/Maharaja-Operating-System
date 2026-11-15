@@ -292,7 +292,7 @@ function ShiftScreen() {
           <Row label={t("payment.method.card")} value={money(totals.card)} />
           <Row label={t("payment.method.wallet")} value={money(totals.wallet)} />
           <Row label={t("payment.shift.tipsCash")} value={money(totals.cashTips)} />
-          <Row label={t("payment.shift.refundsCash", { n: totals.cancelledReceipts })} value={money(totals.cashRefunds ? -totals.cashRefunds : 0)} />
+          <Row label={t("payment.shift.refundsCash", { n: totals.cashRefundReceipts })} value={money(totals.cashRefunds ? -totals.cashRefunds : 0)} />
           <Separator />
           {/* POS-6.6: every tip on the shift, whatever the method */}
           <Row label={t("payment.shift.tipsTotal")} value={money(totals.tips)} strong />
@@ -323,7 +323,7 @@ function ShiftScreen() {
               <Row label={t("payment.shift.startedWith")} value={money(open.openingCash)} />
               <Row label={t("payment.shift.cashSales")} value={money(totals.cashSales)} />
               <Row label={t("payment.shift.tipsCash")} value={money(totals.cashTips)} />
-              <Row label={t("payment.shift.refundsCash", { n: totals.cancelledReceipts })} value={money(totals.cashRefunds ? -totals.cashRefunds : 0)} />
+              <Row label={t("payment.shift.refundsCash", { n: totals.cashRefundReceipts })} value={money(totals.cashRefunds ? -totals.cashRefunds : 0)} />
               <Separator />
               <Row label={t("payment.shift.expected")} value={money(expected)} strong />
             </div>

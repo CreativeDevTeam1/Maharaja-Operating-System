@@ -1,6 +1,7 @@
 import { ApiError } from "@maharaja/api/errors";
 import { BrowserSessionStorage } from "@maharaja/auth";
-import { diningApi } from "./dining-api";
+import { diningApi, type Check } from "./dining-api";
+import { menuApi } from "./menu-api";
 import type { PrintJob } from "./printing-api";
 
 /**
@@ -29,6 +30,8 @@ export type ShiftTotals = {
   cashTips: number;
   /** Cash given back on cancelled receipts. */
   cashRefunds: number;
+  /** How many cancelled receipts gave cash back (a card or wallet refund doesn't touch the drawer). */
+  cashRefundReceipts: number;
   card: number;
   wallet: number;
   /** All tips on the shift, whatever the method (POS-6.6 shift tip total). */
@@ -119,6 +122,8 @@ export type Receipt = {
   service: number;
   tax: number;
   rounding: number;
+  /** The branch rounding step the bill was rounded to (0 = no rounding), printed next to the rounding line. */
+  roundingStep: number;
   /** The bill: items, service and VAT, rounded. */
   total: number;
   tip: number;
@@ -156,19 +161,17 @@ const ITEMS = {
   naan: ["Garlic naan", "خبز نان بالثوم", 25],
   lassi: ["Mango lassi", "لاسي مانجو", 55],
 } as const;
-const todayAt = (hhmm: string) => {
-  const d = new Date();
-  d.setHours(Number(hhmm.slice(0, 2)), Number(hhmm.slice(3)), 0, 0);
-  return d.toISOString();
-};
+/** The sample shift opened 4 hours ago; its receipts fall between then and now. */
+const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+const SAMPLE_SHIFT_ID = "sample-shift";
 
 function sample(
   n: number,
-  time: string,
+  ago: number,
   order: { channel: string; number: string; table?: string },
   items: [number, keyof typeof ITEMS][],
   methods: PaymentMethod[],
-  extra: { couponCode?: string; tip?: number; cashReceived?: number; cancelled?: { reason: string; time: string } } = {},
+  extra: { couponCode?: string; tip?: number; cashReceived?: number; cancelled?: { reason: string; ago: number } } = {},
 ): Receipt {
   const lines: ReceiptLine[] = items.map(([quantity, key]) => {
     const [en, ar, unitPrice] = ITEMS[key];
@@ -195,27 +198,34 @@ function sample(
   return {
     id: `sample-${n}`, receiptNumber: `R-000${n}`, taxInvoiceNumber: `EG-BR014-2026-00${n + 4114}`,
     orderId: `sample-order-${order.number}`, orderNumber: order.number, channel: order.channel, table: order.table ?? null,
-    waiterName: order.channel === "DineIn" ? "Omar Khaled" : null, cashierName: "Ahmed Samir", shiftId: "", issuedAtUtc: todayAt(time),
-    lines, subtotal, couponCode: extra.couponCode ?? null, discount, service, tax, rounding: cents(total - before), total, tip, totalPaid: due,
+    waiterName: order.channel === "DineIn" ? "Omar Khaled" : null, cashierName: "Ahmed Samir", shiftId: SAMPLE_SHIFT_ID, issuedAtUtc: minutesAgo(ago),
+    lines, subtotal, couponCode: extra.couponCode ?? null, discount, service, tax, rounding: cents(total - before), roundingStep: 0.5, total, tip, totalPaid: due,
     change: cents(payments.reduce((s, p) => s + (p.change ?? 0), 0)), payments,
     status: extra.cancelled ? "Cancelled" : "Paid",
-    cancellation: extra.cancelled ? { reason: extra.cancelled.reason, note: null, cancelledByName: "Ahmed Samir", cancelledAtUtc: todayAt(extra.cancelled.time) } : null,
+    cancellation: extra.cancelled ? { reason: extra.cancelled.reason, note: null, cancelledByName: "Ahmed Samir", cancelledAtUtc: minutesAgo(extra.cancelled.ago) } : null,
     copies: 1,
   };
 }
 
 const SAMPLES: Receipt[] = [
-  sample(457, "14:32", { channel: "DineIn", number: "1042", table: "7" }, [[1, "butter"], [2, "tikka"], [3, "naan"], [2, "lassi"]], ["Cash"], { couponCode: "WELCOME10", tip: 20, cashReceived: 1000 }),
-  sample(456, "13:20", { channel: "DineIn", number: "1041", table: "1" }, [[1, "biryani"], [1, "tikka"], [2, "lassi"]], ["Card", "Cash"]),
-  sample(455, "12:05", { channel: "DineIn", number: "1040", table: "5" }, [[3, "butter"], [4, "naan"], [3, "lassi"]], ["Cash"]),
-  sample(454, "10:30", { channel: "Delivery", number: "1039" }, [[2, "tikka"]], ["Wallet"]),
-  sample(453, "09:12", { channel: "Takeaway", number: "1038" }, [[1, "biryani"], [2, "naan"]], ["Card"]),
-  sample(452, "08:41", { channel: "DineIn", number: "1036", table: "3" }, [[2, "butter"], [1, "naan"]], ["Cash"], { cancelled: { reason: "duplicate", time: "09:05" } }),
+  sample(457, 12, { channel: "DineIn", number: "1042", table: "7" }, [[1, "butter"], [2, "tikka"], [3, "naan"], [2, "lassi"]], ["Cash"], { couponCode: "WELCOME10", tip: 20, cashReceived: 1000 }),
+  sample(456, 45, { channel: "DineIn", number: "1041", table: "1" }, [[1, "biryani"], [1, "tikka"], [2, "lassi"]], ["Card", "Cash"]),
+  sample(455, 80, { channel: "DineIn", number: "1040", table: "5" }, [[3, "butter"], [4, "naan"], [3, "lassi"]], ["Cash"]),
+  sample(454, 125, { channel: "Delivery", number: "1039" }, [[2, "tikka"]], ["Wallet"]),
+  sample(453, 170, { channel: "Takeaway", number: "1038" }, [[1, "biryani"], [2, "naan"]], ["Card"]),
+  sample(452, 200, { channel: "DineIn", number: "1036", table: "3" }, [[2, "butter"], [1, "naan"]], ["Cash"], { cancelled: { reason: "duplicate", ago: 190 } }),
 ];
 
-const mock = { shift: null as Shift | null, receipts: [...SAMPLES], next: 458 };
 /** The signed-in user, as the server will know them from the token. */
 const me = () => new BrowserSessionStorage().read()?.user ?? { id: "", name: "" };
+
+/** The mock starts mid-day: a shift opened 4 hours ago with 500 EGP, holding the six design receipts. */
+const SAMPLE_SHIFT: Shift = {
+  id: SAMPLE_SHIFT_ID, drawerName: "Till 1", cashierUserId: "", cashierName: "", status: "Open", openedAtUtc: minutesAgo(240),
+  openingCash: 500, expectedCash: 500, totals: { receipts: 0, cancelledReceipts: 0, cashSales: 0, cashTips: 0, cashRefunds: 0, cashRefundReceipts: 0, card: 0, wallet: 0, tips: 0 },
+  closedAtUtc: null, countedCash: null, difference: null, differenceReason: null, differenceNote: null, closedByName: null,
+};
+const mock = { shift: SAMPLE_SHIFT as Shift | null, receipts: [...SAMPLES], next: 458, paid: new Set<string>() };
 
 function shiftWithTotals(shift: Shift): Shift {
   if (shift.status === "Closed") return shift;
@@ -224,6 +234,8 @@ function shiftWithTotals(shift: Shift): Shift {
   const cancelled = mine.filter((r) => r.status === "Cancelled");
   const by = (list: Receipt[], method: PaymentMethod) => cents(list.flatMap((r) => r.payments).filter((p) => p.method === method).reduce((s, p) => s + p.amount, 0));
   const cashTips = cents(paid.filter((r) => r.payments.some((p) => p.method === "Cash")).reduce((s, r) => s + r.tip, 0));
+  // the sample shift belongs to whoever is signed in
+  if (!shift.cashierName) Object.assign(shift, { cashierUserId: me().id, cashierName: me().name });
   const totals: ShiftTotals = {
     receipts: mine.length,
     cancelledReceipts: cancelled.length,
@@ -231,6 +243,7 @@ function shiftWithTotals(shift: Shift): Shift {
     cashSales: cents(by(mine, "Cash") - cashTips),
     cashTips,
     cashRefunds: by(cancelled, "Cash"),
+    cashRefundReceipts: cancelled.filter((r) => r.payments.some((p) => p.method === "Cash")).length,
     card: by(paid, "Card"),
     wallet: by(paid, "Wallet"),
     tips: cents(paid.reduce((s, r) => s + r.tip, 0)),
@@ -253,6 +266,25 @@ function getMockReceipt(id: string) {
   return receipt;
 }
 
+/**
+ * The bill after a coupon or a discount, shown before paying. Service and VAT shrink in step with the
+ * items and the total is rounded again to the branch rounding step (settings, 0 = none), the same rule
+ * the server uses for the check; the server works it out again when the check is paid.
+ */
+export function billWithDiscount(check: Check, discount: number, roundingStep: number) {
+  const round = (n: number) => Math.round(n * 100) / 100;
+  if (!discount) return { subtotal: check.subtotal, discount: 0, service: check.service, tax: check.tax, rounding: check.rounding, total: check.total };
+  const factor = check.subtotal ? (check.subtotal - discount) / check.subtotal : 0;
+  const service = round(check.service * factor);
+  const tax = round(check.tax * factor);
+  const before = round(check.subtotal - discount + service + tax);
+  const total = roundingStep > 0 ? round(Math.round(before / roundingStep) * roundingStep) : before;
+  return { subtotal: check.subtotal, discount, service, tax, rounding: round(total - before), total };
+}
+
+/** A printed check waiting to be paid, as the payment screen lists it. */
+export type PayableCheck = { orderId: string; number: string; table: string; total: number; waiterName: string };
+
 export const paymentApi = {
   /** null when the signed-in cashier has no open shift. Real: GET /pos/shifts/current */
   currentShift: async (): Promise<Shift | null> => {
@@ -264,11 +296,9 @@ export const paymentApi = {
     await wait();
     mock.shift = {
       id: crypto.randomUUID(), drawerName: "Till 1", cashierUserId: me().id, cashierName: me().name, status: "Open", openedAtUtc: new Date().toISOString(),
-      openingCash, expectedCash: openingCash, totals: { receipts: 0, cancelledReceipts: 0, cashSales: 0, cashTips: 0, cashRefunds: 0, card: 0, wallet: 0, tips: 0 },
+      openingCash, expectedCash: openingCash, totals: { receipts: 0, cancelledReceipts: 0, cashSales: 0, cashTips: 0, cashRefunds: 0, cashRefundReceipts: 0, card: 0, wallet: 0, tips: 0 },
       closedAtUtc: null, countedCash: null, difference: null, differenceReason: null, differenceNote: null, closedByName: null,
     };
-    const shiftId = mock.shift.id;
-    mock.receipts.forEach((r) => (r.shiftId ||= shiftId));
     return shiftWithTotals(mock.shift);
   },
   /** Real: POST /pos/shifts/{id}/close */
@@ -281,6 +311,21 @@ export const paymentApi = {
     return closed;
   },
 
+  /**
+   * Printed checks on the tables, waiting to be paid. Read from the real floor map (diningApi.map);
+   * the mock also hides the checks it has already paid, since the real ones stay Printed until E6 lands.
+   */
+  payableChecks: async (): Promise<PayableCheck[]> => {
+    const map = await diningApi.map();
+    return map.tables.flatMap((table) =>
+      table.checks
+        .filter((c) => c.status === "Printed" && !mock.paid.has(c.orderId))
+        .map((c) => ({ orderId: c.orderId, number: c.number, table: table.number, total: c.total, waiterName: c.waiterName })),
+    );
+  },
+  /** True when the mock has already paid this check (the real check shows Paid once E6 lands). */
+  isPaid: (orderId: string) => mock.paid.has(orderId),
+
   /** Real: POST /pos/orders/{id}/coupon-check { code } */
   checkCoupon: async (orderId: string, code: string): Promise<CouponCheck> => {
     const check = await diningApi.get(orderId);
@@ -289,14 +334,11 @@ export const paymentApi = {
   /** Pays the check in full and issues the receipt; the key makes a retry safe (no double charge). Real: POST /pos/orders/{id}/pay */
   pay: async (orderId: string, input: PayInput, idempotencyKey: string): Promise<Receipt> => {
     void idempotencyKey;
-    const check = await diningApi.get(orderId);
+    const [check, settings] = await Promise.all([diningApi.get(orderId), menuApi.getSettings()]);
     await wait();
+    if (mock.paid.has(orderId)) throw new ApiError("This check is already paid.", 409, "ORDER_ALREADY_PAID");
     const discount = cents((input.couponCode ? findCoupon(input.couponCode, check.subtotal).discount : 0) + (input.manualDiscount?.amount ?? 0));
-    const factor = check.subtotal ? (check.subtotal - discount) / check.subtotal : 0;
-    const service = cents(check.service * factor);
-    const tax = cents(check.tax * factor);
-    const before = cents(check.subtotal - discount + service + tax);
-    const total = discount ? cents(Math.round(before * 2) / 2) : check.total;
+    const { service, tax, rounding, total } = billWithDiscount(check, discount, settings.roundingStep);
     const payments: ReceiptPayment[] = input.payments.map((p) => ({
       method: p.method, amount: p.amount, received: p.method === "Cash" ? (p.received ?? p.amount) : null,
       change: p.method === "Cash" ? cents((p.received ?? p.amount) - p.amount) : null, reference: p.reference ?? null,
@@ -307,11 +349,12 @@ export const paymentApi = {
       orderId: check.id, orderNumber: check.number, channel: check.channel, table: check.table, waiterName: check.waiterName, cashierName: me().name,
       shiftId: mock.shift?.id ?? "", issuedAtUtc: new Date().toISOString(),
       lines: check.lines.map((l) => ({ itemNameEn: l.itemNameEn, itemNameAr: l.itemNameAr, sizeNameEn: l.sizeNameEn, sizeNameAr: l.sizeNameAr, quantity: l.quantity, unitPrice: l.unitPrice, total: cents(l.quantity * l.unitPrice) })),
-      subtotal: check.subtotal, couponCode: input.couponCode, discount, service, tax, rounding: discount ? cents(total - before) : check.rounding, total,
+      subtotal: check.subtotal, couponCode: input.couponCode, discount, service, tax, rounding, roundingStep: settings.roundingStep, total,
       tip: input.tip, totalPaid: cents(total + input.tip), change: cents(payments.reduce((s, p) => s + (p.change ?? 0), 0)), payments,
       status: "Paid", cancellation: null, copies: 1,
     };
     mock.receipts.unshift(receipt);
+    mock.paid.add(orderId);
     return receipt;
   },
 

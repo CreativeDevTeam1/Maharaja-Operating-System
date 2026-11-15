@@ -298,7 +298,7 @@ export function Receipt({ receipt, copy, className }: { receipt: ReceiptRecord; 
         {receipt.service ? row(t("payment.receipt.service", { rate: serviceRate }), money(receipt.service)) : null}
         {row(t("payment.receipt.vat", { rate: vatRate }), money(receipt.tax))}
         {/* POS-6.4: rounding is its own line, with the rule it follows */}
-        {receipt.rounding !== 0 ? row(t("payment.receipt.rounding", { step: money(ROUNDING_STEP) }), money(receipt.rounding)) : null}
+        {receipt.rounding !== 0 ? row(t("payment.receipt.rounding", { step: money(receipt.roundingStep) }), money(receipt.rounding)) : null}
         {row(t("payment.receipt.total"), money(receipt.total), true)}
         {receipt.tip > 0 ? row(t("payment.receipt.tip"), money(receipt.tip)) : null}
         {receipt.tip > 0 ? row(t("payment.receipt.totalPaid"), money(receipt.totalPaid), true) : null}
