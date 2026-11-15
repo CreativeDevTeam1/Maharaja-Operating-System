@@ -30,6 +30,7 @@ import {
   SelectValue,
   Separator,
   Skeleton,
+  Textarea,
 } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import { PreviewPage } from "@/components/preview-page";
@@ -159,10 +160,11 @@ function PayCheck({ orderId }: { orderId: string }) {
   const [couponError, setCouponError] = React.useState<string | null>(null);
   const [checking, setChecking] = React.useState(false);
   /** POS-6.7: a manager's manual discount, taken off the items like a coupon. */
-  const [manual, setManual] = React.useState<{ amount: number; reason: string } | null>(null);
+  const [manual, setManual] = React.useState<{ amount: number; reason: string; note: string | null } | null>(null);
   const [discounting, setDiscounting] = React.useState(false);
   const [discountRaw, setDiscountRaw] = React.useState("");
   const [discountReason, setDiscountReason] = React.useState("");
+  const [discountNote, setDiscountNote] = React.useState("");
   const [discountError, setDiscountError] = React.useState<string | null>(null);
   const [tipChoice, setTipChoice] = React.useState<TipChoice>("none");
   const [tipRaw, setTipRaw] = React.useState("");
@@ -281,6 +283,7 @@ function PayCheck({ orderId }: { orderId: string }) {
   function openDiscount() {
     setDiscountRaw(manual ? manual.amount.toFixed(2) : "");
     setDiscountReason(manual?.reason ?? "");
+    setDiscountNote(manual?.note ?? "");
     setDiscountError(null);
     setDiscounting(true);
   }
@@ -291,7 +294,9 @@ function PayCheck({ orderId }: { orderId: string }) {
     // a bill brought to 0 can't be paid; giving the whole bill away is cancelling it, not a discount
     if (amount >= discountRoom) return setDiscountError(t("payment.pay.discountTooBig", { amount: money(discountRoom) }));
     if (!discountReason) return setDiscountError(t("approval.needReason"));
-    setManual({ amount: cents(amount), reason: discountReason });
+    // the same rule as closing a shift and cancelling a receipt: "Other" says what happened
+    if (discountReason === "other" && !discountNote.trim()) return setDiscountError(t("payment.receipts.needNote"));
+    setManual({ amount: cents(amount), reason: discountReason, note: discountReason === "other" ? discountNote.trim() : null });
     setDiscounting(false);
   }
 
@@ -406,6 +411,7 @@ function PayCheck({ orderId }: { orderId: string }) {
             <div className="flex items-center justify-between gap-2 rounded-xl border border-success/30 bg-success/[0.06] px-3 py-2">
               <span className="text-sm">
                 <span className="font-semibold">{t("payment.pay.discount")}</span> · {money(manual.amount)} · {t(`approval.reason.${manual.reason}`)}
+                {manual.note ? `: ${manual.note}` : ""}
               </span>
               <Button variant="ghost" className={touch.control} disabled={locked} onClick={() => setManual(null)} aria-label={t("payment.pay.discountRemove")}>
                 <X /> {t("payment.pay.remove")}
@@ -693,6 +699,21 @@ function PayCheck({ orderId }: { orderId: string }) {
                 </SelectContent>
               </Select>
             </div>
+            {discountReason === "other" ? (
+              <div className="space-y-1.5">
+                <Label htmlFor="discount-note">{t("payment.receipts.noteRequired")}</Label>
+                <Textarea
+                  id="discount-note"
+                  rows={2}
+                  maxLength={200}
+                  value={discountNote}
+                  onChange={(e) => {
+                    setDiscountNote(e.target.value);
+                    setDiscountError(null);
+                  }}
+                />
+              </div>
+            ) : null}
             {discountError ? <p className="text-sm font-medium text-destructive">{discountError}</p> : null}
           </form>
           <DialogFooter>

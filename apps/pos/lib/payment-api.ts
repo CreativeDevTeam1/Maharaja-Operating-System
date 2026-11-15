@@ -83,7 +83,7 @@ export type PaymentInput = { method: PaymentMethod; amount: number; received?: n
 export type PayInput = {
   couponCode: string | null;
   /** A manual discount; only a user with the discount permission (a manager) can send one. */
-  manualDiscount: { amount: number; reason: string } | null;
+  manualDiscount: { amount: number; reason: string; note?: string | null } | null;
   tip: number;
   payments: PaymentInput[];
 };
@@ -121,7 +121,7 @@ export type Receipt = {
   /** Everything taken off the items: the coupon plus any manual discount. */
   discount: number;
   /** A manager's manual discount, part of `discount`, with its reason code; null when there is none. */
-  manualDiscount: { amount: number; reason: string } | null;
+  manualDiscount: { amount: number; reason: string; note?: string | null } | null;
   service: number;
   tax: number;
   rounding: number;
