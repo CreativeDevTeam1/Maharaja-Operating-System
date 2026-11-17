@@ -1,5 +1,7 @@
 import { ApiError } from "@maharaja/api/errors";
 import { BrowserSessionStorage } from "@maharaja/auth";
+import { diningApi } from "./dining-api";
+import { paymentApi } from "./payment-api";
 import type { PrintJob } from "./printing-api";
 
 /**
@@ -134,10 +136,6 @@ const mock = {
     { id: "e1", category: "Utilities", amount: 350, note: "Two gas cylinders for the kitchen", fileName: "gas-invoice.jpg", byName: MANAGER, atUtc: minutesAgo(300) },
     { id: "e2", category: "Supplies", amount: 120, note: "Cleaning supplies", fileName: "cleaning-receipt.jpg", byName: MANAGER, atUtc: minutesAgo(210) },
   ] as Expense[],
-  openChecks: [
-    { orderId: "sample-1046", number: "1046", table: "3", total: 412.5 },
-    { orderId: "sample-1047", number: "1047", table: "8", total: 189 },
-  ] as OpenCheck[],
   shifts: [{ id: "s1", drawerName: "Till 1", cashierName: CASHIER, closedAtUtc: minutesAgo(60), difference: 0 }] as ShiftLine[],
   closed: null as DayClose | null,
 };
@@ -156,6 +154,19 @@ function safeNow(): Safe {
     totalOut: cents(mock.moves.filter((m) => m.amount < 0).reduce((s, m) => s - m.amount, 0)),
     movements,
   };
+}
+
+/**
+ * Checks still open on the tables, read from the real floor map (diningApi.map). The mock also leaves
+ * out the checks the E6 mock has paid, since the real ones stay Printed until E6 lands.
+ */
+async function openChecks(): Promise<OpenCheck[]> {
+  const map = await diningApi.map();
+  return map.tables.flatMap((table) =>
+    table.checks
+      .filter((c) => c.status !== "Paid" && c.status !== "Voided" && !paymentApi.isPaid(c.orderId))
+      .map((c) => ({ orderId: c.orderId, number: c.number, table: table.number, total: c.total })),
+  );
 }
 
 function ensureOpen() {
@@ -198,14 +209,14 @@ export const dayApi = {
 
   /** Real: GET /pos/day-close/today */
   getDayClose: async (): Promise<DayCloseStatus> => {
-    await wait();
-    return { businessDate: new Date().toISOString().slice(0, 10), openChecks: [...mock.openChecks], shifts: [...mock.shifts], expectedSafe: balance(), closed: mock.closed };
+    const checks = await openChecks();
+    return { businessDate: new Date().toISOString().slice(0, 10), openChecks: checks, shifts: [...mock.shifts], expectedSafe: balance(), closed: mock.closed };
   },
   /** Real: POST /pos/day-close */
   closeDay: async (input: DayCloseInput): Promise<DayClose> => {
-    await wait();
+    const checks = await openChecks();
     ensureOpen();
-    if (mock.openChecks.length || mock.shifts.some((s) => !s.closedAtUtc)) throw new ApiError("Close the open checks and shifts first.", 409, "DAY_HAS_OPEN_CHECKS_OR_SHIFTS");
+    if (checks.length || mock.shifts.some((s) => !s.closedAtUtc)) throw new ApiError("Close the open checks and shifts first.", 409, "DAY_HAS_OPEN_CHECKS_OR_SHIFTS");
     const expected = balance();
     mock.closed = {
       closedAtUtc: new Date().toISOString(), closedByName: me(), safeExpected: expected, safeCounted: input.safeCounted,

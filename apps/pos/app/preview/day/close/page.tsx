@@ -20,6 +20,7 @@ import {
   EmptyState,
   Input,
   Label,
+  notify,
   Select,
   SelectContent,
   SelectItem,
@@ -29,17 +30,20 @@ import {
   Skeleton,
   Textarea,
 } from "@maharaja/ui";
+import { ApiError } from "@maharaja/api/errors";
 import { cn } from "@maharaja/ui/lib/utils";
 import { PreviewPage } from "@/components/preview-page";
+import { dayApi, type DayCloseStatus, type DayReport } from "@/lib/day-api";
 import { touch } from "@/lib/touch";
 import { usePosTranslation } from "@/lib/use-pos-translation";
-import { cents, closeDay, dayTotals, OPEN_CHECKS, parseAmount, pick, safeBalance, SHIFTS, settleOpenChecks, StateView, useDay, useMoney, useScreenState } from "../_parts";
+import { useClock } from "../../payment/_parts";
+import { cents, parseAmount, StateView, useMoney } from "../_parts";
 
 /* ------------------------------------------------------------------ */
 /* POS-7.3 Day close and daily reset. A checklist: no open checks, no */
 /* open shifts, the safe counted. The day closes only when all three  */
-/* are done, and the screen says what starts over tomorrow.           */
-/* Demo data only.                                                    */
+/* are done, and the screen says what starts over tomorrow. The       */
+/* server says what is still open and closes the day.                 */
 /* ------------------------------------------------------------------ */
 
 const REASONS = ["countError", "notRecorded", "other"] as const;
@@ -75,8 +79,14 @@ function Check({ status, title, children }: { status: "done" | "blocked" | "todo
 function CloseScreen() {
   const { t, language } = usePosTranslation();
   const money = useMoney();
-  const state = useScreenState();
-  const day = useDay();
+  const clock = useClock();
+  /** undefined while loading. */
+  const [status, setStatus] = React.useState<DayCloseStatus | undefined>(undefined);
+  const [report, setReport] = React.useState<DayReport | undefined>(undefined);
+  const [loadError, setLoadError] = React.useState(false);
+  /** True once the day was closed from this screen, so it shows what starts over; opened already closed, it says so. */
+  const [justClosed, setJustClosed] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
   const [countedRaw, setCountedRaw] = React.useState("");
   const [reason, setReason] = React.useState("");
   const [note, setNote] = React.useState("");
@@ -84,10 +94,35 @@ function CloseScreen() {
   const diffLabel = (d: number) => (d === 0 ? t("payment.shift.matches") : t(d < 0 ? "payment.shift.short" : "payment.shift.over", { amount: money(Math.abs(d)) }));
   const date = new Date().toLocaleDateString(language === "ar" ? "ar-EG-u-nu-latn" : "en-GB", { weekday: "long", day: "numeric", month: "long" });
 
-  if (state === "loading") return <StateView state="loading" errorTitle="" loading={<Skeleton className="h-96 w-full max-w-3xl rounded-xl" />} />;
-  if (state === "error" || state === "denied") return <StateView state={state} errorTitle={t("day.close.errorTitle")} />;
+  const load = React.useCallback(() => {
+    setLoadError(false);
+    setStatus(undefined);
+    Promise.all([dayApi.getDayClose(), dayApi.getReport()]).then(
+      ([s, r]) => {
+        setStatus(s);
+        setReport(r);
+      },
+      () => setLoadError(true),
+    );
+  }, []);
+  React.useEffect(load, [load]);
+
+  /** Reads the checks, shifts and safe again, keeping what was typed. */
+  async function recheck() {
+    setBusy(true);
+    try {
+      setStatus(await dayApi.getDayClose());
+    } catch {
+      notify.error(t("state.errorDesc"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (loadError) return <StateView state="error" errorTitle={t("day.close.errorTitle")} onRetry={load} />;
+  if (!status || !report) return <StateView state="loading" errorTitle="" loading={<Skeleton className="h-96 w-full max-w-3xl rounded-xl" />} />;
   // the empty state of this screen: today is already closed
-  if (state === "empty")
+  if (status.closed && !justClosed)
     return (
       <EmptyState
         className="rounded-xl border bg-card p-10"
@@ -104,24 +139,41 @@ function CloseScreen() {
       />
     );
 
-  const expected = safeBalance();
+  const expected = status.expectedSafe;
   const counted = parseAmount(countedRaw);
   const diff = counted === null ? null : cents(counted - expected);
   const needsReason = diff !== null && diff !== 0;
   const countDone = counted !== null && (!needsReason || (reason !== "" && (reason !== "other" || note.trim() !== "")));
-  const openShifts = SHIFTS.filter((s) => !s.closedAt);
-  const checksDone = day.openChecks === 0;
+  const openShifts = status.shifts.filter((s) => !s.closedAtUtc);
+  const checksDone = status.openChecks.length === 0;
   const shiftsDone = openShifts.length === 0;
   const ready = checksDone && shiftsDone && countDone;
   const missing = [!checksDone && t("day.close.missing.checks"), !shiftsDone && t("day.close.missing.shifts"), !countDone && t("day.close.missing.count")].filter(Boolean).join(t("day.close.missing.join"));
-  const totals = dayTotals();
 
-  if (day.closedAt) {
+  async function close() {
+    if (counted === null || busy) return;
+    setBusy(true);
+    try {
+      const closed = await dayApi.closeDay({ safeCounted: counted, reason: needsReason ? reason : undefined, note: needsReason && note.trim() ? note.trim() : undefined });
+      setJustClosed(true);
+      setStatus((s) => (s ? { ...s, closed } : s));
+      setConfirming(false);
+    } catch (e) {
+      setConfirming(false);
+      // something changed since the screen loaded (a check opened, the day closed elsewhere): show it as it is now
+      if (e instanceof ApiError && (e.code === "DAY_HAS_OPEN_CHECKS_OR_SHIFTS" || e.code === "DAY_ALREADY_CLOSED")) await recheck();
+      else notify.error(e instanceof Error && e.message ? e.message : t("state.errorDesc"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (status.closed) {
     return (
       <Card className="max-w-3xl">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <CheckCircle2 className="size-5 text-success" /> {t("day.close.doneTitle", { time: day.closedAt })}
+            <CheckCircle2 className="size-5 text-success" /> {t("day.close.doneTitle", { time: clock(status.closed.closedAtUtc) })}
           </CardTitle>
           <CardDescription>{date}</CardDescription>
         </CardHeader>
@@ -129,7 +181,7 @@ function CloseScreen() {
           {/* POS-7.3 daily reset: what starts over with the next business day */}
           <div className="space-y-1.5 rounded-xl bg-muted/40 p-4 text-sm">
             <p className="font-semibold">{t("day.close.resetTitle")}</p>
-            <p>{t("day.close.reset.safe", { amount: money(day.safeCounted ?? expected) })}</p>
+            <p>{t("day.close.reset.safe", { amount: money(status.closed.safeCounted) })}</p>
             <p>{t("day.close.reset.shifts")}</p>
             <p>{t("day.close.reset.soldOut")}</p>
             <p>{t("day.close.reset.receipts")}</p>
@@ -153,13 +205,13 @@ function CloseScreen() {
       <CardContent className="space-y-4">
         <ul className="space-y-3">
           {/* 1. no open checks */}
-          <Check status={checksDone ? "done" : "blocked"} title={checksDone ? t("day.close.checks.done") : t("day.close.checks.blocked", { n: day.openChecks })}>
+          <Check status={checksDone ? "done" : "blocked"} title={checksDone ? t("day.close.checks.done") : t("day.close.checks.blocked", { n: status.openChecks.length })}>
             {!checksDone ? (
               <>
                 <ul className="text-sm">
-                  {OPEN_CHECKS.map((c) => (
-                    <li key={c.number}>
-                      {t("day.close.checks.row", { table: c.table, number: c.number })} · {money(c.total)}
+                  {status.openChecks.map((c) => (
+                    <li key={c.orderId}>
+                      {t("day.close.checks.row", { table: c.table ?? "", number: c.number })} · {money(c.total)}
                     </li>
                   ))}
                 </ul>
@@ -171,11 +223,12 @@ function CloseScreen() {
           </Check>
 
           {/* 2. no open shifts */}
-          <Check status={shiftsDone ? "done" : "blocked"} title={shiftsDone ? t("day.close.shifts.done", { n: SHIFTS.length }) : t("day.close.shifts.blocked", { n: openShifts.length })}>
+          <Check status={shiftsDone ? "done" : "blocked"} title={shiftsDone ? t("day.close.shifts.done", { n: status.shifts.length }) : t("day.close.shifts.blocked", { n: openShifts.length })}>
             <ul className="text-sm text-muted-foreground">
-              {SHIFTS.map((s) => (
+              {status.shifts.map((s) => (
                 <li key={s.id}>
-                  {t("day.close.shifts.row", { till: pick(s.till, language), cashier: pick(s.cashier, language), time: s.closedAt ?? "—" })} · {diffLabel(cents(s.counted - s.expected))}
+                  {t("day.close.shifts.row", { till: s.drawerName, cashier: s.cashierName, time: s.closedAtUtc ? clock(s.closedAtUtc) : "—" })}
+                  {s.difference !== null ? ` · ${diffLabel(s.difference)}` : ""}
                 </li>
               ))}
             </ul>
@@ -224,9 +277,9 @@ function CloseScreen() {
             <Button className={touch.primary} disabled={!ready} onClick={() => setConfirming(true)}>
               <CalendarCheck /> {t("day.close.closeButton")}
             </Button>
-            {/* the checks and shifts are read again from the branch; in this demo a re-check finds the checks settled */}
+            {/* the checks and shifts are read again from the branch */}
             {!checksDone || !shiftsDone ? (
-              <Button variant="outline" className={touch.comfortable} onClick={settleOpenChecks}>
+              <Button variant="outline" className={touch.comfortable} disabled={busy} onClick={recheck}>
                 <RefreshCw /> {t("day.close.recheck")}
               </Button>
             ) : null}
@@ -242,8 +295,8 @@ function CloseScreen() {
             <DialogDescription>{t("day.close.confirmDesc")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
-            <Row label={t("day.report.sales")} value={money(totals.sales)} />
-            <Row label={t("day.report.expenses")} value={money(totals.expenses)} />
+            <Row label={t("day.report.sales")} value={money(report.sales)} />
+            <Row label={t("day.report.expenses")} value={money(report.expensesTotal)} />
             <Row label={t("day.close.count.expected")} value={money(expected)} />
             <Row label={t("day.close.count.counted")} value={counted === null ? "—" : money(counted)} />
             <Row label={t("payment.shift.difference")} value={diff === null ? "—" : diffLabel(diff)} strong />
@@ -254,13 +307,7 @@ function CloseScreen() {
                 {t("common.cancel")}
               </Button>
             </DialogClose>
-            <Button
-              className={touch.control}
-              onClick={() => {
-                setConfirming(false);
-                if (counted !== null) closeDay(counted);
-              }}
-            >
+            <Button className={touch.control} disabled={busy} onClick={close}>
               {t("day.close.confirm")}
             </Button>
           </DialogFooter>
