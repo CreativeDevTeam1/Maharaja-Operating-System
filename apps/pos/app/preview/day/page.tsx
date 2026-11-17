@@ -14,7 +14,7 @@ const STEPS = [
 ] as const;
 const STATES = ["loading", "empty", "error", "denied"] as const;
 /** The screens still on demo data; a screen on the API shows its states when they really happen. */
-const DEMO_STEPS = STEPS.filter((s) => s.key !== "safe");
+const DEMO_STEPS = STEPS.filter((s) => s.key !== "safe" && s.key !== "expenses");
 
 export default function DayHubPreview() {
   const { t } = usePosTranslation();

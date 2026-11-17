@@ -21,26 +21,34 @@ import {
   Skeleton,
   Textarea,
 } from "@maharaja/ui";
+import { ApiError } from "@maharaja/api/errors";
 import { cn } from "@maharaja/ui/lib/utils";
 import { PreviewPage } from "@/components/preview-page";
+import { dayApi, EXPENSE_FILE_TYPES, MAX_EXPENSE_FILE_BYTES, type Expense, type ExpenseCategory as ApiCategory } from "@/lib/day-api";
 import { touch } from "@/lib/touch";
 import { usePosTranslation } from "@/lib/use-pos-translation";
-import { addExpense, cents, EXPENSE_CATEGORIES, MANAGER, parseAmount, pick, safeBalance, StateView, useDay, useMoney, useScreenState, type ExpenseCategory } from "../_parts";
+import { useClock } from "../../payment/_parts";
+import { cents, EXPENSE_CATEGORIES, parseAmount, StateView, useMoney, type ExpenseCategory } from "../_parts";
 
 /* ------------------------------------------------------------------ */
 /* POS-7.2 Expenses with attachment. Today's expenses, and a form that */
 /* can't be saved until the invoice or receipt is attached. An expense */
-/* is paid from the cash safe. Demo data only.                         */
+/* is paid from the cash safe, and the form and its file go together. */
 /* ------------------------------------------------------------------ */
 
-const FILE_TYPES = ["image/jpeg", "image/png", "application/pdf"];
-const MAX_FILE_BYTES = 5 * 1024 * 1024;
+/** The design's category name <-> the server's. */
+const CATEGORY_API: Record<ExpenseCategory, ApiCategory> = { supplies: "Supplies", maintenance: "Maintenance", utilities: "Utilities", transport: "Transport", other: "Other" };
+const CATEGORY_KEY = Object.fromEntries(Object.entries(CATEGORY_API).map(([k, v]) => [v, k])) as Record<ApiCategory, ExpenseCategory>;
 
 function ExpensesScreen() {
-  const { t, language } = usePosTranslation();
+  const { t } = usePosTranslation();
   const money = useMoney();
-  const state = useScreenState();
-  const day = useDay();
+  const clock = useClock();
+  /** undefined while loading. */
+  const [expenses, setExpenses] = React.useState<Expense[] | undefined>(undefined);
+  const [balance, setBalance] = React.useState<number | undefined>(undefined);
+  const [loadError, setLoadError] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
   const input = React.useRef<HTMLInputElement>(null);
   const [amountRaw, setAmountRaw] = React.useState("");
   const [category, setCategory] = React.useState<ExpenseCategory | "">("");
@@ -49,7 +57,21 @@ function ExpensesScreen() {
   const [fileError, setFileError] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
 
-  if (state === "loading")
+  const load = React.useCallback(() => {
+    setLoadError(false);
+    setExpenses(undefined);
+    Promise.all([dayApi.listExpenses(), dayApi.getSafe()]).then(
+      ([list, safe]) => {
+        setExpenses(list);
+        setBalance(safe.balance);
+      },
+      () => setLoadError(true),
+    );
+  }, []);
+  React.useEffect(load, [load]);
+
+  if (loadError) return <StateView state="error" errorTitle={t("day.expenses.errorTitle")} onRetry={load} />;
+  if (!expenses || balance === undefined)
     return (
       <StateView
         state="loading"
@@ -62,35 +84,47 @@ function ExpensesScreen() {
         }
       />
     );
-  if (state === "error" || state === "denied") return <StateView state={state} errorTitle={t("day.expenses.errorTitle")} />;
 
-  const expenses = state === "empty" ? [] : [...day.expenses].reverse();
   const total = cents(expenses.reduce((s, e) => s + e.amount, 0));
-  const balance = safeBalance();
   const amount = parseAmount(amountRaw);
 
   function pickFile(f: File | undefined) {
     if (input.current) input.current.value = "";
     if (!f) return;
-    if (!FILE_TYPES.includes(f.type)) return setFileError(t("day.expenses.fileType"));
-    if (f.size > MAX_FILE_BYTES) return setFileError(t("day.expenses.fileSize"));
+    if (!EXPENSE_FILE_TYPES.includes(f.type)) return setFileError(t("day.expenses.fileType"));
+    if (f.size > MAX_EXPENSE_FILE_BYTES) return setFileError(t("day.expenses.fileSize"));
     setFileError(null);
     setError(null);
     setFile(f);
   }
 
-  function save() {
+  async function save() {
+    if (busy || balance === undefined) return;
     if (amount === null || amount <= 0) return setError(t("day.amountBad"));
     if (amount > balance) return setError(t("day.expenses.overBalance", { balance: money(balance) }));
     if (!category) return setError(t("day.expenses.needCategory"));
     if (!file) return setError(t("day.expenses.needFile"));
-    addExpense({ category, note: { en: note.trim(), ar: note.trim() }, amount, file: file.name, by: MANAGER });
-    setAmountRaw("");
-    setCategory("");
-    setNote("");
-    setFile(null);
-    setError(null);
-    notify.success(t("day.expenses.saved", { amount: money(amount) }));
+    setBusy(true);
+    try {
+      const saved = await dayApi.addExpense({ category: CATEGORY_API[category], amount, note: note.trim() || undefined }, file);
+      setExpenses((all) => [saved, ...(all ?? [])]);
+      setBalance(cents(balance - amount));
+      setAmountRaw("");
+      setCategory("");
+      setNote("");
+      setFile(null);
+      setError(null);
+      notify.success(t("day.expenses.saved", { amount: money(amount) }));
+    } catch (e) {
+      // the safe changed since the screen loaded: show what it holds now
+      if (e instanceof ApiError && e.code === "MORE_THAN_THE_SAFE_HOLDS") {
+        const now = await dayApi.getSafe().then((x) => x.balance, () => balance);
+        setBalance(now);
+        setError(t("day.expenses.overBalance", { balance: money(now) }));
+      } else setError(e instanceof Error && e.message ? e.message : t("state.errorDesc"));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -110,16 +144,16 @@ function ExpensesScreen() {
                 <li key={e.id} className="rounded-xl border border-border/70 px-4 py-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold">{t(`day.expenses.category.${e.category}`)}</p>
-                      {pick(e.note, language) ? <p className="text-sm">{pick(e.note, language)}</p> : null}
+                      <p className="text-sm font-semibold">{t(`day.expenses.category.${CATEGORY_KEY[e.category]}`)}</p>
+                      {e.note ? <p className="text-sm">{e.note}</p> : null}
                       <p className="text-xs text-muted-foreground">
-                        <span dir="ltr">{e.time}</span> · {pick(e.by, language)}
+                        <span dir="ltr">{clock(e.atUtc)}</span> · {e.byName}
                       </p>
                     </div>
                     <span className="text-sm font-bold">{money(e.amount)}</span>
                   </div>
                   <p className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-muted/60 px-2 py-1 text-xs">
-                    <Paperclip className="size-3.5" /> <span dir="ltr">{e.file}</span>
+                    <Paperclip className="size-3.5" /> <span dir="ltr">{e.fileName}</span>
                   </p>
                 </li>
               ))}
@@ -180,7 +214,7 @@ function ExpensesScreen() {
 
             <div className="space-y-1.5">
               <Label htmlFor="expense-file">{t("day.expenses.file")}</Label>
-              <input ref={input} id="expense-file" type="file" accept={FILE_TYPES.join(",")} className="sr-only" onChange={(e) => pickFile(e.target.files?.[0])} />
+              <input ref={input} id="expense-file" type="file" accept={EXPENSE_FILE_TYPES.join(",")} className="sr-only" onChange={(e) => pickFile(e.target.files?.[0])} />
               {file ? (
                 <div className="flex items-center justify-between gap-2 rounded-xl border border-success/30 bg-success/[0.06] px-3 py-2">
                   <span className="flex min-w-0 items-center gap-2 text-sm">
@@ -206,7 +240,7 @@ function ExpensesScreen() {
 
             {error ? <p className="text-sm font-medium text-destructive">{error}</p> : null}
             <div className="space-y-1.5">
-              <Button type="submit" className={cn("w-full", touch.primary)} disabled={!file}>
+              <Button type="submit" className={cn("w-full", touch.primary)} disabled={!file || busy}>
                 {t("day.expenses.save")}
               </Button>
               {/* say why the button is off, not just grey it out */}
