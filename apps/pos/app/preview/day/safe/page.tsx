@@ -18,37 +18,42 @@ import {
   Skeleton,
   Textarea,
 } from "@maharaja/ui";
+import { ApiError } from "@maharaja/api/errors";
 import { cn } from "@maharaja/ui/lib/utils";
 import { PreviewPage } from "@/components/preview-page";
+import { dayApi, type Safe, type SafeMoveKind } from "@/lib/day-api";
 import { touch } from "@/lib/touch";
 import { usePosTranslation } from "@/lib/use-pos-translation";
-import { addMove, cents, MANAGER, parseAmount, pick, SAFE_OPENING, safeBalance, StateView, useDay, useMoney, useScreenState, type SafeMove } from "../_parts";
+import { useClock } from "../../payment/_parts";
+import { parseAmount, StateView, useMoney } from "../_parts";
 
 /* ------------------------------------------------------------------ */
 /* POS-7.1 Cash safe ledger. The balance stays at the top of the       */
 /* screen while scrolling; under it, every movement of the day with   */
-/* the balance after it. Demo data only.                              */
+/* the balance after it, all as the server sends them.               */
 /* ------------------------------------------------------------------ */
 
 /** What a manager records here; floats, drops and expenses come from the shift and expense screens. */
 const ADD_KINDS = ["bank", "change"] as const;
 type AddKind = (typeof ADD_KINDS)[number];
+const ADD_KIND_API = { bank: "BankDeposit", change: "ChangeIn" } as const;
 
-function BalanceBar({ balance, moves }: { balance: number; moves: SafeMove[] }) {
+/** The server's movement kind -> the design's name for it. */
+const KIND_KEY: Record<SafeMoveKind, string> = { Float: "float", Drop: "drop", Expense: "expense", BankDeposit: "bank", ChangeIn: "change" };
+
+function BalanceBar({ safe }: { safe: Safe }) {
   const { t } = usePosTranslation();
   const money = useMoney();
-  const into = cents(moves.filter((m) => m.amount > 0).reduce((s, m) => s + m.amount, 0));
-  const out = cents(moves.filter((m) => m.amount < 0).reduce((s, m) => s - m.amount, 0));
   return (
     // POS-7.1: the balance is always visible, so it sticks to the top of the screen
     <div className="sticky top-0 z-10 -mx-1 bg-background/95 px-1 pb-3 pt-1 backdrop-blur">
       <div className="flex flex-wrap items-end justify-between gap-3 rounded-xl border bg-card p-4 shadow-xs">
         <div>
           <p className="text-sm text-muted-foreground">{t("day.safe.balance")}</p>
-          <p className="text-3xl font-bold">{money(balance)}</p>
+          <p className="text-3xl font-bold">{money(safe.balance)}</p>
         </div>
         <p className="text-xs text-muted-foreground">
-          {t("day.safe.balanceLine", { opening: money(SAFE_OPENING), into: money(into), out: money(out) })}
+          {t("day.safe.balanceLine", { opening: money(safe.openingBalance), into: money(safe.totalIn), out: money(safe.totalOut) })}
         </p>
       </div>
     </div>
@@ -56,10 +61,13 @@ function BalanceBar({ balance, moves }: { balance: number; moves: SafeMove[] }) 
 }
 
 function SafeScreen() {
-  const { t, language } = usePosTranslation();
+  const { t } = usePosTranslation();
   const money = useMoney();
-  const state = useScreenState();
-  const day = useDay();
+  const clock = useClock();
+  /** undefined while loading. */
+  const [safe, setSafe] = React.useState<Safe | undefined>(undefined);
+  const [loadError, setLoadError] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
   const [adding, setAdding] = React.useState(false);
   const [kind, setKind] = React.useState<AddKind | null>(null);
   const [amountRaw, setAmountRaw] = React.useState("");
@@ -67,7 +75,15 @@ function SafeScreen() {
   const [note, setNote] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
 
-  if (state === "loading")
+  const load = React.useCallback(() => {
+    setLoadError(false);
+    setSafe(undefined);
+    dayApi.getSafe().then(setSafe, () => setLoadError(true));
+  }, []);
+  React.useEffect(load, [load]);
+
+  if (loadError) return <StateView state="error" errorTitle={t("day.safe.errorTitle")} onRetry={load} />;
+  if (!safe)
     return (
       <StateView
         state="loading"
@@ -82,14 +98,10 @@ function SafeScreen() {
         }
       />
     );
-  if (state === "error" || state === "denied") return <StateView state={state} errorTitle={t("day.safe.errorTitle")} />;
 
-  // the empty state still shows the balance: it is carried from yesterday's close
-  const moves = state === "empty" ? [] : day.moves;
-  const balance = state === "empty" ? SAFE_OPENING : safeBalance();
-  // newest first, each with the balance right after it
-  let running = SAFE_OPENING;
-  const rows = moves.map((m) => ({ ...m, after: (running = cents(running + m.amount)) })).reverse();
+  // newest first, each with the balance right after it; with none yet, the balance still shows: it is carried from yesterday's close
+  const rows = safe.movements;
+  const balance = safe.balance;
 
   function startAdd() {
     setKind(null);
@@ -100,26 +112,39 @@ function SafeScreen() {
     setAdding(true);
   }
 
-  function save() {
+  async function save() {
+    if (busy) return;
     if (!kind) return setError(t("day.safe.add.needKind"));
     const amount = parseAmount(amountRaw);
     if (amount === null || amount <= 0) return setError(t("day.amountBad"));
     if (kind === "bank" && amount > balance) return setError(t("day.safe.add.overBalance", { balance: money(balance) }));
     if (kind === "bank" && !ref.trim()) return setError(t("day.safe.add.needRef"));
-    addMove({
-      kind,
-      amount: kind === "bank" ? -amount : amount,
-      by: MANAGER,
-      detail: note.trim() ? { en: note.trim(), ar: note.trim() } : undefined,
-      ref: ref.trim().toUpperCase() || undefined,
-    });
-    setAdding(false);
-    notify.success(t("day.safe.add.saved"));
+    setBusy(true);
+    try {
+      const next = await dayApi.addSafeMove({
+        kind: ADD_KIND_API[kind],
+        amount,
+        reference: kind === "bank" ? ref.trim().toUpperCase() : undefined,
+        note: note.trim() || undefined,
+      });
+      setSafe(next);
+      setAdding(false);
+      notify.success(t("day.safe.add.saved"));
+    } catch (e) {
+      // the safe changed since the screen loaded: show what it holds now
+      if (e instanceof ApiError && e.code === "MORE_THAN_THE_SAFE_HOLDS") {
+        const now = await dayApi.getSafe().catch(() => safe);
+        if (now) setSafe(now);
+        setError(t("day.safe.add.overBalance", { balance: money(now?.balance ?? balance) }));
+      } else setError(e instanceof Error && e.message ? e.message : t("state.errorDesc"));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
     <div>
-      <BalanceBar balance={balance} moves={moves} />
+      <BalanceBar safe={safe} />
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold">{t("day.safe.ledgerTitle")}</h2>
@@ -138,14 +163,14 @@ function SafeScreen() {
                 {m.amount > 0 ? <ArrowDownLeft className="size-4" /> : <ArrowUpRight className="size-4" />}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold">{t(`day.safe.kind.${m.kind}`)}</p>
+                <p className="text-sm font-semibold">{t(`day.safe.kind.${KIND_KEY[m.kind]}`)}</p>
                 <p className="truncate text-xs text-muted-foreground">
-                  <span dir="ltr">{m.time}</span>
-                  {m.detail ? ` · ${pick(m.detail, language)}` : ""} · {pick(m.by, language)}
-                  {m.ref ? (
+                  <span dir="ltr">{clock(m.atUtc)}</span>
+                  {m.note ? ` · ${m.note}` : ""} · {m.byName}
+                  {m.reference ? (
                     <>
                       {" · "}
-                      <span dir="ltr">{m.ref}</span>
+                      <span dir="ltr">{m.reference}</span>
                     </>
                   ) : null}
                 </p>
@@ -155,13 +180,13 @@ function SafeScreen() {
                   {m.amount > 0 ? "+" : "−"}
                   {money(Math.abs(m.amount))}
                 </p>
-                <p className="text-xs text-muted-foreground">{t("day.safe.after", { amount: money(m.after) })}</p>
+                <p className="text-xs text-muted-foreground">{t("day.safe.after", { amount: money(m.balanceAfter) })}</p>
               </div>
             </li>
           ))}
           <li className="flex items-center justify-between rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground">
             <span>{t("day.safe.openingRow")}</span>
-            <span>{money(SAFE_OPENING)}</span>
+            <span>{money(safe.openingBalance)}</span>
           </li>
         </ul>
       )}
@@ -230,7 +255,7 @@ function SafeScreen() {
                 {t("common.cancel")}
               </Button>
             </DialogClose>
-            <Button type="submit" form="safe-move" className={touch.control}>
+            <Button type="submit" form="safe-move" className={touch.control} disabled={busy}>
               {t("day.safe.add.save")}
             </Button>
           </DialogFooter>

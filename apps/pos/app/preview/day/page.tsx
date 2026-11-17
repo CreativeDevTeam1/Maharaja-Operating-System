@@ -13,6 +13,8 @@ const STEPS = [
   { href: "/preview/day/report", icon: Printer, key: "report" },
 ] as const;
 const STATES = ["loading", "empty", "error", "denied"] as const;
+/** The screens still on demo data; a screen on the API shows its states when they really happen. */
+const DEMO_STEPS = STEPS.filter((s) => s.key !== "safe");
 
 export default function DayHubPreview() {
   const { t } = usePosTranslation();
@@ -56,7 +58,7 @@ export default function DayHubPreview() {
           <h2 className="text-sm font-semibold">{t("day.hub.statesTitle")}</h2>
           <p className="mt-1 text-xs text-muted-foreground">{t("day.hub.statesDesc")}</p>
           <div className="mt-3 space-y-2">
-            {STEPS.map(({ href, key }) => (
+            {DEMO_STEPS.map(({ href, key }) => (
               <div key={key} className="flex flex-wrap items-center gap-2">
                 <span className="min-w-36 text-sm">{t(`day.hub.${key}`)}</span>
                 {STATES.map((state) => (

@@ -164,7 +164,7 @@ export function useScreenState(): ScreenState {
 }
 
 /** Loading, error and no-permission look the same on every E7 screen; empty is the screen's own. */
-export function StateView({ state, errorTitle, loading }: { state: "loading" | "error" | "denied"; errorTitle: string; loading?: React.ReactNode }) {
+export function StateView({ state, errorTitle, loading, onRetry }: { state: "loading" | "error" | "denied"; errorTitle: string; loading?: React.ReactNode; onRetry?: () => void }) {
   const { t } = usePosTranslation();
   const router = useRouter();
   const pathname = usePathname();
@@ -179,6 +179,6 @@ export function StateView({ state, errorTitle, loading }: { state: "loading" | "
         )}
       </div>
     );
-  if (state === "error") return <ErrorState className="rounded-xl border bg-card p-10" title={errorTitle} description={t("state.errorDesc")} retryLabel={t("common.retry")} onRetry={() => router.replace(pathname)} />;
+  if (state === "error") return <ErrorState className="rounded-xl border bg-card p-10" title={errorTitle} description={t("state.errorDesc")} retryLabel={t("common.retry")} onRetry={onRetry ?? (() => router.replace(pathname))} />;
   return <EmptyState className="rounded-xl border bg-card p-10" icon={Lock} title={t("state.deniedTitle")} description={t("day.deniedDesc")} />;
 }
