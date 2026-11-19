@@ -136,7 +136,8 @@ function SafeScreen() {
         const now = await dayApi.getSafe().catch(() => safe);
         if (now) setSafe(now);
         setError(t("day.safe.add.overBalance", { balance: money(now?.balance ?? balance) }));
-      } else setError(e instanceof Error && e.message ? e.message : t("state.errorDesc"));
+      } else if (e instanceof ApiError && e.code === "DAY_ALREADY_CLOSED") setError(t("day.close.emptyTitle"));
+      else setError(e instanceof Error && e.message ? e.message : t("state.errorDesc"));
     } finally {
       setBusy(false);
     }

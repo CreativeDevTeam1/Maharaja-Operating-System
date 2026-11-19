@@ -121,7 +121,8 @@ function ExpensesScreen() {
         const now = await dayApi.getSafe().then((x) => x.balance, () => balance);
         setBalance(now);
         setError(t("day.expenses.overBalance", { balance: money(now) }));
-      } else setError(e instanceof Error && e.message ? e.message : t("state.errorDesc"));
+      } else if (e instanceof ApiError && e.code === "DAY_ALREADY_CLOSED") setError(t("day.close.emptyTitle"));
+      else setError(e instanceof Error && e.message ? e.message : t("state.errorDesc"));
     } finally {
       setBusy(false);
     }

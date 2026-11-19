@@ -117,6 +117,8 @@ export type DayReport = {
 
 const wait = () => new Promise((r) => setTimeout(r, 300));
 const cents = (n: number) => Math.round(n * 100) / 100;
+/** Today's business date on the branch's clock, "2026-11-19". */
+const today = () => new Date().toLocaleDateString("en-CA");
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
 const me = () => new BrowserSessionStorage().read()?.user?.name ?? "";
 const MANAGER = "Mona Kamal";
@@ -210,7 +212,7 @@ export const dayApi = {
   /** Real: GET /pos/day-close/today */
   getDayClose: async (): Promise<DayCloseStatus> => {
     const checks = await openChecks();
-    return { businessDate: new Date().toISOString().slice(0, 10), openChecks: checks, shifts: [...mock.shifts], expectedSafe: balance(), closed: mock.closed };
+    return { businessDate: today(), openChecks: checks, shifts: [...mock.shifts], expectedSafe: balance(), closed: mock.closed };
   },
   /** Real: POST /pos/day-close */
   closeDay: async (input: DayCloseInput): Promise<DayClose> => {
@@ -225,7 +227,7 @@ export const dayApi = {
     return mock.closed;
   },
 
-  /** Real: GET /pos/day-close/today/report */
+  /** 404 NO_BUSINESS_DAY when the branch has never opened a business day. Real: GET /pos/day-close/today/report */
   getReport: async (): Promise<DayReport> => {
     await wait();
     const safe = safeNow();
@@ -233,7 +235,7 @@ export const dayApi = {
     const expenses = mock.expenses.map((e) => ({ category: e.category, amount: e.amount }));
     const shiftDifference = cents(mock.shifts.reduce((s, x) => s + (x.difference ?? 0), 0));
     return {
-      businessDate: new Date().toISOString().slice(0, 10),
+      businessDate: today(),
       sales: 3398.5, receipts: 5, cancelledReceipts: 1, cancelledAmount: 593.5, discounts: 77.5, tips: 20, cash: 2404, card: 592.5, wallet: 422,
       expenses, expensesTotal: cents(expenses.reduce((s, e) => s + e.amount, 0)),
       shifts: mock.shifts.map((x) => ({ drawerName: x.drawerName, cashierName: x.cashierName, difference: x.difference ?? 0 })),

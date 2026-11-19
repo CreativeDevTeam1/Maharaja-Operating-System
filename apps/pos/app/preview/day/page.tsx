@@ -12,9 +12,6 @@ const STEPS = [
   { href: "/preview/day/close", icon: CalendarCheck, key: "close" },
   { href: "/preview/day/report", icon: Printer, key: "report" },
 ] as const;
-const STATES = ["loading", "empty", "error", "denied"] as const;
-/** The screens still on demo data; a screen on the API shows its states when they really happen. */
-const DEMO_STEPS = STEPS.filter((s) => s.key === "report");
 
 export default function DayHubPreview() {
   const { t } = usePosTranslation();
@@ -51,24 +48,6 @@ export default function DayHubPreview() {
               </div>
             </Link>
           ))}
-        </div>
-
-        {/* every screen's loading, empty, error and no-permission state, for the client to review */}
-        <div className="mt-6 rounded-xl border border-border/70 bg-card p-5">
-          <h2 className="text-sm font-semibold">{t("day.hub.statesTitle")}</h2>
-          <p className="mt-1 text-xs text-muted-foreground">{t("day.hub.statesDesc")}</p>
-          <div className="mt-3 space-y-2">
-            {DEMO_STEPS.map(({ href, key }) => (
-              <div key={key} className="flex flex-wrap items-center gap-2">
-                <span className="min-w-36 text-sm">{t(`day.hub.${key}`)}</span>
-                {STATES.map((state) => (
-                  <Link key={state} href={`${href}?state=${state}`} className="rounded-lg border px-3 py-1.5 text-xs font-medium hover:border-primary">
-                    {t(`day.hub.state.${state}`)}
-                  </Link>
-                ))}
-              </div>
-            ))}
-          </div>
         </div>
       </div>
     </main>

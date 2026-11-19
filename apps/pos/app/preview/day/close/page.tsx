@@ -92,7 +92,6 @@ function CloseScreen() {
   const [note, setNote] = React.useState("");
   const [confirming, setConfirming] = React.useState(false);
   const diffLabel = (d: number) => (d === 0 ? t("payment.shift.matches") : t(d < 0 ? "payment.shift.short" : "payment.shift.over", { amount: money(Math.abs(d)) }));
-  const date = new Date().toLocaleDateString(language === "ar" ? "ar-EG-u-nu-latn" : "en-GB", { weekday: "long", day: "numeric", month: "long" });
 
   const load = React.useCallback(() => {
     setLoadError(false);
@@ -139,6 +138,8 @@ function CloseScreen() {
       />
     );
 
+  // the business day being closed, as the server says (after midnight it is still yesterday's)
+  const date = new Date(`${status.businessDate}T00:00:00`).toLocaleDateString(language === "ar" ? "ar-EG-u-nu-latn" : "en-GB", { weekday: "long", day: "numeric", month: "long" });
   const expected = status.expectedSafe;
   const counted = parseAmount(countedRaw);
   const diff = counted === null ? null : cents(counted - expected);
