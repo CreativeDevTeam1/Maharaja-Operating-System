@@ -153,13 +153,13 @@ export default function OrderEntryPreview() {
                 <h2 className="text-base font-semibold lg:text-lg">{t("home.dineIn.title")}</h2>
               </div>
               <p className="mt-2 text-xs text-muted-foreground sm:text-sm">{t("home.dineIn.desc")}</p>
-              <dl className="mt-3 grid lg:mt-4 grid-cols-3 divide-x divide-border rtl:divide-x-reverse">
+              <dl className="mt-3 grid lg:mt-4 grid-cols-3">
                 {([
                   ["available", "home.dineIn.available", "bg-success"],
                   ["occupied", "home.dineIn.occupied", "bg-warning"],
                   ["printed", "home.dineIn.printed", "bg-info"],
                 ] as const).map(([status, label, dot]) => (
-                  <div key={status} className="px-2 first:ps-0 last:pe-0 sm:px-3">
+                  <div key={status} className="px-2 first:ps-0 last:pe-0 sm:px-3 [&:not(:last-child)]:border-e [&:not(:last-child)]:border-border">
                     <dt className="flex items-center gap-1.5 text-xs text-muted-foreground sm:text-sm">
                       <span className={`size-2.5 rounded-[2px] ${dot}`} /> {t(label)}
                     </dt>
