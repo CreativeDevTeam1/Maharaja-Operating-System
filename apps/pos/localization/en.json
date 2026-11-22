@@ -38,6 +38,7 @@
   "home.delivery.title": "Delivery",
   "home.delivery.desc": "Zone, fee, and rider handoff",
   "home.delivery.status": "out for delivery",
+  "hub.step": "Step {n}",
   "home.hubs.title": "Management",
   "home.backOffice.heading": "Shift & Back Office",
   "home.backOffice.note": "— manager access, coming after the order-entry flow is signed off",

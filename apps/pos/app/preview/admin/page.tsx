@@ -1,9 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { BackLink } from "@/components/back-link";
 import { ClipboardList, KeyRound, Lock, ShieldCheck, Store, Users } from "lucide-react";
-import { PosNavbar } from "@/components/pos-navbar";
+import { HubPage, type HubItem } from "@/components/hub-page";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 
 const STEPS = [
@@ -17,41 +15,20 @@ const STEPS = [
 
 export default function AdminHubPreview() {
   const { t } = usePosTranslation();
+  const items: HubItem[] = STEPS.map(({ href, icon, key }) => ({
+    href,
+    icon,
+    title: t(`admin.hub.${key}`),
+    description: t(`admin.hub.${key}Desc`),
+  }));
 
   return (
-    <main className="min-h-screen bg-primary/[0.02] text-foreground">
-      <PosNavbar appName={t("nav.admin")} />
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        <BackLink href="/preview">{t("common.backToNewOrder")}</BackLink>
-        <div className="mt-4">
-          <h1 className="!text-lg !leading-normal font-semibold">{t("admin.hub.title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("admin.hub.subtitle")}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{t("admin.hub.flowNote")}</p>
-        </div>
-
-        <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-          {STEPS.map(({ href, icon: Icon, key }, index) => (
-            <Link
-              key={key}
-              href={href}
-              className="flex flex-col gap-4 rounded-xl border border-border/70 bg-card p-5 shadow-xs transition-[color,background-color,border-color,box-shadow,transform] duration-150 hover:border-primary active:scale-[0.99]"
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex size-9 items-center justify-center rounded-lg bg-primary/[0.08] text-primary">
-                  <Icon className="size-4" />
-                </div>
-                <span className="text-xs font-medium text-muted-foreground">
-                  {t("admin.hub.step", { n: index + 1 })}
-                </span>
-              </div>
-              <div>
-                <h2 className="text-sm font-semibold">{t(`admin.hub.${key}`)}</h2>
-                <p className="mt-1 text-xs text-muted-foreground">{t(`admin.hub.${key}Desc`)}</p>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </div>
-    </main>
+    <HubPage
+      appName={t("nav.admin")}
+      title={t("admin.hub.title")}
+      subtitle={t("admin.hub.subtitle")}
+      flowNote={t("admin.hub.flowNote")}
+      items={items}
+    />
   );
 }
