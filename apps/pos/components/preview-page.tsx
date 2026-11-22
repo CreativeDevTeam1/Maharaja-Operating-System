@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { BackLink } from "@/components/back-link";
+import { ChevronRight } from "lucide-react";
 import { Button } from "@maharaja/ui";
 import { PosNavbar } from "@/components/pos-navbar";
 import { usePosTranslation } from "@/lib/use-pos-translation";
@@ -39,12 +40,7 @@ export function PreviewPage({
     <main className="min-h-screen bg-primary/[0.02] text-foreground">
       <PosNavbar appName={t(appNameKey)} />
       <div className={`mx-auto px-3 py-6 sm:px-5 sm:py-8 md:px-6 lg:py-10 ${width}`}>
-        <Link
-          href={back?.href ?? "/preview/platform"}
-          className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
-        >
-          <ChevronLeft className="size-4" /> {back?.label ?? t("common.backToAdmin")}
-        </Link>
+        <BackLink href={back?.href ?? "/preview/platform"}>{back?.label ?? t("common.backToAdmin")}</BackLink>
 
         <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
           <div>

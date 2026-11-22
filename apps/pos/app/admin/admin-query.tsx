@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, ShieldOff } from "lucide-react";
+import { BackLink } from "@/components/back-link";
+import { ChevronRight, ShieldOff } from "lucide-react";
 import { ApiError } from "@maharaja/api/errors";
 import type { PermissionCheck } from "@maharaja/auth";
 import { Button, CardSkeleton, EmptyState, ErrorState, notify } from "@maharaja/ui";
@@ -126,12 +127,7 @@ export function AdminPage({
     <main className="min-h-screen bg-background text-foreground">
       <PosNavbar appName={appName ?? title} />
       <div className={`mx-auto px-3 py-6 sm:px-5 sm:py-8 md:px-6 lg:py-10 ${width}`}>
-        <Link
-          href={back?.href ?? "/preview/platform"}
-          className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
-        >
-          <ChevronLeft className="size-4" /> {back?.label ?? t("common.backToPlatform")}
-        </Link>
+        <BackLink href={back?.href ?? "/preview/platform"}>{back?.label ?? t("common.backToPlatform")}</BackLink>
         <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="!text-base sm:!text-lg lg:!text-xl !leading-normal font-semibold">{title}</h1>

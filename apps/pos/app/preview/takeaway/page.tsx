@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
+import { BackLink } from "@/components/back-link";
+import {  } from "lucide-react";
 import {
   Button,
   Card,
@@ -29,12 +30,7 @@ export default function TakeawayPreview() {
     <main className="min-h-screen bg-primary/[0.02] text-foreground">
       <PosNavbar appName={t("nav.takeaway")} />
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        <Link
-          href="/preview"
-          className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
-        >
-          <ChevronLeft className="size-4" /> {t("common.backToNewOrder")}
-        </Link>
+        <BackLink href="/preview">{t("common.backToNewOrder")}</BackLink>
         <div className="mt-4">
           <Card className="max-w-md">
             <CardHeader>

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronLeft, CreditCard, ListChecks, ReceiptText, Wallet } from "lucide-react";
+import { BackLink } from "@/components/back-link";
+import { CreditCard, ListChecks, ReceiptText, Wallet } from "lucide-react";
 import { PosNavbar } from "@/components/pos-navbar";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 
@@ -20,9 +21,7 @@ export default function PaymentHubPreview() {
     <main className="min-h-screen bg-primary/[0.02] text-foreground">
       <PosNavbar appName={t("nav.payment")} />
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        <Link href="/preview" className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground">
-          <ChevronLeft className="size-4" /> {t("common.backToNewOrder")}
-        </Link>
+        <BackLink href="/preview">{t("common.backToNewOrder")}</BackLink>
         <div className="mt-4">
           <h1 className="!text-lg !leading-normal font-semibold">{t("payment.hub.title")}</h1>
           <p className="text-sm text-muted-foreground">{t("payment.hub.subtitle")}</p>

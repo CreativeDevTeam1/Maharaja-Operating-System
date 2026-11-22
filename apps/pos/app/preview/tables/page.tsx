@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeftRight, Check as CheckIcon, ChevronLeft, ChevronRight, Copy, Lock, Merge, Plus, Printer, Settings2, Split, Trash2, UserRoundCog, WifiOff, X } from "lucide-react";
+import { ArrowLeftRight, Check as CheckIcon, ChevronRight, Copy, Lock, Merge, Plus, Printer, Settings2, Split, Trash2, UserRoundCog, WifiOff, X } from "lucide-react";
 import { NetworkError } from "@maharaja/api/errors";
 import {
   Badge,
@@ -37,6 +37,7 @@ import {
 import { cn } from "@maharaja/ui/lib/utils";
 import { attempt } from "@/app/admin/admin-query";
 import { PosNavbar } from "@/components/pos-navbar";
+import { BackLink } from "@/components/back-link";
 import { can, usePosCan } from "@/lib/auth";
 import { diningApi, type Check, type DiningTable, type TableMap, type Waiter } from "@/lib/dining-api";
 import { RouteGuard } from "@/lib/guards";
@@ -119,9 +120,7 @@ export default function TablesPage() {
     <main className="min-h-screen bg-primary/[0.02] text-foreground">
       <PosNavbar appName={t("nav.dineIn")} />
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-        <Link href="/preview" className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground">
-          <ChevronLeft className="size-4" /> {t("common.backToNewOrder")}
-        </Link>
+        <BackLink href="/preview">{t("common.backToNewOrder")}</BackLink>
         <RouteGuard check={can("order.create")}>
           <Floor />
         </RouteGuard>

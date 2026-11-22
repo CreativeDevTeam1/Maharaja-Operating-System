@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { ArrowLeftRight, ChevronLeft } from "lucide-react";
+import { BackLink } from "@/components/back-link";
+import { ArrowLeftRight } from "lucide-react";
 import {
   Badge,
   Button,
@@ -76,12 +76,7 @@ export default function CheckPaymentPreview() {
     <main className="min-h-screen bg-primary/[0.02] text-foreground">
       <PosNavbar appName={t("nav.checkPayment")} />
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-        <Link
-          href="/preview"
-          className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
-        >
-          <ChevronLeft className="size-4" /> {t("common.backToNewOrder")}
-        </Link>
+        <BackLink href="/preview">{t("common.backToNewOrder")}</BackLink>
         <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0 space-y-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

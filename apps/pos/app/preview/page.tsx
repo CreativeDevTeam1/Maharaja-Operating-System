@@ -72,7 +72,7 @@ export default function OrderEntryPreview() {
   return (
     <main className="flex min-h-dvh flex-col bg-muted/40 text-foreground">
       <PosNavbar appName={t("nav.orderEntry")} />
-      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-3 py-3 sm:px-5 sm:py-4 md:px-6 lg:px-8 lg:py-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-3 pb-3 pt-6 sm:px-5 sm:pb-4 sm:pt-8 md:px-6 lg:px-8 lg:pb-6 lg:pt-12">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <p className="text-xs font-semibold tracking-wide sm:text-sm text-muted-foreground uppercase">
             {t("home.backOffice.heading")}
