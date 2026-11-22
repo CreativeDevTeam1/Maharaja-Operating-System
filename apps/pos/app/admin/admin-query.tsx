@@ -125,17 +125,17 @@ export function AdminPage({
   return (
     <main className="min-h-screen bg-background text-foreground">
       <PosNavbar appName={appName ?? title} />
-      <div className={`mx-auto px-4 py-10 sm:px-6 ${width}`}>
+      <div className={`mx-auto px-3 py-6 sm:px-5 sm:py-8 md:px-6 lg:py-10 ${width}`}>
         <Link
           href={back?.href ?? "/preview/platform"}
           className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
         >
-          <ChevronLeft className="size-4 rtl:rotate-180" /> {back?.label ?? t("common.backToPlatform")}
+          <ChevronLeft className="size-4" /> {back?.label ?? t("common.backToPlatform")}
         </Link>
         <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="!text-lg !leading-normal font-semibold">{title}</h1>
-            <p className="text-sm text-muted-foreground">{subtitle}</p>
+            <h1 className="!text-base sm:!text-lg lg:!text-xl !leading-normal font-semibold">{title}</h1>
+            <p className="text-xs text-muted-foreground sm:text-sm">{subtitle}</p>
           </div>
           {actions}
         </div>
@@ -145,7 +145,7 @@ export function AdminPage({
             <div className="mt-6 flex justify-end">
               <Button asChild className={touch.comfortable}>
                 <Link href={next.href}>
-                  {t("common.nextStep", { step: next.label })} <ChevronRight className="rtl:rotate-180" />
+                  {t("common.nextStep", { step: next.label })} <ChevronRight />
                 </Link>
               </Button>
             </div>

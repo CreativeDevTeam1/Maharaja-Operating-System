@@ -249,7 +249,7 @@ function MenubarSubTrigger({
       {...props}
     >
       {children}
-      <ChevronRightIcon className="rtl:rotate-180 ms-auto size-4" />
+      <ChevronRightIcon className="ms-auto size-4" />
     </MenubarPrimitive.SubTrigger>
   )
 }

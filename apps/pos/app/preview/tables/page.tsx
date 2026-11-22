@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeftRight, Check as CheckIcon, ChevronRight, Copy, Lock, Merge, Plus, Printer, Settings2, Split, Trash2, UserRoundCog, WifiOff, X } from "lucide-react";
+import { ArrowLeftRight, Check as CheckIcon, ChevronLeft, ChevronRight, Copy, Lock, Merge, Plus, Printer, Settings2, Split, Trash2, UserRoundCog, WifiOff, X } from "lucide-react";
 import { NetworkError } from "@maharaja/api/errors";
 import {
   Badge,
@@ -120,7 +120,7 @@ export default function TablesPage() {
       <PosNavbar appName={t("nav.dineIn")} />
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
         <Link href="/preview" className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground">
-          <ChevronRight className="size-4 rotate-180 rtl:rotate-0" /> {t("common.backToNewOrder")}
+          <ChevronLeft className="size-4" /> {t("common.backToNewOrder")}
         </Link>
         <RouteGuard check={can("order.create")}>
           <Floor />
@@ -465,7 +465,7 @@ function Floor() {
                   <p className="text-xs text-muted-foreground">{t("tables.handover.current")}</p>
                   <p className="font-semibold">{handover.check.waiterName}</p>
                 </div>
-                <ChevronRight className="size-4 text-muted-foreground rtl:rotate-180" />
+                <ChevronRight className="size-4 text-muted-foreground" />
                 <div>
                   <p className="text-xs text-muted-foreground">{t("tables.handover.new")}</p>
                   <p className={cn("font-semibold", !handover.toId && "text-muted-foreground")}>

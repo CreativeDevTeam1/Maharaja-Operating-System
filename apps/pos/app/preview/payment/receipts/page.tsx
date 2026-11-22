@@ -185,7 +185,7 @@ function ReceiptsScreen() {
                     </p>
                   </div>
                   <span className={cn("text-sm font-bold", cancelled && "text-muted-foreground line-through")}>{money(r.totalPaid)}</span>
-                  <ChevronRight className="size-4 shrink-0 text-muted-foreground rtl:rotate-180" />
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
                 </button>
               </li>
             );

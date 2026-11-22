@@ -1,5 +1,5 @@
 import * as React from "react"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronRight } from "lucide-react"
 import { Button } from "#components/button"
 import {
   Card,
@@ -59,14 +59,12 @@ function DocCard({
               {actionHref ? (
                 <a href={actionHref}>
                   {actionLabel}
-                  <ChevronRight className="size-3.5 rtl:hidden" />
-                  <ChevronLeft className="size-3.5 ltr:hidden" />
+                  <ChevronRight className="size-3.5" />
                 </a>
               ) : (
                 <>
                   {actionLabel}
-                  <ChevronRight className="size-3.5 rtl:hidden" />
-                  <ChevronLeft className="size-3.5 ltr:hidden" />
+                  <ChevronRight className="size-3.5" />
                 </>
               )}
             </Button>

@@ -21,7 +21,7 @@ export default function DayHubPreview() {
       <PosNavbar appName={t("nav.day")} />
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <Link href="/preview" className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground">
-          <ChevronLeft className="size-4 rtl:rotate-180" /> {t("common.backToNewOrder")}
+          <ChevronLeft className="size-4" /> {t("common.backToNewOrder")}
         </Link>
         <div className="mt-4">
           <h1 className="!text-lg !leading-normal font-semibold">{t("day.hub.title")}</h1>

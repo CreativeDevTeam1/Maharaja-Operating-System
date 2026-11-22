@@ -25,7 +25,7 @@ function ChangesPanel({ entry }: { entry: AuditEntry }) {
   const { change, fieldLabel } = useAuditText();
 
   return (
-    <div className="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2">
+    <div className="grid min-w-0 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2">
       {(["before", "after"] as const).map((side) => (
         <div key={side} className={side === "before" ? "bg-danger/[0.04] p-3" : "bg-success/[0.04] p-3"}>
           <p className="text-xs font-semibold text-muted-foreground">{t(`audit.${side}`)}</p>
@@ -33,7 +33,7 @@ function ChangesPanel({ entry }: { entry: AuditEntry }) {
             {entry.changes?.map((c) => (
               <div key={c.field}>
                 <dt className="text-xs text-muted-foreground">{fieldLabel(c.field)}</dt>
-                <dd className="text-sm font-medium">{change(c.field, c[side])}</dd>
+                <dd className="break-words text-sm font-medium">{change(c.field, c[side])}</dd>
               </div>
             ))}
           </dl>
@@ -57,11 +57,11 @@ function AuditList({ entries }: { entries: AuditEntry[] }) {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap gap-3">
-        <div className="min-w-44 space-y-1">
+      <div className="mb-3 grid sm:mb-4 grid-cols-1 gap-3 sm:flex sm:flex-wrap">
+        <div className="min-w-0 space-y-1 sm:min-w-44">
           <p className="text-xs font-medium text-muted-foreground">{t("audit.filter.type")}</p>
           <Select value={category} onValueChange={setCategory}>
-            <SelectTrigger aria-label={t("audit.filter.type")}>
+            <SelectTrigger className="w-full" aria-label={t("audit.filter.type")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -74,10 +74,10 @@ function AuditList({ entries }: { entries: AuditEntry[] }) {
             </SelectContent>
           </Select>
         </div>
-        <div className="min-w-44 space-y-1">
+        <div className="min-w-0 space-y-1 sm:min-w-44">
           <p className="text-xs font-medium text-muted-foreground">{t("audit.filter.person")}</p>
           <Select value={person} onValueChange={setPerson}>
-            <SelectTrigger aria-label={t("audit.filter.person")}>
+            <SelectTrigger className="w-full" aria-label={t("audit.filter.person")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -93,15 +93,15 @@ function AuditList({ entries }: { entries: AuditEntry[] }) {
       </div>
 
       {shown.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">{t("audit.noMatch")}</p> : null}
-      <ol className="relative space-y-4 border-s border-border ps-6">
+      <ol className="relative space-y-3 border-s sm:space-y-4 border-border ps-5 sm:ps-6">
         {pageItems.map((entry) => {
           const when = new Date(entry.at).toLocaleString(language, { dateStyle: "medium", timeStyle: "short" });
           return (
-            <li key={entry.id} className="relative">
-              <span className="absolute -start-[1.9rem] top-1.5 size-2.5 rounded-full border-2 border-background bg-primary" />
-              <div className="rounded-xl border border-border/70 bg-card p-4 shadow-xs">
-                <p className="text-sm font-medium">{sentence(entry.event, entry.params)}</p>
-                <p className="mt-1 text-xs text-muted-foreground">
+            <li key={entry.id} className="relative min-w-0">
+              <span className="absolute -start-[1.65rem] top-1.5 sm:-start-[1.9rem] size-2.5 rounded-full border-2 border-background bg-primary" />
+              <div className="min-w-0 break-words rounded-xl border border-border/70 bg-card p-3 shadow-xs sm:p-4">
+                <p className="text-[13px] font-medium sm:text-sm lg:text-base">{sentence(entry.event, entry.params)}</p>
+                <p className="mt-1 text-[11px] text-muted-foreground sm:text-xs lg:text-sm">
                   {when} ·{" "}
                   {t("audit.by", { actor: actor(entry.actor) })}
                 </p>

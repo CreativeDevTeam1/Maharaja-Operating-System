@@ -2,13 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, ClipboardList, Lock, UtensilsCrossed, Wallet } from "lucide-react";
+import {
+  BookOpen, CalendarCheck, ChefHat, ChevronRight, ClipboardList, CreditCard, LayoutGrid,
+  Lock, ShieldCheck, UtensilsCrossed, Wallet,
+} from "lucide-react";
 import {
   BoxIcon,
   ChartBarIncreasingIcon,
   CookingPotIcon,
   KpiCard,
-  KpiCardGrid,
   LockIcon,
   TruckIcon,
   UsersIcon,
@@ -34,6 +36,18 @@ const DOT_TONE: Record<TableStatus, string> = {
   printed: "bg-info",
 };
 
+const CARD =
+  "rounded-lg border border-border/70 bg-card shadow-xs transition-[color,background-color,border-color,box-shadow,transform] duration-150 hover:border-primary active:scale-[0.99]";
+/** Management hubs listed in the right-hand card. */
+const HUB_TILES = [
+  { href: "/preview/platform", title: "plat.hub.title", subtitle: "plat.hub.subtitle", icon: LayoutGrid },
+  { href: "/preview/admin", title: "admin.hub.title", subtitle: "admin.hub.subtitle", icon: ShieldCheck },
+  { href: "/preview/menu", title: "menu.hub.title", subtitle: "menu.hub.subtitle", icon: BookOpen },
+  { href: "/preview/kitchen", title: "kitchen.hub.title", subtitle: "kitchen.hub.subtitle", icon: ChefHat },
+  { href: "/preview/payment", title: "payment.hub.title", subtitle: "payment.hub.subtitle", icon: CreditCard },
+  { href: "/preview/day", title: "day.hub.title", subtitle: "day.hub.subtitle", icon: CalendarCheck },
+];
+
 export default function OrderEntryPreview() {
   const { t } = usePosTranslation();
   // the dine-in card shows the real tables (POS-5.1); nothing is shown until they load
@@ -56,15 +70,54 @@ export default function OrderEntryPreview() {
   ];
 
   return (
-    <main className="min-h-screen bg-primary/[0.02] text-foreground">
+    <main className="flex min-h-dvh flex-col bg-muted/40 text-foreground">
       <PosNavbar appName={t("nav.orderEntry")} />
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        <div>
-          <h1 className="!text-lg !leading-normal font-semibold">{t("home.title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("home.subtitle")}</p>
+      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-3 py-3 sm:px-5 sm:py-4 md:px-6 lg:px-8 lg:py-6">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <p className="text-xs font-semibold tracking-wide sm:text-sm text-muted-foreground uppercase">
+            {t("home.backOffice.heading")}
+          </p>
+          <span className="text-xs text-muted-foreground sm:text-sm">{t("home.backOffice.note")}</span>
+        </div>
+        <div className="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3 lg:gap-4">
+          {BACK_OFFICE_ITEMS.map(({ icon: Icon, label, sub }, index) => (
+            <div
+              key={label}
+              aria-disabled="true"
+              onMouseEnter={() => backOfficeIconRefs.current[index]?.startAnimation()}
+              onMouseLeave={() => backOfficeIconRefs.current[index]?.stopAnimation()}
+              className="flex cursor-not-allowed flex-col justify-between rounded-xl border border-dashed border-border/70 bg-muted/30 p-3 opacity-70 sm:p-4"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex size-7 items-center justify-center rounded-lg bg-muted sm:size-8 text-muted-foreground">
+                  <Icon ref={(el) => { backOfficeIconRefs.current[index] = el; }} size={16} />
+                </div>
+                <Lock className="size-4 text-muted-foreground" />
+              </div>
+              <div className="mt-2">
+                <h3 className="text-xs font-semibold text-muted-foreground sm:text-sm lg:text-base">
+                  {label}
+                </h3>
+                <p className="mt-0.5 text-[11px] text-muted-foreground sm:text-xs lg:text-sm">{sub}</p>
+              </div>
+            </div>
+          ))}
         </div>
 
-        <KpiCardGrid className="mt-4">
+        <div className="mt-4 flex flex-wrap items-baseline gap-x-3 lg:mt-6">
+          <h1 className="!text-lg sm:!text-xl lg:!text-2xl !leading-normal font-semibold">{t("home.title")}</h1>
+          <p className="text-xs text-muted-foreground sm:text-sm lg:text-base">{t("home.subtitle")}</p>
+        </div>
+
+        <div className="mt-3 grid grid-cols-1 gap-2.5 sm:gap-3 md:grid-cols-3 lg:mt-4 lg:gap-4">
+          <KpiCard
+            icon={Wallet}
+            label={t("home.kpi.netSales")}
+            value="EGP 17,335.74"
+            sub={t("home.kpi.netSalesSub")}
+            tone="success"
+            density="compact"
+          />
           <KpiCard
             icon={UtensilsCrossed}
             label={t("home.kpi.occupiedTables")}
@@ -81,29 +134,41 @@ export default function OrderEntryPreview() {
             tone="info"
             density="compact"
           />
-          <KpiCard
-            icon={Wallet}
-            label={t("home.kpi.netSales")}
-            value="EGP 17,335.74"
-            sub={t("home.kpi.netSalesSub")}
-            tone="success"
-            density="compact"
-          />
-        </KpiCardGrid>
+        </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-3 sm:grid-rows-2">
-          <Link
-            href="/preview/tables"
-            onMouseEnter={() => dineInIconRef.current?.startAnimation()}
-            onMouseLeave={() => dineInIconRef.current?.stopAnimation()}
-            className="flex flex-col justify-between rounded-xl border border-border/70 bg-card p-6 shadow-xs transition-[color,background-color,border-color,box-shadow,transform] duration-150 hover:border-primary active:scale-[0.99] sm:col-span-2 sm:row-span-2"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex size-11 items-center justify-center rounded-lg bg-primary/[0.08] text-primary">
-                <CookingPotIcon ref={dineInIconRef} size={20} />
+        <div className="mt-2.5 grid flex-1 grid-cols-1 gap-2.5 sm:mt-3 sm:gap-3 md:grid-cols-3 lg:mt-4 lg:gap-4">
+          {/* Channels */}
+          <div className="flex flex-col gap-2.5 sm:gap-3 md:col-span-2 lg:gap-4">
+            <div className="flex flex-1 flex-col gap-2.5 sm:gap-3 lg:gap-4">
+            <Link
+              href="/preview/tables"
+              onMouseEnter={() => dineInIconRef.current?.startAnimation()}
+              onMouseLeave={() => dineInIconRef.current?.stopAnimation()}
+              className={`${CARD} flex flex-1 flex-col p-4 lg:p-5 xl:p-6`}
+            >
+              <div className="flex items-center gap-3">
+                <div className="flex size-10 items-center justify-center rounded-xl lg:size-12 bg-primary/[0.08] text-primary">
+                  <CookingPotIcon ref={dineInIconRef} size={24} />
+                </div>
+                <h2 className="text-base font-semibold lg:text-lg">{t("home.dineIn.title")}</h2>
               </div>
+              <p className="mt-2 text-xs text-muted-foreground sm:text-sm">{t("home.dineIn.desc")}</p>
+              <dl className="mt-3 grid lg:mt-4 grid-cols-3 divide-x divide-border rtl:divide-x-reverse">
+                {([
+                  ["available", "home.dineIn.available", "bg-success"],
+                  ["occupied", "home.dineIn.occupied", "bg-warning"],
+                  ["printed", "home.dineIn.printed", "bg-info"],
+                ] as const).map(([status, label, dot]) => (
+                  <div key={status} className="px-2 first:ps-0 last:pe-0 sm:px-3">
+                    <dt className="flex items-center gap-1.5 text-xs text-muted-foreground sm:text-sm">
+                      <span className={`size-2.5 rounded-[2px] ${dot}`} /> {t(label)}
+                    </dt>
+                    <dd className="mt-1 text-2xl font-semibold tabular-nums lg:text-3xl">{countTables(status)}</dd>
+                  </div>
+                ))}
+              </dl>
               <div
-                className="grid grid-cols-4 gap-1.5"
+                className="mt-3 grid flex-1 content-start grid-cols-6 gap-1.5 overflow-hidden sm:gap-2 lg:mt-4"
                 role="img"
                 aria-label={t("home.dineIn.statusLabel", {
                   available: countTables("available"),
@@ -112,156 +177,71 @@ export default function OrderEntryPreview() {
                 })}
               >
                 {tableStatuses.map((status, i) => (
-                  <span
-                    key={i}
-                    className={`size-2.5 rounded-[2px] ${DOT_TONE[status]}`}
-                  />
+                  <span key={i} className={`h-3 rounded-[3px] lg:h-4 ${DOT_TONE[status]}`} />
                 ))}
               </div>
-            </div>
-            <div>
-              <h2 className="text-base font-semibold">{t("home.dineIn.title")}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">{t("home.dineIn.desc")}</p>
-              <div className="mt-3 flex items-center gap-3 text-xs font-medium text-muted-foreground">
-                <span className="flex items-center gap-1.5">
-                  <span className="size-2 rounded-[2px] bg-success" /> {countTables("available")} {t("home.dineIn.available")}
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="size-2 rounded-[2px] bg-warning" /> {countTables("occupied")} {t("home.dineIn.occupied")}
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="size-2 rounded-[2px] bg-info" /> {countTables("printed")} {t("home.dineIn.printed")}
-                </span>
-              </div>
-            </div>
-          </Link>
+            </Link>
 
-          <Link
-            href="/preview/order?channel=takeaway"
-            onMouseEnter={() => takeawayIconRef.current?.startAnimation()}
-            onMouseLeave={() => takeawayIconRef.current?.stopAnimation()}
-            className="flex flex-col justify-between rounded-xl border border-border/70 bg-card p-5 shadow-xs transition-[color,background-color,border-color,box-shadow,transform] duration-150 hover:border-primary active:scale-[0.99]"
-          >
-            <div className="flex size-9 items-center justify-center rounded-lg bg-primary/[0.08] text-primary">
-              <BoxIcon ref={takeawayIconRef} size={16} />
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold">{t("home.takeaway.title")}</h2>
-              <p className="mt-1 text-xs text-muted-foreground">{t("home.takeaway.desc")}</p>
-              <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-foreground">
-                <span className="size-2 rounded-full bg-warning" /> 2 {t("home.takeaway.status")}
-              </p>
-            </div>
-          </Link>
-
-          <Link
-            href="/preview/order?channel=delivery"
-            onMouseEnter={() => deliveryIconRef.current?.startAnimation()}
-            onMouseLeave={() => deliveryIconRef.current?.stopAnimation()}
-            className="flex flex-col justify-between rounded-xl border border-border/70 bg-card p-5 shadow-xs transition-[color,background-color,border-color,box-shadow,transform] duration-150 hover:border-primary active:scale-[0.99]"
-          >
-            <div className="flex size-9 items-center justify-center rounded-lg bg-primary/[0.08] text-primary">
-              <TruckIcon ref={deliveryIconRef} size={16} />
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold">{t("home.delivery.title")}</h2>
-              <p className="mt-1 text-xs text-muted-foreground">{t("home.delivery.desc")}</p>
-              <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-foreground">
-                <span className="size-2 rounded-full bg-info" /> 1 {t("home.delivery.status")}
-              </p>
-            </div>
-          </Link>
-        </div>
-
-        <div className="mt-6 flex items-center gap-2">
-          <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            {t("home.backOffice.heading")}
-          </p>
-          <span className="text-xs text-muted-foreground">{t("home.backOffice.note")}</span>
-        </div>
-        <Link
-          href="/preview/platform"
-          className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-card p-4 shadow-xs transition-[color,background-color,border-color,box-shadow,transform] duration-150 hover:border-primary active:scale-[0.99]"
-        >
-          <div>
-            <h3 className="text-sm font-semibold">{t("plat.hub.title")}</h3>
-            <p className="mt-0.5 text-xs text-muted-foreground">{t("plat.hub.subtitle")}</p>
-          </div>
-          <ChevronRight className="size-4 shrink-0 text-muted-foreground rtl:rotate-180" />
-        </Link>
-        <Link
-          href="/preview/admin"
-          className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-card p-4 shadow-xs transition-[color,background-color,border-color,box-shadow,transform] duration-150 hover:border-primary active:scale-[0.99]"
-        >
-          <div>
-            <h3 className="text-sm font-semibold">{t("admin.hub.title")}</h3>
-            <p className="mt-0.5 text-xs text-muted-foreground">{t("admin.hub.subtitle")}</p>
-          </div>
-          <ChevronRight className="size-4 shrink-0 text-muted-foreground rtl:rotate-180" />
-        </Link>
-        <Link
-          href="/preview/menu"
-          className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-card p-4 shadow-xs transition-[color,background-color,border-color,box-shadow,transform] duration-150 hover:border-primary active:scale-[0.99]"
-        >
-          <div>
-            <h3 className="text-sm font-semibold">{t("menu.hub.title")}</h3>
-            <p className="mt-0.5 text-xs text-muted-foreground">{t("menu.hub.subtitle")}</p>
-          </div>
-          <ChevronRight className="size-4 shrink-0 text-muted-foreground rtl:rotate-180" />
-        </Link>
-        <Link
-          href="/preview/kitchen"
-          className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-card p-4 shadow-xs transition-[color,background-color,border-color,box-shadow,transform] duration-150 hover:border-primary active:scale-[0.99]"
-        >
-          <div>
-            <h3 className="text-sm font-semibold">{t("kitchen.hub.title")}</h3>
-            <p className="mt-0.5 text-xs text-muted-foreground">{t("kitchen.hub.subtitle")}</p>
-          </div>
-          <ChevronRight className="size-4 shrink-0 text-muted-foreground rtl:rotate-180" />
-        </Link>
-        <Link
-          href="/preview/payment"
-          className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-card p-4 shadow-xs transition-[color,background-color,border-color,box-shadow,transform] duration-150 hover:border-primary active:scale-[0.99]"
-        >
-          <div>
-            <h3 className="text-sm font-semibold">{t("payment.hub.title")}</h3>
-            <p className="mt-0.5 text-xs text-muted-foreground">{t("payment.hub.subtitle")}</p>
-          </div>
-          <ChevronRight className="size-4 shrink-0 text-muted-foreground rtl:rotate-180" />
-        </Link>
-        <Link
-          href="/preview/day"
-          className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-card p-4 shadow-xs transition-[color,background-color,border-color,box-shadow,transform] duration-150 hover:border-primary active:scale-[0.99]"
-        >
-          <div>
-            <h3 className="text-sm font-semibold">{t("day.hub.title")}</h3>
-            <p className="mt-0.5 text-xs text-muted-foreground">{t("day.hub.subtitle")}</p>
-          </div>
-          <ChevronRight className="size-4 shrink-0 text-muted-foreground rtl:rotate-180" />
-        </Link>
-        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {BACK_OFFICE_ITEMS.map(({ icon: Icon, label, sub }, index) => (
-            <div
-              key={label}
-              aria-disabled="true"
-              onMouseEnter={() => backOfficeIconRefs.current[index]?.startAnimation()}
-              onMouseLeave={() => backOfficeIconRefs.current[index]?.stopAnimation()}
-              className="flex cursor-not-allowed flex-col justify-between rounded-xl border border-dashed border-border/70 bg-muted/30 p-4 opacity-70"
+            <Link
+              href="/preview/order?channel=takeaway"
+              onMouseEnter={() => takeawayIconRef.current?.startAnimation()}
+              onMouseLeave={() => takeawayIconRef.current?.stopAnimation()}
+              className={`${CARD} flex flex-1 flex-col p-4 lg:p-5 xl:p-6`}
             >
-              <div className="flex items-center justify-between">
-                <div className="flex size-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                  <Icon ref={(el) => { backOfficeIconRefs.current[index] = el; }} size={16} />
+              <div className="flex items-center gap-3">
+                <div className="flex size-10 items-center justify-center rounded-xl lg:size-12 bg-primary/[0.08] text-primary">
+                  <BoxIcon ref={takeawayIconRef} size={24} />
                 </div>
-                <Lock className="size-3.5 text-muted-foreground" />
+                <h2 className="text-base font-semibold lg:text-lg">{t("home.takeaway.title")}</h2>
               </div>
-              <div className="mt-3">
-                <h3 className="text-sm font-semibold text-muted-foreground">
-                  {label}
-                </h3>
-                <p className="mt-0.5 text-xs text-muted-foreground">{sub}</p>
-              </div>
+              <p className="mt-2 text-xs text-muted-foreground sm:text-sm">{t("home.takeaway.desc")}</p>
+              <p className="mt-3 flex flex-1 items-start gap-2 border-t border-border pt-3 text-xs font-medium sm:text-sm lg:mt-4 lg:pt-4">
+                <span className="mt-1.5 size-2 shrink-0 rounded-full bg-warning" />
+                <span className="text-2xl font-semibold leading-none tabular-nums lg:text-3xl">2</span>
+                <span className="mt-1.5 text-muted-foreground">{t("home.takeaway.status")}</span>
+              </p>
+            </Link>
             </div>
-          ))}
+
+            <Link
+              href="/preview/order?channel=delivery"
+              onMouseEnter={() => deliveryIconRef.current?.startAnimation()}
+              onMouseLeave={() => deliveryIconRef.current?.stopAnimation()}
+              className={`${CARD} flex items-center gap-3 p-4 lg:gap-4 lg:p-5 xl:p-6`}
+            >
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl lg:size-12 bg-primary/[0.08] text-primary">
+                <TruckIcon ref={deliveryIconRef} size={22} />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-sm font-semibold sm:text-base">{t("home.delivery.title")}</h2>
+                <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">{t("home.delivery.desc")}</p>
+                <p className="mt-2 flex items-center gap-1.5 text-xs font-medium sm:text-sm">
+                  <span className="size-2 rounded-full bg-info" /> 1 {t("home.delivery.status")}
+                </p>
+              </div>
+            </Link>
+          </div>
+
+          {/* Management hubs */}
+          <section className={`${CARD} flex flex-col p-4 lg:p-5 xl:p-6`}>
+            <h2 className="text-base font-semibold lg:text-lg">{t("home.hubs.title")}</h2>
+            <ul className="mt-2 flex-1 divide-y divide-border">
+              {HUB_TILES.map(({ href, title, subtitle, icon: Icon }) => (
+                <li key={href}>
+                  <Link href={href} className="group flex items-center gap-3 rounded-md px-2 py-2.5 lg:gap-4 lg:py-3 transition-colors hover:bg-muted/60">
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-lg lg:size-10 bg-primary/[0.08] text-primary">
+                      <Icon aria-hidden="true" className="size-4 lg:size-5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="truncate text-sm font-semibold lg:text-base">{t(title)}</h3>
+                      <p className="truncate text-xs text-muted-foreground lg:text-sm">{t(subtitle)}</p>
+                    </div>
+                    <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
       </div>
     </main>

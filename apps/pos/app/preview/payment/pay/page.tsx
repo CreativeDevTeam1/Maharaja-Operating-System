@@ -135,7 +135,7 @@ function PickCheck() {
                 <p className="truncate text-xs text-muted-foreground">{t("payment.pay.billBy", { waiter: c.waiterName })}</p>
               </div>
               <span className="text-sm font-bold">{money(c.total)}</span>
-              <ChevronRight className="size-4 shrink-0 text-muted-foreground rtl:rotate-180" />
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
             </Link>
           </li>
         ))}

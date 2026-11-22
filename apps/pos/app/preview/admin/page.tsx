@@ -25,7 +25,7 @@ export default function AdminHubPreview() {
           href="/preview"
           className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
         >
-          <ChevronLeft className="size-4 rtl:rotate-180" /> {t("common.backToNewOrder")}
+          <ChevronLeft className="size-4" /> {t("common.backToNewOrder")}
         </Link>
         <div className="mt-4">
           <h1 className="!text-lg !leading-normal font-semibold">{t("admin.hub.title")}</h1>
