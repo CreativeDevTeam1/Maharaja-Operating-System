@@ -1583,5 +1583,14 @@
   "tax.failed.failedAgain": "تعذّر إرسال الإيصال {number} مرة أخرى: {reason}. حاول بعد قليل.",
   "tax.failed.emptyTitle": "لا توجد إيصالات تعذّر إرسالها",
   "tax.failed.emptyDesc": "كل إيصالات اليوم وصلت إلى مصلحة الضرائب، أو ما زالت تُرسل تلقائياً.",
-  "tax.failed.errorTitle": "تعذر تحميل الإيصالات التي تعذّر إرسالها"
+  "tax.failed.errorTitle": "تعذر تحميل الإيصالات التي تعذّر إرسالها",
+  "tax.package.screenTitle": "قفل اليوم: ملف ملخص اليوم",
+  "tax.package.subtitle": "شاشة قفل اليوم توضّح حالة ملف ملخص اليوم المرسل إلى مصلحة الضرائب.",
+  "tax.package.title": "ملف ملخص اليوم لمصلحة الضرائب",
+  "tax.package.status.waiting": "في الانتظار",
+  "tax.package.status.built": "تم إنشاؤه",
+  "tax.package.status.sent": "تم إرساله",
+  "tax.package.desc.waiting": "يُنشأ الملف عند قفل اليوم.",
+  "tax.package.desc.built": "أُنشئ الملف بإيصالات اليوم، وجارٍ إرساله الآن.",
+  "tax.package.desc.sent": "استلمت مصلحة الضرائب الملف الساعة {time}."
 }

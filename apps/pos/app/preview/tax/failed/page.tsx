@@ -95,6 +95,7 @@ export default function TaxFailedPreview() {
     <PreviewPage
       appNameKey="nav.tax"
       back={{ href: "/preview/tax", label: t("tax.backToHub") }}
+      next={{ href: "/preview/tax/close", label: t("tax.package.screenTitle") }}
       title={t("tax.failed.title")}
       subtitle={t("tax.failed.subtitle")}
       width="max-w-4xl"

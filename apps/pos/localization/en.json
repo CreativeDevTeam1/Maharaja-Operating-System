@@ -1575,5 +1575,14 @@
   "tax.failed.failedAgain": "Receipt {number} still couldn't be sent: {reason}. Try again in a moment.",
   "tax.failed.emptyTitle": "No failed receipts",
   "tax.failed.emptyDesc": "Every receipt today reached the tax authority, or is still being sent on its own.",
-  "tax.failed.errorTitle": "Couldn't load the failed receipts"
+  "tax.failed.errorTitle": "Couldn't load the failed receipts",
+  "tax.package.screenTitle": "Day close: daily summary package",
+  "tax.package.subtitle": "The day-close screen shows where the day's summary package for the tax authority is.",
+  "tax.package.title": "Daily summary package for the tax authority",
+  "tax.package.status.waiting": "Waiting",
+  "tax.package.status.built": "Built",
+  "tax.package.status.sent": "Sent",
+  "tax.package.desc.waiting": "The package is built when the day closes.",
+  "tax.package.desc.built": "The package is built with today's receipts and is being sent now.",
+  "tax.package.desc.sent": "The tax authority received the package at {time}."
 }
