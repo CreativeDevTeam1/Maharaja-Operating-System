@@ -1,32 +1,18 @@
 "use client";
 
 import * as React from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CircleAlert, CircleCheck, CloudUpload, FileArchive, Lock } from "lucide-react";
 import { EmptyState, ErrorState, Skeleton } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import { usePosTranslation } from "@/lib/use-pos-translation";
-import { BILL, type ReceiptData } from "../payment/_parts";
 
 /* ------------------------------------------------------------------ */
-/* POS-E8 shared parts: tax e-receipts and the daily summary package. */
-/* Demo data only, built on the E6 design's receipts.                 */
+/* POS-E8 shared parts: the receipt tax icon, the daily package card */
+/* and the screen states. The data comes from lib/tax-api.ts.         */
 /* ------------------------------------------------------------------ */
 
-/** POS-8.2: receipts the branch gave up sending after its own retries, and why the last try failed. */
-export const FAILED = [
-  { receiptNo: "R-000453", reason: "noResponse" },
-  { receiptNo: "R-000454", reason: "offline" },
-] as const;
-
-/** POS-8.1: where a receipt is with the tax authority. */
+/** POS-8.1: where a receipt is with the tax authority (the API's TaxStatus, lower case). */
 export type TaxStatus = "sent" | "waiting" | "failed";
-/** The newest receipts, still being sent on their own. */
-const WAITING = new Set(["R-000456", "R-000457"]);
-export function taxStatus(receiptNo: string): TaxStatus {
-  if (FAILED.some((f) => f.receiptNo === receiptNo)) return "failed";
-  return WAITING.has(receiptNo) ? "waiting" : "sent";
-}
 
 const STATUS_ICON = {
   sent: { icon: CircleCheck, className: "text-success", label: "tax.receipts.sent" },
@@ -96,38 +82,15 @@ export function PackageCard({ status, sentAt }: { status: PackageStatus; sentAt:
   );
 }
 
-
-/** "Table 5 · order #1040", "Takeaway · order #1038": where a receipt's order came from, as on the E6 receipts list. */
-export function useWhere() {
-  const { t } = usePosTranslation();
-  return (r: ReceiptData) => {
-    const order = r.order ?? { type: "DineIn" as const, number: BILL.order, table: BILL.table };
-    return order.type === "DineIn" ? t("payment.receipts.whereTable", { table: order.table ?? "", number: order.number }) : t(`payment.receipts.where${order.type}`, { number: order.number });
-  };
-}
-
-/* --------------------------------- states --------------------------------- */
-
-export type ScreenState = "ready" | "loading" | "empty" | "error" | "denied";
-const STATES: ScreenState[] = ["loading", "empty", "error", "denied"];
-
-/** The design's states, opened from the hub with ?state= so the client can see each one. */
-export function useScreenState(): ScreenState {
-  const raw = useSearchParams().get("state");
-  return STATES.find((s) => s === raw) ?? "ready";
-}
-
 /** Loading, error and no-permission look the same on every E8 screen; empty is the screen's own. */
 export function StateView({ state, errorTitle, loading, onRetry }: { state: "loading" | "error" | "denied"; errorTitle: string; loading?: React.ReactNode; onRetry?: () => void }) {
   const { t } = usePosTranslation();
-  const router = useRouter();
-  const pathname = usePathname();
   if (state === "loading")
     return (
       <div className="space-y-3" aria-busy="true" aria-label={t("state.loadingLabel")}>
         {loading ?? <Skeleton className="h-64 w-full rounded-xl" />}
       </div>
     );
-  if (state === "error") return <ErrorState className="rounded-xl border bg-card p-10" title={errorTitle} description={t("state.errorDesc")} retryLabel={t("common.retry")} onRetry={onRetry ?? (() => router.replace(pathname))} />;
+  if (state === "error") return <ErrorState className="rounded-xl border bg-card p-10" title={errorTitle} description={t("state.errorDesc")} retryLabel={t("common.retry")} onRetry={onRetry} />;
   return <EmptyState className="rounded-xl border bg-card p-10" icon={Lock} title={t("state.deniedTitle")} description={t("tax.deniedDesc")} />;
 }

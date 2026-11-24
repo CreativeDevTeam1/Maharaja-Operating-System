@@ -7,12 +7,11 @@ import { usePosTranslation } from "@/lib/use-pos-translation";
 
 /* POS-E8: receipts go to the tax authority on their own; the ones that fail can be sent again; the day's summary package goes at the day close. */
 const STEPS = [
-  { href: "/preview/tax/receipts", icon: CloudUpload, key: "receipts", states: ["loading", "empty", "error", "denied"] },
-  // on the tax API: its states show when they really happen
-  { href: "/preview/tax/failed", icon: RefreshCw, key: "failed", states: [] },
-  // a day's package is always built at the close, so this screen has no empty state
-  { href: "/preview/tax/close", icon: CalendarCheck, key: "close", states: ["loading", "error", "denied"] },
-  { href: "/preview/tax/packages", icon: FileArchive, key: "packages", states: [] },
+  // 8.1 and 8.3 live on the E6 receipts list and the E7 day close
+  { href: "/preview/payment/receipts", icon: CloudUpload, key: "receipts" },
+  { href: "/preview/tax/failed", icon: RefreshCw, key: "failed" },
+  { href: "/preview/day/close", icon: CalendarCheck, key: "close" },
+  { href: "/preview/tax/packages", icon: FileArchive, key: "packages" },
 ] as const;
 
 export default function TaxHubPreview() {
@@ -52,23 +51,6 @@ export default function TaxHubPreview() {
           ))}
         </div>
 
-        {/* every screen's loading, empty, error and no-permission state, for the client to review */}
-        <div className="mt-6 rounded-xl border border-border/70 bg-card p-5">
-          <h2 className="text-sm font-semibold">{t("day.hub.statesTitle")}</h2>
-          <p className="mt-1 text-xs text-muted-foreground">{t("day.hub.statesDesc")}</p>
-          <div className="mt-3 space-y-2">
-            {STEPS.filter((s) => s.states.length > 0).map(({ href, key, states }) => (
-              <div key={key} className="flex flex-wrap items-center gap-2">
-                <span className="min-w-36 text-sm">{t(`tax.hub.${key}`)}</span>
-                {states.map((state) => (
-                  <Link key={state} href={`${href}?state=${state}`} className="rounded-lg border px-3 py-1.5 text-xs font-medium hover:border-primary">
-                    {t(`day.hub.state.${state}`)}
-                  </Link>
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
       </div>
     </main>
   );
