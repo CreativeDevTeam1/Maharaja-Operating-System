@@ -31,6 +31,7 @@ import { paymentApi, type Receipt as ReceiptRecord } from "@/lib/payment-api";
 import { touch } from "@/lib/touch";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { Receipt, useClock, useMoney } from "../_parts";
+import { TaxStatusIcon, TaxStatusLegend, type TaxStatus } from "../../tax/_parts";
 
 /* ------------------------------------------------------------------ */
 /* POS-6.5 Cancelled receipts. Today's receipts on this shift; a       */
@@ -178,6 +179,8 @@ function ReceiptsScreen() {
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
                       <span dir="ltr">{r.receiptNumber}</span>
+                      {/* POS-8.1: where the receipt is with the tax authority, the cashier's only sign of tax */}
+                      <TaxStatusIcon status={r.taxStatus.toLowerCase() as TaxStatus} />
                       {cancelled ? <Badge variant="destructive">{t("payment.receipts.cancelledBadge")}</Badge> : null}
                     </p>
                     <p className="truncate text-xs text-muted-foreground">
@@ -192,6 +195,8 @@ function ReceiptsScreen() {
           })}
         </ul>
       )}
+      {/* what each icon means, said once under the list */}
+      {shown.length > 0 ? <TaxStatusLegend /> : null}
 
       <Sheet open={open !== null} onOpenChange={(o) => !o && setOpenId(null)}>
         <SheetContent side="end" className="flex w-full flex-col overflow-y-auto sm:max-w-md">

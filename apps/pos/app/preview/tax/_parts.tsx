@@ -46,6 +46,22 @@ export function TaxStatusIcon({ status, size = "size-4" }: { status: TaxStatus; 
   );
 }
 
+const LEGEND: Record<TaxStatus, string> = { sent: "tax.receipts.legendSent", waiting: "tax.receipts.legend", failed: "tax.receipts.legendFailed" };
+
+/** What each receipt icon means, said once under a receipts list. */
+export function TaxStatusLegend() {
+  const { t } = usePosTranslation();
+  return (
+    <ul className="space-y-1 text-xs text-muted-foreground">
+      {(["sent", "waiting", "failed"] as TaxStatus[]).map((s) => (
+        <li key={s} className="flex items-center gap-1.5">
+          <TaxStatusIcon status={s} size="size-3.5" /> {t(LEGEND[s])}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** POS-8.3: each day's summary package, newest first; today's waits for the day close. */
 export const PACKAGES = [
   { daysAgo: 0, status: "waiting", sentAt: null },

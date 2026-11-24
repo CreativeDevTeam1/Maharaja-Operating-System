@@ -3,6 +3,7 @@ import { BrowserSessionStorage } from "@maharaja/auth";
 import { diningApi, type Check } from "./dining-api";
 import { menuApi } from "./menu-api";
 import type { PrintJob } from "./printing-api";
+import { mockTaxStatus, type TaxStatus } from "./tax-api";
 
 /**
  * POS-E6 (MOS-53 / MOS-54): cashier shifts, paying a check, receipts and coupons.
@@ -137,6 +138,8 @@ export type Receipt = {
   status: "Paid" | "Cancelled";
   cancellation: { reason: string; note: string | null; cancelledByName: string; cancelledAtUtc: string } | null;
   copies: number;
+  /** POS-8.1 (E8): where the receipt is with the tax authority; the server sends it on its own. */
+  taxStatus: TaxStatus;
 };
 
 export type CancelReceiptInput = { reason: string; note?: string };
@@ -207,6 +210,7 @@ function sample(
     status: extra.cancelled ? "Cancelled" : "Paid",
     cancellation: extra.cancelled ? { reason: extra.cancelled.reason, note: null, cancelledByName: "Ahmed Samir", cancelledAtUtc: minutesAgo(extra.cancelled.ago) } : null,
     copies: 1,
+    taxStatus: "Sent",
   };
 }
 
@@ -262,6 +266,9 @@ function findCoupon(code: string, subtotal: number): CouponCheck {
   const amount = coupon.kind === "Percent" ? (subtotal * coupon.value) / 100 : coupon.value;
   return { ...coupon, discount: cents(Math.min(amount, coupon.maxDiscount ?? amount, subtotal)) };
 }
+
+/** The receipt as the server would send it, with its tax status from the E8 mock. */
+const withTax = (r: Receipt): Receipt => ({ ...r, taxStatus: mockTaxStatus(r) });
 
 function getMockReceipt(id: string) {
   const receipt = mock.receipts.find((r) => r.id === id);
@@ -354,22 +361,22 @@ export const paymentApi = {
       lines: check.lines.map((l) => ({ itemNameEn: l.itemNameEn, itemNameAr: l.itemNameAr, sizeNameEn: l.sizeNameEn, sizeNameAr: l.sizeNameAr, quantity: l.quantity, unitPrice: l.unitPrice, total: cents(l.quantity * l.unitPrice) })),
       subtotal: check.subtotal, couponCode: input.couponCode, discount, manualDiscount: input.manualDiscount, service, tax, rounding, roundingStep: settings.roundingStep, total,
       tip: input.tip, totalPaid: cents(total + input.tip), change: cents(payments.reduce((s, p) => s + (p.change ?? 0), 0)), payments,
-      status: "Paid", cancellation: null, copies: 1,
+      status: "Paid", cancellation: null, copies: 1, taxStatus: "Waiting",
     };
     mock.receipts.unshift(receipt);
     mock.paid.add(orderId);
-    return receipt;
+    return withTax(receipt);
   },
 
   /** Receipts on the current shift, newest first. Real: GET /pos/receipts?shift=current */
   listReceipts: async (): Promise<Receipt[]> => {
     await wait();
-    return mock.receipts.filter((r) => r.shiftId === mock.shift?.id).sort((a, b) => b.issuedAtUtc.localeCompare(a.issuedAtUtc));
+    return mock.receipts.filter((r) => r.shiftId === mock.shift?.id).sort((a, b) => b.issuedAtUtc.localeCompare(a.issuedAtUtc)).map(withTax);
   },
   /** Real: GET /pos/receipts/{id} */
   getReceipt: async (id: string): Promise<Receipt> => {
     await wait();
-    return getMockReceipt(id);
+    return withTax(getMockReceipt(id));
   },
   /** Real: POST /pos/receipts/{id}/reprint { reason } */
   reprintReceipt: async (id: string, reason: string): Promise<PrintJob> => {
@@ -385,7 +392,7 @@ export const paymentApi = {
     await wait();
     const receipt = getMockReceipt(id);
     Object.assign(receipt, { status: "Cancelled", cancellation: { reason: input.reason, note: input.note ?? null, cancelledByName: me().name, cancelledAtUtc: new Date().toISOString() } });
-    return receipt;
+    return withTax(receipt);
   },
 };
 

@@ -7,7 +7,7 @@ import { cn } from "@maharaja/ui/lib/utils";
 import { PreviewPage } from "@/components/preview-page";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { receiptTotals, TODAY_RECEIPTS, useMoney, type ReceiptData } from "../../payment/_parts";
-import { StateView, taxStatus, TaxStatusIcon, useScreenState, useWhere, type TaxStatus } from "../_parts";
+import { StateView, taxStatus, TaxStatusIcon, TaxStatusLegend, useScreenState, useWhere } from "../_parts";
 
 /* ------------------------------------------------------------------ */
 /* POS-8.1 Tax e-receipt submission with retry. The cashier's list of */
@@ -15,8 +15,6 @@ import { StateView, taxStatus, TaxStatusIcon, useScreenState, useWhere, type Tax
 /* a small icon on each receipt: sent, waiting or failed. The branch  */
 /* keeps retrying on its own. Demo data only.                         */
 /* ------------------------------------------------------------------ */
-
-const LEGEND: Record<TaxStatus, string> = { sent: "tax.receipts.legendSent", waiting: "tax.receipts.legend", failed: "tax.receipts.legendFailed" };
 
 function ReceiptsScreen() {
   const { t } = usePosTranslation();
@@ -67,13 +65,7 @@ function ReceiptsScreen() {
         })}
       </ul>
       {/* what each icon means, said once under the list */}
-      <ul className="space-y-1 text-xs text-muted-foreground">
-        {(["sent", "waiting", "failed"] as TaxStatus[]).map((s) => (
-          <li key={s} className="flex items-center gap-1.5">
-            <TaxStatusIcon status={s} size="size-3.5" /> {t(LEGEND[s])}
-          </li>
-        ))}
-      </ul>
+      <TaxStatusLegend />
     </div>
   );
 }
