@@ -14,6 +14,14 @@ import { usePosTranslation } from "@/lib/use-pos-translation";
 /** Today's receipts the tax authority hasn't received yet; the branch keeps sending them on its own. */
 export const PENDING = new Set(["R-000456", "R-000457"]);
 
+/** POS-8.2: receipts the branch gave up sending after its own retries, and why the last try failed. */
+export const FAILED = [
+  { receiptNo: "R-000453", reason: "noResponse" },
+  { receiptNo: "R-000454", reason: "offline" },
+] as const;
+/** Demo: this receipt fails once more on the first Retry, so the screen can show that message too. */
+export const FAILS_ONCE_MORE = "R-000454";
+
 /* --------------------------------- states --------------------------------- */
 
 export type ScreenState = "ready" | "loading" | "empty" | "error" | "denied";

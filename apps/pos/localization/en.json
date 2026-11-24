@@ -1565,5 +1565,15 @@
   "tax.receipts.title": "Today's receipts",
   "tax.receipts.subtitle": "The cashier's receipts list. Nothing changes for the cashier: receipts go to the tax authority on their own.",
   "tax.receipts.pending": "Waiting to be sent to the tax authority",
-  "tax.receipts.legend": "Not sent to the tax authority yet. It will be sent automatically; there is nothing to do."
+  "tax.receipts.legend": "Not sent to the tax authority yet. It will be sent automatically; there is nothing to do.",
+  "tax.failed.title": "Failed receipts",
+  "tax.failed.subtitle": "Receipts the branch couldn't send to the tax authority after trying on its own. Retry sends one again now.",
+  "tax.failed.reason.noResponse": "The tax authority didn't respond",
+  "tax.failed.reason.offline": "The internet connection was lost",
+  "tax.failed.retry": "Retry",
+  "tax.failed.sent": "Receipt {number} was sent to the tax authority.",
+  "tax.failed.failedAgain": "Receipt {number} still couldn't be sent: {reason}. Try again in a moment.",
+  "tax.failed.emptyTitle": "No failed receipts",
+  "tax.failed.emptyDesc": "Every receipt today reached the tax authority, or is still being sent on its own.",
+  "tax.failed.errorTitle": "Couldn't load the failed receipts"
 }

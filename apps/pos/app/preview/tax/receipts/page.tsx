@@ -87,6 +87,7 @@ export default function TaxReceiptsPreview() {
     <PreviewPage
       appNameKey="nav.tax"
       back={{ href: "/preview/tax", label: t("tax.backToHub") }}
+      next={{ href: "/preview/tax/failed", label: t("tax.failed.title") }}
       title={t("tax.receipts.title")}
       subtitle={t("tax.receipts.subtitle")}
       width="max-w-4xl"
