@@ -8,7 +8,8 @@ import { usePosTranslation } from "@/lib/use-pos-translation";
 /* POS-E8: receipts go to the tax authority on their own; the ones that fail can be sent again; the day's summary package goes at the day close. */
 const STEPS = [
   { href: "/preview/tax/receipts", icon: CloudUpload, key: "receipts", states: ["loading", "empty", "error", "denied"] },
-  { href: "/preview/tax/failed", icon: RefreshCw, key: "failed", states: ["loading", "empty", "error", "denied"] },
+  // on the tax API: its states show when they really happen
+  { href: "/preview/tax/failed", icon: RefreshCw, key: "failed", states: [] },
   // a day's package is always built at the close, so this screen has no empty state
   { href: "/preview/tax/close", icon: CalendarCheck, key: "close", states: ["loading", "error", "denied"] },
   { href: "/preview/tax/packages", icon: FileArchive, key: "packages", states: ["loading", "empty", "error", "denied"] },
@@ -56,7 +57,7 @@ export default function TaxHubPreview() {
           <h2 className="text-sm font-semibold">{t("day.hub.statesTitle")}</h2>
           <p className="mt-1 text-xs text-muted-foreground">{t("day.hub.statesDesc")}</p>
           <div className="mt-3 space-y-2">
-            {STEPS.map(({ href, key, states }) => (
+            {STEPS.filter((s) => s.states.length > 0).map(({ href, key, states }) => (
               <div key={key} className="flex flex-wrap items-center gap-2">
                 <span className="min-w-36 text-sm">{t(`tax.hub.${key}`)}</span>
                 {states.map((state) => (

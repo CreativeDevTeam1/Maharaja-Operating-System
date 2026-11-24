@@ -72,8 +72,6 @@ export const PACKAGES = [
   { daysAgo: 5, status: "sent", sentAt: "23:50" },
   { daysAgo: 6, status: "sent", sentAt: "23:44" },
 ] as const;
-/** Demo: this receipt fails once more on the first Retry, so the screen can show that message too. */
-export const FAILS_ONCE_MORE = "R-000454";
 
 /** "Table 5 · order #1040", "Takeaway · order #1038": where a receipt's order came from, as on the E6 receipts list. */
 export function useWhere() {
@@ -96,7 +94,7 @@ export function useScreenState(): ScreenState {
 }
 
 /** Loading, error and no-permission look the same on every E8 screen; empty is the screen's own. */
-export function StateView({ state, errorTitle, loading }: { state: "loading" | "error" | "denied"; errorTitle: string; loading?: React.ReactNode }) {
+export function StateView({ state, errorTitle, loading, onRetry }: { state: "loading" | "error" | "denied"; errorTitle: string; loading?: React.ReactNode; onRetry?: () => void }) {
   const { t } = usePosTranslation();
   const router = useRouter();
   const pathname = usePathname();
@@ -106,6 +104,6 @@ export function StateView({ state, errorTitle, loading }: { state: "loading" | "
         {loading ?? <Skeleton className="h-64 w-full rounded-xl" />}
       </div>
     );
-  if (state === "error") return <ErrorState className="rounded-xl border bg-card p-10" title={errorTitle} description={t("state.errorDesc")} retryLabel={t("common.retry")} onRetry={() => router.replace(pathname)} />;
+  if (state === "error") return <ErrorState className="rounded-xl border bg-card p-10" title={errorTitle} description={t("state.errorDesc")} retryLabel={t("common.retry")} onRetry={onRetry ?? (() => router.replace(pathname))} />;
   return <EmptyState className="rounded-xl border bg-card p-10" icon={Lock} title={t("state.deniedTitle")} description={t("tax.deniedDesc")} />;
 }
