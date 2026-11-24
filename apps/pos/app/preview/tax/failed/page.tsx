@@ -7,7 +7,7 @@ import { PreviewPage } from "@/components/preview-page";
 import { touch } from "@/lib/touch";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { receiptTotals, TODAY_RECEIPTS, useMoney, type ReceiptData } from "../../payment/_parts";
-import { FAILED, FAILS_ONCE_MORE, StateView, useScreenState } from "../_parts";
+import { FAILED, FAILS_ONCE_MORE, StateView, useScreenState, useWhere } from "../_parts";
 
 /* ------------------------------------------------------------------ */
 /* POS-8.2 Failed receipts list. Receipts the branch couldn't send to */
@@ -19,6 +19,7 @@ function FailedScreen() {
   const { t } = usePosTranslation();
   const money = useMoney();
   const state = useScreenState();
+  const where = useWhere();
   const [left, setLeft] = React.useState<string[]>(() => FAILED.map((f) => f.receiptNo));
   const [sending, setSending] = React.useState<string | null>(null);
   const triedOnce = React.useRef(new Set<string>());
@@ -39,10 +40,6 @@ function FailedScreen() {
   if (rows.length === 0) return <EmptyState className="rounded-xl border bg-card p-10" icon={CircleCheck} title={t("tax.failed.emptyTitle")} description={t("tax.failed.emptyDesc")} />;
 
   const receipt = (no: string) => TODAY_RECEIPTS.find((r) => r.receiptNo === no) as ReceiptData;
-  const where = (r: ReceiptData) => {
-    const order = r.order ?? { type: "DineIn" as const, number: "1042", table: "7" };
-    return order.type === "DineIn" ? t("payment.receipts.whereTable", { table: order.table ?? "", number: order.number }) : t(`payment.receipts.where${order.type}`, { number: order.number });
-  };
 
   async function retry(no: string, reason: string) {
     setSending(no);

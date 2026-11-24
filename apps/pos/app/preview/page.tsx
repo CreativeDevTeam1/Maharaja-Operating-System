@@ -239,6 +239,16 @@ export default function OrderEntryPreview() {
           </div>
           <ChevronRight className="size-4 shrink-0 text-muted-foreground rtl:rotate-180" />
         </Link>
+        <Link
+          href="/preview/tax"
+          className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-card p-4 shadow-xs transition-[color,background-color,border-color,box-shadow,transform] duration-150 hover:border-primary active:scale-[0.99]"
+        >
+          <div>
+            <h3 className="text-sm font-semibold">{t("tax.hub.title")}</h3>
+            <p className="mt-0.5 text-xs text-muted-foreground">{t("tax.hub.subtitle")}</p>
+          </div>
+          <ChevronRight className="size-4 shrink-0 text-muted-foreground rtl:rotate-180" />
+        </Link>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {BACK_OFFICE_ITEMS.map(({ icon: Icon, label, sub }, index) => (
             <div

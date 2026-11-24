@@ -7,7 +7,7 @@ import { cn } from "@maharaja/ui/lib/utils";
 import { PreviewPage } from "@/components/preview-page";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { receiptTotals, TODAY_RECEIPTS, useMoney, type ReceiptData } from "../../payment/_parts";
-import { PENDING, StateView, useScreenState } from "../_parts";
+import { PENDING, StateView, useScreenState, useWhere } from "../_parts";
 
 /* ------------------------------------------------------------------ */
 /* POS-8.1 Tax e-receipt submission with retry. The cashier's list of */
@@ -20,6 +20,7 @@ function ReceiptsScreen() {
   const { t } = usePosTranslation();
   const money = useMoney();
   const state = useScreenState();
+  const where = useWhere();
 
   if (state === "loading")
     return (
@@ -35,10 +36,6 @@ function ReceiptsScreen() {
   if (state === "empty") return <EmptyState className="rounded-xl border bg-card p-10" icon={ReceiptText} title={t("payment.receipts.emptyTitle")} description={t("payment.receipts.emptyDesc")} />;
 
   const receipts = [...TODAY_RECEIPTS].reverse();
-  const where = (r: ReceiptData) => {
-    const order = r.order ?? { type: "DineIn" as const, number: "1042", table: "7" };
-    return order.type === "DineIn" ? t("payment.receipts.whereTable", { table: order.table ?? "", number: order.number }) : t(`payment.receipts.where${order.type}`, { number: order.number });
-  };
   const methods = (r: ReceiptData) => [...new Set(r.payments.map((p) => t(`payment.method.${p.method}`)))].join(" + ");
 
   return (

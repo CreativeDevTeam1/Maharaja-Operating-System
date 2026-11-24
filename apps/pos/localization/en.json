@@ -1584,5 +1584,14 @@
   "tax.package.status.sent": "Sent",
   "tax.package.desc.waiting": "The package is built when the day closes.",
   "tax.package.desc.built": "The package is built with today's receipts and is being sent now.",
-  "tax.package.desc.sent": "The tax authority received the package at {time}."
+  "tax.package.desc.sent": "The tax authority received the package at {time}.",
+  "tax.hub.title": "Tax e-receipts and daily summary",
+  "tax.hub.subtitle": "Receipts go to the tax authority on their own; the ones that fail can be sent again, and the day's summary package goes at the day close.",
+  "tax.hub.flowNote": "Follow the steps in order. The receipts are the same as in Payment and shifts.",
+  "tax.hub.receipts": "Today's receipts",
+  "tax.hub.receiptsDesc": "No tax steps for the cashier, only a small icon on a receipt still waiting to be sent.",
+  "tax.hub.failed": "Failed receipts",
+  "tax.hub.failedDesc": "Receipts that couldn't be sent, each with a Retry button.",
+  "tax.hub.close": "Daily summary package",
+  "tax.hub.closeDesc": "The day-close screen shows the package status: waiting, built, sent."
 }
