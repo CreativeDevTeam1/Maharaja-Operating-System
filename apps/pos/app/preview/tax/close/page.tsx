@@ -1,13 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { CalendarCheck, CheckCircle2, FileArchive } from "lucide-react";
+import { CalendarCheck, CheckCircle2 } from "lucide-react";
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Skeleton } from "@maharaja/ui";
-import { cn } from "@maharaja/ui/lib/utils";
 import { PreviewPage } from "@/components/preview-page";
 import { touch } from "@/lib/touch";
 import { usePosTranslation } from "@/lib/use-pos-translation";
-import { StateView, useScreenState } from "../_parts";
+import { PackageCard, StateView, useScreenState, type PackageStatus } from "../_parts";
 
 /* ------------------------------------------------------------------ */
 /* POS-8.3 Daily summary package. The day-close screen with one more  */
@@ -16,41 +15,7 @@ import { StateView, useScreenState } from "../_parts";
 /* then sent. The rest of the day close is the E7 screen. Demo only.  */
 /* ------------------------------------------------------------------ */
 
-const STEPS = ["waiting", "built", "sent"] as const;
-type PackageStatus = (typeof STEPS)[number];
-
 const clock = () => new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-
-/** POS-8.3: the package status, as three steps with the current one marked. */
-function PackageCard({ status, sentAt }: { status: PackageStatus; sentAt: string | null }) {
-  const { t } = usePosTranslation();
-  // once sent, every step is done
-  const at = status === "sent" ? STEPS.length : STEPS.indexOf(status);
-  return (
-    <div className="space-y-3 rounded-xl border p-4">
-      <p className="flex items-center gap-2 text-sm font-semibold">
-        <FileArchive className="size-4 text-muted-foreground" aria-hidden /> {t("tax.package.title")}
-      </p>
-      <ol className="grid grid-cols-3 gap-2" aria-label={t("tax.package.title")}>
-        {STEPS.map((s, i) => (
-          <li
-            key={s}
-            aria-current={STEPS.indexOf(status) === i ? "step" : undefined}
-            className={cn(
-              "rounded-lg border px-3 py-2 text-center text-xs font-medium",
-              i < at && "border-success/30 bg-success/[0.06] text-success",
-              i === at && "border-primary bg-primary/[0.08] text-primary",
-              i > at && "text-muted-foreground",
-            )}
-          >
-            {t(`tax.package.status.${s}`)}
-          </li>
-        ))}
-      </ol>
-      <p className="text-sm text-muted-foreground">{t(`tax.package.desc.${status}`, { time: sentAt ?? "" })}</p>
-    </div>
-  );
-}
 
 function CloseScreen() {
   const { t, language } = usePosTranslation();

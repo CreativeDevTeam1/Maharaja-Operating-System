@@ -12,7 +12,7 @@ const STEPS = [
   { href: "/preview/tax/failed", icon: RefreshCw, key: "failed", states: [] },
   // a day's package is always built at the close, so this screen has no empty state
   { href: "/preview/tax/close", icon: CalendarCheck, key: "close", states: ["loading", "error", "denied"] },
-  { href: "/preview/tax/packages", icon: FileArchive, key: "packages", states: ["loading", "empty", "error", "denied"] },
+  { href: "/preview/tax/packages", icon: FileArchive, key: "packages", states: [] },
 ] as const;
 
 export default function TaxHubPreview() {

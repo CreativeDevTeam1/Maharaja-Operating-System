@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { CircleAlert, CircleCheck, CloudUpload, Lock } from "lucide-react";
+import { CircleAlert, CircleCheck, CloudUpload, FileArchive, Lock } from "lucide-react";
 import { EmptyState, ErrorState, Skeleton } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import { usePosTranslation } from "@/lib/use-pos-translation";
@@ -62,16 +62,40 @@ export function TaxStatusLegend() {
   );
 }
 
-/** POS-8.3: each day's summary package, newest first; today's waits for the day close. */
-export const PACKAGES = [
-  { daysAgo: 0, status: "waiting", sentAt: null },
-  { daysAgo: 1, status: "sent", sentAt: "23:48" },
-  { daysAgo: 2, status: "sent", sentAt: "23:41" },
-  { daysAgo: 3, status: "sent", sentAt: "23:55" },
-  { daysAgo: 4, status: "sent", sentAt: "23:37" },
-  { daysAgo: 5, status: "sent", sentAt: "23:50" },
-  { daysAgo: 6, status: "sent", sentAt: "23:44" },
-] as const;
+const PACKAGE_STEPS = ["waiting", "built", "sent"] as const;
+export type PackageStatus = (typeof PACKAGE_STEPS)[number];
+
+/** POS-8.3: the package status, as three steps with the current one marked. */
+export function PackageCard({ status, sentAt }: { status: PackageStatus; sentAt: string | null }) {
+  const { t } = usePosTranslation();
+  // once sent, every step is done
+  const at = status === "sent" ? PACKAGE_STEPS.length : PACKAGE_STEPS.indexOf(status);
+  return (
+    <div className="space-y-3 rounded-xl border bg-card p-4">
+      <p className="flex items-center gap-2 text-sm font-semibold">
+        <FileArchive className="size-4 text-muted-foreground" aria-hidden /> {t("tax.package.title")}
+      </p>
+      <ol className="grid grid-cols-3 gap-2" aria-label={t("tax.package.title")}>
+        {PACKAGE_STEPS.map((s, i) => (
+          <li
+            key={s}
+            aria-current={PACKAGE_STEPS.indexOf(status) === i ? "step" : undefined}
+            className={cn(
+              "rounded-lg border px-3 py-2 text-center text-xs font-medium",
+              i < at && "border-success/30 bg-success/[0.06] text-success",
+              i === at && "border-primary bg-primary/[0.08] text-primary",
+              i > at && "text-muted-foreground",
+            )}
+          >
+            {t(`tax.package.status.${s}`)}
+          </li>
+        ))}
+      </ol>
+      <p className="text-sm text-muted-foreground">{t(`tax.package.desc.${status}`, { time: sentAt ?? "" })}</p>
+    </div>
+  );
+}
+
 
 /** "Table 5 · order #1040", "Takeaway · order #1038": where a receipt's order came from, as on the E6 receipts list. */
 export function useWhere() {

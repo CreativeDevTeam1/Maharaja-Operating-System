@@ -34,9 +34,11 @@ import { ApiError } from "@maharaja/api/errors";
 import { cn } from "@maharaja/ui/lib/utils";
 import { PreviewPage } from "@/components/preview-page";
 import { dayApi, type DayCloseStatus, type DayReport } from "@/lib/day-api";
+import { taxApi, type DailyPackage } from "@/lib/tax-api";
 import { touch } from "@/lib/touch";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { useClock } from "../../payment/_parts";
+import { PackageCard, type PackageStatus } from "../../tax/_parts";
 import { cents, parseAmount, StateView, useMoney } from "../_parts";
 
 /* ------------------------------------------------------------------ */
@@ -91,6 +93,8 @@ function CloseScreen() {
   const [reason, setReason] = React.useState("");
   const [note, setNote] = React.useState("");
   const [confirming, setConfirming] = React.useState(false);
+  /** POS-8.3 (E8): today's summary package for the tax authority; null when it couldn't be read (the day close still works). */
+  const [pkg, setPkg] = React.useState<DailyPackage | null>(null);
   const diffLabel = (d: number) => (d === 0 ? t("payment.shift.matches") : t(d < 0 ? "payment.shift.short" : "payment.shift.over", { amount: money(Math.abs(d)) }));
 
   const load = React.useCallback(() => {
@@ -105,6 +109,18 @@ function CloseScreen() {
     );
   }, []);
   React.useEffect(load, [load]);
+
+  const loadPackage = React.useCallback(() => {
+    taxApi.getTodayPackage().then(setPkg, () => setPkg(null));
+  }, []);
+  React.useEffect(loadPackage, [loadPackage]);
+  // a built package is on its way to the tax authority: look again until it is sent
+  React.useEffect(() => {
+    if (pkg?.status !== "Built") return;
+    const id = setTimeout(loadPackage, 3000);
+    return () => clearTimeout(id);
+  }, [pkg, loadPackage]);
+  const packageCard = pkg ? <PackageCard status={pkg.status.toLowerCase() as PackageStatus} sentAt={pkg.sentAtUtc ? clock(pkg.sentAtUtc) : null} /> : null;
 
   /** Reads the checks, shifts and safe again, keeping what was typed. */
   async function recheck() {
@@ -123,19 +139,22 @@ function CloseScreen() {
   // the empty state of this screen: today is already closed
   if (status.closed && !justClosed)
     return (
-      <EmptyState
-        className="rounded-xl border bg-card p-10"
-        icon={CalendarCheck}
-        title={t("day.close.emptyTitle")}
-        description={t("day.close.emptyDesc")}
-        action={
-          <Button asChild variant="outline" className={touch.comfortable}>
-            <Link href="/preview/day/report">
-              <Printer /> {t("day.close.toSlip")}
-            </Link>
-          </Button>
-        }
-      />
+      <div className="space-y-4">
+        <EmptyState
+          className="rounded-xl border bg-card p-10"
+          icon={CalendarCheck}
+          title={t("day.close.emptyTitle")}
+          description={t("day.close.emptyDesc")}
+          action={
+            <Button asChild variant="outline" className={touch.comfortable}>
+              <Link href="/preview/day/report">
+                <Printer /> {t("day.close.toSlip")}
+              </Link>
+            </Button>
+          }
+        />
+        {packageCard}
+      </div>
     );
 
   // the business day being closed, as the server says (after midnight it is still yesterday's)
@@ -159,6 +178,8 @@ function CloseScreen() {
       setJustClosed(true);
       setStatus((s) => (s ? { ...s, closed } : s));
       setConfirming(false);
+      // closing the day builds today's package
+      loadPackage();
     } catch (e) {
       setConfirming(false);
       // something changed since the screen loaded (a check opened, the day closed elsewhere): show it as it is now
@@ -179,6 +200,7 @@ function CloseScreen() {
           <CardDescription>{date}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          {packageCard}
           {/* POS-7.3 daily reset: what starts over with the next business day */}
           <div className="space-y-1.5 rounded-xl bg-muted/40 p-4 text-sm">
             <p className="font-semibold">{t("day.close.resetTitle")}</p>
@@ -272,6 +294,7 @@ function CloseScreen() {
           </Check>
         </ul>
 
+        {packageCard}
         <Separator />
         <div className="space-y-2">
           <div className="flex flex-wrap gap-2">
