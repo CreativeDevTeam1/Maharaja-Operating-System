@@ -2,8 +2,9 @@
 
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Lock } from "lucide-react";
+import { CircleAlert, CircleCheck, CloudUpload, Lock } from "lucide-react";
 import { EmptyState, ErrorState, Skeleton } from "@maharaja/ui";
+import { cn } from "@maharaja/ui/lib/utils";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { BILL, type ReceiptData } from "../payment/_parts";
 
@@ -18,8 +19,43 @@ export const FAILED = [
   { receiptNo: "R-000454", reason: "offline" },
 ] as const;
 
-/** POS-8.1: today's receipts the tax authority hasn't received yet: the newest, still being sent, and the failed ones. */
-export const PENDING = new Set<string>(["R-000456", "R-000457", ...FAILED.map((f) => f.receiptNo)]);
+/** POS-8.1: where a receipt is with the tax authority. */
+export type TaxStatus = "sent" | "waiting" | "failed";
+/** The newest receipts, still being sent on their own. */
+const WAITING = new Set(["R-000456", "R-000457"]);
+export function taxStatus(receiptNo: string): TaxStatus {
+  if (FAILED.some((f) => f.receiptNo === receiptNo)) return "failed";
+  return WAITING.has(receiptNo) ? "waiting" : "sent";
+}
+
+const STATUS_ICON = {
+  sent: { icon: CircleCheck, className: "text-success", label: "tax.receipts.sent" },
+  waiting: { icon: CloudUpload, className: "text-muted-foreground", label: "tax.receipts.pending" },
+  failed: { icon: CircleAlert, className: "text-destructive", label: "tax.receipts.failed" },
+} as const;
+
+/** The small icon next to a receipt number; its meaning is read out and shown on hover. */
+export function TaxStatusIcon({ status, size = "size-4" }: { status: TaxStatus; size?: string }) {
+  const { t } = usePosTranslation();
+  const { icon: Icon, className, label } = STATUS_ICON[status];
+  return (
+    <span title={t(label)} className={cn("inline-flex", className)}>
+      <Icon className={size} aria-hidden />
+      <span className="sr-only">{t(label)}</span>
+    </span>
+  );
+}
+
+/** POS-8.3: each day's summary package, newest first; today's waits for the day close. */
+export const PACKAGES = [
+  { daysAgo: 0, status: "waiting", sentAt: null },
+  { daysAgo: 1, status: "sent", sentAt: "23:48" },
+  { daysAgo: 2, status: "sent", sentAt: "23:41" },
+  { daysAgo: 3, status: "sent", sentAt: "23:55" },
+  { daysAgo: 4, status: "sent", sentAt: "23:37" },
+  { daysAgo: 5, status: "sent", sentAt: "23:50" },
+  { daysAgo: 6, status: "sent", sentAt: "23:44" },
+] as const;
 /** Demo: this receipt fails once more on the first Retry, so the screen can show that message too. */
 export const FAILS_ONCE_MORE = "R-000454";
 

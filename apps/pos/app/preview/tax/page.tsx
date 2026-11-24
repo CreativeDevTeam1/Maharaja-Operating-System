@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarCheck, ChevronLeft, CloudUpload, RefreshCw } from "lucide-react";
+import { CalendarCheck, ChevronLeft, CloudUpload, FileArchive, RefreshCw } from "lucide-react";
 import { PosNavbar } from "@/components/pos-navbar";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 
@@ -11,6 +11,7 @@ const STEPS = [
   { href: "/preview/tax/failed", icon: RefreshCw, key: "failed", states: ["loading", "empty", "error", "denied"] },
   // a day's package is always built at the close, so this screen has no empty state
   { href: "/preview/tax/close", icon: CalendarCheck, key: "close", states: ["loading", "error", "denied"] },
+  { href: "/preview/tax/packages", icon: FileArchive, key: "packages", states: ["loading", "empty", "error", "denied"] },
 ] as const;
 
 export default function TaxHubPreview() {

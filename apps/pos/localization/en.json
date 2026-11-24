@@ -1589,9 +1589,21 @@
   "tax.hub.subtitle": "Receipts go to the tax authority on their own; the ones that fail can be sent again, and the day's summary package goes at the day close.",
   "tax.hub.flowNote": "Follow the steps in order. The receipts are the same as in Payment and shifts.",
   "tax.hub.receipts": "Today's receipts",
-  "tax.hub.receiptsDesc": "No tax steps for the cashier, only a small icon on a receipt still waiting to be sent.",
+  "tax.hub.receiptsDesc": "No tax steps for the cashier, only a small icon on each receipt: sent, waiting or failed.",
   "tax.hub.failed": "Failed receipts",
   "tax.hub.failedDesc": "Receipts that couldn't be sent, each with a Retry button.",
   "tax.hub.close": "Daily summary package",
-  "tax.hub.closeDesc": "The day-close screen shows the package status: waiting, built, sent."
+  "tax.hub.closeDesc": "The day-close screen shows the package status: waiting, built, sent.",
+  "tax.receipts.sent": "Sent to the tax authority",
+  "tax.receipts.failed": "Couldn't be sent to the tax authority",
+  "tax.receipts.legendSent": "Sent: the tax authority received it.",
+  "tax.receipts.legendFailed": "Couldn't be sent. It can be sent again from Failed receipts.",
+  "tax.packages.title": "Past packages",
+  "tax.packages.subtitle": "Each day's summary package for the tax authority and its status, newest first.",
+  "tax.packages.sentAt": "Sent at {time}",
+  "tax.packages.emptyTitle": "No packages yet",
+  "tax.packages.emptyDesc": "The first package is built when the first day closes.",
+  "tax.packages.errorTitle": "Couldn't load the past packages",
+  "tax.hub.packages": "Past packages",
+  "tax.hub.packagesDesc": "Each day's summary package with its status and when it was sent."
 }

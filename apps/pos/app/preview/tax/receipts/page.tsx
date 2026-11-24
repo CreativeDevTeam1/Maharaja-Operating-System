@@ -1,20 +1,22 @@
 "use client";
 
 import * as React from "react";
-import { CloudUpload, ReceiptText } from "lucide-react";
+import { ReceiptText } from "lucide-react";
 import { Badge, EmptyState, Skeleton } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import { PreviewPage } from "@/components/preview-page";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { receiptTotals, TODAY_RECEIPTS, useMoney, type ReceiptData } from "../../payment/_parts";
-import { PENDING, StateView, useScreenState, useWhere } from "../_parts";
+import { StateView, taxStatus, TaxStatusIcon, useScreenState, useWhere, type TaxStatus } from "../_parts";
 
 /* ------------------------------------------------------------------ */
 /* POS-8.1 Tax e-receipt submission with retry. The cashier's list of */
 /* today's receipts, as on the E6 receipts screen: no tax steps, only */
-/* a small icon on a receipt that is still waiting to be sent. The    */
-/* branch keeps retrying on its own. Demo data only.                  */
+/* a small icon on each receipt: sent, waiting or failed. The branch  */
+/* keeps retrying on its own. Demo data only.                         */
 /* ------------------------------------------------------------------ */
+
+const LEGEND: Record<TaxStatus, string> = { sent: "tax.receipts.legendSent", waiting: "tax.receipts.legend", failed: "tax.receipts.legendFailed" };
 
 function ReceiptsScreen() {
   const { t } = usePosTranslation();
@@ -43,7 +45,6 @@ function ReceiptsScreen() {
       <ul className="space-y-2">
         {receipts.map((r) => {
           const cancelled = Boolean(r.cancelled);
-          const pending = PENDING.has(r.receiptNo);
           return (
             <li
               key={r.receiptNo}
@@ -53,12 +54,7 @@ function ReceiptsScreen() {
                 <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
                   <span dir="ltr">{r.receiptNo}</span>
                   {/* POS-8.1: the only sign of tax on the cashier's screen */}
-                  {pending ? (
-                    <span title={t("tax.receipts.pending")} className="inline-flex text-muted-foreground">
-                      <CloudUpload className="size-4" aria-hidden />
-                      <span className="sr-only">{t("tax.receipts.pending")}</span>
-                    </span>
-                  ) : null}
+                  <TaxStatusIcon status={taxStatus(r.receiptNo)} />
                   {cancelled ? <Badge variant="destructive">{t("payment.receipts.cancelledBadge")}</Badge> : null}
                 </p>
                 <p className="truncate text-xs text-muted-foreground">
@@ -70,10 +66,14 @@ function ReceiptsScreen() {
           );
         })}
       </ul>
-      {/* what the icon means, said once under the list */}
-      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <CloudUpload className="size-3.5 shrink-0" aria-hidden /> {t("tax.receipts.legend")}
-      </p>
+      {/* what each icon means, said once under the list */}
+      <ul className="space-y-1 text-xs text-muted-foreground">
+        {(["sent", "waiting", "failed"] as TaxStatus[]).map((s) => (
+          <li key={s} className="flex items-center gap-1.5">
+            <TaxStatusIcon status={s} size="size-3.5" /> {t(LEGEND[s])}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
