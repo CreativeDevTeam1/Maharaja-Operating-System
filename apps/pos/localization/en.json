@@ -1558,5 +1558,12 @@
   "day.slip.safeOut": "Out",
   "day.slip.closedBy": "Closed by {name} · {time}",
   "day.slip.safeCountDiff": "Count difference",
-  "day.slip.preview": "PREVIEW · the day is not closed yet"
+  "day.slip.preview": "PREVIEW · the day is not closed yet",
+  "nav.tax": "Tax e-receipts and daily summary — Client Review",
+  "tax.backToHub": "Back to tax e-receipts and daily summary",
+  "tax.deniedDesc": "Ask the manager to give your role access to tax e-receipts.",
+  "tax.receipts.title": "Today's receipts",
+  "tax.receipts.subtitle": "The cashier's receipts list. Nothing changes for the cashier: receipts go to the tax authority on their own.",
+  "tax.receipts.pending": "Waiting to be sent to the tax authority",
+  "tax.receipts.legend": "Not sent to the tax authority yet. It will be sent automatically; there is nothing to do."
 }
