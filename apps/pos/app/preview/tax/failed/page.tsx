@@ -88,7 +88,7 @@ function FailedScreen() {
             </p>
           </div>
           <span className="text-sm font-bold">{money(r.totalPaid)}</span>
-          <Button variant="outline" className={touch.comfortable} loading={sending === r.receiptId} disabled={sending !== null} onClick={() => retry(r)}>
+          <Button variant="outline" className={touch.comfortable} loading={sending === r.receiptId} loadingText={t("tax.failed.retry")} disabled={sending !== null} onClick={() => retry(r)}>
             <RefreshCw /> {t("tax.failed.retry")}
           </Button>
         </li>
@@ -103,7 +103,7 @@ export default function TaxFailedPreview() {
     <PreviewPage
       appNameKey="nav.tax"
       back={{ href: "/preview/tax", label: t("tax.backToHub") }}
-      next={{ href: "/preview/day/close", label: t("tax.hub.close") }}
+      next={{ href: "/preview/day/close", label: t("day.close.title") }}
       title={t("tax.failed.title")}
       subtitle={t("tax.failed.subtitle")}
       width="max-w-4xl"
