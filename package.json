@@ -12,6 +12,7 @@
     "dev:factory": "npm run dev --workspace @maharaja/factory",
     "dev:pos": "npm run dev --workspace @maharaja/pos",
     "dev:finance": "npm run dev --workspace @maharaja/finance",
+    "dev:web": "npm run dev --workspace @maharaja/web",
     "build": "turbo build",
     "lint": "turbo lint",
     "test": "turbo test",
