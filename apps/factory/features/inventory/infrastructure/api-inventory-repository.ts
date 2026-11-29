@@ -146,6 +146,8 @@ export function mapCurrentStock(row: CurrentStockResponse): CurrentStockItem {
     currentWacPerUnit,
     stockValue: row.stockValue,
     earliestExpiry: row.earliestExpiry ?? null,
+    categoryCode: row.categoryCode ?? null,
+    categoryName: row.categoryName ?? null,
   };
 }
 
@@ -176,6 +178,8 @@ export function outOfStockRows(
       currentWacPerUnit: sku.currentWacPerG ?? 0,
       stockValue: 0,
       earliestExpiry: null,
+      categoryCode: sku.categoryCode ?? null,
+      categoryName: sku.categoryName ?? null,
       lowStockThresholdG: sku.lowStockThresholdG,
     }));
 }

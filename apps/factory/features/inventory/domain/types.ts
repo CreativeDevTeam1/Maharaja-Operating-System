@@ -270,6 +270,8 @@ export type CurrentStockItem = {
   currentWacPerUnit: number;
   stockValue: number;
   earliestExpiry: string | null;
+  categoryCode?: string | null;
+  categoryName?: string | null;
   /** The SKU's reorder level in base units; null when none is set. */
   lowStockThresholdG?: number | null;
 };

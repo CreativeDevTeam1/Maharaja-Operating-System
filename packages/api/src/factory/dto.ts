@@ -76,19 +76,29 @@ export type Sku = TimestampedEntity &
     wacSpikeThresholdPercent?: number | null;
     deviationTolerancePercent: number;
     isActive: boolean;
+    categoryCode?: string | null;
+    categoryName?: string | null;
   };
+
+export type SkuCategory = { code: string; name: string };
 
 export type SkuCreate = BilingualName & {
   code: string;
   classification: string;
   unitOfMeasure: string;
   deviationTolerancePercent?: number;
+  categoryCode?: string;
 };
 
 export type SkuUpdate = BilingualName & {
   classification: string;
   unitOfMeasure: string;
   deviationTolerancePercent?: number;
+  /** Omit to keep the current category; an empty string clears it. */
+  categoryCode?: string;
+  /** The update replaces these, so send the current values back to keep them. */
+  lowStockThresholdG?: number | null;
+  wacSpikeThresholdPercent?: number | null;
 };
 
 export type SkuStatusUpdate = {
@@ -112,6 +122,9 @@ export type CurrentStockResponse = {
   currentWacPerUnit?: number;
   stockValue: number;
   earliestExpiry?: string | null;
+  lowStockThresholdG?: number | null;
+  categoryCode?: string | null;
+  categoryName?: string | null;
 };
 
 /** A single stock batch with the rate it actually carries, which the SKU average hides. */
@@ -136,6 +149,8 @@ export type StockBatchParams = {
 export type CurrentStockParams = {
   skuId?: string;
   locationId?: string;
+  /** Also list what a location has run out of, at zero. */
+  includeEmpty?: boolean;
 };
 
 export type PostStockMovementsRequest = {
@@ -1691,4 +1706,17 @@ export type ReportExportRequest = {
   rows: string[][];
   /** Opens the sheet right-to-left. Defaults to the page direction. */
   rightToLeft?: boolean;
+};
+
+export type StockCountExportRequest = {
+  groupLabel: string;
+  rows: {
+    code: string;
+    name: string;
+    categoryCode?: string | null;
+    categoryName?: string | null;
+    unit: string;
+    quantity: number;
+    value: number;
+  }[];
 };

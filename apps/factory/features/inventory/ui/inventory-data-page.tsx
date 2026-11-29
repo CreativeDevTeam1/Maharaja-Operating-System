@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Boxes, FileSpreadsheet, ShoppingCart, MapPin, PackageSearch, TrendingUp } from "lucide-react";
+import { Boxes, ShoppingCart, MapPin, PackageSearch, TrendingUp } from "lucide-react";
 import { ProtectedRoute } from "@maharaja/auth";
 import type { PermissionCheck } from "@maharaja/auth";
 import { Button, notify } from "@maharaja/ui";
@@ -67,37 +67,6 @@ export function InventoryDataPage() {
   const locationCount = new Set(currentStock.map((row) => row.locationId)).size;
   const hasRisk = alerts.lowStock.length > 0 || alerts.expiry.length > 0 || alerts.wacSpikes.length > 0;
 
-  async function exportExcel() {
-    setIsExporting(true);
-    try {
-      const blob = await reportExportApi.xlsx({
-        titleEn: "Main Inventory",
-        titleAr: "المخزون الرئيسي",
-        columns: [
-          { key: "sku", labelEn: "SKU", labelAr: "رمز الصنف" },
-          { key: "item", labelEn: "Item", labelAr: "الصنف" },
-          { key: "location", labelEn: "Location", labelAr: "الموقع" },
-          { key: "quantityG", labelEn: "Quantity (g)", labelAr: "الكمية (جم)" },
-          { key: "wacPerG", labelEn: "WAC per gram (EGP)", labelAr: "متوسط التكلفة للجرام (ج.م)" },
-          { key: "stockValue", labelEn: "Stock value (EGP)", labelAr: "قيمة المخزون (ج.م)" },
-        ],
-        rows: exportRows.map((row) => [
-          row.skuCode,
-          lang === "ar" ? row.skuName.ar : row.skuName.en,
-          row.locationCode,
-          String(row.quantityG),
-          String(row.currentWacPerG),
-          String(row.stockValue),
-        ]),
-      });
-      downloadBlob(blob, "main-inventory.xlsx");
-    } catch {
-      notify.error(t("inventory.exportExcelFailed"));
-    } finally {
-      setIsExporting(false);
-    }
-  }
-
   async function exportLowStock() {
     setIsExporting(true);
     try {
@@ -142,10 +111,6 @@ export function InventoryDataPage() {
               <Button size="sm" variant="outline" onClick={() => void exportLowStock()} disabled={isExporting || lowStockRows.length === 0}>
                 <ShoppingCart aria-hidden="true" />
                 {lang === "ar" ? `تصدير المخزون المنخفض (${lowStockRows.length})` : `Export low stock (${lowStockRows.length})`}
-              </Button>
-              <Button size="sm" onClick={() => void exportExcel()} disabled={isExporting || exportRows.length === 0}>
-                <FileSpreadsheet aria-hidden="true" />
-                {t("inventory.exportExcel")}
               </Button>
             </div>
           }

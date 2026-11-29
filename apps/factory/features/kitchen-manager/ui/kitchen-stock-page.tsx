@@ -1,17 +1,14 @@
 "use client";
 
 import { Fragment, useEffect, useState } from "react";
-import { Boxes, Eye, FileSpreadsheet, Utensils } from "lucide-react";
+import { Boxes, Eye, Utensils } from "lucide-react";
 import type { CurrentStockResponse, LocationResponse } from "@maharaja/api/factory";
 import { ProtectedRoute } from "@maharaja/auth";
 import {
   Badge,
-  Button,
-  CardHeaderFilters,
   DetailsDialogGrid,
   DetailsDialogItem,
   DetailsDialogSection,
-  notify,
   Select,
   SelectContent,
   SelectItem,
@@ -31,6 +28,8 @@ import {
 } from "@maharaja/ui";
 import {
   DataTableScroll,
+  FilterBar,
+  FilterField,
   PageContainer,
   PageError,
   PageHeader,
@@ -42,8 +41,10 @@ import {
   TableActionHead,
   TableEmptyRow,
 } from "@/components";
-import { downloadBlob, formatGrams, formatMoney, toneBadge, useFactoryTranslation } from "@/lib";
-import { inventoryApi, locationsApi, reportExportApi } from "@/lib/api";
+import { formatMoney, formatQuantity, toneBadge, useFactoryTranslation } from "@/lib";
+import { categoryOptions, EMPTY_STOCK_FILTER, matchesStockFilter, type StockFilter } from "@/features/stock/stock-filter";
+import { StockFilterFields, StockReportActions } from "@/features/stock/stock-report";
+import { inventoryApi, locationsApi } from "@/lib/api";
 import { useStockBatches } from "@/features/inventory/application/use-stock-batches";
 import { ProductionBatchCostDetails } from "@/features/inventory/ui/sections/production-batch-cost-details";
 
@@ -58,7 +59,8 @@ type ClassificationTab = "raw" | "prepared" | "finished";
 const CLASSIFICATION_PREPARED = "Prepared";
 const CLASSIFICATION_FINISHED = "Finished";
 
-const LOW_STOCK_THRESHOLD_G = 1000;
+/** Used only for gram and millilitre items that have no reorder level of their own. */
+const DEFAULT_LOW_STOCK_THRESHOLD = 1000;
 const EXPIRING_SOON_WINDOW_DAYS = 7;
 const MILLISECONDS_PER_DAY = 86_400_000;
 const STOCK_STATUS_TONE = {
@@ -83,10 +85,17 @@ function isExpiringSoon(expiry: string | null | undefined, now = new Date()) {
 }
 
 /** Highest-priority current business status for a stock row. */
-export function getKitchenStockLevel(row: Pick<CurrentStockResponse, "quantityG" | "earliestExpiry">): KitchenStockLevel {
+export function isKitchenLowStock(row: Pick<CurrentStockResponse, "quantityG" | "lowStockThresholdG" | "unitOfMeasure">): boolean {
+  if (row.lowStockThresholdG != null) return row.quantityG <= row.lowStockThresholdG;
+  return row.unitOfMeasure !== "pcs" && row.quantityG < DEFAULT_LOW_STOCK_THRESHOLD;
+}
+
+export function getKitchenStockLevel(
+  row: Pick<CurrentStockResponse, "quantityG" | "earliestExpiry" | "lowStockThresholdG" | "unitOfMeasure">,
+): KitchenStockLevel {
   if (row.quantityG <= 0) return "out_of_stock";
   if (isExpiringSoon(row.earliestExpiry)) return "expiring_soon";
-  if (row.quantityG < LOW_STOCK_THRESHOLD_G) return "low_stock";
+  if (isKitchenLowStock(row)) return "low_stock";
   return "in_stock";
 }
 
@@ -95,8 +104,8 @@ export function KitchenStockPage() {
   const [state, setState] = useState<PageState>({ status: "loading", rows: [], locations: [] });
   const [locationFilter, setLocationFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<KitchenStockStatusFilter>("all");
+  const [stockFilter, setStockFilter] = useState<StockFilter>(EMPTY_STOCK_FILTER);
   const [classificationTab, setClassificationTab] = useState<ClassificationTab>("raw");
-  const [isExporting, setIsExporting] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -107,7 +116,7 @@ export function KitchenStockPage() {
         // location filter below is what narrows the table to one.
         const locations = await locationsApi.list({ type: "Kitchen", isActive: true });
         const stockResults = await Promise.all(
-          locations.map((loc) => inventoryApi.currentStock({ locationId: loc.id }))
+          locations.map((loc) => inventoryApi.currentStock({ locationId: loc.id, includeEmpty: true }))
         );
         if (active) setState({ status: "ready", rows: stockResults.flat(), locations });
       } catch (cause) {
@@ -158,40 +167,26 @@ export function KitchenStockPage() {
         : classificationTab === "finished"
           ? row.classification === CLASSIFICATION_FINISHED
           : row.classification !== CLASSIFICATION_PREPARED && row.classification !== CLASSIFICATION_FINISHED;
-    return matchesLocation && matchesStatus && matchesClassification;
+    const matchesFilter = matchesStockFilter(
+      { quantity: row.quantityG, categoryCode: row.categoryCode, isLow: isKitchenLowStock(row) },
+      stockFilter,
+    );
+    return matchesLocation && matchesStatus && matchesClassification && matchesFilter;
   });
+  const categories = categoryOptions(state.rows);
+  const reportRows = filtered.map((row) => ({
+    code: row.skuCode,
+    name: language === "ar" ? row.skuNameAr : row.skuNameEn,
+    categoryCode: row.categoryCode,
+    categoryName: row.categoryName,
+    unit: row.unitOfMeasure ?? "g",
+    quantity: row.quantityG,
+    value: row.stockValue,
+    location: locationNames.get(row.locationId) ?? row.locationCode,
+  }));
 
-  const lowStockCount = state.rows.filter((r) => r.quantityG < LOW_STOCK_THRESHOLD_G).length;
+  const lowStockCount = state.rows.filter(isKitchenLowStock).length;
   const stockStatusLabel = (status: KitchenStockLevel) => t(`kitchenStock.${status}`);
-
-  async function exportExcel() {
-    setIsExporting(true);
-    try {
-      const blob = await reportExportApi.xlsx({
-        titleEn: "Kitchen Stock",
-        titleAr: "مخزون المطبخ",
-        columns: [
-          { key: "sku", labelEn: "SKU", labelAr: "رمز الصنف" },
-          { key: "item", labelEn: "Item", labelAr: "الصنف" },
-          { key: "location", labelEn: "Kitchen", labelAr: "المطبخ" },
-          { key: "quantityG", labelEn: "Quantity (g)", labelAr: "الكمية (جم)" },
-          { key: "status", labelEn: "Status", labelAr: "الحالة" },
-        ],
-        rows: filtered.map((row) => [
-          row.skuCode,
-          language === "ar" ? row.skuNameAr : row.skuNameEn,
-          locationNames.get(row.locationId) ?? row.locationCode,
-          String(row.quantityG),
-          stockStatusLabel(getKitchenStockLevel(row)),
-        ]),
-      });
-      downloadBlob(blob, "kitchen-stock.xlsx");
-    } catch {
-      notify.error(t("kitchenStock.exportExcelFailed"));
-    } finally {
-      setIsExporting(false);
-    }
-  }
 
   return (
     <ProtectedRoute check={{ allOf: ["inventory.view"] }}>
@@ -201,12 +196,7 @@ export function KitchenStockPage() {
           iconTone="info"
           title={t("kitchenStock.title")}
           description={t("kitchenStock.description")}
-          actions={
-            <Button size="sm" onClick={() => void exportExcel()} disabled={isExporting || filtered.length === 0}>
-              <FileSpreadsheet aria-hidden="true" />
-              {t("kitchenStock.exportExcel")}
-            </Button>
-          }
+          actions={<div className="flex flex-wrap gap-2"><StockReportActions rows={reportRows} groupLabel={t("kitchenStock.title")} /></div>}
         />
 
         <Tabs
@@ -234,47 +224,54 @@ export function KitchenStockPage() {
             icon={Boxes}
             title={t("kitchenStock.currentStock")}
             description={t("kitchenStock.currentStockDesc")}
-            headerActions={
-              <CardHeaderFilters aria-label={t("kitchenStock.filters")}>
-                <Select value={locationFilter} onValueChange={setLocationFilter}>
-                  <SelectTrigger
-                    className="bg-background"
-                    aria-label={t("kitchenStock.filterLocation")}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{t("kitchenStock.allLocations")}</SelectItem>
-                    {state.locations.map((location) => (
-                      <SelectItem key={location.id} value={location.id}>
-                        {locationNames.get(location.id) ?? location.code}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
-                <Select
-                  value={statusFilter}
-                  onValueChange={(value) => setStatusFilter(value as KitchenStockStatusFilter)}
-                >
-                  <SelectTrigger
-                    className="bg-background"
-                    aria-label={t("kitchenStock.statusFilter")}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{t("kitchenStock.allStatuses")}</SelectItem>
-                    <SelectItem value="in_stock">{t("kitchenStock.in_stock")}</SelectItem>
-                    <SelectItem value="low_stock">{t("kitchenStock.low_stock")}</SelectItem>
-                    <SelectItem value="out_of_stock">{t("kitchenStock.out_of_stock")}</SelectItem>
-                    <SelectItem value="expiring_soon">{t("kitchenStock.expiring_soon")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </CardHeaderFilters>
-            }
             contentPadding="bare"
           >
+            <FilterBar
+              divider
+              primary={(
+                <>
+                  <FilterField label={t("kitchenStock.filterLocation")} width="md">
+                    <Select value={locationFilter} onValueChange={setLocationFilter}>
+                      <SelectTrigger
+                        className="bg-background"
+                        aria-label={t("kitchenStock.filterLocation")}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">{t("kitchenStock.allLocations")}</SelectItem>
+                        {state.locations.map((location) => (
+                          <SelectItem key={location.id} value={location.id}>
+                            {locationNames.get(location.id) ?? location.code}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FilterField>
+                  <FilterField label={t("kitchenStock.statusFilter")} width="md">
+                    <Select
+                      value={statusFilter}
+                      onValueChange={(value) => setStatusFilter(value as KitchenStockStatusFilter)}
+                    >
+                      <SelectTrigger
+                        className="bg-background"
+                        aria-label={t("kitchenStock.statusFilter")}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">{t("kitchenStock.allStatuses")}</SelectItem>
+                        <SelectItem value="in_stock">{t("kitchenStock.in_stock")}</SelectItem>
+                        <SelectItem value="low_stock">{t("kitchenStock.low_stock")}</SelectItem>
+                        <SelectItem value="out_of_stock">{t("kitchenStock.out_of_stock")}</SelectItem>
+                        <SelectItem value="expiring_soon">{t("kitchenStock.expiring_soon")}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FilterField>
+                  <StockFilterFields filter={stockFilter} onChange={setStockFilter} categories={categories} />
+                </>
+              )}
+            />
             <p className="sr-only" role="status" aria-live="polite">
               {t("kitchenStock.resultsCount", { count: filtered.length })}
             </p>
@@ -350,7 +347,7 @@ function KitchenStockRow({
       <TableCell className="ps-4 font-mono text-xs font-semibold">{row.skuCode}</TableCell>
       <TableCell>{row.skuNameEn}</TableCell>
       <TableCell className="text-sm text-muted-foreground">{locationLabel}</TableCell>
-      <TableCell className="font-mono text-sm">{formatGrams(row.quantityG)}</TableCell>
+      <TableCell className="font-mono text-sm"><span dir="ltr">{formatQuantity(row.quantityG, row.unitOfMeasure ?? "g", isRtl ? "ar" : "en")}</span></TableCell>
       <TableCell>
         <Badge variant="outline" className={toneBadge[STOCK_STATUS_TONE[stockStatus]]}>
           {stockStatusLabel(stockStatus)}
@@ -374,7 +371,7 @@ function KitchenStockRow({
             <DetailsDialogItem label={t("inventory.sku")} value={<bdi>{row.skuCode}</bdi>} valueClassName="font-mono text-xs" />
             <DetailsDialogItem label={t("inventory.item")} value={row.skuNameEn} />
             <DetailsDialogItem label={t("inventory.location")} value={<bdi>{locationLabel}</bdi>} valueClassName="font-mono text-xs" />
-            <DetailsDialogItem label={t("inventory.quantity")} value={<bdi>{formatGrams(row.quantityG)}</bdi>} valueClassName="font-mono tabular-nums" />
+            <DetailsDialogItem label={t("inventory.quantity")} value={<bdi>{formatQuantity(row.quantityG, row.unitOfMeasure ?? "g", isRtl ? "ar" : "en")}</bdi>} valueClassName="font-mono tabular-nums" />
             <DetailsDialogItem label={t("inventory.wacPerGram")} value={<bdi>{formatMoney(row.currentWacPerG, "EGP", 4)}</bdi>} valueClassName="font-mono tabular-nums" />
             <DetailsDialogItem label={t("inventory.stockValue")} value={<bdi>{formatMoney(row.stockValue)}</bdi>} valueClassName="font-mono tabular-nums" />
           </DetailsDialogGrid>
@@ -413,7 +410,7 @@ function KitchenStockRow({
                               {new Date(batch.receivedAt).toLocaleDateString(isRtl ? "ar-EG" : "en-US", { timeZone: "Africa/Cairo" })}
                             </TableCell>
                             <TableCell className="text-end font-mono text-xs tabular-nums">
-                              <span dir="ltr">{formatGrams(batch.remainingQtyG)}</span>
+                              <span dir="ltr">{formatQuantity(batch.remainingQtyG, row.unitOfMeasure ?? "g", isRtl ? "ar" : "en")}</span>
                             </TableCell>
                             <TableCell className="text-end font-mono text-xs tabular-nums">
                               <span dir="ltr">{formatMoney(batch.unitPricePerG, "EGP", 4)}</span>

@@ -1,6 +1,7 @@
 export type {
   ListSkusParams,
   Sku,
+  SkuCategory,
   SkuCreate,
   SkuUpdate,
   UnitOfMeasureDefinition,
@@ -19,5 +20,6 @@ export const EMPTY_SKU_FORM = {
   nameAr: "",
   classification: "",
   unitOfMeasure: "",
+  categoryCode: "",
   deviationTolerancePercent: 10,
 } as const;

@@ -1,6 +1,79 @@
 /* Factory-specific global styles belong here. Shared RTL typography, theme
    tokens, focus, motion, and component behavior live in @maharaja/ui. */
 
+/* Bigger text across the factory app: the root size drives every rem-based size and spacing,
+   and the two fixed-px micro sizes are lifted so they grow with it. Printouts below are separate. */
+html {
+  font-size: 112.5%;
+}
+
+.text-\[10px\] {
+  font-size: 0.7rem;
+}
+
+.text-\[11px\] {
+  font-size: 0.75rem;
+}
+
+/* The mono face has no Arabic digits, and the system fallback renders them tiny. */
+.font-mono {
+  font-family: "Geist Mono Variable", "Cairo Variable", ui-monospace, monospace;
+}
+
+/* Stock print sheet (features/stock): mounted only while printing, so it can take over the page. */
+@page stock-sheet {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+@media print {
+  /* The receipt rules below hide `body *`, so the sheet has to opt back in. */
+  .stock-print-root,
+  .stock-print-root * {
+    visibility: visible !important;
+  }
+
+  body:has(> .stock-print-root) > :not(.stock-print-root) {
+    display: none !important;
+  }
+
+  .stock-print-root {
+    page: stock-sheet;
+    color: #111827;
+    font-family: "Cairo Variable", Tahoma, Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  .stock-print-root h1 {
+    font-size: 22px;
+    font-weight: 800;
+  }
+
+  .stock-print-root h2 {
+    margin-top: 18px;
+    border-bottom: 2px solid #f15b2a;
+    font-size: 17px;
+    font-weight: 700;
+    break-after: avoid;
+  }
+
+  .stock-print-root table {
+    width: 100%;
+    font-size: 14px;
+  }
+
+  .stock-print-root tr {
+    break-inside: avoid;
+  }
+
+  .stock-print-root th,
+  .stock-print-root td {
+    padding: 4px 6px;
+    font-size: 14px !important;
+  }
+}
+
 @media print {
   @page {
     size: landscape;

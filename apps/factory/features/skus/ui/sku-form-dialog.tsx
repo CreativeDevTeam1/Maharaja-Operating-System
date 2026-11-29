@@ -22,12 +22,13 @@ import {
 } from "@maharaja/ui";
 import { classificationLabel } from "../domain/classifications";
 import { CREATE_SKU_CLASSIFICATIONS, EMPTY_SKU_FORM } from "../domain/types";
-import type { Sku, SkuCreate, SkuUpdate, UnitOfMeasureDefinition } from "../domain/types";
+import type { Sku, SkuCategory, SkuCreate, SkuUpdate, UnitOfMeasureDefinition } from "../domain/types";
 import { validateSkuForm, type SkuFormErrors } from "../domain/validation";
 import { FieldError } from "./field-error";
 import type { FactoryTranslator } from "@/lib";
 
 type DialogMode = "create" | "edit";
+const NO_CATEGORY = "none";
 type LanguageCode = "en" | "ar";
 
 export type SkuFormDialogProps = {
@@ -36,6 +37,7 @@ export type SkuFormDialogProps = {
   mode: DialogMode;
   target: Sku | null;
   unitsOfMeasure: UnitOfMeasureDefinition[];
+  categories: SkuCategory[];
   language: LanguageCode;
   canSetDeviationStandards: boolean;
   onCreate(data: SkuCreate): Promise<Sku>;
@@ -63,6 +65,7 @@ function initialFormFor(mode: DialogMode, target: Sku | null): SkuCreate {
       classification: target.classification,
       unitOfMeasure: target.unitOfMeasure,
       deviationTolerancePercent: target.deviationTolerancePercent,
+      categoryCode: target.categoryCode ?? "",
     };
   }
   return { ...EMPTY_SKU_FORM };
@@ -72,6 +75,7 @@ function SkuFormBody({
   mode,
   target,
   unitsOfMeasure,
+  categories,
   language,
   canSetDeviationStandards,
   onCreate,
@@ -123,6 +127,9 @@ function SkuFormBody({
           nameAr: form.nameAr,
           classification: form.classification,
           unitOfMeasure: form.unitOfMeasure,
+          categoryCode: form.categoryCode,
+          lowStockThresholdG: target.lowStockThresholdG,
+          wacSpikeThresholdPercent: target.wacSpikeThresholdPercent,
           deviationTolerancePercent: canSetDeviationStandards
             ? form.deviationTolerancePercent
             : undefined,
@@ -222,6 +229,26 @@ function SkuFormBody({
                 {t("A short unique code, such as RAW-FLOUR-001.", "رمز قصير ومميز، مثل RAW-FLOUR-001.")}
               </p>
               {fieldErrors.code ? <FieldError message={fieldErrors.code} /> : null}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label id="sku-category-label">{t("skus.category")}</Label>
+              <Select
+                value={form.categoryCode || NO_CATEGORY}
+                onValueChange={(value) => setField("categoryCode", value === NO_CATEGORY ? "" : value)}
+              >
+                <SelectTrigger aria-labelledby="sku-category-label">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_CATEGORY}>{t("stockFilters.uncategorized")}</SelectItem>
+                  {categories.map((category) => (
+                    <SelectItem key={category.code} value={category.code}>
+                      {category.name} ({category.code})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </section>
 

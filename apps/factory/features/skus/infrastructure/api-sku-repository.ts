@@ -36,4 +36,12 @@ export class ApiSkuLookupsRepository implements SkuLookupsRepository {
     }
   }
 
+  async getCategories() {
+    try {
+      return await skusApi.categories();
+    } catch {
+      return [];
+    }
+  }
+
 }

@@ -117,6 +117,8 @@ import type {
   ShiftRequest,
   ShiftResponse,
   Sku,
+  SkuCategory,
+  StockCountExportRequest,
   SkuCreate,
   SkuStatusUpdate,
   SkuUpdate,
@@ -197,6 +199,7 @@ export function skusApi(client: ApiClient) {
       client.get<string[]>("/api/factory/skus/classifications"),
     unitsOfMeasure: () =>
       client.get<UnitOfMeasureDefinition[]>("/api/factory/skus/units-of-measure"),
+    categories: () => client.get<SkuCategory[]>("/api/factory/skus/categories"),
     list: (params: ListSkusParams = {}) =>
       client.get<Sku[]>(
         `/api/factory/skus${qs({
@@ -225,7 +228,7 @@ export function inventoryApi(client: ApiClient) {
   return {
     currentStock: (params: CurrentStockParams = {}) =>
       client.get<CurrentStockResponse[]>(
-        `/api/factory/inventory/current-stock${qs({ skuId: params.skuId, locationId: params.locationId })}`,
+        `/api/factory/inventory/current-stock${qs({ skuId: params.skuId, locationId: params.locationId, includeEmpty: params.includeEmpty })}`,
       ),
     postStockMovements: (body: PostStockMovementsRequest, opts?: RequestOptions) =>
       client.post<PostStockMovementsResponse>("/api/factory/inventory/stock-movements", body, opts),
@@ -745,6 +748,7 @@ export function reportExportApi(client: ApiClient) {
         ...body,
       }),
     pdf: (body: ReportExportRequest) => client.postBlob("/api/factory/reports/export/pdf", body),
+    stockCount: (body: StockCountExportRequest) => client.postBlob("/api/factory/reports/export/stock-count", body),
   };
 }
 

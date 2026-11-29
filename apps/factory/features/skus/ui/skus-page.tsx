@@ -56,7 +56,8 @@ export function SkusPage() {
     includeInactive: status !== "active",
     classification: undefined,
   });
-  const { unitsOfMeasure } = useSkuLookups();
+  const { unitsOfMeasure, categories } = useSkuLookups();
+  const [category, setCategory] = React.useState("all");
 
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [dialogMode, setDialogMode] = React.useState<"create" | "edit">("create");
@@ -67,6 +68,7 @@ export function SkusPage() {
     const q = search.trim().toLowerCase();
     return list.items.filter((s) => {
       if (status === "inactive" && s.isActive) return false;
+      if (category !== "all" && (s.categoryCode || "none") !== category) return false;
       if (!q) return true;
       return (
         s.code.toLowerCase().includes(q) ||
@@ -74,7 +76,7 @@ export function SkusPage() {
         s.nameAr.includes(q)
       );
     });
-  }, [list.items, search, status]);
+  }, [list.items, search, status, category]);
   const pagination = usePagination(filtered);
 
   function openCreate() {
@@ -121,6 +123,20 @@ export function SkusPage() {
                   aria-label={t("skus.searchSkus")}
                 />
               </div>
+              <div className="min-w-48">
+                <Select value={category} onValueChange={setCategory}>
+                  <SelectTrigger className="h-9" aria-label={t("stockFilters.category")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t("stockFilters.allCategories")}</SelectItem>
+                    <SelectItem value="none">{t("stockFilters.uncategorized")}</SelectItem>
+                    {categories.map((item) => (
+                      <SelectItem key={item.code} value={item.code}>{item.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
               <div className="min-w-40">
                 <Select value={status} onValueChange={(value) => setStatus(value as SkuStatusFilter)}>
                   <SelectTrigger className="h-9" aria-label={t("skus.statusFilter")}>
@@ -155,6 +171,7 @@ export function SkusPage() {
                       </>
                     )}
                     <TableHead className="hidden md:table-cell w-36">{t("skus.classification")}</TableHead>
+                    <TableHead className="hidden lg:table-cell w-40">{t("skus.category")}</TableHead>
                     <TableHead className="hidden md:table-cell w-24">{t("skus.unit")}</TableHead>
                     <TableHead className="w-28 text-center">{t("skus.status")}</TableHead>
                     <TableActionHead actionCount={3}>{t("skus.actions")}</TableActionHead>
@@ -162,13 +179,13 @@ export function SkusPage() {
                 </TableHeader>
                 <TableBody>
                   {list.status === "loading" ? (
-                    <TableStateRow colSpan={7} state="loading">{t("common.loadingRows")}</TableStateRow>
+                    <TableStateRow colSpan={8} state="loading">{t("common.loadingRows")}</TableStateRow>
                   ) : null}
                   {list.status === "error" ? (
-                    <TableStateRow colSpan={7} state="error">{list.error}</TableStateRow>
+                    <TableStateRow colSpan={8} state="error">{list.error}</TableStateRow>
                   ) : null}
                   {list.status === "ready" && filtered.length === 0 ? (
-                    <TableStateRow colSpan={7}>
+                    <TableStateRow colSpan={8}>
                       <p className="font-medium text-foreground">{t("skus.noSkusFound")}</p>
                       <p className="mt-1 text-xs">
                         {search
@@ -202,6 +219,9 @@ export function SkusPage() {
                         <Badge variant="outline" className={classificationColor(sku.classification)}>
                           {classificationLabel(sku.classification, language)}
                         </Badge>
+                      </TableCell>
+                      <TableCell className="hidden lg:table-cell text-sm text-muted-foreground">
+                        {sku.categoryName ?? "—"}
                       </TableCell>
                       <TableCell className="hidden md:table-cell text-sm text-muted-foreground">
                         {t(`skus.unit.${sku.unitOfMeasure}`)}
@@ -253,6 +273,7 @@ export function SkusPage() {
         mode={dialogMode}
         target={editTarget}
         unitsOfMeasure={unitsOfMeasure}
+        categories={categories}
         language={language}
         canSetDeviationStandards={user?.role === "general_manager"}
         onCreate={list.create}

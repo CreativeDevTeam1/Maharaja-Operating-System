@@ -12,5 +12,10 @@ export function useSkuLookups() {
     queryFn: () => lookupsService.getUnitsOfMeasure(),
   });
 
-  return { unitsOfMeasure: query.data ?? [] };
+  const categories = useQuery({
+    queryKey: ["sku-categories"],
+    queryFn: () => lookupsService.getCategories(),
+  });
+
+  return { unitsOfMeasure: query.data ?? [], categories: categories.data ?? [] };
 }

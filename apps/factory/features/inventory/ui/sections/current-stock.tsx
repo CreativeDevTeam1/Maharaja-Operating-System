@@ -2,12 +2,11 @@
 
 import * as React from "react";
 import { Eye, PackageSearch, Search } from "lucide-react";
-import { DataTableScroll, FilterField, SectionCard, TableActionButton, TableActionCell, TableActionHead, TableEmptyRow, TablePagination } from "@/components";
+import { DataTableScroll, FilterBar, FilterField, SectionCard, TableActionButton, TableActionCell, TableActionHead, TableEmptyRow, TablePagination } from "@/components";
 import { formatMoney, formatQuantity, translateKey, usePagination } from "@/lib";
 import {
   DetailsDialogGrid,
   DetailsDialogItem,
-  CardHeaderFilters,
   Input,
   Select,
   SelectContent,
@@ -22,11 +21,13 @@ import {
   TableRow,
   ViewDetailsDialog,
 } from "@maharaja/ui";
+import { categoryOptions, EMPTY_STOCK_FILTER, matchesStockFilter, type StockFilter } from "../../../stock/stock-filter";
+import { StockFilterFields, StockReportActions, type StockReportRow } from "../../../stock/stock-report";
 import { isLowStock, pickLanguage, quantityToOrder, type CurrentStockItem, type LanguageCode } from "../../domain/types";
 import { classificationLabel } from "../../../skus/domain/classifications";
 import { isMainInventoryClassification, MAIN_INVENTORY_CLASSIFICATIONS } from "../../../skus/domain/types";
 
-type ClassificationTab = (typeof MAIN_INVENTORY_CLASSIFICATIONS)[number];
+type ClassificationTab = (typeof MAIN_INVENTORY_CLASSIFICATIONS)[number] | "all";
 
 export function filterCurrentStockRows(
   rows: CurrentStockItem[],
@@ -35,7 +36,7 @@ export function filterCurrentStockRows(
   classification?: ClassificationTab,
 ) {
   const classificationRows = rows.filter((row) =>
-    isMainInventoryClassification(row.classification) && (!classification || row.classification === classification));
+    isMainInventoryClassification(row.classification) && (!classification || classification === "all" || row.classification === classification));
   const query = search.trim().toLowerCase();
   if (!query) return classificationRows;
   return classificationRows.filter((row) => {
@@ -44,6 +45,10 @@ export function filterCurrentStockRows(
       || name.includes(query)
       || row.locationCode.toLowerCase().includes(query);
   });
+}
+
+function classificationGroupLabel(classification: ClassificationTab, language: LanguageCode) {
+  return classification === "all" ? (language === "ar" ? "كل الأصناف" : "All items") : classificationLabel(classification, language);
 }
 
 export function CurrentStockSection({
@@ -58,13 +63,28 @@ export function CurrentStockSection({
   const [activeClassification, setActiveClassification] = React.useState<ClassificationTab>("Raw");
   const [location, setLocation] = React.useState("all");
   const [search, setSearch] = React.useState("");
-  const [level, setLevel] = React.useState<"all" | "low">("all");
+  const [stockFilter, setStockFilter] = React.useState<StockFilter>(EMPTY_STOCK_FILTER);
   const locations = React.useMemo(() => [...new Set(rows.map((row) => row.locationCode))].sort(), [rows]);
+  const categories = React.useMemo(
+    () => categoryOptions(filterCurrentStockRows(rows, language, "", activeClassification)),
+    [activeClassification, language, rows],
+  );
   const visibleRows = React.useMemo(
     () => filterCurrentStockRows(rows, language, search, activeClassification)
-      .filter((row) => (location === "all" || row.locationCode === location) && (level === "all" || isLowStock(row))),
-    [activeClassification, language, level, location, rows, search],
+      .filter((row) => (location === "all" || row.locationCode === location)
+        && matchesStockFilter({ quantity: row.quantityG, categoryCode: row.categoryCode, isLow: isLowStock(row) }, stockFilter)),
+    [activeClassification, language, location, rows, search, stockFilter],
   );
+  const reportRows = React.useMemo<StockReportRow[]>(() => visibleRows.map((row) => ({
+    code: row.skuCode,
+    name: pickLanguage(row.skuName, language),
+    categoryCode: row.categoryCode,
+    categoryName: row.categoryName,
+    unit: row.unitOfMeasure,
+    quantity: row.quantityG,
+    value: row.stockValue,
+    location: row.locationCode,
+  })), [language, visibleRows]);
   const pagination = usePagination(visibleRows);
 
   return (
@@ -72,53 +92,59 @@ export function CurrentStockSection({
       icon={PackageSearch}
       title={t("inventory.currentStock")}
       description={t("inventory.currentStockDescription")}
-      headerActionsLabel={isRtl ? "عوامل تصفية المخزون" : "Stock filters"}
-      headerActions={(
-        <CardHeaderFilters columns={4}>
-          <FilterField label={isRtl ? "بحث" : "Search"} width="md">
-            <div className="relative">
-              <Search aria-hidden="true" className="pointer-events-none absolute start-3 top-2.5 size-4 text-muted-foreground" />
-              <Input
-                className="ps-9"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder={t("inventory.searchCurrentStock")}
-                aria-label={t("inventory.searchCurrentStock")}
-              />
-            </div>
-          </FilterField>
-          <FilterField label={isRtl ? "التصنيف" : "Classification"} width="md">
-            <Select value={activeClassification} onValueChange={(value) => setActiveClassification(value as ClassificationTab)}>
-              <SelectTrigger aria-label={isRtl ? "تصفية التصنيف" : "Classification filter"}><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {MAIN_INVENTORY_CLASSIFICATIONS.map((classification) => (
-                  <SelectItem key={classification} value={classification}>{classificationLabel(classification, language)}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </FilterField>
-          <FilterField label={isRtl ? "مستوى المخزون" : "Stock level"} width="md">
-            <Select value={level} onValueChange={(value) => setLevel(value as "all" | "low")}>
-              <SelectTrigger aria-label={isRtl ? "تصفية مستوى المخزون" : "Stock level filter"}><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{isRtl ? "الكل" : "All"}</SelectItem>
-                <SelectItem value="low">{isRtl ? "مخزون منخفض فقط" : "Low stock only"}</SelectItem>
-              </SelectContent>
-            </Select>
-          </FilterField>
-          <FilterField label={t("inventory.location")} width="md">
-            <Select value={location} onValueChange={setLocation}>
-              <SelectTrigger aria-label={isRtl ? "تصفية الموقع" : "Location filter"}><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{isRtl ? "كل المواقع" : "All locations"}</SelectItem>
-                {locations.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </FilterField>
-        </CardHeaderFilters>
-      )}
       contentPadding="bare"
     >
+          <FilterBar
+            divider
+            primary={(
+              <>
+                <FilterField label={isRtl ? "بحث" : "Search"} width="md">
+                  <div className="relative">
+                    <Search aria-hidden="true" className="pointer-events-none absolute start-3 top-2.5 size-4 text-muted-foreground" />
+                    <Input
+                      className="ps-9"
+                      value={search}
+                      onChange={(event) => setSearch(event.target.value)}
+                      placeholder={t("inventory.searchCurrentStock")}
+                      aria-label={t("inventory.searchCurrentStock")}
+                    />
+                  </div>
+                </FilterField>
+                <FilterField label={isRtl ? "التصنيف" : "Classification"} width="md">
+                  <Select value={activeClassification} onValueChange={(value) => setActiveClassification(value as ClassificationTab)}>
+                    <SelectTrigger aria-label={isRtl ? "تصفية التصنيف" : "Classification filter"}><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">{isRtl ? "الكل" : "All"}</SelectItem>
+                      {MAIN_INVENTORY_CLASSIFICATIONS.map((classification) => (
+                        <SelectItem key={classification} value={classification}>{classificationLabel(classification, language)}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FilterField>
+                <FilterField label={isRtl ? "مستوى المخزون" : "Stock level"} width="md">
+                  <Select value={stockFilter.level} onValueChange={(value) => setStockFilter({ ...stockFilter, level: value as StockFilter["level"] })}>
+                    <SelectTrigger aria-label={isRtl ? "تصفية مستوى المخزون" : "Stock level filter"}><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">{isRtl ? "الكل" : "All"}</SelectItem>
+                      <SelectItem value="low">{isRtl ? "مخزون منخفض فقط" : "Low stock only"}</SelectItem>
+                      <SelectItem value="zero">{isRtl ? "نفد المخزون فقط" : "Out of stock only"}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </FilterField>
+                <FilterField label={t("inventory.location")} width="md">
+                  <Select value={location} onValueChange={setLocation}>
+                    <SelectTrigger aria-label={isRtl ? "تصفية الموقع" : "Location filter"}><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">{isRtl ? "كل المواقع" : "All locations"}</SelectItem>
+                      {locations.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </FilterField>
+                <StockFilterFields filter={stockFilter} onChange={setStockFilter} categories={categories} />
+              </>
+            )}
+            toggles={<StockReportActions rows={reportRows} groupLabel={classificationGroupLabel(activeClassification, language)} />}
+          />
           <DataTableScroll className="border-t border-border">
             <Table>
               <TableHeader>
