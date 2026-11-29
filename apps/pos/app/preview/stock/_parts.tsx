@@ -127,6 +127,44 @@ export const SPOILAGE: Spoilage[] = [
   { id: "sp1", stockId: "sku-pepsi", qty: 2, reason: "broken", note: L("Dropped while stocking the fridge", "وقعت أثناء ترتيب الثلاجة"), byName: "Mona Kamal", atUtc: minutesAgo(140), decision: { by: "Mona Kamal", approved: true } },
 ];
 
+/* ------------------------------- stock counts ------------------------------ */
+
+/** POS-9.6: a difference up to this % is accepted by the branch manager; beyond it the GM has to approve. */
+export const COUNT_THRESHOLD_PCT = 2;
+/** POS-9.6: what the staff counted in the demo session; tomato is over the threshold, the rest within it. */
+export const DEMO_COUNTED: Record<string, number> = {
+  "sku-chicken-mix": 1780,
+  "sku-tomato": 4350,
+  "sku-kofta-mix": 1980,
+  "sku-tawook-mix": 1800,
+  "sku-rice": 5000,
+  "sku-ice-cream": 710,
+  "sku-pepsi": 50,
+  "sku-napkins": 6,
+};
+/** The difference % against the expected quantity, one decimal. */
+export const diffPct = (expected: number, counted: number) => (expected ? Math.round(((counted - expected) / expected) * 1000) / 10 : 0);
+
+/* -------------------------------- losses --------------------------------- */
+
+/** POS-9.6 loss view: where a loss came from. */
+export const LOSS_SOURCES = ["orders", "spoilage", "counts"] as const;
+export type LossSource = (typeof LOSS_SOURCES)[number];
+/** One loss, in the stock item's base unit. */
+export type Loss = { source: LossSource; stockId: string; qty: number; daysAgo: number };
+/** POS-9.6: demo losses over the last month, from the examples in the design. */
+export const LOSSES: Loss[] = [
+  // a cooked plate that wasn't served (phase 3, cancel after cooking)
+  { source: "orders", stockId: "sku-chicken-mix", qty: 150, daysAgo: 0 },
+  { source: "orders", stockId: "sku-tomato", qty: 50, daysAgo: 0 },
+  { source: "orders", stockId: "sku-kofta-mix", qty: 300, daysAgo: 4 },
+  { source: "spoilage", stockId: "sku-tomato", qty: 200, daysAgo: 0 },
+  { source: "spoilage", stockId: "sku-pepsi", qty: 2, daysAgo: 0 },
+  { source: "spoilage", stockId: "sku-ice-cream", qty: 480, daysAgo: 12 },
+  { source: "counts", stockId: "sku-tomato", qty: 150, daysAgo: 0 },
+  { source: "counts", stockId: "sku-rice", qty: 400, daysAgo: 9 },
+];
+
 /** What one portion of a menu item takes from stock, per stock item. */
 export function portionNeeds(item: MenuItem): { stockId: string; qty: number }[] {
   const ing = item.ingredients;

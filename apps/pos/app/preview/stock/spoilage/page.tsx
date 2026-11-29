@@ -266,7 +266,7 @@ function SpoilageByState() {
 export default function SpoilagePreview() {
   const { t } = usePosTranslation();
   return (
-    <PreviewPage appNameKey="nav.stock" back={{ href: "/preview/stock", label: t("stock.backToHub") }} title={t("stock.spoil.title")} subtitle={t("stock.spoil.subtitle")} width="max-w-6xl">
+    <PreviewPage appNameKey="nav.stock" back={{ href: "/preview/stock", label: t("stock.backToHub") }} next={{ href: "/preview/stock/count", label: t("stock.count.title") }} title={t("stock.spoil.title")} subtitle={t("stock.spoil.subtitle")} width="max-w-6xl">
       <React.Suspense>
         <SpoilageByState />
       </React.Suspense>
