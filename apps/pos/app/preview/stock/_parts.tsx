@@ -87,6 +87,86 @@ export const MENU_ITEMS: MenuItem[] = [
   { id: "itm-pepsi", name: L("Pepsi", "بيبسي"), category: L("Drinks", "مشروبات"), ingredients: { kind: "stock", stockId: "sku-pepsi", qty: 1 } },
 ];
 
+/* ------------------------------ branch stock ----------------------------- */
+
+/** POS-9.2: what the branch can still use per stock item (on hand minus holds), in its base unit. */
+export const AVAILABLE: Record<string, number> = {
+  "sku-chicken-mix": 1050,
+  "sku-tomato": 4250,
+  "sku-ice-cream": 600,
+  "sku-pepsi": 48,
+};
+
+/** What one portion of a menu item takes from stock, per stock item. */
+export function portionNeeds(item: MenuItem): { stockId: string; qty: number }[] {
+  const ing = item.ingredients;
+  if (!ing) return [];
+  return ing.kind === "recipe" ? recipe(ing.recipeId).lines : [{ stockId: ing.stockId, qty: ing.qty }];
+}
+export const menuItem = (id: string) => MENU_ITEMS.find((i) => i.id === id) as MenuItem;
+
+/** POS-9.2: the stock items an order is short of, with what it needs and what is available. */
+export function shortages(lines: { itemId: string; qty: number }[]) {
+  const need = new Map<string, number>();
+  for (const line of lines) for (const n of portionNeeds(menuItem(line.itemId))) need.set(n.stockId, (need.get(n.stockId) ?? 0) + n.qty * line.qty);
+  return [...need].filter(([id, qty]) => qty > (AVAILABLE[id] ?? 0)).map(([stockId, qty]) => ({ stockId, need: qty, available: AVAILABLE[stockId] ?? 0 }));
+}
+
+/* --------------------------------- orders -------------------------------- */
+
+export type OrderLine = { id: string; itemId: string; qty: number };
+export type SentOrder = { number: string; table: string | null; sentAt: string; lines: OrderLine[] };
+
+const at = (daysAgo: number, time: string) => {
+  const d = new Date(Date.now() - daysAgo * 86_400_000);
+  const [h, m] = time.split(":").map(Number);
+  d.setHours(h, m, 0, 0);
+  return d.toISOString();
+};
+
+/** POS-9.2: two orders waiting to be sent: the first is short of stock, the second goes through. */
+export const TO_SEND: SentOrder[] = [
+  { number: "1043", table: "4", sentAt: "", lines: [{ id: "a1", itemId: "itm-shawarma", qty: 8 }, { id: "a2", itemId: "itm-ice-cream", qty: 6 }] },
+  { number: "1044", table: "6", sentAt: "", lines: [{ id: "b1", itemId: "itm-shawarma", qty: 3 }, { id: "b2", itemId: "itm-pepsi", qty: 2 }] },
+];
+
+/** POS-9.2: orders already in the kitchen, waiting to be served; the first two were left open since yesterday. */
+export const IN_KITCHEN: SentOrder[] = [
+  { number: "1031", table: "9", sentAt: at(1, "21:40"), lines: [{ id: "c1", itemId: "itm-shawarma", qty: 2 }] },
+  { number: "1029", table: null, sentAt: at(1, "20:15"), lines: [{ id: "d1", itemId: "itm-ice-cream", qty: 1 }] },
+  { number: "1044", table: "6", sentAt: at(0, "12:40"), lines: [{ id: "b1", itemId: "itm-shawarma", qty: 3 }, { id: "b2", itemId: "itm-pepsi", qty: 2 }] },
+];
+
+/** A hold left open longer than this shows on the open holds list for the manager to resolve. */
+export const OPEN_HOLD_HOURS = 12;
+/** The orders in the kitchen past that limit, worked out once when the demo loads, like their sent times. */
+export const OLD_ORDERS = IN_KITCHEN.filter((o) => Date.now() - Date.parse(o.sentAt) > OPEN_HOLD_HOURS * 3_600_000);
+
+/**
+ * The lines served in this demo, shared by the counter and the open holds screens so a line served on
+ * one is no longer held on the other. A page reload starts it over.
+ */
+const served = new Set<string>();
+const listeners = new Set<() => void>();
+let version = 0;
+export function serveLines(ids: string[]) {
+  ids.forEach((id) => served.add(id));
+  version += 1;
+  listeners.forEach((l) => l());
+}
+/** Re-renders a screen when a line is served; returns whether a line is served. */
+export function useServed() {
+  React.useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => version,
+    () => version,
+  );
+  return (id: string) => served.has(id);
+}
+
 /** "150 g" / "150 جم": the short unit, from the stock item, never a fixed "g". */
 export function useQty() {
   const { t } = usePosTranslation();
