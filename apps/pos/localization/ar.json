@@ -1680,7 +1680,7 @@
   "stock.holds.emptyTitle": "لا توجد حجوزات مفتوحة",
   "stock.holds.emptyDesc": "كل الحجوزات التي مر عليها أكثر من 12 ساعة تم حلها.",
   "stock.spoil.title": "التالف وانتهاء الصلاحية",
-  "stock.spoil.subtitle": "سجّل المخزن التالف أو المنتهي الصلاحية أو المكسور وقت حدوثه. يُخصم من المخزن بالتكلفة بعد موافقة المدير.",
+  "stock.spoil.subtitle": "سجّل المخزن التالف أو المنتهي الصلاحية أو المكسور وقت حدوثه. يُخصم من المخزن بالتكلفة بعد موافقة المدير، والتسجيل الخطأ يُرفض.",
   "stock.spoil.listTitle": "آخر التسجيلات",
   "stock.spoil.formTitle": "تسجيل تالف",
   "stock.spoil.formDesc": "يُرسل إلى المدير للموافقة قبل أن يُخصم من المخزن.",
@@ -1707,5 +1707,8 @@
   "stock.spoil.approvedToast": "خُصم {qty} من {item} من المخزن.",
   "stock.spoil.emptyTitle": "لا يوجد تالف مسجّل",
   "stock.spoil.emptyDesc": "يظهر هنا المخزن التالف أو المنتهي الصلاحية الذي تسجّله.",
-  "stock.spoil.errorTitle": "تعذّر تحميل تسجيلات التالف"
+  "stock.spoil.errorTitle": "تعذّر تحميل تسجيلات التالف",
+  "stock.spoil.reject": "رفض",
+  "stock.spoil.rejectedBy": "رفضه {name}، ولم يُخصم شيء من المخزن",
+  "stock.spoil.rejectedToast": "تم الرفض. لم يُخصم شيء من المخزن."
 }

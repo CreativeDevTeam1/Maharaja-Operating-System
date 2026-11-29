@@ -114,14 +114,17 @@ export const ON_HAND: Record<string, number> = {
 /** POS-9.5: the reasons stock is recorded as a loss between counts. */
 export const SPOIL_REASONS = ["spoiled", "expired", "broken", "other"] as const;
 export type SpoilReason = (typeof SPOIL_REASONS)[number];
-/** One spoilage entry; it leaves the stock, at cost, once a manager approves it. */
-export type Spoilage = { id: string; stockId: string; qty: number; reason: SpoilReason; note: Text | null; byName: string; atUtc: string; approvedBy: string | null };
+/**
+ * One spoilage entry; it leaves the stock, at cost, once a manager approves it. A wrong entry is rejected
+ * instead, and nothing leaves the stock. decision is null while it waits for the manager.
+ */
+export type Spoilage = { id: string; stockId: string; qty: number; reason: SpoilReason; note: Text | null; byName: string; atUtc: string; decision: { by: string; approved: boolean } | null };
 
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
 /** POS-9.5: one entry already approved and one waiting for the manager. */
 export const SPOILAGE: Spoilage[] = [
-  { id: "sp2", stockId: "sku-ice-cream", qty: 240, reason: "expired", note: null, byName: "Ahmed Samir", atUtc: minutesAgo(25), approvedBy: null },
-  { id: "sp1", stockId: "sku-pepsi", qty: 2, reason: "broken", note: L("Dropped while stocking the fridge", "وقعت أثناء ترتيب الثلاجة"), byName: "Mona Kamal", atUtc: minutesAgo(140), approvedBy: "Mona Kamal" },
+  { id: "sp2", stockId: "sku-ice-cream", qty: 240, reason: "expired", note: null, byName: "Ahmed Samir", atUtc: minutesAgo(25), decision: null },
+  { id: "sp1", stockId: "sku-pepsi", qty: 2, reason: "broken", note: L("Dropped while stocking the fridge", "وقعت أثناء ترتيب الثلاجة"), byName: "Mona Kamal", atUtc: minutesAgo(140), decision: { by: "Mona Kamal", approved: true } },
 ];
 
 /** What one portion of a menu item takes from stock, per stock item. */

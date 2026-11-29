@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Check, PackageX } from "lucide-react";
+import { Check, PackageX, X } from "lucide-react";
 import {
   Badge,
   Button,
@@ -34,7 +34,8 @@ import { LINKABLE_ITEMS, lineCost, ON_HAND, pick, SPOIL_REASONS, SPOILAGE, State
 /* POS-9.5 Spoilage and expiry. Between counts, stock that spoiled,   */
 /* expired or broke is recorded as it happens: stock item, quantity,  */
 /* reason and a note. It leaves the stock, at cost, once a manager    */
-/* approves it with the Approve button. Demo data only.               */
+/* approves it with the Approve button; a wrong entry is rejected and */
+/* nothing leaves the stock. Demo data only.                          */
 /* ------------------------------------------------------------------ */
 
 function SpoilageScreen() {
@@ -78,7 +79,7 @@ function SpoilageScreen() {
     if (!reason) return setError(t("stock.spoil.needReason"));
     const text = note.trim();
     setEntries((all) => [
-      { id: `sp-${Date.now()}`, stockId: item.id, qty: value, reason, note: text ? { en: text, ar: text } : null, byName: session?.user.name ?? "", atUtc: new Date().toISOString(), approvedBy: null },
+      { id: `sp-${Date.now()}`, stockId: item.id, qty: value, reason, note: text ? { en: text, ar: text } : null, byName: session?.user.name ?? "", atUtc: new Date().toISOString(), decision: null },
       ...all,
     ]);
     setStockId("");
@@ -90,9 +91,14 @@ function SpoilageScreen() {
   }
 
   function approve(entry: Spoilage) {
-    setEntries((all) => all.map((e) => (e.id === entry.id ? { ...e, approvedBy: session?.user.name ?? "" } : e)));
+    setEntries((all) => all.map((e) => (e.id === entry.id ? { ...e, decision: { by: session?.user.name ?? "", approved: true } } : e)));
     setOnHand((all) => ({ ...all, [entry.stockId]: Math.max(0, (all[entry.stockId] ?? 0) - entry.qty) }));
     notify.success(t("stock.spoil.approvedToast", { qty: qty(entry.qty, stockItem(entry.stockId).unit), item: name(entry.stockId) }));
+  }
+
+  function reject(entry: Spoilage) {
+    setEntries((all) => all.map((e) => (e.id === entry.id ? { ...e, decision: { by: session?.user.name ?? "", approved: false } } : e)));
+    notify.success(t("stock.spoil.rejectedToast"));
   }
 
   return (
@@ -110,7 +116,7 @@ function SpoilageScreen() {
               {entries.map((e) => {
                 const unit = stockItem(e.stockId).unit;
                 return (
-                  <li key={e.id} className={cn("space-y-2 rounded-xl border px-4 py-3", e.approvedBy ? "border-border/70" : "border-warning/40")}>
+                  <li key={e.id} className={cn("space-y-2 rounded-xl border px-4 py-3", e.decision ? "border-border/70" : "border-warning/40")}>
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 space-y-0.5">
                         <p className="text-sm font-semibold">
@@ -124,16 +130,26 @@ function SpoilageScreen() {
                           <span dir="ltr">{clock(e.atUtc)}</span> · {e.byName}
                         </p>
                       </div>
-                      <span className="shrink-0 text-sm font-bold">{money(lineCost(e.stockId, e.qty))}</span>
+                      {/* a rejected entry never left the stock, so its cost is struck through */}
+                      <span className={cn("shrink-0 text-sm font-bold", e.decision && !e.decision.approved && "text-muted-foreground line-through")}>{money(lineCost(e.stockId, e.qty))}</span>
                     </div>
-                    {e.approvedBy ? (
-                      <Badge variant="success">{t("stock.spoil.approvedBy", { name: e.approvedBy })}</Badge>
+                    {e.decision ? (
+                      e.decision.approved ? (
+                        <Badge variant="success">{t("stock.spoil.approvedBy", { name: e.decision.by })}</Badge>
+                      ) : (
+                        <Badge variant="secondary">{t("stock.spoil.rejectedBy", { name: e.decision.by })}</Badge>
+                      )
                     ) : (
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <Badge variant="warning">{t("stock.spoil.pending")}</Badge>
-                        <Button size="sm" className={touch.control} onClick={() => approve(e)}>
-                          <Check /> {t("stock.spoil.approve")}
-                        </Button>
+                        <div className="flex gap-2">
+                          <Button size="sm" variant="outline" className={touch.control} onClick={() => reject(e)}>
+                            <X /> {t("stock.spoil.reject")}
+                          </Button>
+                          <Button size="sm" className={touch.control} onClick={() => approve(e)}>
+                            <Check /> {t("stock.spoil.approve")}
+                          </Button>
+                        </div>
                       </div>
                     )}
                   </li>

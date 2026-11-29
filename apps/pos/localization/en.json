@@ -1672,7 +1672,7 @@
   "stock.holds.emptyTitle": "No open holds",
   "stock.holds.emptyDesc": "Every hold older than 12 hours has been resolved.",
   "stock.spoil.title": "Spoilage and expiry",
-  "stock.spoil.subtitle": "Record stock that spoiled, expired or broke as it happens. It leaves the stock, at cost, once a manager approves it.",
+  "stock.spoil.subtitle": "Record stock that spoiled, expired or broke as it happens. It leaves the stock, at cost, once a manager approves it; a wrong entry is rejected.",
   "stock.spoil.listTitle": "Latest entries",
   "stock.spoil.formTitle": "Record spoilage",
   "stock.spoil.formDesc": "It goes to the manager for approval before it leaves the stock.",
@@ -1699,5 +1699,8 @@
   "stock.spoil.approvedToast": "{qty} of {item} left the stock.",
   "stock.spoil.emptyTitle": "No spoilage recorded",
   "stock.spoil.emptyDesc": "Spoiled or expired stock you record shows here.",
-  "stock.spoil.errorTitle": "Couldn't load the spoilage entries"
+  "stock.spoil.errorTitle": "Couldn't load the spoilage entries",
+  "stock.spoil.reject": "Reject",
+  "stock.spoil.rejectedBy": "Rejected by {name}, nothing left the stock",
+  "stock.spoil.rejectedToast": "Rejected. Nothing left the stock."
 }
