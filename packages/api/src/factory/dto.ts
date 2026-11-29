@@ -314,6 +314,8 @@ export type KitchenRequestCreateLine = {
 export type PartialApprovalRequest = {
   approvedQtyByLineId: Record<string, number>;
   reason: string;
+  /** Kitchen requests only: false drops the remainder instead of opening a part request. */
+  createFollowUpRequest?: boolean;
 };
 
 export type KitchenAvailabilityResponse = {
@@ -1687,4 +1689,6 @@ export type ReportExportRequest = {
   titleAr: string;
   columns: ReportExportColumn[];
   rows: string[][];
+  /** Opens the sheet right-to-left. Defaults to the page direction. */
+  rightToLeft?: boolean;
 };

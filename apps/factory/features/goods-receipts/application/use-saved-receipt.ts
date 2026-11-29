@@ -62,6 +62,12 @@ export function useSavedReceiptDetail(id?: string | null) {
     await queryClient.invalidateQueries({ queryKey });
   }, [id, queryClient, queryKey]);
 
+  const attachSupplierInvoice = React.useCallback(async (file: File) => {
+    if (!id) throw new Error("Receipt id is missing.");
+    await goodsReceiptService.attachSupplierInvoice(id, file);
+    await queryClient.invalidateQueries({ queryKey });
+  }, [id, queryClient, queryKey]);
+
   const updateReceipt = React.useCallback(async (input: ReceiptEditInput, requestApproval: boolean) => {
     if (!id) throw new Error("Receipt id is missing.");
     if (requestApproval) await goodsReceiptService.requestLateEdit(id, input);
@@ -69,5 +75,5 @@ export function useSavedReceiptDetail(id?: string | null) {
     await queryClient.invalidateQueries({ queryKey });
   }, [id, queryClient, queryKey]);
 
-  return { receipt, loading, error, reload, voidReceipt, attachSignedReceipt, updateReceipt };
+  return { receipt, loading, error, reload, voidReceipt, attachSignedReceipt, attachSupplierInvoice, updateReceipt };
 }

@@ -103,7 +103,7 @@ function LineCoverage({
         })}
       />
 
-      {line.shortfallG > 0 ? (
+      {line.shortfallG > 0 && mode !== "custom" ? (
         <p className="mt-2 text-xs text-muted-foreground">
           {t("kitchenDecision.shortfallBecomesPartRequest", { grams: formatGrams(line.shortfallG) })}
         </p>
@@ -182,12 +182,12 @@ export function KitchenDecisionDialog({
     { id: "custom", label: t("kitchenDecision.mode.custom"), disabled: !decision.canApproveAvailable },
   ];
 
-  const confirmLabel = decision.willSplit
-    ? t("kitchenDecision.confirmWithSplit", {
-        approved: formatGrams(availableTotal),
-        shortfall: formatGrams(decision.pendingShortfall),
-      })
-    : t("kitchenDecision.confirmFull");
+  const approved = formatGrams(decision.approvedTotal);
+  const confirmLabel = decision.mode === "custom"
+    ? t(`Approve ${approved} only — no part request`, `اعتماد ${approved} فقط — بدون طلب تكميلي`)
+    : decision.willSplit
+      ? t("kitchenDecision.confirmWithSplit", { approved, shortfall: formatGrams(decision.pendingShortfall) })
+      : t("kitchenDecision.confirmFull");
 
   const reasonRequired = decision.mode !== "full";
 
@@ -202,7 +202,12 @@ export function KitchenDecisionDialog({
       <DialogContent dir={dir} size="lg">
         <DialogHeader>
           <DialogTitle>{t("kitchenDecision.title", { ref: shortId(requestId, "KR") })}</DialogTitle>
-          <DialogDescription>{t("kitchenDecision.description")}</DialogDescription>
+          <DialogDescription>
+            {decision.mode === "custom"
+              ? t("Only the quantities you type are sent. The rest is dropped and no part request is created.",
+                  "يتم صرف الكميات التي تدخلها فقط. الباقي يُلغى ولا يتم إنشاء طلب تكميلي.")
+              : t("kitchenDecision.description")}
+          </DialogDescription>
         </DialogHeader>
 
         {decision.loading ? (

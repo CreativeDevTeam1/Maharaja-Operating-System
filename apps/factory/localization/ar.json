@@ -1424,7 +1424,7 @@
   "goodsReceipts.unsavedChangesDescription": "لم يتم حفظ تغييرات الاستلام. هل تريد مغادرة الصفحة وتجاهلها؟",
   "goodsReceipts.updatedStock": "المخزون بعد التحديث",
   "goodsReceipts.updatedStockQuantity": "كمية المخزون المحدثة",
-  "goodsReceipts.uploadFailure": "فشل رفع المرفق",
+  "goodsReceipts.uploadFailure": "الملف يجب أن يكون PDF أو JPG أو PNG بحجم 25 ميجابايت كحد أقصى",
   "goodsReceipts.uploadedInvoiceAttachment": "مرفق الفاتورة المرفوع",
   "goodsReceipts.valid": "صالح",
   "goodsReceipts.validationStatus": "حالة التحقق",

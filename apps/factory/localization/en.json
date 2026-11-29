@@ -1420,7 +1420,7 @@
   "goodsReceipts.unsavedChangesDescription": "Your receipt changes have not been saved. Leave this page and discard them?",
   "goodsReceipts.updatedStock": "Updated stock",
   "goodsReceipts.updatedStockQuantity": "Updated stock quantity",
-  "goodsReceipts.uploadFailure": "Upload failure",
+  "goodsReceipts.uploadFailure": "File must be a PDF, JPG or PNG up to 25 MB",
   "goodsReceipts.uploadedInvoiceAttachment": "Uploaded invoice attachment",
   "goodsReceipts.valid": "Valid",
   "goodsReceipts.validationStatus": "Validation status",

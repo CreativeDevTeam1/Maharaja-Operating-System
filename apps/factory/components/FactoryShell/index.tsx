@@ -99,16 +99,26 @@ function FactoryShellContent({ children }: { children: React.ReactNode }) {
   const currentLanguage = LANGUAGE_OPTIONS[language as FactoryLanguage] ?? LANGUAGE_OPTIONS.en;
   const primaryNavigationLabel = language === "ar" ? "التنقل الرئيسي" : "Primary navigation";
 
-  const visibleGroups = React.useMemo(
-    () =>
-      factoryNavGroups
-        .map((group) => ({
-          ...group,
-          items: group.items.filter((item) => can(item.check)),
-        }))
-        .filter((group) => group.items.length > 0),
-    [can],
-  );
+  const visibleGroups = React.useMemo(() => {
+    const allowed = factoryNavGroups.map((group) => ({
+      ...group,
+      items: group.items.filter((item) => can(item.check)),
+    }));
+    // Several groups list Notifications so every role finds it, but it must show only once:
+    // drop groups that offer nothing else, then keep the first remaining occurrence.
+    const withOwnPages = allowed.filter((group) => group.items.some((item) => item.badgeKind !== "notifications"));
+    const seen = new Set<string>();
+    return (withOwnPages.length > 0 ? withOwnPages : allowed.filter((group) => group.items.length > 0).slice(0, 1))
+      .map((group) => ({
+        ...group,
+        items: group.items.filter((item) => {
+          if (seen.has(item.href)) return false;
+          seen.add(item.href);
+          return true;
+        }),
+      }))
+      .filter((group) => group.items.length > 0);
+  }, [can]);
 
   const activeNavigation = React.useMemo(() => {
     const item = findActiveNavigationItem(

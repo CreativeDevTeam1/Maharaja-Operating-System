@@ -75,6 +75,14 @@ function draftSignature(draft: ReceiptDraft) {
   });
 }
 
+// Mirrors the backend's UploadAttachmentInputValidator so a bad file is caught before save.
+const ACCEPTED_ATTACHMENT_TYPES = new Set(["application/pdf", "image/jpeg", "image/png"]);
+const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+
+function isAcceptedAttachment(file: File) {
+  return ACCEPTED_ATTACHMENT_TYPES.has(file.type) && file.size > 0 && file.size <= MAX_ATTACHMENT_BYTES;
+}
+
 export function useReceiptDraft(): ReceiptDraftController {
   const [loading, setLoading] = React.useState(true);
   const [lookups, setLookups] = React.useState<ReceiptLookups>(INITIAL_LOOKUPS);
@@ -167,7 +175,7 @@ export function useReceiptDraft(): ReceiptDraftController {
       setDraft((current) => ({
         ...current,
         attachment: file ? { name: file.name, size: file.size, file } : null,
-        attachmentError: file?.name.toLowerCase().includes("fail") ? "Upload failure" : null,
+        attachmentError: file && !isAcceptedAttachment(file) ? "Upload failure" : null,
       }));
     },
     [clearSaveResult],

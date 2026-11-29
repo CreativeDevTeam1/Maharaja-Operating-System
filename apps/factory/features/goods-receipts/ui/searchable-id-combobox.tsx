@@ -40,6 +40,7 @@ export function SearchableIdCombobox({
   onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>;
 }) {
   const [query, setQuery] = React.useState("");
+  const [open, setOpen] = React.useState(false);
   const [detectedPortalContainer, setDetectedPortalContainer] = React.useState<HTMLElement | null>(null);
   const rememberPortalContainer = React.useCallback((input: HTMLInputElement | null) => {
     setDetectedPortalContainer(input?.closest<HTMLElement>('[data-slot="dialog-content"]') ?? null);
@@ -57,9 +58,15 @@ export function SearchableIdCombobox({
       itemToStringLabel={(optionValue) =>
         options.find((option) => option.value === optionValue)?.label ?? ""
       }
-      onInputValueChange={(inputValue) => setQuery(inputValue === selectedLabel ? "" : inputValue)}
-      onOpenChange={(open) => {
-        if (open) setQuery("");
+      // Opening clears the box so typing searches from scratch; closed, it shows the selection.
+      inputValue={open ? query : selectedLabel}
+      onInputValueChange={(inputValue) => {
+        if (open) setQuery(inputValue);
+      }}
+      open={open}
+      onOpenChange={(nextOpen) => {
+        setQuery("");
+        setOpen(nextOpen);
       }}
       onValueChange={(nextValue) => {
         if (typeof nextValue === "string" && nextValue) onValueChange(nextValue);
@@ -69,7 +76,7 @@ export function SearchableIdCombobox({
       <ComboboxInput
         ref={rememberPortalContainer}
         className={className}
-        placeholder={placeholder}
+        placeholder={open && selectedLabel ? selectedLabel : placeholder}
         aria-label={ariaLabel}
         onKeyDown={onKeyDown}
       />

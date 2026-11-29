@@ -29,6 +29,8 @@ export type KitchenDecisionController = {
   canApproveFull: boolean;
   canApproveAvailable: boolean;
   canSubmit: boolean;
+  /** Grams the current selection would approve and send now. */
+  approvedTotal: number;
   /** Grams that would become a part request under the current selection. */
   pendingShortfall: number;
   willSplit: boolean;
@@ -126,7 +128,8 @@ export function useKitchenDecision(requestId: string | null): KitchenDecisionCon
         if (mode === "full") {
           await kitchenManagerService.approveRequest(requestId);
         } else {
-          await kitchenManagerService.approvePartial(requestId, quantities, reason);
+          // Hand-picked quantities are the final word; only "approve available" carries the rest forward.
+          await kitchenManagerService.approvePartial(requestId, quantities, reason, mode !== "custom");
         }
         return true;
       } catch (cause) {
@@ -161,8 +164,9 @@ export function useKitchenDecision(requestId: string | null): KitchenDecisionCon
     canApproveFull: fullAllowed,
     canApproveAvailable: availableAllowed,
     canSubmit,
-    pendingShortfall: snapshot ? partRequestGrams(snapshot, quantities) : 0,
-    willSplit: snapshot ? willCreatePartRequest(snapshot, quantities) : false,
+    approvedTotal: Object.values(quantities).reduce((sum, qty) => sum + qty, 0),
+    pendingShortfall: snapshot && mode !== "custom" ? partRequestGrams(snapshot, quantities) : 0,
+    willSplit: snapshot && mode !== "custom" ? willCreatePartRequest(snapshot, quantities) : false,
     refresh,
     approve,
   };

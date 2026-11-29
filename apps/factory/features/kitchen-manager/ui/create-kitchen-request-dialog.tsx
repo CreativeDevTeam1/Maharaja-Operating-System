@@ -20,6 +20,7 @@ import {
   SelectValue,
   Spinner,
 } from "@maharaja/ui";
+import { useSession } from "@maharaja/auth";
 import { FieldBlock, FormGrid, StatusBanner } from "@/components";
 import { formatGrams, shortId, useFactoryTranslation } from "@/lib";
 import { SearchableIdCombobox } from "@/features/goods-receipts/ui/searchable-id-combobox";
@@ -49,7 +50,10 @@ export function CreateKitchenRequestDialog({
 }: CreateKitchenRequestDialogProps) {
   const { t, dir, language } = useFactoryTranslation();
   const [open, setOpen] = React.useState(defaultOpen);
-  const request = useNewKitchenRequest({ enabled: open });
+  const { can } = useSession();
+  // Main warehouse figures are for the GM and inventory manager; kitchen managers do not see them.
+  const showMainStock = can({ roles: ["inventory_manager"] });
+  const request = useNewKitchenRequest({ enabled: open, checkMainStock: showMainStock });
   const busy = request.status === "loading" || request.status === "saving";
   const complete = request.status === "saved";
   const destination = request.kitchenLocations.find((location) => location.id === request.destinationLocationId);
@@ -257,7 +261,7 @@ export function CreateKitchenRequestDialog({
                       </IconButton>
                     </div>
 
-                    <div role="status" aria-live="polite" className="mt-2">
+                    {showMainStock ? <div role="status" aria-live="polite" className="mt-2">
                       {stockStatus === "loading" ? (
                         <p className="text-xs text-muted-foreground">{t("Checking Main Inventory stock…", "جارٍ فحص المخزون الرئيسي…")}</p>
                       ) : stockStatus === "error" ? (
@@ -276,7 +280,7 @@ export function CreateKitchenRequestDialog({
                       ) : line.itemId ? (
                         <p className="text-xs text-muted-foreground">{t("No Main Inventory stock on hand for this SKU.", "لا يوجد مخزون رئيسي متاح لهذا الصنف.")}</p>
                       ) : null}
-                    </div>
+                    </div> : null}
                     <span className="sr-only">{t(`Line ${index + 1}`, `البند ${index + 1}`)}</span>
                   </div>
                 );

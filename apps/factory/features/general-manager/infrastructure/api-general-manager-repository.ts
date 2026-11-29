@@ -519,7 +519,8 @@ export class ApiGeneralManagerRepository implements GeneralManagerRepository {
   }
 
   async approvePartial(path: string, approvedQtyByLineId: Record<string, number>, reason: string): Promise<void> {
-    await factoryApiClient.post<void>(assertBackendDecisionPath(path), { approvedQtyByLineId, reason });
+    // GM quantities are hand-picked, so the remainder is dropped (no part request). Branch requests ignore the flag.
+    await factoryApiClient.post<void>(assertBackendDecisionPath(path), { approvedQtyByLineId, reason, createFollowUpRequest: false });
   }
 
   async reject(path: string, reason: string): Promise<void> {

@@ -22,7 +22,7 @@ import {
   TableRow,
   ViewDetailsDialog,
 } from "@maharaja/ui";
-import { pickLanguage, type CurrentStockItem, type LanguageCode } from "../../domain/types";
+import { isLowStock, pickLanguage, quantityToOrder, type CurrentStockItem, type LanguageCode } from "../../domain/types";
 import { classificationLabel } from "../../../skus/domain/classifications";
 import { isMainInventoryClassification, MAIN_INVENTORY_CLASSIFICATIONS } from "../../../skus/domain/types";
 
@@ -58,11 +58,12 @@ export function CurrentStockSection({
   const [activeClassification, setActiveClassification] = React.useState<ClassificationTab>("Raw");
   const [location, setLocation] = React.useState("all");
   const [search, setSearch] = React.useState("");
+  const [level, setLevel] = React.useState<"all" | "low">("all");
   const locations = React.useMemo(() => [...new Set(rows.map((row) => row.locationCode))].sort(), [rows]);
   const visibleRows = React.useMemo(
     () => filterCurrentStockRows(rows, language, search, activeClassification)
-      .filter((row) => location === "all" || row.locationCode === location),
-    [activeClassification, language, location, rows, search],
+      .filter((row) => (location === "all" || row.locationCode === location) && (level === "all" || isLowStock(row))),
+    [activeClassification, language, level, location, rows, search],
   );
   const pagination = usePagination(visibleRows);
 
@@ -73,7 +74,7 @@ export function CurrentStockSection({
       description={t("inventory.currentStockDescription")}
       headerActionsLabel={isRtl ? "عوامل تصفية المخزون" : "Stock filters"}
       headerActions={(
-        <CardHeaderFilters columns={3}>
+        <CardHeaderFilters columns={4}>
           <FilterField label={isRtl ? "بحث" : "Search"} width="md">
             <div className="relative">
               <Search aria-hidden="true" className="pointer-events-none absolute start-3 top-2.5 size-4 text-muted-foreground" />
@@ -93,6 +94,15 @@ export function CurrentStockSection({
                 {MAIN_INVENTORY_CLASSIFICATIONS.map((classification) => (
                   <SelectItem key={classification} value={classification}>{classificationLabel(classification, language)}</SelectItem>
                 ))}
+              </SelectContent>
+            </Select>
+          </FilterField>
+          <FilterField label={isRtl ? "مستوى المخزون" : "Stock level"} width="md">
+            <Select value={level} onValueChange={(value) => setLevel(value as "all" | "low")}>
+              <SelectTrigger aria-label={isRtl ? "تصفية مستوى المخزون" : "Stock level filter"}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{isRtl ? "الكل" : "All"}</SelectItem>
+                <SelectItem value="low">{isRtl ? "مخزون منخفض فقط" : "Low stock only"}</SelectItem>
               </SelectContent>
             </Select>
           </FilterField>
@@ -117,6 +127,7 @@ export function CurrentStockSection({
                   <TableHead>{t("inventory.item")}</TableHead>
                   <TableHead className="min-w-28">{t("inventory.location")}</TableHead>
                   <TableHead className="min-w-28 text-end">{t("inventory.quantity")}</TableHead>
+                  <TableHead className="min-w-28 text-end">{isRtl ? "حد إعادة الطلب" : "Reorder at"}</TableHead>
                   <TableHead className="hidden min-w-28 text-end md:table-cell">{isRtl ? "متوسط التكلفة لكل وحدة" : "WAC per unit"}</TableHead>
                   <TableHead className="hidden min-w-32 pe-4 text-end md:table-cell">{t("inventory.stockValue")}</TableHead>
                   <TableActionHead actionCount={1}>{t("inventory.action")}</TableActionHead>
@@ -124,7 +135,7 @@ export function CurrentStockSection({
               </TableHeader>
               <TableBody>
                 {visibleRows.length === 0 ? (
-                  <TableEmptyRow colSpan={7} message={search.trim() ? t("inventory.noCurrentStockMatches") : t("inventory.noCurrentStock")} />
+                  <TableEmptyRow colSpan={8} message={search.trim() ? t("inventory.noCurrentStockMatches") : t("inventory.noCurrentStock")} />
                 ) : null}
                 {pagination.pageItems.map((row) => (
                   <CurrentStockRow
@@ -163,8 +174,16 @@ function CurrentStockRow({
       </TableCell>
       <TableCell className="font-medium">{pickLanguage(row.skuName, language)}</TableCell>
       <TableCell className="font-mono text-xs text-muted-foreground">{row.locationCode}</TableCell>
-      <TableCell className="text-end font-mono text-xs font-semibold tabular-nums">
+      <TableCell className={`text-end font-mono text-xs font-semibold tabular-nums ${isLowStock(row) ? "text-danger" : ""}`}>
         <span dir="ltr">{formatQuantity(row.quantity, row.unitOfMeasure, language)}</span>
+        {isLowStock(row) ? (
+          <span className="mt-0.5 block font-sans text-[11px] font-normal">
+            {isRtl ? "اطلب" : "Order"} <bdi dir="ltr">{formatQuantity(quantityToOrder(row), row.unitOfMeasure, language)}</bdi>
+          </span>
+        ) : null}
+      </TableCell>
+      <TableCell className="text-end font-mono text-xs tabular-nums text-muted-foreground">
+        {row.lowStockThresholdG != null ? <span dir="ltr">{formatQuantity(row.lowStockThresholdG, row.unitOfMeasure, language)}</span> : "—"}
       </TableCell>
       <TableCell className="hidden text-end font-mono text-xs tabular-nums text-muted-foreground md:table-cell">
         <span dir="ltr">{formatMoney(row.currentWacPerUnit, "EGP", 4)} / {row.unitOfMeasure}</span>

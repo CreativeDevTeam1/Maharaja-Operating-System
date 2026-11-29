@@ -709,6 +709,8 @@ export function goodsReceiptsApi(client: ApiClient) {
       client.post<GoodsReceiptDetailResponse>(`/api/factory/goods-receipts/${id}/void`, {}, opts),
     attachSignedReceipt: (id: string, attachmentId: string, opts?: RequestOptions) =>
       client.post<void>(`/api/factory/goods-receipts/${id}/signed-receipt`, { attachmentId }, opts),
+    attachSupplierInvoice: (id: string, attachmentId: string, opts?: RequestOptions) =>
+      client.post<void>(`/api/factory/goods-receipts/${id}/supplier-invoice`, { attachmentId }, opts),
   };
 }
 
@@ -737,7 +739,11 @@ export function factoryExpensesApi(client: ApiClient) {
 
 export function reportExportApi(client: ApiClient) {
   return {
-    xlsx: (body: ReportExportRequest) => client.postBlob("/api/factory/reports/export/xlsx", body),
+    xlsx: (body: ReportExportRequest) =>
+      client.postBlob("/api/factory/reports/export/xlsx", {
+        rightToLeft: typeof document !== "undefined" && document.documentElement.dir === "rtl",
+        ...body,
+      }),
     pdf: (body: ReportExportRequest) => client.postBlob("/api/factory/reports/export/pdf", body),
   };
 }

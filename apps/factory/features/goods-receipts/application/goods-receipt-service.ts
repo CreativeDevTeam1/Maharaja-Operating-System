@@ -26,6 +26,7 @@ export interface GoodsReceiptRepository {
   requestLateEdit(id: string, input: ReceiptEditInput): Promise<void>;
   voidSaved(id: string): Promise<SavedReceiptDetail>;
   attachSignedReceipt(id: string, file: File): Promise<void>;
+  attachSupplierInvoice(id: string, file: File): Promise<void>;
   loadLastSaved(): SavedReceiptDetail | null;
 }
 
@@ -62,6 +63,10 @@ export class GoodsReceiptService {
 
   attachSignedReceipt(id: string, file: File) {
     return this.repository.attachSignedReceipt(id, file);
+  }
+
+  attachSupplierInvoice(id: string, file: File) {
+    return this.repository.attachSupplierInvoice(id, file);
   }
 
   loadLastSaved() {

@@ -14,7 +14,7 @@ export interface KitchenManagerRepository {
   ): Promise<void>;
   approveRequest(requestId: string): Promise<void>;
   /** Commits a quantity per line; the backend opens a part request for whatever is left. */
-  approvePartial(requestId: string, approvedQtyByLineId: Record<string, number>, reason: string): Promise<void>;
+  approvePartial(requestId: string, approvedQtyByLineId: Record<string, number>, reason: string, createFollowUpRequest?: boolean): Promise<void>;
   rejectRequest(requestId: string, reason: string): Promise<void>;
   submitDiscrepancyReport(requestId: string, notes: string, costImpact: number | null, files: File[]): Promise<void>;
   /** Requested / available / shortfall per line, as of now. */
@@ -41,8 +41,8 @@ export class KitchenManagerService {
     return this.repository.approveRequest(requestId);
   }
 
-  approvePartial(requestId: string, approvedQtyByLineId: Record<string, number>, reason: string) {
-    return this.repository.approvePartial(requestId, approvedQtyByLineId, reason);
+  approvePartial(requestId: string, approvedQtyByLineId: Record<string, number>, reason: string, createFollowUpRequest?: boolean) {
+    return this.repository.approvePartial(requestId, approvedQtyByLineId, reason, createFollowUpRequest);
   }
 
   getAvailability(requestId: string) {

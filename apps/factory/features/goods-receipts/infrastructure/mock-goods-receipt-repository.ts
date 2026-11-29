@@ -207,6 +207,14 @@ export class MockGoodsReceiptRepository implements GoodsReceiptRepository {
     }
   }
 
+  async attachSupplierInvoice(id: string): Promise<void> {
+    const lastSaved = this.loadLastSaved();
+    if (!lastSaved || lastSaved.purchaseInvoiceId !== id) throw new Error("Receipt not found");
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ ...lastSaved, attachmentId: "mock-supplier-invoice" }));
+    }
+  }
+
   loadLastSaved(): SavedReceiptDetail | null {
     if (typeof window === "undefined") return null;
     try {

@@ -6,7 +6,6 @@ import { AlertTriangleIcon, InboxIcon, XIcon } from "lucide-react"
 import { Button } from "#components/button"
 import {
   DetailCard,
-  DetailCardItem,
   type DetailCardItemProps,
 } from "#components/card"
 import {
@@ -77,7 +76,8 @@ function DetailsDialogContent({
   footer,
   children,
   className,
-  size = "lg",
+  // Wide by default: fields run side by side like a spreadsheet row.
+  size = "xl",
   ...props
 }: DetailsDialogContentProps) {
   return (
@@ -195,11 +195,16 @@ function DetailsDialogState({
   )
 }
 
+/**
+ * Record fields as one spreadsheet-style strip: a muted label band over each value, cells
+ * running side by side and wrapping. Factory staff read these like a row in Excel, not a
+ * stack of cards.
+ */
 function DetailsDialogGrid({ className, ...props }: React.ComponentProps<"dl">) {
   return (
     <dl
       data-slot="details-dialog-grid"
-      className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2", className)}
+      className={cn("flex flex-wrap overflow-hidden rounded-xl border border-border bg-card", className)}
       {...props}
     />
   )
@@ -210,6 +215,8 @@ type DetailsDialogItemProps = DetailCardItemProps & {
 }
 
 function DetailsDialogItem({
+  icon: Icon,
+  iconClassName,
   label,
   value,
   wide = false,
@@ -218,14 +225,25 @@ function DetailsDialogItem({
   ...props
 }: DetailsDialogItemProps) {
   return (
-    <DetailCardItem
+    <div
       data-slot="details-dialog-item"
-      label={label}
-      value={value}
-      valueClassName={valueClassName}
-      className={cn(wide && "sm:col-span-2", className)}
+      // The negative margins tuck each cell's end/bottom rule under the frame's own border,
+      // so wrapped rows never show a doubled line at the edge.
+      className={cn(
+        "-me-px -mb-px flex min-w-0 grow basis-40 flex-col border-e border-b border-border",
+        wide && "basis-full",
+        className,
+      )}
       {...props}
-    />
+    >
+      <dt className="flex items-center gap-1.5 border-b border-border bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground">
+        {Icon ? <Icon className={cn("size-3.5 shrink-0", iconClassName)} aria-hidden="true" /> : null}
+        {label}
+      </dt>
+      <dd className={cn("min-w-0 break-words px-3 py-2 text-sm font-medium text-foreground", valueClassName)}>
+        {value}
+      </dd>
+    </div>
   )
 }
 

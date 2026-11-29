@@ -149,6 +149,37 @@ export function mapCurrentStock(row: CurrentStockResponse): CurrentStockItem {
   };
 }
 
+/**
+ * Items with a reorder level but nothing left on hand have no stock row at all, yet they are the
+ * ones most in need of ordering — list them at zero so the low-stock view does not miss them.
+ */
+export function outOfStockRows(
+  stocked: CurrentStockItem[],
+  skus: Sku[],
+  factory: { id: string; code: string },
+): CurrentStockItem[] {
+  const present = new Set(stocked.map((row) => row.skuId));
+  return skus
+    .filter((sku) => sku.isActive && sku.lowStockThresholdG != null && !present.has(sku.id)
+      && isMainInventoryClassification(sku.classification))
+    .map((sku) => ({
+      skuId: sku.id,
+      skuCode: sku.code,
+      skuName: bilingual(sku.nameEn, sku.nameAr || sku.nameEn),
+      classification: sku.classification,
+      locationId: factory.id,
+      locationCode: factory.code,
+      quantityG: 0,
+      quantity: 0,
+      unitOfMeasure: sku.unitOfMeasure ?? "g",
+      currentWacPerG: sku.currentWacPerG ?? 0,
+      currentWacPerUnit: sku.currentWacPerG ?? 0,
+      stockValue: 0,
+      earliestExpiry: null,
+      lowStockThresholdG: sku.lowStockThresholdG,
+    }));
+}
+
 export function stockToLowStock(items: CurrentStockItem[], skus: Map<string, Sku>): LowStockItem[] {
   return items
     .flatMap((item) => {
@@ -274,11 +305,13 @@ export class ApiFactoryInventoryRepository implements FactoryInventoryRepository
       skusApi.list({ includeInactive: true }),
     ]);
 
-    const currentStock = stockRows
-      .filter((row) => row.locationCode === "FACTORY-MAIN" && isMainInventoryClassification(row.classification))
-      .map(mapCurrentStock);
-    const locationsById = new Map(locations.map((row) => [row.id, row]));
     const skusById = new Map(skus.map((row) => [row.id, row]));
+    const stocked = stockRows
+      .filter((row) => row.locationCode === "FACTORY-MAIN" && isMainInventoryClassification(row.classification))
+      .map((row) => ({ ...mapCurrentStock(row), lowStockThresholdG: skusById.get(row.skuId)?.lowStockThresholdG ?? null }));
+    const factory = locations.find((row) => row.code === "FACTORY-MAIN");
+    const currentStock = factory ? [...stocked, ...outOfStockRows(stocked, skus, factory)] : stocked;
+    const locationsById = new Map(locations.map((row) => [row.id, row]));
     const lowStock = stockToLowStock(currentStock, skusById);
     const expiry = stockToExpiry(currentStock);
     const failedFinancialIds = new Set(deadLetters.map((row: { recordId: string }) => row.recordId));

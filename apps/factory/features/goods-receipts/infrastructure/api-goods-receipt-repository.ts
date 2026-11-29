@@ -294,6 +294,11 @@ export class ApiGoodsReceiptRepository implements GoodsReceiptRepository {
     await goodsReceiptsApi.attachSignedReceipt(id, attachment.id);
   }
 
+  async attachSupplierInvoice(id: string, file: File): Promise<void> {
+    const attachment = await attachmentsApi.upload(file);
+    await goodsReceiptsApi.attachSupplierInvoice(id, attachment.id);
+  }
+
   loadLastSaved(): SavedReceiptDetail | null {
     return readLastSaved();
   }

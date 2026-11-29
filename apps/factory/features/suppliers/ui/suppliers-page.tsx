@@ -8,6 +8,7 @@ import {
   Card,
   CardContent,
   CardHeaderLayout,
+  Input,
   Select,
   SelectContent,
   SelectItem,
@@ -43,8 +44,7 @@ export function SuppliersPage() {
   const { t } = useFactoryTranslation();
 
   const [status, setStatus] = React.useState<SupplierStatusFilter>("active");
-  // Table search was retired; filtering is by the header controls only.
-  const search = "";
+  const [search, setSearch] = React.useState("");
   // "active" is served by the list query itself; the other views need the
   // inactive records loaded before they can be narrowed client-side.
   const list = useSuppliersList({ includeInactive: status !== "active" });
@@ -55,15 +55,13 @@ export function SuppliersPage() {
   const [deactivateTarget, setDeactivateTarget] = React.useState<Supplier | null>(null);
 
   const filtered = React.useMemo(() => {
-    const q = search.toLowerCase();
+    const q = search.trim().toLowerCase();
     return list.items.filter((s) => {
       if (status === "inactive" && s.isActive) return false;
       if (!q) return true;
-      return (
-        s.code.toLowerCase().includes(q) ||
-        s.name.toLowerCase().includes(q) ||
-        s.contactPerson.toLowerCase().includes(q) ||
-        s.email.toLowerCase().includes(q)
+      // contactPerson/email arrive as null from the API for some suppliers.
+      return [s.code, s.name, s.contactPerson, s.email, s.phone].some((field) =>
+        field?.toLowerCase().includes(q),
       );
     });
   }, [list.items, search, status]);
@@ -103,7 +101,17 @@ export function SuppliersPage() {
           controlsLabel={t("suppliers.searchSuppliers")}
           controls={
             <>
-
+              <div className="w-full sm:w-64">
+                <Input
+                  type="search"
+                  inputMode="search"
+                  className="h-9"
+                  placeholder={t("suppliers.searchByNameCodeOrEmail")}
+                  aria-label={t("suppliers.searchSuppliers")}
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                />
+              </div>
               <div className="w-full sm:w-44">
                 <Select value={status} onValueChange={(value) => setStatus(value as SupplierStatusFilter)}>
                   <SelectTrigger className="h-9" aria-label={t("suppliers.statusFilter")}>

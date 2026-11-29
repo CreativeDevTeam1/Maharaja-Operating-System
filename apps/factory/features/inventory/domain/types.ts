@@ -270,7 +270,18 @@ export type CurrentStockItem = {
   currentWacPerUnit: number;
   stockValue: number;
   earliestExpiry: string | null;
+  /** The SKU's reorder level in base units; null when none is set. */
+  lowStockThresholdG?: number | null;
 };
+
+export function isLowStock(row: CurrentStockItem): boolean {
+  return row.lowStockThresholdG != null && row.quantityG <= row.lowStockThresholdG;
+}
+
+/** How much to order to get back up to the reorder level. */
+export function quantityToOrder(row: CurrentStockItem): number {
+  return Math.max(0, (row.lowStockThresholdG ?? 0) - row.quantityG);
+}
 
 export type DocumentsSlice = {
   purchaseInvoices: FinancePushEntry[];

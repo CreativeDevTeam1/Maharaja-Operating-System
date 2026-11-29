@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Boxes, FileSpreadsheet, MapPin, PackageSearch, TrendingUp } from "lucide-react";
+import { Boxes, FileSpreadsheet, ShoppingCart, MapPin, PackageSearch, TrendingUp } from "lucide-react";
 import { ProtectedRoute } from "@maharaja/auth";
 import type { PermissionCheck } from "@maharaja/auth";
 import { Button, notify } from "@maharaja/ui";
@@ -17,10 +17,11 @@ import {
 import { downloadBlob, formatNumber, useFactoryTranslation } from "@/lib";
 import { reportExportApi } from "@/lib/api";
 import { useInventoryWorkspace } from "../application/use-inventory-workspace";
-import { type CurrentStockItem, type LanguageCode } from "../domain/types";
+import { isLowStock, quantityToOrder, type CurrentStockItem, type LanguageCode } from "../domain/types";
 import { CurrentStockSection, filterCurrentStockRows } from "./sections/current-stock";
 
-const inventoryDataAccess: PermissionCheck = { allOf: ["inventory.view"] };
+// Main warehouse only: kitchen managers hold inventory.view for their kitchen stock, not for this page.
+const inventoryDataAccess: PermissionCheck = { allOf: ["inventory.view"], roles: ["inventory_manager"] };
 
 function totalQuantity(rows: CurrentStockItem[]) {
   return rows.reduce((total, row) => total + row.quantityG, 0);
@@ -58,6 +59,9 @@ export function InventoryDataPage() {
 
   const { currentStock, alerts } = state.data;
   const exportRows = filterCurrentStockRows(currentStock, lang, "");
+  // Emptiest first, so the order list starts with what has run out.
+  const lowStockRows = exportRows.filter(isLowStock)
+    .sort((a, b) => a.quantityG / Math.max(a.lowStockThresholdG ?? 1, 1) - b.quantityG / Math.max(b.lowStockThresholdG ?? 1, 1));
   const stockValue = currentStock.reduce((total, row) => total + row.stockValue, 0);
   const skuCount = new Set(currentStock.map((row) => row.skuId)).size;
   const locationCount = new Set(currentStock.map((row) => row.locationId)).size;
@@ -94,6 +98,37 @@ export function InventoryDataPage() {
     }
   }
 
+  async function exportLowStock() {
+    setIsExporting(true);
+    try {
+      const blob = await reportExportApi.xlsx({
+        titleEn: "Low stock to order",
+        titleAr: "أصناف منخفضة للطلب",
+        columns: [
+          { key: "sku", labelEn: "SKU", labelAr: "رمز الصنف" },
+          { key: "item", labelEn: "Item", labelAr: "الصنف" },
+          { key: "unit", labelEn: "Unit", labelAr: "الوحدة" },
+          { key: "onHand", labelEn: "On hand", labelAr: "الرصيد الحالي" },
+          { key: "reorderAt", labelEn: "Reorder at", labelAr: "حد إعادة الطلب" },
+          { key: "toOrder", labelEn: "To order", labelAr: "الكمية المطلوب طلبها" },
+        ],
+        rows: lowStockRows.map((row) => [
+          row.skuCode,
+          lang === "ar" ? row.skuName.ar : row.skuName.en,
+          row.unitOfMeasure,
+          String(row.quantityG),
+          String(row.lowStockThresholdG ?? ""),
+          String(quantityToOrder(row)),
+        ]),
+      });
+      downloadBlob(blob, "low-stock-to-order.xlsx");
+    } catch {
+      notify.error(t("inventory.exportExcelFailed"));
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
   return (
     <ProtectedRoute check={inventoryDataAccess}>
       <PageContainer spacing="loose">
@@ -103,10 +138,16 @@ export function InventoryDataPage() {
           title={t("inventoryData.title")}
           description={t("inventoryData.description")}
           actions={
-            <Button size="sm" onClick={() => void exportExcel()} disabled={isExporting || exportRows.length === 0}>
-              <FileSpreadsheet aria-hidden="true" />
-              {t("inventory.exportExcel")}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" onClick={() => void exportLowStock()} disabled={isExporting || lowStockRows.length === 0}>
+                <ShoppingCart aria-hidden="true" />
+                {lang === "ar" ? `تصدير المخزون المنخفض (${lowStockRows.length})` : `Export low stock (${lowStockRows.length})`}
+              </Button>
+              <Button size="sm" onClick={() => void exportExcel()} disabled={isExporting || exportRows.length === 0}>
+                <FileSpreadsheet aria-hidden="true" />
+                {t("inventory.exportExcel")}
+              </Button>
+            </div>
           }
         />
 

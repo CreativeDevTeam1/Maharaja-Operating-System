@@ -39,7 +39,7 @@ function readDraft(): Draft | null {
   }
 }
 
-export function useNewKitchenRequest({ enabled = true }: { enabled?: boolean } = {}) {
+export function useNewKitchenRequest({ enabled = true, checkMainStock = true }: { enabled?: boolean; checkMainStock?: boolean } = {}) {
   const initialized = React.useRef(false);
   const [loadAttempt, setLoadAttempt] = React.useState(0);
   const [skus, setSkus] = React.useState<Sku[]>([]);
@@ -109,7 +109,7 @@ export function useNewKitchenRequest({ enabled = true }: { enabled?: boolean } =
   // Fetched once per SKU id (tracked in a ref) rather than re-fetched on every
   // keystroke, since stock doesn't move within the lifetime of this dialog.
   React.useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !checkMainStock) return;
     const missing = [...new Set(lines.map((line) => line.itemId).filter(Boolean))]
       .filter((id) => !fetchedStockIds.current.has(id));
     if (missing.length === 0) return;
@@ -131,7 +131,7 @@ export function useNewKitchenRequest({ enabled = true }: { enabled?: boolean } =
           setStockStatusByItemId((current) => ({ ...current, [itemId]: "error" }));
         });
     });
-  }, [enabled, lines]);
+  }, [checkMainStock, enabled, lines]);
 
   const updateLine = React.useCallback((id: string, patch: Partial<Omit<KitchenRequestLine, "id">>) => {
     setLines((current) => current.map((line) => (line.id === id ? { ...line, ...patch } : line)));

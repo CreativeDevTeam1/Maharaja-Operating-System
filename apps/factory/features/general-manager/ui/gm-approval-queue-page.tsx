@@ -142,7 +142,7 @@ export function GmApprovalQueuePage() {
           open={partialTarget !== null}
           onOpenChange={(open) => { if (!open) setPartialTarget(null); }}
           title={t("Confirm partial approval", "تأكيد الاعتماد الجزئي")}
-          description={t("Set the approved quantity for each line and record the reason.", "حدد الكمية المعتمدة لكل بند وسجّل السبب.")}
+          description={t("Set the approved quantity for each line and record the reason. The rest is cancelled; no part request is created.", "حدد الكمية المعتمدة لكل بند وسجّل السبب. الباقي يُلغى ولا يتم إنشاء طلب تكميلي.")}
           confirmLabel={t("Confirm", "تأكيد")}
           cancelLabel={t("Cancel", "إلغاء")}
           onConfirm={approvePartial}

@@ -121,7 +121,7 @@ export function SavedReceiptPage() {
   const searchParams = useSearchParams();
   const receiptId = searchParams.get("id");
   const { user, can } = useSession();
-  const { receipt, error, voidReceipt, attachSignedReceipt, updateReceipt } = useSavedReceiptDetail(receiptId);
+  const { receipt, error, voidReceipt, attachSignedReceipt, attachSupplierInvoice, updateReceipt } = useSavedReceiptDetail(receiptId);
   const [voidOpen, setVoidOpen] = React.useState(false);
   const [editOpen, setEditOpen] = React.useState(false);
   const [invoiceNumber, setInvoiceNumber] = React.useState("");
@@ -140,6 +140,9 @@ export function SavedReceiptPage() {
   const [signedReceiptNotice, setSignedReceiptNotice] = React.useState<string | null>(null);
   const [uploadingSignedReceipt, setUploadingSignedReceipt] = React.useState(false);
   const signedReceiptInputRef = React.useRef<HTMLInputElement>(null);
+  const [invoiceUploadError, setInvoiceUploadError] = React.useState<string | null>(null);
+  const [uploadingInvoice, setUploadingInvoice] = React.useState(false);
+  const invoiceInputRef = React.useRef<HTMLInputElement>(null);
 
   const normalizedReceiptStatus = receipt?.receiptStatus.toLowerCase() ?? "";
   const isVoided = normalizedReceiptStatus === "voided" || normalizedReceiptStatus === "cancelled" || normalizedReceiptStatus === "canceled";
@@ -228,6 +231,21 @@ export function SavedReceiptPage() {
       setSignedReceiptError(cause instanceof Error ? cause.message : t("Could not attach the signed receipt.", "تعذر إرفاق الوصل الموقّع."));
     } finally {
       setUploadingSignedReceipt(false);
+    }
+  }
+
+  async function handleInvoiceUpload(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setUploadingInvoice(true);
+    setInvoiceUploadError(null);
+    try {
+      await attachSupplierInvoice(file);
+    } catch (cause) {
+      setInvoiceUploadError(cause instanceof Error ? cause.message : t("Could not attach the supplier invoice.", "تعذر إرفاق فاتورة المورد."));
+    } finally {
+      setUploadingInvoice(false);
     }
   }
 
@@ -462,16 +480,26 @@ export function SavedReceiptPage() {
         title={t("Supplier invoice", "فاتورة المورد")}
         description={t("The invoice attached when this goods receipt was recorded.", "الفاتورة المرفقة عند تسجيل استلام البضاعة.")}
       >
-        {invoicePreview.url ? (
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" variant="outline" onClick={() => setVisibleInvoiceId(showInvoicePreview ? null : receipt.attachmentId)}>
-              <Eye data-icon="inline-start" />{showInvoicePreview ? t("Hide", "إخفاء") : t("View", "عرض")}
+        <input ref={invoiceInputRef} className="hidden" type="file" accept="image/png,image/jpeg,application/pdf" onChange={(event) => void handleInvoiceUpload(event)} />
+        <div className="flex flex-wrap gap-2">
+          {canAttachSignedReceipt ? (
+            <Button type="button" size="sm" onClick={() => invoiceInputRef.current?.click()} loading={uploadingInvoice} loadingText={t("Uploading", "جارٍ الرفع")}>
+              <FileUp data-icon="inline-start" />
+              {receipt.attachmentId ? t("Replace invoice", "استبدال الفاتورة") : t("Upload invoice", "رفع الفاتورة")}
             </Button>
-            <Button type="button" size="sm" variant="outline" onClick={() => downloadAttachment(invoicePreview, `invoice-${receipt.invoiceNumber}`)}>
-              <Download data-icon="inline-start" />{t("Download", "تنزيل")}
-            </Button>
-          </div>
-        ) : null}
+          ) : null}
+          {invoicePreview.url ? (
+            <>
+              <Button type="button" size="sm" variant="outline" onClick={() => setVisibleInvoiceId(showInvoicePreview ? null : receipt.attachmentId)}>
+                <Eye data-icon="inline-start" />{showInvoicePreview ? t("Hide", "إخفاء") : t("View", "عرض")}
+              </Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => downloadAttachment(invoicePreview, `invoice-${receipt.invoiceNumber}`)}>
+                <Download data-icon="inline-start" />{t("Download", "تنزيل")}
+              </Button>
+            </>
+          ) : null}
+        </div>
+        {invoiceUploadError ? <StatusBanner tone="danger" title={t("Invoice upload failed", "تعذر رفع الفاتورة")} description={invoiceUploadError} /> : null}
         {invoicePreview.status === "loading" ? <p className="text-sm text-muted-foreground">{t("Loading invoice…", "جارٍ تحميل الفاتورة…")}</p> : null}
         {invoicePreview.status === "error" ? <StatusBanner tone="danger" title={t("Invoice unavailable", "الفاتورة غير متاحة")} description={t("Could not load the attached supplier invoice.", "تعذر تحميل فاتورة المورد المرفقة.")} /> : null}
         {invoicePreview.status === "none" ? <StatusBanner tone="info" title={t("No invoice attached", "لا توجد فاتورة مرفقة")} description={t("This saved goods receipt has no invoice attachment.", "لا يحتوي استلام البضاعة المحفوظ على فاتورة مرفقة.")} /> : null}

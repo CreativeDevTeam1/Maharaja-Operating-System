@@ -295,38 +295,38 @@ export function ApprovalsTable({
                     </DetailsDialogGrid>
                     {row.lines?.length ? (
                       <DetailsDialogSection title={t("Line details", "تفاصيل البنود")} icon={Boxes}>
-                        <div className="space-y-2">
-                          {row.lines.map((line) => {
-                            const sufficient = line.availableStockGrams >= line.quantityGrams;
-                            return (
-                              <div key={line.lineId ?? line.skuId} className="rounded-lg border border-border bg-muted/20 p-3 text-xs">
-                                <div className="flex items-start justify-between gap-3">
-                                  <div className="flex min-w-0 flex-wrap items-center gap-2">
-                                    <span className="font-medium text-foreground">{line.skuName ?? line.skuCode}</span>
-                                    {line.skuName ? (
-                                      <Badge variant="outline" dir="ltr" className="shrink-0 font-mono text-[10px] text-muted-foreground">
-                                        {line.skuCode}
-                                      </Badge>
-                                    ) : null}
-                                  </div>
-                                  <Badge variant="outline" className={cn("shrink-0", toneBadge[sufficient ? "success" : "danger"])}>
-                                    {sufficient ? t("generalManager.available") : t("generalManager.deficient")}
-                                  </Badge>
-                                </div>
-                                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-                                  <span className="text-muted-foreground">
-                                    {t("Requested", "المطلوب")}:{" "}
-                                    <span dir="ltr" className="font-mono text-foreground">{formatGrams(line.quantityGrams)}</span>
-                                  </span>
-                                  <span className="text-muted-foreground">
-                                    {t("Available", "المتاح")}:{" "}
-                                    <span dir="ltr" className="font-mono text-foreground">{formatGrams(line.availableStockGrams)}</span>
-                                  </span>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
+                        <Table layout="content" containerClassName="rounded-xl border border-border [scrollbar-gutter:auto]" className="[&_td:not(:last-child)]:border-e [&_th:not(:last-child)]:border-e">
+                          <TableHeader className="static">
+                            <TableRow>
+                              <TableHead className="w-12 text-center bg-muted/50 text-xs text-muted-foreground">#</TableHead>
+                              <TableHead className="w-full bg-muted/50 text-xs text-muted-foreground">{t("Item", "الصنف")}</TableHead>
+                              <TableHead className="min-w-28 bg-muted/50 text-xs text-muted-foreground">{t("Requested", "المطلوب")}</TableHead>
+                              <TableHead className="min-w-28 bg-muted/50 text-xs text-muted-foreground">{t("Available", "المتاح")}</TableHead>
+                              <TableHead className="min-w-24 bg-muted/50 text-xs text-muted-foreground">{t("generalManager.status")}</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {row.lines.map((line, index) => {
+                              const sufficient = line.availableStockGrams >= line.quantityGrams;
+                              return (
+                                <TableRow key={line.lineId ?? line.skuId}>
+                                  <TableCell className="text-center text-xs text-muted-foreground">{index + 1}</TableCell>
+                                  <TableCell className="font-medium">
+                                    {line.skuName ?? line.skuCode}
+                                    {line.skuName ? <span dir="ltr" className="ms-2 font-mono text-[11px] text-muted-foreground">{line.skuCode}</span> : null}
+                                  </TableCell>
+                                  <TableCell dir="ltr" className="text-end font-mono">{formatGrams(line.quantityGrams)}</TableCell>
+                                  <TableCell dir="ltr" className={cn("text-end font-mono", !sufficient && "font-semibold text-danger")}>{formatGrams(line.availableStockGrams)}</TableCell>
+                                  <TableCell>
+                                    <Badge variant="outline" className={cn("shrink-0", toneBadge[sufficient ? "success" : "danger"])}>
+                                      {sufficient ? t("generalManager.available") : t("generalManager.deficient")}
+                                    </Badge>
+                                  </TableCell>
+                                </TableRow>
+                              );
+                            })}
+                          </TableBody>
+                        </Table>
                       </DetailsDialogSection>
                     ) : null}
                   </ViewDetailsDialog>

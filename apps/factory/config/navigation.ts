@@ -81,7 +81,8 @@ export const factoryNavGroups: FactoryNavGroup[] = [
         labelKey: "nav.inventory",
         href: factoryRoutes.inventory,
         icon: Boxes,
-        check: { allOf: ["inventory.view"] },
+        // Kitchen managers see their own kitchen stock only, never the main warehouse.
+        check: { allOf: ["inventory.view"], roles: ["inventory_manager"] },
       },
       {
         label: "Suppliers",
@@ -110,7 +111,7 @@ export const factoryNavGroups: FactoryNavGroup[] = [
         href: factoryRoutes.inventoryAlerts,
         icon: BadgeAlert,
         badgeKind: "alerts",
-        check: { allOf: ["inventory.view"] },
+        check: { allOf: ["inventory.view"], roles: ["inventory_manager"] },
       },
       {
         label: "Finance Export Status",

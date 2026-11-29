@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { CurrentStockResponse, Sku } from "@maharaja/api/factory";
 import { ApiError } from "@maharaja/api/errors";
 import type { CurrentStockItem } from "../domain/types";
-import { allowForbidden, fetchAllPages, mapCurrentStock, stockToExpiry, stockToLowStock } from "./api-inventory-repository";
+import { allowForbidden, fetchAllPages, mapCurrentStock, outOfStockRows, stockToExpiry, stockToLowStock } from "./api-inventory-repository";
 
 const legacyRow: CurrentStockResponse = {
   skuId: "sku-1",
@@ -75,4 +75,17 @@ it("counts every API page when building dashboard KPIs", async () => {
 it("does not turn a failed KPI request into a false zero", async () => {
   await expect(allowForbidden(Promise.reject(new Error("network")), [])).rejects.toThrow("network");
   await expect(allowForbidden(Promise.reject(new ApiError("forbidden", 403)), [])).resolves.toEqual([]);
+});
+
+describe("outOfStockRows", () => {
+  it("lists active items with a reorder level and no stock at zero, and skips the rest", () => {
+    const sku = (id: string, extra: Partial<Sku>) =>
+      ({ id, code: id, nameEn: id, nameAr: id, classification: "Raw", unitOfMeasure: "g", isActive: true, lowStockThresholdG: 500, ...extra }) as Sku;
+    const rows = outOfStockRows([], [
+      sku("empty", {}),
+      sku("no-level", { lowStockThresholdG: null }),
+      sku("inactive", { isActive: false }),
+    ], { id: "factory", code: "FACTORY-MAIN" });
+    expect(rows.map((row) => [row.skuId, row.quantityG, row.lowStockThresholdG])).toEqual([["empty", 0, 500]]);
+  });
 });

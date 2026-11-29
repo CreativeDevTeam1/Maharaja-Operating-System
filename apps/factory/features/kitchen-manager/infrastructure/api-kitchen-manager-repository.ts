@@ -317,8 +317,9 @@ export class ApiKitchenManagerRepository implements KitchenManagerRepository {
     requestId: string,
     approvedQtyByLineId: Record<string, number>,
     reason: string,
+    createFollowUpRequest = true,
   ): Promise<void> {
-    await kitchenRequestsApi.approvePartial(requestId, { approvedQtyByLineId, reason });
+    await kitchenRequestsApi.approvePartial(requestId, { approvedQtyByLineId, reason, createFollowUpRequest });
   }
 
   async getAvailability(requestId: string): Promise<KitchenAvailabilitySnapshot> {

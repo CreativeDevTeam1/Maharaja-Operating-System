@@ -38,7 +38,7 @@ import {
   TablePagination,
   UnsavedChangesGuard,
 } from "@/components";
-import { useFactoryTranslation, usePagination } from "../../../lib";
+import { shortId, useFactoryTranslation, usePagination } from "../../../lib";
 import { useReceiptDraft } from "../application/use-receipt-draft";
 import { formatMoney, formatQuantity } from "../domain/formatting";
 import type { BlockingErrorKey, LineErrorKey, ReceiptLineInput } from "../domain/types";
@@ -309,10 +309,19 @@ export function NewGoodsReceiptPage() {
             <DialogTitle>{t("Receipt saved", "تم حفظ الاستلام")}</DialogTitle>
             <DialogDescription>{t("Inventory was updated and the receipt is available in saved receipts.", "تم تحديث المخزون والاستلام متاح في الاستلامات المحفوظة.")}</DialogDescription>
           </DialogHeader>
-          <p className="rounded-md bg-muted px-3 py-2 font-mono text-sm">{controller.saveResult?.purchaseInvoiceId}</p>
+          <dl className="grid grid-cols-2 gap-3 rounded-md bg-muted px-3 py-2 text-sm">
+            <div className="min-w-0">
+              <dt className="text-xs text-muted-foreground">{t("Invoice number", "رقم الفاتورة")}</dt>
+              <dd className="truncate font-mono font-medium" dir="ltr">{controller.saveResult?.invoiceNumber}</dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-xs text-muted-foreground">{t("Receipt reference", "مرجع الاستلام")}</dt>
+              <dd className="truncate font-mono font-medium" dir="ltr">{shortId(controller.saveResult?.purchaseInvoiceId ?? "", "GR")}</dd>
+            </div>
+          </dl>
           <DialogFooter>
             <DialogClose asChild><Button type="button" variant="outline">{t("Close", "إغلاق")}</Button></DialogClose>
-            <Button asChild><a href={`/dashboard/inventory/goods-receipts?highlight=${encodeURIComponent(controller.saveResult?.purchaseInvoiceId ?? "")}`}>{t("View saved receipt", "عرض الاستلام المحفوظ")}</a></Button>
+            <Button asChild><a href={`/dashboard/inventory/goods-receipts?highlight=${encodeURIComponent(controller.saveResult?.purchaseInvoiceId ?? "")}`}>{t("View receipt", "عرض الاستلام")}</a></Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

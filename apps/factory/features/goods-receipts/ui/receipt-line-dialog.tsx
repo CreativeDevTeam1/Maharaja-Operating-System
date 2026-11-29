@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { FileText, PackagePlus, Save, Trash2, Upload } from "lucide-react";
+import { FileText, PackagePlus, Save, Trash2, Upload, X } from "lucide-react";
 import {
   Button,
   Dialog,
@@ -234,6 +234,25 @@ export function ReceiptLineDialog({
                   />
                   <Upload aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
                 </div>
+                {/* A file input can't be pre-filled, so after the dialog reopens it reads
+                    "no file selected" even though the draft still holds the file. */}
+                {controller.draft.attachment ? (
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <FileText aria-hidden="true" className="size-3.5 shrink-0" />
+                    <span className="min-w-0 truncate" dir="ltr">
+                      {controller.draft.attachment.name} · {Math.ceil(controller.draft.attachment.size / 1024)} KB
+                    </span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label={t("Remove attachment", "إزالة المرفق")}
+                      onClick={() => controller.setAttachment(null)}
+                    >
+                      <X aria-hidden="true" />
+                    </Button>
+                  </div>
+                ) : null}
                 {controller.draft.attachmentError ? (
                   <FieldError message={t("goodsReceipts.uploadFailure")} />
                 ) : null}
