@@ -380,7 +380,7 @@ function IngredientsScreen() {
 export default function IngredientsPreview() {
   const { t } = usePosTranslation();
   return (
-    <PreviewPage appNameKey="nav.stock" back={{ href: "/preview/stock", label: t("stock.backToHub") }} title={t("stock.ing.title")} subtitle={t("stock.ing.subtitle")} width="max-w-4xl">
+    <PreviewPage appNameKey="nav.stock" back={{ href: "/preview/stock", label: t("stock.backToHub") }} next={{ href: "/preview/stock/send", label: t("stock.send.title") }} title={t("stock.ing.title")} subtitle={t("stock.ing.subtitle")} width="max-w-4xl">
       <React.Suspense>
         <IngredientsScreen />
       </React.Suspense>

@@ -83,7 +83,7 @@ function HoldsScreen() {
 export default function HoldsPreview() {
   const { t } = usePosTranslation();
   return (
-    <PreviewPage appNameKey="nav.stock" back={{ href: "/preview/stock", label: t("stock.backToHub") }} title={t("stock.holds.title")} subtitle={t("stock.holds.subtitle")} width="max-w-4xl">
+    <PreviewPage appNameKey="nav.stock" back={{ href: "/preview/stock", label: t("stock.backToHub") }} next={{ href: "/preview/stock/spoilage", label: t("stock.spoil.title") }} title={t("stock.holds.title")} subtitle={t("stock.holds.subtitle")} width="max-w-4xl">
       <React.Suspense>
         <HoldsScreen />
       </React.Suspense>
