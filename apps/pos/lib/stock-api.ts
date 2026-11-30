@@ -93,6 +93,8 @@ export type LossPeriod = "Today" | "Last7Days" | "Last30Days";
 const wait = (ms = 300) => new Promise((r) => setTimeout(r, ms));
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
 const cents = (n: number) => Math.round(n * 100) / 100;
+/** The mock answers copies, as a server would: a screen never holds the mock's own objects. */
+const copy = <T,>(x: T): T => structuredClone(x);
 /** Who did it, as the server will stamp it from the signed-in user. */
 const me = () => new BrowserSessionStorage().read()?.user?.name ?? "";
 
@@ -183,7 +185,7 @@ export const stockApi = {
   /** Real: GET /pos/menu/recipes (factory recipes marked as menu recipes, with lines and cost) */
   listMenuRecipes: async (): Promise<MenuRecipe[]> => {
     await wait();
-    return (await data()).recipes;
+    return copy((await data()).recipes);
   },
   /** The stock items an item can be linked to: never Prepared. Real: GET /pos/stock-items (filtered by the server) */
   listLinkableSkus: async (): Promise<SkuRef[]> => {
@@ -196,7 +198,7 @@ export const stockApi = {
    */
   listIngredients: async (): Promise<Record<string, Ingredients>> => {
     await wait();
-    return Object.fromEntries((await data()).ingredients);
+    return copy(Object.fromEntries((await data()).ingredients));
   },
   /** Real: PUT /pos/menu/items/{id}/ingredients */
   setIngredients: async (itemId: string, ingredients: Ingredients): Promise<Ingredients> => {
@@ -207,8 +209,8 @@ export const stockApi = {
       sku(m, ingredients.skuId);
       if (!(ingredients.qtyPerPortion > 0)) throw new ApiError("The quantity must be above zero.", 400, "VALIDATION");
     }
-    m.ingredients.set(itemId, ingredients);
-    return ingredients;
+    m.ingredients.set(itemId, copy(ingredients));
+    return copy(ingredients);
   },
 
   /* ------------------------------ POS-9.2 ------------------------------ */
@@ -227,18 +229,18 @@ export const stockApi = {
   /** Newest first. Real: GET /pos/stock/{skuId}/movements */
   listMovements: async (skuId: string): Promise<StockMovement[]> => {
     await wait();
-    return (await data()).movements.filter((x) => x.skuId === skuId);
+    return copy((await data()).movements.filter((x) => x.skuId === skuId));
   },
   /** Orders with lines still in the kitchen, oldest first. Real: GET /pos/stock/in-kitchen */
   listInKitchen: async (): Promise<SentOrder[]> => {
     await wait();
-    return (await data()).sent.filter((o) => o.lines.some((l) => !l.served));
+    return copy((await data()).sent.filter((o) => o.lines.some((l) => !l.served)));
   },
   /** Holds still open after this many hours (12): nothing resolves them on its own. Real: GET /pos/stock/holds/open?olderThanHours=12 */
   listOpenHolds: async (olderThanHours = 12): Promise<SentOrder[]> => {
     await wait();
     const limit = Date.now() - olderThanHours * 3_600_000;
-    return (await data()).sent.filter((o) => Date.parse(o.sentAtUtc) < limit).map((o) => ({ ...o, lines: o.lines.filter((l) => !l.served) })).filter((o) => o.lines.length > 0);
+    return copy((await data()).sent.filter((o) => Date.parse(o.sentAtUtc) < limit).map((o) => ({ ...o, lines: o.lines.filter((l) => !l.served) })).filter((o) => o.lines.length > 0));
   },
   /** Served uses up what the lines held. Real: POST /pos/orders/{orderId}/serve { lineIds } (all lines when lineIds is empty) */
   serve: async (orderId: string, lineIds: string[] = []): Promise<SentOrder> => {
@@ -251,7 +253,7 @@ export const stockApi = {
       l.served = true;
       for (const x of l.held) move(m, x.skuId, "Consumed", -x.qty, order.orderNumber);
     }
-    return order;
+    return copy(order);
   },
   /**
    * The send check the order screen gets from the server today's send call. Kept here only so the
@@ -274,7 +276,7 @@ export const stockApi = {
   /** Newest first. Real: GET /pos/stock/spoilage */
   listSpoilage: async (): Promise<SpoilageEntry[]> => {
     await wait();
-    return (await data()).spoilage;
+    return copy((await data()).spoilage);
   },
   /** Recorded as Pending; nothing leaves the stock until a manager approves. Real: POST /pos/stock/spoilage */
   recordSpoilage: async (input: { skuId: string; qty: number; reason: SpoilReason; note: string | null }): Promise<SpoilageEntry> => {
@@ -285,7 +287,7 @@ export const stockApi = {
     if (input.qty > onHand) throw new ApiError("That's more than the stock has.", 422, "MORE_THAN_ON_HAND", { onHand });
     const entry: SpoilageEntry = { ...ref(s), id: `sp-${Date.now()}`, qty: input.qty, reason: input.reason, note: input.note, cost: cents(input.qty * WAC[s.classification]), byName: me(), atUtc: new Date().toISOString(), status: "Pending", decidedBy: null, decidedAtUtc: null };
     m.spoilage.unshift(entry);
-    return entry;
+    return copy(entry);
   },
   /** approve: the quantity leaves the stock at cost. Real: POST /pos/stock/spoilage/{id}/approve or /reject */
   decideSpoilage: async (id: string, approve: boolean): Promise<SpoilageEntry> => {
@@ -293,14 +295,14 @@ export const stockApi = {
     const m = await data();
     const entry = m.spoilage.find((e) => e.id === id);
     if (!entry) throw new ApiError("That entry doesn't exist.", 404, "NOT_FOUND");
-    if (entry.status !== "Pending") return entry;
+    if (entry.status !== "Pending") return copy(entry);
     if (approve) {
       const onHand = m.onHand.get(entry.skuId) ?? 0;
       if (entry.qty > onHand) throw new ApiError("That's more than the stock has.", 422, "MORE_THAN_ON_HAND", { onHand });
       move(m, entry.skuId, "Spoilage", -entry.qty, null);
     }
     Object.assign(entry, { status: approve ? "Approved" : "Rejected", decidedBy: me(), decidedAtUtc: new Date().toISOString() });
-    return entry;
+    return copy(entry);
   },
 
   /* ------------------------------ POS-9.6 ------------------------------ */
@@ -308,7 +310,7 @@ export const stockApi = {
   /** The count in progress, or null. Real: GET /pos/stock/counts/current */
   getCurrentCount: async (): Promise<CountSession | null> => {
     await wait();
-    return (await data()).count;
+    return copy((await data()).count);
   },
   /** Freezes the expected quantity of each item now. Real: POST /pos/stock/counts { scope, skuIds } */
   startCount: async (scope: CountScope, skuIds: string[] = []): Promise<CountSession> => {
@@ -325,7 +327,7 @@ export const stockApi = {
       lines: items.map((s) => ({ ...ref(s), expected: m.onHand.get(s.id) ?? 0, counted: null, difference: 0, differencePercent: 0, differenceValue: 0, status: "Match" })),
       totalValue: 0,
     };
-    return m.count;
+    return copy(m.count);
   },
   /** Every item must be counted. Real: POST /pos/stock/counts/{id}/finish { lines: [{ skuId, counted }] } */
   finishCount: async (id: string, counted: Record<string, number>): Promise<CountSession> => {
@@ -341,7 +343,7 @@ export const stockApi = {
     });
     c.totalValue = cents(c.lines.reduce((t, l) => t + l.differenceValue, 0));
     c.finishedAtUtc = new Date().toISOString();
-    return c;
+    return copy(c);
   },
   /**
    * The branch manager approves every difference within the threshold; they're booked and the stock
@@ -358,7 +360,7 @@ export const stockApi = {
       move(m, l.skuId, "CountDifference", l.difference, null);
       return { ...l, status: "Approved" };
     });
-    return c;
+    return copy(c);
   },
 
   /** Real: GET /pos/stock/losses?period=Today|Last7Days|Last30Days */

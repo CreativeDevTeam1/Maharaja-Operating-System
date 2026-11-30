@@ -6,68 +6,70 @@ import { CheckCheck, Printer, Utensils } from "lucide-react";
 import { Badge, Button, EmptyState, notify, Skeleton } from "@maharaja/ui";
 import { cn } from "@maharaja/ui/lib/utils";
 import { PreviewPage } from "@/components/preview-page";
+import { attempt, useBranchQuery } from "@/app/admin/admin-query";
+import { can, usePosCan } from "@/lib/auth";
+import { stockApi, type SentOrder } from "@/lib/stock-api";
 import { touch } from "@/lib/touch";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { useClock } from "../../payment/_parts";
-import { IN_KITCHEN, menuItem, pick, serveLines, StateView, useScreenState, useServed, type SentOrder } from "../_parts";
+import { useDay, useGate, useName } from "../_live";
 
 /* ------------------------------------------------------------------ */
-/* POS-9.2 Served at the counter. Orders sent to the kitchen, line by */
-/* line. Served, per line or for the whole order, uses up the held    */
-/* ingredients; printing the guest check counts as served for every   */
-/* line still in the kitchen. Demo data only.                          */
+/* POS-9.2 Served at the counter, against stockApi. Orders sent to    */
+/* the kitchen, line by line. Served, per line or for the whole       */
+/* order, uses up the held ingredients; printing the guest check      */
+/* counts as served for every line still in the kitchen.              */
 /* ------------------------------------------------------------------ */
 
 function ServeScreen() {
-  const { t, language } = usePosTranslation();
+  const { t } = usePosTranslation();
   const clock = useClock();
-  const state = useScreenState();
+  const day = useDay();
+  const name = useName();
   const focus = useSearchParams().get("order");
-  const isServed = useServed();
+  const query = useBranchQuery(stockApi.listInKitchen);
+  const allowed = usePosCan(can("order.create"));
+  const [busy, setBusy] = React.useState<string | null>(null);
+  const { view, empty } = useGate({
+    query,
+    allowed,
+    errorTitle: t("stock.serve.errorTitle"),
+    loading: Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-36 w-full rounded-xl" />),
+  });
 
+  const orders = empty ? [] : (query.data ?? []);
   React.useEffect(() => {
-    if (focus) document.getElementById(`order-${focus}`)?.scrollIntoView({ block: "center" });
-  }, [focus]);
+    if (focus && orders.length) document.getElementById(`order-${focus}`)?.scrollIntoView({ block: "center" });
+  }, [focus, orders.length]);
 
-  if (state === "loading")
-    return (
-      <StateView
-        state="loading"
-        errorTitle=""
-        loading={Array.from({ length: 3 }, (_, i) => (
-          <Skeleton key={i} className="h-36 w-full rounded-xl" />
-        ))}
-      />
-    );
-  if (state === "error" || state === "denied") return <StateView state={state} errorTitle={t("stock.serve.errorTitle")} />;
-  if (state === "empty") return <EmptyState className="rounded-xl border bg-card p-10" icon={Utensils} title={t("stock.serve.emptyTitle")} description={t("stock.serve.emptyDesc")} />;
+  if (view) return view;
+  if (orders.length === 0) return <EmptyState className="rounded-xl border bg-card p-10" icon={Utensils} title={t("stock.serve.emptyTitle")} description={t("stock.serve.emptyDesc")} />;
 
-  const where = (o: SentOrder) => (o.table ? t("payment.receipts.whereTable", { table: o.table, number: o.number }) : t("payment.receipts.whereTakeaway", { number: o.number }));
-  const day = (iso: string) => new Date(iso).toLocaleDateString(language === "ar" ? "ar-EG-u-nu-latn" : "en-GB", { weekday: "long" });
-  const name = (itemId: string) => pick(menuItem(itemId).name, language);
+  const where = (o: SentOrder) => (o.table ? t("payment.receipts.whereTable", { table: o.table, number: o.orderNumber }) : t("payment.receipts.whereTakeaway", { number: o.orderNumber }));
 
-  function serveLine(line: { id: string; itemId: string }) {
-    serveLines([line.id]);
-    notify.success(t("stock.serve.lineDone", { item: name(line.itemId) }));
-  }
-  function serveAll(order: SentOrder) {
-    serveLines(order.lines.map((l) => l.id));
-    notify.success(t("stock.serve.orderDone", { number: order.number }));
+  async function serve(order: SentOrder, lineId?: string) {
+    setBusy(lineId ?? order.orderId);
+    const result = await attempt(() => stockApi.serve(order.orderId, lineId ? [lineId] : []));
+    setBusy(null);
+    if (!result.ok) return;
+    query.setData(orders.map((o) => (o.orderId === order.orderId ? result.value : o)));
+    const line = order.lines.find((l) => l.lineId === lineId);
+    notify.success(line ? t("stock.serve.lineDone", { item: name(line) }) : t("stock.serve.orderDone", { number: order.orderNumber }));
   }
 
   return (
     <div className="space-y-3">
-      {IN_KITCHEN.map((order) => {
-        const left = order.lines.filter((l) => !isServed(l.id));
+      {orders.map((order) => {
+        const left = order.lines.filter((l) => !l.served);
         return (
-          <div key={order.number} id={`order-${order.number}`} className={cn("space-y-3 rounded-xl border bg-card p-4", focus === order.number ? "border-primary ring-2 ring-primary/20" : "border-border/70")}>
+          <div key={order.orderId} id={`order-${order.orderNumber}`} className={cn("space-y-3 rounded-xl border bg-card p-4", focus === order.orderNumber ? "border-primary ring-2 ring-primary/20" : "border-border/70")}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-sm font-semibold">{where(order)}</p>
-                <p className="text-xs text-muted-foreground">{t("stock.serve.sentAt", { day: day(order.sentAt), time: clock(order.sentAt) })}</p>
+                <p className="text-xs text-muted-foreground">{t("stock.serve.sentAt", { day: day(order.sentAtUtc), time: clock(order.sentAtUtc) })}</p>
               </div>
               {left.length ? (
-                <Button variant="outline" className={touch.comfortable} onClick={() => serveAll(order)}>
+                <Button variant="outline" className={touch.comfortable} loading={busy === order.orderId} loadingText={t("stock.serve.all")} disabled={busy !== null} onClick={() => serve(order)}>
                   <CheckCheck /> {t("stock.serve.all")}
                 </Button>
               ) : (
@@ -75,22 +77,19 @@ function ServeScreen() {
               )}
             </div>
             <ul className="space-y-2">
-              {order.lines.map((l) => {
-                const done = isServed(l.id);
-                return (
-                  <li key={l.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-border/60 px-3 py-2">
-                    <span className="min-w-0 flex-1 text-sm">
-                      {l.qty} × {name(l.itemId)}
-                    </span>
-                    <Badge variant={done ? "success" : "secondary"}>{done ? t("stock.serve.served") : t("stock.serve.inKitchen")}</Badge>
-                    {!done ? (
-                      <Button size="sm" className={touch.control} onClick={() => serveLine(l)}>
-                        {t("stock.serve.served")}
-                      </Button>
-                    ) : null}
-                  </li>
-                );
-              })}
+              {order.lines.map((l) => (
+                <li key={l.lineId} className="flex flex-wrap items-center gap-3 rounded-lg border border-border/60 px-3 py-2">
+                  <span className="min-w-0 flex-1 text-sm">
+                    {l.qty} × {name(l)}
+                  </span>
+                  <Badge variant={l.served ? "success" : "secondary"}>{l.served ? t("stock.serve.served") : t("stock.serve.inKitchen")}</Badge>
+                  {!l.served ? (
+                    <Button size="sm" className={touch.control} loading={busy === l.lineId} loadingText={t("stock.serve.served")} disabled={busy !== null} onClick={() => serve(order, l.lineId)}>
+                      {t("stock.serve.served")}
+                    </Button>
+                  ) : null}
+                </li>
+              ))}
             </ul>
           </div>
         );

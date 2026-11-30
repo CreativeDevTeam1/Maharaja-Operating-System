@@ -2,84 +2,110 @@
 
 import * as React from "react";
 import { TrendingDown } from "lucide-react";
-import { Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Skeleton } from "@maharaja/ui";
+import { Button, Card, CardContent, CardHeader, CardTitle, EmptyState, ErrorState, Skeleton } from "@maharaja/ui";
 import { PreviewPage } from "@/components/preview-page";
+import { can, usePosCan } from "@/lib/auth";
+import { stockApi, type LossPeriod, type LossRow, type LossSource } from "@/lib/stock-api";
 import { touch } from "@/lib/touch";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { useMoney } from "../../payment/_parts";
-import { cents, lineCost, LOSS_SOURCES, LOSSES, pick, StateView, stockItem, useQty, useScreenState, type LossSource } from "../_parts";
+import { StateView, useScreenState } from "../_parts";
+import { useName, useSkuQty } from "../_live";
 
 /* ------------------------------------------------------------------ */
-/* POS-9.6 Loss view. For a period: waste from orders, spoilage and   */
-/* expiry, and count differences, each in quantity and EGP by stock   */
-/* item, with a total. Demo data only.                                 */
+/* POS-9.6 Loss view, against stockApi. For a period: waste from      */
+/* orders, spoilage and expiry, and count differences, each in        */
+/* quantity and EGP by stock item, with a total.                       */
 /* ------------------------------------------------------------------ */
 
-const PERIODS = { today: 1, week: 7, month: 30 } as const;
-type Period = keyof typeof PERIODS;
+const PERIODS: { key: string; period: LossPeriod }[] = [
+  { key: "today", period: "Today" },
+  { key: "week", period: "Last7Days" },
+  { key: "month", period: "Last30Days" },
+];
+const SOURCES: { key: string; source: LossSource }[] = [
+  { key: "orders", source: "OrderWaste" },
+  { key: "spoilage", source: "Spoilage" },
+  { key: "counts", source: "CountDifference" },
+];
+const cents = (n: number) => Math.round(n * 100) / 100;
 
 function LossesScreen() {
-  const { t, language } = usePosTranslation();
+  const { t } = usePosTranslation();
   const money = useMoney();
-  const qty = useQty();
+  const qty = useSkuQty();
+  const name = useName();
   const state = useScreenState();
-  const [period, setPeriod] = React.useState<Period>("today");
+  const allowed = usePosCan(can("stock.read"));
+  const [period, setPeriod] = React.useState<LossPeriod>("Today");
+  /** undefined while loading. */
+  const [rows, setRows] = React.useState<LossRow[] | "error" | undefined>(undefined);
+  const [attempt, setAttempt] = React.useState(0);
 
-  if (state === "loading")
-    return (
-      <StateView
-        state="loading"
-        errorTitle=""
-        loading={Array.from({ length: 3 }, (_, i) => (
-          <Skeleton key={i} className="h-40 w-full rounded-xl" />
-        ))}
-      />
+  React.useEffect(() => {
+    if (state !== "ready" || !allowed) return;
+    let live = true;
+    stockApi.listLosses(period).then(
+      (list) => live && setRows(list),
+      () => live && setRows("error"),
     );
-  if (state === "error" || state === "denied") return <StateView state={state} errorTitle={t("stock.losses.errorTitle")} />;
+    return () => {
+      live = false;
+    };
+  }, [period, attempt, state, allowed]);
 
-  const inPeriod = state === "empty" ? [] : LOSSES.filter((l) => l.daysAgo < PERIODS[period]);
-  /** One row per stock item within a source, quantities added up. */
-  const bySource = (source: LossSource) => {
-    const sum = new Map<string, number>();
-    for (const l of inPeriod.filter((x) => x.source === source)) sum.set(l.stockId, (sum.get(l.stockId) ?? 0) + l.qty);
-    return [...sum].map(([stockId, q]) => ({ stockId, qty: q, value: lineCost(stockId, q) }));
-  };
-  const sections = LOSS_SOURCES.map((source) => {
-    const rows = bySource(source);
-    return { source, rows, subtotal: cents(rows.reduce((s, r) => s + r.value, 0)) };
+  const skeleton = Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-40 w-full rounded-xl" />);
+  if (state === "loading") return <StateView state="loading" errorTitle="" loading={skeleton} />;
+  if (state === "error" || state === "denied") return <StateView state={state} errorTitle={t("stock.losses.errorTitle")} />;
+  if (state !== "empty" && !allowed) return <StateView state="denied" errorTitle={t("stock.losses.errorTitle")} />;
+
+  const list = state === "empty" ? [] : rows;
+  const sections = SOURCES.map(({ key, source }) => {
+    const mine = Array.isArray(list) ? list.filter((r) => r.source === source) : [];
+    return { key, rows: mine, subtotal: cents(mine.reduce((s, r) => s + r.cost, 0)) };
   });
   const total = cents(sections.reduce((s, x) => s + x.subtotal, 0));
 
   return (
     <div className="space-y-4">
       <div role="radiogroup" aria-label={t("stock.losses.period")} className="flex flex-wrap gap-2">
-        {(Object.keys(PERIODS) as Period[]).map((p) => (
-          <Button key={p} type="button" role="radio" aria-checked={period === p} variant={period === p ? "default" : "outline"} className={touch.control} onClick={() => setPeriod(p)}>
-            {t(`stock.losses.period.${p}`)}
+        {PERIODS.map((p) => (
+          <Button key={p.key} type="button" role="radio" aria-checked={period === p.period} variant={period === p.period ? "default" : "outline"} className={touch.control} onClick={() => {
+              setRows(undefined);
+              setPeriod(p.period);
+            }}>
+            {t(`stock.losses.period.${p.key}`)}
           </Button>
         ))}
       </div>
 
-      {inPeriod.length === 0 ? (
+      {list === undefined ? (
+        <div className="space-y-3">{skeleton}</div>
+      ) : list === "error" ? (
+        <ErrorState className="rounded-xl border bg-card p-10" title={t("stock.losses.errorTitle")} description={t("state.errorDesc")} retryLabel={t("common.retry")} onRetry={() => {
+            setRows(undefined);
+            setAttempt((n) => n + 1);
+          }} />
+      ) : list.length === 0 ? (
         <EmptyState className="rounded-xl border bg-card p-10" icon={TrendingDown} title={t("stock.losses.emptyTitle")} description={t("stock.losses.emptyDesc")} />
       ) : (
         <>
-          {sections.map(({ source, rows, subtotal }) => (
-            <Card key={source}>
+          {sections.map(({ key, rows: mine, subtotal }) => (
+            <Card key={key}>
               <CardHeader>
-                <CardTitle className="text-base">{t(`stock.losses.source.${source}`)}</CardTitle>
+                <CardTitle className="text-base">{t(`stock.losses.source.${key}`)}</CardTitle>
               </CardHeader>
               <CardContent>
-                {rows.length === 0 ? (
+                {mine.length === 0 ? (
                   <p className="text-sm text-muted-foreground">{t("stock.losses.none")}</p>
                 ) : (
                   <ul className="divide-y divide-border/60">
-                    {rows.map((r) => (
-                      <li key={r.stockId} className="flex items-center justify-between gap-3 py-2 text-sm">
+                    {mine.map((r) => (
+                      <li key={r.skuId} className="flex items-center justify-between gap-3 py-2 text-sm">
                         <span className="min-w-0">
-                          {pick(stockItem(r.stockId).name, language)} · {qty(r.qty, stockItem(r.stockId).unit)}
+                          {name(r)} · {qty(r.qty, r)}
                         </span>
-                        <span className="shrink-0 font-medium">{money(r.value)}</span>
+                        <span className="shrink-0 font-medium">{money(r.cost)}</span>
                       </li>
                     ))}
                     <li className="flex items-center justify-between gap-3 pt-2 text-sm font-semibold">

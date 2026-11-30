@@ -24,6 +24,13 @@ export function toScreenCodes(real: string[], hasBranch: boolean) {
   if (has("pos_kitchen.manage")) codes.add("kitchen.manage");
   if (has("pos_print.reprint")) codes.add("kitchen.reprint");
   if (has("users.read", "users.manage")) codes.add("admin.roles");
+  // POS-E9: the stock codes come from POS-E9-BE (proposed in lib/stock-api.ts). Until the server sends them, a user
+  // assigned to a branch reads its stock, records spoilage and counts; a manager who can approve, or a POS admin, approves.
+  if (has("pos_stock.read") || hasBranch) codes.add("stock.read");
+  if (has("pos_stock.spoilage") || hasBranch) codes.add("stock.spoilage");
+  if (has("pos_stock.spoilage.approve", "pos_approvals.grant", "pos_users.manage")) codes.add("stock.spoilage.approve");
+  if (has("pos_stock.count") || hasBranch) codes.add("stock.count");
+  if (has("pos_stock.count.approve", "pos_approvals.grant", "pos_users.manage")) codes.add("stock.count.approve");
   // Anyone assigned to a branch may ask for a void or discount; the manager approval API enforces the decision.
   if (hasBranch) ["order.voidItem", "order.discount"].forEach((c) => codes.add(c));
   return [...codes];
