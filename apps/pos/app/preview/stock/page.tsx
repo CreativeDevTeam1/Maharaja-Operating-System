@@ -1,18 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { ChefHat, ChevronLeft, ClipboardList, Hourglass, ListChecks, PackageX, Send, TrendingDown } from "lucide-react";
+import { ChefHat, ChevronLeft, ClipboardList, Hourglass, ListChecks, PackageX, Send, TrendingDown, Warehouse } from "lucide-react";
 import { PosNavbar } from "@/components/pos-navbar";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 
 /*
  * POS-E9: menu items made from the branch's stock. Each item's ingredients, holding them when an order is sent,
- * using them up when it's served, spoilage between counts, the stock count, and the losses.
+ * using them up when it's served, the branch stock and its history, spoilage between counts, the stock count,
+ * and the losses.
  */
 const STEPS = [
   { href: "/preview/stock/ingredients", icon: ListChecks, key: "ingredients", states: ["loading", "empty", "error", "denied", "readonly"] },
   { href: "/preview/stock/send", icon: Send, key: "send", states: ["loading", "empty", "error", "denied"] },
   { href: "/preview/stock/serve", icon: ChefHat, key: "serve", states: ["loading", "empty", "error", "denied"] },
+  { href: "/preview/stock/branch", icon: Warehouse, key: "branch", states: ["loading", "empty", "error", "denied"] },
   { href: "/preview/stock/holds", icon: Hourglass, key: "holds", states: ["loading", "empty", "error", "denied"] },
   { href: "/preview/stock/spoilage", icon: PackageX, key: "spoilage", states: ["loading", "empty", "error", "denied"] },
   { href: "/preview/stock/count", icon: ClipboardList, key: "count", states: ["loading", "empty", "error", "denied"] },

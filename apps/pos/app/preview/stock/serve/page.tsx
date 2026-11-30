@@ -109,7 +109,7 @@ export default function ServePreview() {
     <PreviewPage
       appNameKey="nav.stock"
       back={{ href: "/preview/stock", label: t("stock.backToHub") }}
-      next={{ href: "/preview/stock/holds", label: t("stock.holds.title") }}
+      next={{ href: "/preview/stock/branch", label: t("stock.branch.title") }}
       title={t("stock.serve.title")}
       subtitle={t("stock.serve.subtitle")}
       width="max-w-4xl"

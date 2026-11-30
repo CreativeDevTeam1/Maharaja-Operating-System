@@ -77,14 +77,15 @@ export const recipeCost = (r: Recipe) => cents(r.lines.reduce((s, l) => s + line
 
 /** POS-9.1: every menu item links its ingredients one way: a factory recipe, or one stock item and its quantity. */
 export type Ingredients = { kind: "recipe"; recipeId: string } | { kind: "stock"; stockId: string; qty: number } | null;
-export type MenuItem = { id: string; name: Text; category: Text; ingredients: Ingredients };
+/** active: on sale. An item can't be activated until its ingredients are linked. */
+export type MenuItem = { id: string; name: Text; category: Text; ingredients: Ingredients; active: boolean };
 
 const MAIN = L("Main dishes", "أطباق رئيسية");
 export const MENU_ITEMS: MenuItem[] = [
-  { id: "itm-shawarma", name: L("Chicken shawarma plate", "طبق شاورما فراخ"), category: MAIN, ingredients: { kind: "recipe", recipeId: "rcp-shawarma" } },
-  { id: "itm-mixed-grill", name: L("Mixed grill", "مشاوي مشكلة"), category: MAIN, ingredients: null },
-  { id: "itm-ice-cream", name: L("Ice cream", "آيس كريم"), category: L("Desserts", "حلويات"), ingredients: { kind: "stock", stockId: "sku-ice-cream", qty: 120 } },
-  { id: "itm-pepsi", name: L("Pepsi", "بيبسي"), category: L("Drinks", "مشروبات"), ingredients: { kind: "stock", stockId: "sku-pepsi", qty: 1 } },
+  { id: "itm-shawarma", name: L("Chicken shawarma plate", "طبق شاورما فراخ"), category: MAIN, ingredients: { kind: "recipe", recipeId: "rcp-shawarma" }, active: true },
+  { id: "itm-mixed-grill", name: L("Mixed grill", "مشاوي مشكلة"), category: MAIN, ingredients: null, active: false },
+  { id: "itm-ice-cream", name: L("Ice cream", "آيس كريم"), category: L("Desserts", "حلويات"), ingredients: { kind: "stock", stockId: "sku-ice-cream", qty: 120 }, active: true },
+  { id: "itm-pepsi", name: L("Pepsi", "بيبسي"), category: L("Drinks", "مشروبات"), ingredients: { kind: "stock", stockId: "sku-pepsi", qty: 1 }, active: true },
 ];
 
 /* ------------------------------ branch stock ----------------------------- */
@@ -109,6 +110,49 @@ export const ON_HAND: Record<string, number> = {
   "sku-napkins": 6,
 };
 
+/** POS-9.2: what is held for orders in the kitchen (on hand minus available). */
+export const onHold = (stockId: string) => (ON_HAND[stockId] ?? 0) - (AVAILABLE[stockId] ?? ON_HAND[stockId] ?? 0);
+/** What the factory dispatched and the branch hasn't received yet (phase 1, E11). */
+export const IN_TRANSIT: Record<string, number> = { "sku-rice": 10000, "sku-napkins": 4 };
+
+/* ---------------------------- movement history ---------------------------- */
+
+/** POS-9.2: what changed the stock on hand. A hold doesn't: it only moves stock from available to on hold. */
+export const MOVEMENT_KINDS = ["receipt", "consumed", "orderWaste", "spoilage", "count"] as const;
+export type MovementKind = (typeof MOVEMENT_KINDS)[number];
+/** qty is signed: in is positive, out is negative. ref is the request, order or count it came from. */
+export type Movement = { id: string; stockId: string; kind: MovementKind; qty: number; ref: string; byName: string; atUtc: string };
+
+const daysAgoAt = (days: number, time: string) => {
+  const d = new Date(Date.now() - days * 86_400_000);
+  const [h, m] = time.split(":").map(Number);
+  d.setHours(h, m, 0, 0);
+  return d.toISOString();
+};
+/** Today's movements are minutes ago, so they never show a time still to come. */
+const minsAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+/** POS-9.2: demo movements; each item's movements add up to its on hand, and the losses match the losses view. */
+export const MOVEMENTS: Movement[] = [
+  { id: "m1", stockId: "sku-tomato", kind: "receipt", qty: 5000, ref: "R-1021", byName: "Mona Kamal", atUtc: daysAgoAt(2, "10:30") },
+  { id: "m2", stockId: "sku-tomato", kind: "consumed", qty: -100, ref: "1027", byName: "Ahmed Samir", atUtc: daysAgoAt(1, "19:05") },
+  { id: "m3", stockId: "sku-tomato", kind: "orderWaste", qty: -50, ref: "1030", byName: "Mona Kamal", atUtc: minsAgo(180) },
+  { id: "m4", stockId: "sku-tomato", kind: "spoilage", qty: -200, ref: "", byName: "Mona Kamal", atUtc: minsAgo(90) },
+  { id: "m5", stockId: "sku-tomato", kind: "count", qty: -150, ref: "", byName: "Mona Kamal", atUtc: minsAgo(60) },
+  { id: "m6", stockId: "sku-chicken-mix", kind: "receipt", qty: 2100, ref: "R-1021", byName: "Mona Kamal", atUtc: daysAgoAt(2, "10:30") },
+  { id: "m7", stockId: "sku-chicken-mix", kind: "consumed", qty: -150, ref: "1027", byName: "Ahmed Samir", atUtc: daysAgoAt(1, "19:05") },
+  { id: "m8", stockId: "sku-chicken-mix", kind: "orderWaste", qty: -150, ref: "1030", byName: "Mona Kamal", atUtc: minsAgo(180) },
+  { id: "m9", stockId: "sku-kofta-mix", kind: "receipt", qty: 2300, ref: "R-1017", byName: "Mona Kamal", atUtc: daysAgoAt(6, "10:00") },
+  { id: "m10", stockId: "sku-kofta-mix", kind: "orderWaste", qty: -300, ref: "1002", byName: "Mona Kamal", atUtc: daysAgoAt(4, "20:30") },
+  { id: "m11", stockId: "sku-tawook-mix", kind: "receipt", qty: 1800, ref: "R-1017", byName: "Mona Kamal", atUtc: daysAgoAt(6, "10:00") },
+  { id: "m12", stockId: "sku-rice", kind: "receipt", qty: 5400, ref: "R-1009", byName: "Mona Kamal", atUtc: daysAgoAt(14, "09:45") },
+  { id: "m13", stockId: "sku-rice", kind: "count", qty: -400, ref: "", byName: "Mona Kamal", atUtc: daysAgoAt(9, "16:00") },
+  { id: "m14", stockId: "sku-ice-cream", kind: "receipt", qty: 1200, ref: "R-1009", byName: "Mona Kamal", atUtc: daysAgoAt(14, "09:45") },
+  { id: "m15", stockId: "sku-ice-cream", kind: "spoilage", qty: -480, ref: "", byName: "Mona Kamal", atUtc: daysAgoAt(12, "18:20") },
+  { id: "m16", stockId: "sku-pepsi", kind: "receipt", qty: 52, ref: "R-1017", byName: "Mona Kamal", atUtc: daysAgoAt(6, "10:00") },
+  { id: "m17", stockId: "sku-pepsi", kind: "spoilage", qty: -2, ref: "", byName: "Mona Kamal", atUtc: minsAgo(140) },
+  { id: "m18", stockId: "sku-napkins", kind: "receipt", qty: 6, ref: "R-1017", byName: "Mona Kamal", atUtc: daysAgoAt(6, "10:00") },
+];
+
 /* ---------------------------- spoilage / expiry --------------------------- */
 
 /** POS-9.5: the reasons stock is recorded as a loss between counts. */
@@ -121,9 +165,10 @@ export type SpoilReason = (typeof SPOIL_REASONS)[number];
 export type Spoilage = { id: string; stockId: string; qty: number; reason: SpoilReason; note: Text | null; byName: string; atUtc: string; decision: { by: string; approved: boolean } | null };
 
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
-/** POS-9.5: one entry already approved and one waiting for the manager. */
+/** POS-9.5: two entries already approved (they show in the movements and the losses) and one waiting for the manager. */
 export const SPOILAGE: Spoilage[] = [
   { id: "sp2", stockId: "sku-ice-cream", qty: 240, reason: "expired", note: null, byName: "Ahmed Samir", atUtc: minutesAgo(25), decision: null },
+  { id: "sp3", stockId: "sku-tomato", qty: 200, reason: "spoiled", note: null, byName: "Mona Kamal", atUtc: minutesAgo(90), decision: { by: "Mona Kamal", approved: true } },
   { id: "sp1", stockId: "sku-pepsi", qty: 2, reason: "broken", note: L("Dropped while stocking the fridge", "وقعت أثناء ترتيب الثلاجة"), byName: "Mona Kamal", atUtc: minutesAgo(140), decision: { by: "Mona Kamal", approved: true } },
 ];
 

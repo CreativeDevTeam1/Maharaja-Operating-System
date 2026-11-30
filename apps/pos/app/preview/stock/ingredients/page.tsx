@@ -48,7 +48,8 @@ import {
 /* POS-9.1 Item ingredients. The item card gets a fourth tab,         */
 /* Ingredients: a factory recipe (its lines and cost, read-only) or   */
 /* one stock item and its quantity per portion. An item without       */
-/* either "needs ingredients" and can't be sent to the kitchen.       */
+/* either "needs ingredients": it can't be saved, activated or sent  */
+/* to the kitchen until they're linked.                               */
 /* Recipes are written in the factory app, never here. Demo data.    */
 /* ------------------------------------------------------------------ */
 
@@ -116,7 +117,19 @@ function RecipeLines({ recipeId }: { recipeId: string }) {
   );
 }
 
-function ItemCard({ item, canEdit, onClose, onSave }: { item: MenuItem; canEdit: boolean; onClose: () => void; onSave: (ingredients: Ingredients) => void }) {
+function ItemCard({
+  item,
+  canEdit,
+  onClose,
+  onSave,
+  onActive,
+}: {
+  item: MenuItem;
+  canEdit: boolean;
+  onClose: () => void;
+  onSave: (ingredients: Ingredients) => void;
+  onActive: (active: boolean) => void;
+}) {
   const { t, language } = usePosTranslation();
   const qty = useQty();
   const current = item.ingredients;
@@ -138,6 +151,15 @@ function ItemCard({ item, canEdit, onClose, onSave }: { item: MenuItem; canEdit:
     const value = Number(qtyRaw.trim());
     if (!/^\d+(\.\d{1,3})?$/.test(qtyRaw.trim()) || value <= 0) return setError(t("stock.ing.qtyBad"));
     onSave({ kind: "stock", stockId, qty: value });
+  }
+
+  /** POS-9.1: an item without saved ingredients can't be activated; the card opens the tab that fixes it. */
+  function toggleActive() {
+    if (!item.active && !current) {
+      setTab("ingredients");
+      return setError(t("stock.ing.activateNeeds"));
+    }
+    onActive(!item.active);
   }
 
   return (
@@ -296,6 +318,11 @@ function ItemCard({ item, canEdit, onClose, onSave }: { item: MenuItem; canEdit:
         </div>
 
         <DialogFooter>
+          {canEdit ? (
+            <Button variant="outline" className={cn("sm:me-auto", touch.comfortable)} onClick={toggleActive}>
+              {item.active ? t("common.deactivate") : t("common.activate")}
+            </Button>
+          ) : null}
           <DialogClose asChild>
             <Button variant="outline" className={touch.comfortable}>
               {canEdit ? t("common.cancel") : t("common.close")}
@@ -349,8 +376,11 @@ function IngredientsScreen() {
               )}
             >
               <div className="min-w-0 flex-1 space-y-1">
-                <p className="text-sm font-semibold">
-                  {pick(item.name, language)} <span className="text-xs font-normal text-muted-foreground">· {pick(item.category, language)}</span>
+                <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                  <span>
+                    {pick(item.name, language)} <span className="text-xs font-normal text-muted-foreground">· {pick(item.category, language)}</span>
+                  </span>
+                  <Badge variant={item.active ? "success" : "secondary"}>{item.active ? t("common.active") : t("common.inactive")}</Badge>
                 </p>
                 <IngredientsLine ingredients={item.ingredients} />
               </div>
@@ -370,6 +400,11 @@ function IngredientsScreen() {
             setItems((all) => all.map((i) => (i.id === open.id ? { ...i, ingredients } : i)));
             setOpenId(null);
             notify.success(t("stock.ing.saved", { name: pick(open.name, language) }));
+          }}
+          onActive={(active) => {
+            setItems((all) => all.map((i) => (i.id === open.id ? { ...i, active } : i)));
+            setOpenId(null);
+            notify.success(t(active ? "stock.ing.activated" : "stock.ing.deactivated", { name: pick(open.name, language) }));
           }}
         />
       ) : null}
