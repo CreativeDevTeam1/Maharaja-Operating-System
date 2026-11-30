@@ -200,7 +200,7 @@ function SpoilageScreen() {
                   <SelectTrigger id="spoil-item" className={`${touch.comfortable} data-[size=default]:h-12`}>
                     <SelectValue placeholder={t("stock.spoil.itemPick")} />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent position="popper" className="max-h-72">
                     {balances.map((b) => (
                       <SelectItem key={b.skuId} value={b.skuId}>
                         {name(b)}
@@ -241,7 +241,7 @@ function SpoilageScreen() {
                   <SelectTrigger id="spoil-reason" className={`${touch.comfortable} data-[size=default]:h-12`}>
                     <SelectValue placeholder={t("stock.spoil.reasonPick")} />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent position="popper" className="max-h-72">
                     {REASONS.map((r) => (
                       <SelectItem key={r} value={r}>
                         {t(reasonKey(r))}

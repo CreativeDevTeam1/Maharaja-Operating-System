@@ -204,7 +204,7 @@ export function IngredientsTab({
                 <SelectTrigger id="ing-recipe" className={`${touch.comfortable} data-[size=default]:h-12`}>
                   <SelectValue placeholder={t("stock.ing.recipePick")} />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent position="popper" className="max-h-72">
                   {lists.recipes.map((r) => (
                     <SelectItem key={r.id} value={r.id}>
                       {name(r)}
@@ -226,7 +226,7 @@ export function IngredientsTab({
               <SelectTrigger id="ing-stock" className={`${touch.comfortable} data-[size=default]:h-12`}>
                 <SelectValue placeholder={t("stock.ing.stockPick")} />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent position="popper" className="max-h-72">
                 {lists.skus.map((s) => (
                   <SelectItem key={s.skuId} value={s.skuId}>
                     {name(s)} · {t(`menu.stock.type.${s.classification.toLowerCase()}`)}

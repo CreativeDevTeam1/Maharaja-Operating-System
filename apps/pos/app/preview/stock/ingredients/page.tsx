@@ -248,7 +248,7 @@ function ItemCard({
                         <SelectTrigger id="ing-recipe" className={`${touch.comfortable} data-[size=default]:h-12`}>
                           <SelectValue placeholder={t("stock.ing.recipePick")} />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent position="popper" className="max-h-72">
                           {RECIPES.map((r) => (
                             <SelectItem key={r.id} value={r.id}>
                               {pick(r.name, language)}
@@ -276,7 +276,7 @@ function ItemCard({
                       <SelectTrigger id="ing-stock" className={`${touch.comfortable} data-[size=default]:h-12`}>
                         <SelectValue placeholder={t("stock.ing.stockPick")} />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent position="popper" className="max-h-72">
                         {LINKABLE_ITEMS.map((s) => (
                           <SelectItem key={s.id} value={s.id}>
                             {pick(s.name, language)} · {t(`menu.stock.type.${s.type}`)}
