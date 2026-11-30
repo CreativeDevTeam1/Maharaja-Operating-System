@@ -17,12 +17,12 @@ import {
   Label,
   notify,
   Select,
-  SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
   Skeleton,
 } from "@maharaja/ui";
+import { ListSelectContent } from "@/components/list-select-content";
 import { cn } from "@maharaja/ui/lib/utils";
 import { PreviewPage } from "@/components/preview-page";
 import { touch } from "@/lib/touch";
@@ -248,13 +248,13 @@ function ItemCard({
                         <SelectTrigger id="ing-recipe" className={`${touch.comfortable} data-[size=default]:h-12`}>
                           <SelectValue placeholder={t("stock.ing.recipePick")} />
                         </SelectTrigger>
-                        <SelectContent position="popper" className="max-h-72">
+                        <ListSelectContent>
                           {RECIPES.map((r) => (
                             <SelectItem key={r.id} value={r.id}>
                               {pick(r.name, language)}
                             </SelectItem>
                           ))}
-                        </SelectContent>
+                        </ListSelectContent>
                       </Select>
                     )}
                   </div>
@@ -276,13 +276,13 @@ function ItemCard({
                       <SelectTrigger id="ing-stock" className={`${touch.comfortable} data-[size=default]:h-12`}>
                         <SelectValue placeholder={t("stock.ing.stockPick")} />
                       </SelectTrigger>
-                      <SelectContent position="popper" className="max-h-72">
+                      <ListSelectContent>
                         {LINKABLE_ITEMS.map((s) => (
                           <SelectItem key={s.id} value={s.id}>
                             {pick(s.name, language)} · {t(`menu.stock.type.${s.type}`)}
                           </SelectItem>
                         ))}
-                      </SelectContent>
+                      </ListSelectContent>
                     </Select>
                     <p className="text-xs text-muted-foreground">{t("stock.ing.stockHint")}</p>
                   </div>

@@ -15,13 +15,13 @@ import {
   Label,
   notify,
   Select,
-  SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
   Skeleton,
   Textarea,
 } from "@maharaja/ui";
+import { ListSelectContent } from "@/components/list-select-content";
 import { ApiError } from "@maharaja/api/errors";
 import { cn } from "@maharaja/ui/lib/utils";
 import { PreviewPage } from "@/components/preview-page";
@@ -200,13 +200,13 @@ function SpoilageScreen() {
                   <SelectTrigger id="spoil-item" className={`${touch.comfortable} data-[size=default]:h-12`}>
                     <SelectValue placeholder={t("stock.spoil.itemPick")} />
                   </SelectTrigger>
-                  <SelectContent position="popper" className="max-h-72">
+                  <ListSelectContent>
                     {balances.map((b) => (
                       <SelectItem key={b.skuId} value={b.skuId}>
                         {name(b)}
                       </SelectItem>
                     ))}
-                  </SelectContent>
+                  </ListSelectContent>
                 </Select>
                 {item ? <p className="text-xs text-muted-foreground">{t("stock.spoil.onHand", { qty: qty(item.onHand, item) })}</p> : null}
               </div>
@@ -241,13 +241,13 @@ function SpoilageScreen() {
                   <SelectTrigger id="spoil-reason" className={`${touch.comfortable} data-[size=default]:h-12`}>
                     <SelectValue placeholder={t("stock.spoil.reasonPick")} />
                   </SelectTrigger>
-                  <SelectContent position="popper" className="max-h-72">
+                  <ListSelectContent>
                     {REASONS.map((r) => (
                       <SelectItem key={r} value={r}>
                         {t(reasonKey(r))}
                       </SelectItem>
                     ))}
-                  </SelectContent>
+                  </ListSelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5">

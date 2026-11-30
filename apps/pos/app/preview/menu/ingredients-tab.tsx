@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { TriangleAlert } from "lucide-react";
-import { Badge, Button, ErrorState, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton } from "@maharaja/ui";
+import { Badge, Button, ErrorState, Input, Label, Select, SelectItem, SelectTrigger, SelectValue, Skeleton } from "@maharaja/ui";
+import { ListSelectContent } from "@/components/list-select-content";
 import { cn } from "@maharaja/ui/lib/utils";
 import { stockApi, type Ingredients, type MenuRecipe, type SkuRef } from "@/lib/stock-api";
 import { touch } from "@/lib/touch";
@@ -204,13 +205,13 @@ export function IngredientsTab({
                 <SelectTrigger id="ing-recipe" className={`${touch.comfortable} data-[size=default]:h-12`}>
                   <SelectValue placeholder={t("stock.ing.recipePick")} />
                 </SelectTrigger>
-                <SelectContent position="popper" className="max-h-72">
+                <ListSelectContent>
                   {lists.recipes.map((r) => (
                     <SelectItem key={r.id} value={r.id}>
                       {name(r)}
                     </SelectItem>
                   ))}
-                </SelectContent>
+                </ListSelectContent>
               </Select>
             </div>
             {recipe ? <RecipeLines recipe={recipe} /> : null}
@@ -226,13 +227,13 @@ export function IngredientsTab({
               <SelectTrigger id="ing-stock" className={`${touch.comfortable} data-[size=default]:h-12`}>
                 <SelectValue placeholder={t("stock.ing.stockPick")} />
               </SelectTrigger>
-              <SelectContent position="popper" className="max-h-72">
+              <ListSelectContent>
                 {lists.skus.map((s) => (
                   <SelectItem key={s.skuId} value={s.skuId}>
                     {name(s)} · {t(`menu.stock.type.${s.classification.toLowerCase()}`)}
                   </SelectItem>
                 ))}
-              </SelectContent>
+              </ListSelectContent>
             </Select>
             <p className="text-xs text-muted-foreground">{t("stock.ing.stockHint")}</p>
           </div>
