@@ -31,7 +31,7 @@ import { stockApi, type SpoilageEntry, type SpoilReason } from "@/lib/stock-api"
 import { touch } from "@/lib/touch";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { useClock, useMoney } from "../../payment/_parts";
-import { useGate, useName, useSkuQty } from "../_live";
+import { unitLabel, useGate, useName, useSkuQty } from "../_live";
 
 /* ------------------------------------------------------------------ */
 /* POS-9.5 Spoilage and expiry, against stockApi. Between counts,     */
@@ -226,7 +226,7 @@ function SpoilageScreen() {
                     }}
                   />
                   {/* the stock item's own unit, never a fixed "g" */}
-                  {item ? <span className="shrink-0 text-sm text-muted-foreground">{language === "ar" ? item.unitNameAr : item.unitNameEn}</span> : null}
+                  {item ? <span className="shrink-0 text-sm text-muted-foreground">{unitLabel(item, language)}</span> : null}
                 </div>
               </div>
               <div className="space-y-1.5">

@@ -24,7 +24,7 @@ import { menuApi, type StockClassification, type StockItem } from "./menu-api";
 /* --------------------------------- types --------------------------------- */
 
 /** A stock item's names and unit, as every E9 answer carries them, so no screen needs a second call. */
-export type SkuRef = { skuId: string; code: string; nameEn: string; nameAr: string; classification: StockClassification; unitNameEn: string; unitNameAr: string };
+export type SkuRef = { skuId: string; code: string; nameEn: string; nameAr: string; classification: StockClassification; unitCode: string; unitNameEn: string; unitNameAr: string };
 
 /** POS-9.1: a menu item's ingredients: a factory menu recipe, or one stock item and its quantity per portion. */
 export type Ingredients = { kind: "Recipe"; recipeId: string } | { kind: "Sku"; skuId: string; qtyPerPortion: number };
@@ -101,7 +101,7 @@ const me = () => new BrowserSessionStorage().read()?.user?.name ?? "";
 /** The mock's WAC per base unit (1 g, 1 ml, 1 piece) until the server sends the real one. */
 const WAC: Record<StockClassification, number> = { Raw: 0.03, Finished: 0.25, Consumable: 0.05, Both: 0.03, Prepared: 0.04 };
 
-const ref = (s: StockItem): SkuRef => ({ skuId: s.id, code: s.code, nameEn: s.nameEn, nameAr: s.nameAr, classification: s.classification, unitNameEn: s.unitNameEn, unitNameAr: s.unitNameAr });
+const ref = (s: StockItem): SkuRef => ({ skuId: s.id, code: s.code, nameEn: s.nameEn, nameAr: s.nameAr, classification: s.classification, unitCode: s.unitCode, unitNameEn: s.unitNameEn, unitNameAr: s.unitNameAr });
 
 type Mock = {
   skus: StockItem[];

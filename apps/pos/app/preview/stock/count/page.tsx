@@ -13,7 +13,7 @@ import { stockApi, type CountLine, type CountLineStatus, type CountScope, type C
 import { touch } from "@/lib/touch";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { useClock } from "../../payment/_parts";
-import { useGate, useName, useSkuQty } from "../_live";
+import { unitLabel, useGate, useName, useSkuQty } from "../_live";
 
 /* ------------------------------------------------------------------ */
 /* POS-9.6 Stock count, against stockApi. The manager starts a full   */
@@ -167,7 +167,7 @@ function CountScreen() {
       {t(`stock.count.scope.${session.scope === "Full" ? "full" : "spot"}`)} · {t("stock.count.startedAt", { time: clock(session.startedAtUtc) })} · {t("stock.count.itemCount", { n: session.lines.length })}
     </p>
   );
-  const unit = (l: CountLine) => (language === "ar" ? l.unitNameAr : l.unitNameEn);
+  const unit = (l: CountLine) => unitLabel(l, language);
 
   /* ------------------------------ 2. count sheet ------------------------------ */
   async function finish() {
@@ -299,6 +299,12 @@ function CountScreen() {
         ) : null}
       </div>
       <p className="text-xs text-muted-foreground">{done ? t("stock.count.doneNote") : t("stock.count.bookNote")}</p>
+      {/* once the branch manager's part is done, the next count can start; head office approves the rest on its own */}
+      {within.length === 0 ? (
+        <Button variant="outline" className={touch.comfortable} onClick={() => data && query.setData({ ...data, session: null })}>
+          {t("stock.count.new")}
+        </Button>
+      ) : null}
     </div>
   );
 }

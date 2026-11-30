@@ -1860,5 +1860,6 @@
   "waste.report.total": "إجمالي تكلفة التالف: {amount}",
   "waste.report.emptyTitle": "لا توجد إلغاءات مطابقة",
   "waste.report.emptyDesc": "غيّر الفلاتر أو اختر فترة أطول.",
-  "waste.report.errorTitle": "تعذّر تحميل التقرير"
+  "waste.report.errorTitle": "تعذّر تحميل التقرير",
+  "stock.count.new": "بدء جرد جديد"
 }

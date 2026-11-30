@@ -32,10 +32,14 @@ export function fromIngredientsDraft(d: IngredientsDraft): { ok: true; value: In
   return { ok: true, value: { kind: "Sku", skuId: d.skuId, qtyPerPortion: qty } };
 }
 
+type UnitOf = Pick<SkuRef, "unitCode" | "unitNameAr">;
+/** The stock item's short unit: "جم" in Arabic, its code ("g", "ml") in English, never "Gram". */
+export const unitLabel = (s: UnitOf, language: string) => (language === "ar" ? s.unitNameAr : s.unitCode.toLowerCase());
+
 /** "150 g" / "150 جم", in the stock item's own unit. */
 export function useSkuQty() {
   const { language } = usePosTranslation();
-  return (qty: number, s: Pick<SkuRef, "unitNameEn" | "unitNameAr">) => `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 }).format(qty)} ${language === "ar" ? s.unitNameAr : s.unitNameEn}`;
+  return (qty: number, s: UnitOf) => `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 }).format(qty)} ${unitLabel(s, language)}`;
 }
 
 /** POS-9.1: the "needs ingredients" badge on the items table. */
@@ -237,7 +241,7 @@ export function IngredientsTab({
             <div className="flex items-center gap-2">
               <Input id="ing-qty" dir="ltr" inputMode="decimal" placeholder="0" className={touch.comfortable} value={draft.qty} onChange={(e) => set({ qty: e.target.value })} />
               {/* the stock item's own unit, never a fixed "g" */}
-              {sku ? <span className="shrink-0 text-sm text-muted-foreground">{language === "ar" ? sku.unitNameAr : sku.unitNameEn}</span> : null}
+              {sku ? <span className="shrink-0 text-sm text-muted-foreground">{unitLabel(sku, language)}</span> : null}
             </div>
           </div>
         </div>

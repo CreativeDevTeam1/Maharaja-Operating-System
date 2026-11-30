@@ -12,7 +12,7 @@ import { StateView, useScreenState } from "./_parts";
 /* whole for review; without ?state= the screen is live.              */
 /* ------------------------------------------------------------------ */
 
-export { useSkuQty } from "../menu/ingredients-tab";
+export { unitLabel, useSkuQty } from "../menu/ingredients-tab";
 
 /**
  * What to show instead of the screen: a design state from ?state=, no access, the load's error or

@@ -12,7 +12,7 @@ import { stockApi, type MovementKind, type SkuRef, type StockBalance, type Stock
 import { touch } from "@/lib/touch";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { useClock } from "../../payment/_parts";
-import { useGate, useName, useSkuQty } from "../_live";
+import { unitLabel, useGate, useName, useSkuQty } from "../_live";
 
 /* ------------------------------------------------------------------ */
 /* POS-9.2 Branch stock, against stockApi. Each stock item's on hand, */
@@ -83,7 +83,7 @@ function HistoryDialog({ item, onClose }: { item: SkuRef; onClose: () => void })
                 </div>
                 <div className="shrink-0 text-end">
                   <p className={cn("text-sm font-semibold", m.qty < 0 ? "text-destructive" : "text-success-foreground")}>
-                    <bdi dir="ltr">{num(m.qty)}</bdi> {language === "ar" ? item.unitNameAr : item.unitNameEn}
+                    <bdi dir="ltr">{num(m.qty)}</bdi> {unitLabel(item, language)}
                   </p>
                   <p className="text-xs text-muted-foreground">{t("stock.branch.after", { qty: qty(m.balanceAfter, item) })}</p>
                 </div>

@@ -1852,5 +1852,6 @@
   "waste.report.total": "Total waste cost: {amount}",
   "waste.report.emptyTitle": "No cancellations match",
   "waste.report.emptyDesc": "Change the filters, or choose a longer period.",
-  "waste.report.errorTitle": "Couldn't load the report"
+  "waste.report.errorTitle": "Couldn't load the report",
+  "stock.count.new": "Start a new count"
 }
