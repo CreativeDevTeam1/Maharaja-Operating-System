@@ -185,7 +185,7 @@ function CancelDialog({
                   role="radio"
                   aria-checked={outcome === id}
                   variant={outcome === id ? "default" : "outline"}
-                  className={cn("h-auto justify-start py-3 text-start whitespace-normal", touch.comfortable)}
+                  className={cn(touch.comfortable, "h-auto min-h-12 justify-start py-3 text-start whitespace-normal")}
                   onClick={() => {
                     setOutcome(id);
                     clear();

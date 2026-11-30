@@ -116,7 +116,7 @@ function CountScreen() {
                 role="radio"
                 aria-checked={scope === s}
                 variant={scope === s ? "default" : "outline"}
-                className={cn("h-auto justify-start py-2.5 text-start whitespace-normal", touch.comfortable)}
+                className={cn(touch.comfortable, "h-auto min-h-12 justify-start py-2.5 text-start whitespace-normal")}
                 onClick={() => {
                   setScope(s);
                   setError(null);
