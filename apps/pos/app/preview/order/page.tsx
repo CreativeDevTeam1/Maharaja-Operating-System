@@ -42,6 +42,8 @@ import { usePosTranslation } from "@/lib/use-pos-translation";
 import { touch } from "@/lib/touch";
 import { AdminPage, attempt, QueryView, useBranchQuery } from "@/app/admin/admin-query";
 import { APPS, useLabel } from "../menu/_parts";
+import { StockRefusedDialog, stockShortages } from "./stock-refused";
+import type { Shortage } from "@/lib/stock-api";
 
 /* ------------------------------------------------------------------ */
 /* POS-E3 order screen (POS-3.1 to POS-3.6). Menu, prices, zones,      */
@@ -413,6 +415,8 @@ function OrderScreen({ menu, check }: { menu: Menu; check?: Check | null }) {
   const [switching, setSwitching] = useState<{ channel: Channel; app: string } | null>(null);
   const [soldOut, setSoldOut] = useState<Set<string>>(new Set());
   const [sending, setSending] = useState(false);
+  /** POS-9.2: the short items when the server refused the send for stock. */
+  const [refused, setRefused] = useState<Shortage[] | null>(null);
 
   /** "1 item", "2 items"; Arabic has its own forms for 1, 2, 3 to 10 and 11 and up. */
   const itemCountLabel = (count: number) => {
@@ -612,17 +616,32 @@ function OrderScreen({ menu, check }: { menu: Menu; check?: Check | null }) {
     setSearching(false);
   }
 
+  /** As `attempt`, but a send refused for stock opens its own dialog instead of a toast. */
+  async function trySend<T>(call: () => Promise<T>) {
+    try {
+      return { ok: true as const, value: await call() };
+    } catch (error) {
+      const short = stockShortages(error);
+      if (short) {
+        setRefused(short);
+        return { ok: false as const };
+      }
+      return attempt<T>(() => Promise.reject(error));
+    }
+  }
+
   async function send() {
     setSending(true);
     if (check) {
-      const added = await attempt(() => diningApi.addLines(check.id, lines.map((l) => ({ itemId: l.itemId, sizeId: l.sizeId, quantity: l.qty, note: l.note }))));
+      // lines added to a sent order are held too, so they can be refused the same way
+      const added = await trySend(() => diningApi.addLines(check.id, lines.map((l) => ({ itemId: l.itemId, sizeId: l.sizeId, quantity: l.qty, note: l.note }))));
       setSending(false);
       if (!added.ok) return;
       notify.success(t("order.addedToCheck", { number: added.value.number }));
       router.push("/preview/tables");
       return;
     }
-    const result = await attempt(() =>
+    const result = await trySend(() =>
       orderApi.send(
         {
           channel,
@@ -1093,6 +1112,7 @@ function OrderScreen({ menu, check }: { menu: Menu; check?: Check | null }) {
       </Sheet>
 
       <CustomerSearch open={searching} onOpenChange={setSearching} onPick={pickCustomer} />
+      <StockRefusedDialog shortages={refused} onClose={() => setRefused(null)} />
       <Dialog open={confirmingClear} onOpenChange={setConfirmingClear}>
         <DialogContent>
           <DialogHeader>

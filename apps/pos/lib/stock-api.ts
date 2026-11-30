@@ -12,7 +12,9 @@ import { menuApi, type StockClassification, type StockItem } from "./menu-api";
  * one place. Until then the answers come from the mock at the bottom, built on the real stock items
  * (`GET /pos/stock-items`), so names and units are the factory's.
  *
- * Rules the server enforces, and the error code the screens read:
+ * Rules the server enforces, and the error code the screens read. They answer 422 with `details`:
+ * the shared API client keeps `details` on a 422 but drops them on a 409 (ConflictError), and the
+ * screens need them (the short items, the quantity on hand).
  * - an item can't be saved or activated without ingredients: ITEM_NEEDS_INGREDIENTS
  * - an order isn't sent when stock isn't enough, nothing of it: NOT_ENOUGH_STOCK, `details.shortages`
  * - spoilage can't be more than what's on hand: MORE_THAN_ON_HAND, `details.onHand`
@@ -254,7 +256,7 @@ export const stockApi = {
   /**
    * The send check the order screen gets from the server today's send call. Kept here only so the
    * mock can show the refusal: NOT_ENOUGH_STOCK with `details.shortages: Shortage[]`.
-   * Real: the existing send (POST /pos/orders) answers 409 NOT_ENOUGH_STOCK.
+   * Real: the existing sends (POST /pos/orders, POST /pos/orders/{id}/lines) answer 422 NOT_ENOUGH_STOCK.
    */
   checkSend: async (needs: { skuId: string; qty: number }[]): Promise<void> => {
     const m = await data();
@@ -264,7 +266,7 @@ export const stockApi = {
     const shortages: Shortage[] = [...total]
       .map(([skuId, needed]) => ({ ...ref(sku(m, skuId)), needed, available: (m.onHand.get(skuId) ?? 0) - (h.get(skuId) ?? 0) }))
       .filter((s) => s.needed > s.available);
-    if (shortages.length) throw new ApiError("This order cannot be sent: not enough stock.", 409, "NOT_ENOUGH_STOCK", { shortages });
+    if (shortages.length) throw new ApiError("This order cannot be sent: not enough stock.", 422, "NOT_ENOUGH_STOCK", { shortages });
   },
 
   /* ------------------------------ POS-9.5 ------------------------------ */
@@ -280,7 +282,7 @@ export const stockApi = {
     const m = await data();
     const s = sku(m, input.skuId);
     const onHand = m.onHand.get(s.id) ?? 0;
-    if (input.qty > onHand) throw new ApiError("That's more than the stock has.", 409, "MORE_THAN_ON_HAND", { onHand });
+    if (input.qty > onHand) throw new ApiError("That's more than the stock has.", 422, "MORE_THAN_ON_HAND", { onHand });
     const entry: SpoilageEntry = { ...ref(s), id: `sp-${Date.now()}`, qty: input.qty, reason: input.reason, note: input.note, cost: cents(input.qty * WAC[s.classification]), byName: me(), atUtc: new Date().toISOString(), status: "Pending", decidedBy: null, decidedAtUtc: null };
     m.spoilage.unshift(entry);
     return entry;
@@ -294,7 +296,7 @@ export const stockApi = {
     if (entry.status !== "Pending") return entry;
     if (approve) {
       const onHand = m.onHand.get(entry.skuId) ?? 0;
-      if (entry.qty > onHand) throw new ApiError("That's more than the stock has.", 409, "MORE_THAN_ON_HAND", { onHand });
+      if (entry.qty > onHand) throw new ApiError("That's more than the stock has.", 422, "MORE_THAN_ON_HAND", { onHand });
       move(m, entry.skuId, "Spoilage", -entry.qty, null);
     }
     Object.assign(entry, { status: approve ? "Approved" : "Rejected", decidedBy: me(), decidedAtUtc: new Date().toISOString() });
