@@ -354,8 +354,8 @@ html[lang="ar"] .delivery-continue {
 
 /* On arrival the plate settles out of a slow zoom and the words rise in, one by one.
    Uses the `scale`/`translate` properties so the plate's own centring transform stays. */
-.hero-slide--active .hero-slide__plate {
-  animation: hero-plate-in 1600ms var(--ease) both;
+.hero-slide--active .hero-slide__image {
+  animation: hero-image-in 1600ms var(--ease) both;
 }
 
 .hero-slide--active .hero-slide__copy > * {
@@ -366,7 +366,7 @@ html[lang="ar"] .delivery-continue {
 .hero-slide--active .hero-slide__copy > :nth-child(3) { animation-delay: 160ms; }
 .hero-slide--active .hero-slide__copy > :nth-child(4) { animation-delay: 240ms; }
 
-@keyframes hero-plate-in {
+@keyframes hero-image-in {
   from {
     scale: 1.12;
     rotate: -6deg;
@@ -384,18 +384,17 @@ html[lang="ar"] .delivery-continue {
 .hero-slide--2 { --slide-bg: #932f1b; --plate: #b2462c; }
 .hero-slide--3 { --slide-bg: #7c4812; --plate: #a3651f; }
 
-.hero-slide__plate {
+.hero-slide__image {
+  object-fit: cover;
+  object-position: center 30%;
+}
+
+.hero-slide::after {
+  content: "";
   position: absolute;
-  top: -6%;
-  inset-inline-end: -18%;
-  width: min(74vw, 46rem);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--plate) 70%, #fff) 0 34%, transparent 35%),
-    radial-gradient(circle at 50% 50%, var(--plate) 0 60%, transparent 61%);
-  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.55);
-  opacity: 0.9;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to top, rgb(18 9 5 / 92%), rgb(18 9 5 / 55%) 48%, rgb(18 9 5 / 8%));
 }
 
 .hero-slide__copy {
@@ -590,7 +589,7 @@ html[dir="rtl"] .hero-carousel__fill {
     transition: transform 550ms var(--ease), visibility 0s;
   }
 
-  .hero-slide--active .hero-slide__plate,
+  .hero-slide--active .hero-slide__image,
   .hero-slide--active .hero-slide__copy > * {
     animation: none;
   }
@@ -607,7 +606,7 @@ html[dir="rtl"] .hero-carousel__fill {
     transition: none;
   }
 
-  .hero-slide--active .hero-slide__plate,
+  .hero-slide--active .hero-slide__image,
   .hero-slide--active .hero-slide__copy > * {
     animation: none;
   }
@@ -650,11 +649,12 @@ html[dir="rtl"] .hero-carousel__fill {
     padding-inline: clamp(5.5rem, 8vw, 8rem);
   }
 
-  .hero-slide__plate {
-    top: 50%;
-    inset-inline-end: 4%;
-    width: min(46vw, 40rem);
-    transform: translateY(-50%);
+  .hero-slide::after {
+    background: linear-gradient(90deg, rgb(18 9 5 / 85%), rgb(18 9 5 / 55%) 45%, rgb(18 9 5 / 8%));
+  }
+
+  html[dir="rtl"] .hero-slide::after {
+    background: linear-gradient(270deg, rgb(18 9 5 / 85%), rgb(18 9 5 / 55%) 45%, rgb(18 9 5 / 8%));
   }
 }
 

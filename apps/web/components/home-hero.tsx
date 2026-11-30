@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import Image from "next/image";
 
 import type { WebLanguage } from "@/lib/language";
 
@@ -43,6 +44,8 @@ type HomeHeroProps = {
   showFork?: boolean;
   heroExiting?: boolean;
 };
+
+const heroImages = ["family-bundle", "tandoori-bundle", "biryani-bundle"] as const;
 
 function Chevron({ direction }: { direction: "prev" | "next" }) {
   return (
@@ -156,7 +159,14 @@ export function HomeHero({
                 aria-hidden={i !== index}
                 inert={i !== index ? true : undefined}
               >
-                <span className="hero-slide__plate" aria-hidden="true" />
+                <Image
+                  className="hero-slide__image"
+                  src={`/images/hero/${heroImages[i]}.png`}
+                  alt=""
+                  fill
+                  sizes="100vw"
+                  priority={i === 0}
+                />
                 <div className="hero-slide__copy">
                   <p className="hero-slide__eyebrow">{slide.eyebrow}</p>
                   <h1 className="hero-slide__title">{slide.title}</h1>
