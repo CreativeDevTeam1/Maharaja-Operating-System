@@ -327,6 +327,7 @@ html[lang="ar"] .delivery-continue {
 /* Desktop slides crossfade; phones and tablets slide horizontally below. */
 .hero-carousel__track {
   display: grid;
+  touch-action: pan-y pinch-zoom;
 }
 
 .hero-slide {

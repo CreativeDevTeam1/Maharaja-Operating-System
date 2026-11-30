@@ -61,6 +61,8 @@ export function HomeHero({
   const slides = text.slides;
   const { askOrderType } = useCartSheet();
   const chromeRef = useRef<HTMLDivElement>(null);
+  const swipeStart = useRef<{ x: number; y: number; id: number } | null>(null);
+  const suppressClickUntil = useRef(0);
 
   // The navbar and the place bar stick together. Categories sit below that stack.
   useEffect(() => {
@@ -103,7 +105,47 @@ export function HomeHero({
           aria-roledescription="carousel"
           aria-label={text.carousel}
         >
-          <div className="hero-carousel__track">
+          <div
+            className="hero-carousel__track"
+            onTouchStart={(event) => {
+              suppressClickUntil.current = 0;
+              const touch = event.touches[0];
+              swipeStart.current = event.touches.length === 1
+                ? { x: touch.clientX, y: touch.clientY, id: touch.identifier }
+                : null;
+            }}
+            onTouchMove={(event) => {
+              const start = swipeStart.current;
+              const touch = event.touches[0];
+              if (!start || !touch) return;
+              const dx = touch.clientX - start.x;
+              const dy = touch.clientY - start.y;
+              // Once a vertical scroll starts, it must never become a slide change.
+              if (event.touches.length !== 1 || (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx))) {
+                swipeStart.current = null;
+              }
+            }}
+            onTouchCancel={() => { swipeStart.current = null; }}
+            onTouchEnd={(event) => {
+              const start = swipeStart.current;
+              swipeStart.current = null;
+              if (!start) return;
+              const touch = Array.from(event.changedTouches).find((item) => item.identifier === start.id);
+              if (!touch) return;
+              const dx = touch.clientX - start.x;
+              const dy = touch.clientY - start.y;
+              if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+              suppressClickUntil.current = performance.now() + 500;
+              const direction = (dx < 0 ? 1 : -1) * (language === "ar" ? -1 : 1);
+              setIndex((current) => (current + direction + slides.length) % slides.length);
+            }}
+            onClickCapture={(event) => {
+              if (performance.now() < suppressClickUntil.current) {
+                event.preventDefault();
+                event.stopPropagation();
+              }
+            }}
+          >
             {slides.map((slide, i) => (
               <article
                 key={slide.title}
