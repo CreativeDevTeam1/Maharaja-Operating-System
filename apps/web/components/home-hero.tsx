@@ -82,12 +82,18 @@ export function HomeHero({
       document.documentElement.style.removeProperty("--home-chrome");
     };
   }, []);
-  const [index, setIndex] = useState(0);
+  const [{ index, previous }, setSlide] = useState({ index: 0, previous: 0 });
   // The slideshow advances when the active dot's progress bar fills (a CSS animation),
   // continuously advancing to the next slide every six seconds.
 
   function go(next: number) {
-    setIndex((next + slides.length) % slides.length);
+    setSlide((current) => ({ index: (next + slides.length) % slides.length, previous: current.index }));
+  }
+
+  // Slides sit on a ring: one before the active slide, the rest after it, so the
+  // last slide leads straight into the first one without rewinding.
+  function offsetFrom(slide: number, active: number) {
+    return ((slide - active + slides.length + 1) % slides.length) - 1;
   }
 
   return (
@@ -140,7 +146,7 @@ export function HomeHero({
               if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
               suppressClickUntil.current = performance.now() + 500;
               const direction = (dx < 0 ? 1 : -1) * (language === "ar" ? -1 : 1);
-              setIndex((current) => (current + direction + slides.length) % slides.length);
+              go(index + direction);
             }}
             onClickCapture={(event) => {
               if (performance.now() < suppressClickUntil.current) {
@@ -149,41 +155,46 @@ export function HomeHero({
               }
             }}
           >
-            {slides.map((slide, i) => (
-              <article
-                key={slide.title}
-                className={`hero-slide hero-slide--${i + 1}${i === index ? " hero-slide--active" : ""}`}
-                style={{ "--slide-offset": i - index } as CSSProperties}
-                aria-roledescription="slide"
-                aria-label={text.slideOf(i + 1, slides.length)}
-                aria-hidden={i !== index}
-                inert={i !== index ? true : undefined}
-              >
-                <Image
-                  className="hero-slide__image"
-                  src={`/images/hero/${heroImages[i]}.png`}
-                  alt=""
-                  fill
-                  sizes="100vw"
-                  priority={i === 0}
-                />
-                <div className="hero-slide__copy">
-                  <p className="hero-slide__eyebrow">{slide.eyebrow}</p>
-                  <h1 className="hero-slide__title">{slide.title}</h1>
-                  <p className="hero-slide__lede">{slide.lede}</p>
-                  {showFork ? (
-                    <div className="hero-slide__actions">
-                      <button type="button" className="pill pill--light" onClick={() => askOrderType("delivery")}>
-                        {text.delivery}
-                      </button>
-                      <button type="button" className="pill pill--outline" onClick={() => askOrderType("pickup")}>
-                        {text.pickup}
-                      </button>
-                    </div>
-                  ) : null}
-                </div>
-              </article>
-            ))}
+            {slides.map((slide, i) => {
+              const offset = offsetFrom(i, index);
+              // A slide moving from one end of the ring to the other must jump, not slide across.
+              const wraps = Math.abs(offset - offsetFrom(i, previous)) > 1;
+              return (
+                <article
+                  key={slide.title}
+                  className={`hero-slide hero-slide--${i + 1}${i === index ? " hero-slide--active" : ""}${wraps ? " hero-slide--wrap" : ""}`}
+                  style={{ "--slide-offset": offset } as CSSProperties}
+                  aria-roledescription="slide"
+                  aria-label={text.slideOf(i + 1, slides.length)}
+                  aria-hidden={i !== index}
+                  inert={i !== index ? true : undefined}
+                >
+                  <Image
+                    className="hero-slide__image"
+                    src={`/images/hero/${heroImages[i]}.png`}
+                    alt=""
+                    fill
+                    sizes="100vw"
+                    priority={i === 0}
+                  />
+                  <div className="hero-slide__copy">
+                    <p className="hero-slide__eyebrow">{slide.eyebrow}</p>
+                    <h1 className="hero-slide__title">{slide.title}</h1>
+                    <p className="hero-slide__lede">{slide.lede}</p>
+                    {showFork ? (
+                      <div className="hero-slide__actions">
+                        <button type="button" className="pill pill--light" onClick={() => askOrderType("delivery")}>
+                          {text.delivery}
+                        </button>
+                        <button type="button" className="pill pill--outline" onClick={() => askOrderType("pickup")}>
+                          {text.pickup}
+                        </button>
+                      </div>
+                    ) : null}
+                  </div>
+                </article>
+              );
+            })}
           </div>
 
           <button type="button" className="hero-carousel__arrow hero-carousel__arrow--prev" aria-label={text.previous} onClick={() => go(index - 1)}>

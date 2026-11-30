@@ -589,6 +589,10 @@ html[dir="rtl"] .hero-carousel__fill {
     transition: transform 550ms var(--ease), visibility 0s;
   }
 
+  .hero-slide--wrap {
+    transition: none;
+  }
+
   .hero-slide--active .hero-slide__image,
   .hero-slide--active .hero-slide__copy > * {
     animation: none;
