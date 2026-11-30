@@ -1802,5 +1802,6 @@
   "stock.branch.emptyTitle": "No stock in the branch yet",
   "stock.branch.emptyDesc": "Items show here once the branch receives them from the factory.",
   "stock.hub.branch": "Branch stock",
-  "stock.hub.branchDesc": "On hand, on hold, available and in transit for each item, its movement history, and the open holds."
+  "stock.hub.branchDesc": "On hand, on hold, available and in transit for each item, its movement history, and the open holds.",
+  "stock.ing.activateNeedsTab": "This item can't be activated until its ingredients are linked here."
 }

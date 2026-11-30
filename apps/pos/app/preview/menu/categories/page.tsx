@@ -45,21 +45,25 @@ import {
   type MenuItem,
   type Station,
 } from "@/lib/menu-api";
+import { stockApi, type Ingredients } from "@/lib/stock-api";
 import { usePosTranslation } from "@/lib/use-pos-translation";
 import { touch } from "@/lib/touch";
 import { AdminPage, attempt, QueryView, useBranchQuery, type QueryState } from "@/app/admin/admin-query";
 import { usePagination } from "@/lib/use-pagination";
 import { Field, isPrice, money, useLabel } from "../_parts";
+import { fromIngredientsDraft, IngredientsTab, NeedsIngredients, toIngredientsDraft, type IngredientsDraft } from "../ingredients-tab";
 
 /* ------------------------------------------------------------------ */
 /* POS-2.1 Categories and item card, against /api/pos/menu.            */
+/* POS-9.1 The card's Ingredients tab, against stockApi: an item      */
+/* can't be saved or activated without them.                          */
 /* ------------------------------------------------------------------ */
 
 const TYPES: ItemType[] = ["Stock", "Prepared", "Production"];
 const STATIONS: Station[] = ["Kitchen", "Bar", "Pickup", "Cashier"];
 /** The channels shown on the item card; channel prices live in the price list. */
 const CARD_CHANNELS: Channel[] = ["DineIn", "Takeaway", "Delivery"];
-const TABS = ["general", "sizes", "printing"] as const;
+const TABS = ["general", "sizes", "printing", "ingredients"] as const;
 type Tab = (typeof TABS)[number];
 
 /** Server enum value → catalogue key suffix: "DineIn" → "dineIn". */
@@ -175,15 +179,20 @@ function ItemDialog({
   item,
   categoryId,
   categories,
+  ingredients,
   onOpenChange,
   onSaved,
+  onIngredientsSaved,
 }: {
   /** null = a new item in `categoryId`. */
   item: MenuItem | null;
   categoryId: string;
   categories: MenuCategory[];
+  /** What the server has for this item; null = it needs ingredients. */
+  ingredients: Ingredients | null;
   onOpenChange: (open: boolean) => void;
   onSaved: (item: MenuItem) => void;
+  onIngredientsSaved: (itemId: string, ingredients: Ingredients) => void;
 }) {
   const { t } = usePosTranslation();
   const label = useLabel();
@@ -199,6 +208,8 @@ function ItemDialog({
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [busy, setBusy] = React.useState(false);
   const [image, setImage] = React.useState<ImageChange>(null);
+  const [savedIngredients, setSavedIngredients] = React.useState(ingredients);
+  const [ing, setIng] = React.useState<IngredientsDraft>(() => toIngredientsDraft(ingredients));
 
   React.useEffect(() => {
     if (!item) return;
@@ -235,9 +246,13 @@ function ItemDialog({
     else if (draft.sizes.some((s) => !s.nameEn.trim() || !s.nameAr.trim())) next.sizes = t("menu.item.error.sizeName");
     else if (new Set(draft.sizes.map((s) => s.nameEn.trim().toLowerCase())).size !== draft.sizes.length) next.sizes = t("menu.item.error.sizeDuplicate");
     else if (draft.sizes.some((s) => Object.values(s.prices).some((p) => p && p.trim() !== "" && !isPrice(p)))) next.sizes = t("menu.item.error.price");
+    // POS-9.1: no item is saved without its ingredients
+    const linked = fromIngredientsDraft(ing);
+    if (!linked.ok) next.ingredients = linked.error;
     setErrors(next);
     if (next.nameEn || next.nameAr || next.tax) setTab("general");
     else if (next.sizes) setTab("sizes");
+    else if (next.ingredients) setTab("ingredients");
     return Object.keys(next).length === 0;
   }
 
@@ -272,9 +287,18 @@ function ItemDialog({
         })
       : [];
     const priced = changed.length ? await attempt(() => menuApi.setPrices(saved.value.id, changed)) : { ok: true };
-    setBusy(false);
     // the item is saved either way; a price failure was already shown, so keep the card open to retry
-    if (!priced.ok) return;
+    if (!priced.ok) return setBusy(false);
+
+    // POS-9.1: the ingredients, when they changed; validate() made sure there are some
+    const linked = fromIngredientsDraft(ing);
+    if (linked.ok && JSON.stringify(linked.value) !== JSON.stringify(savedIngredients)) {
+      const result = await attempt(() => stockApi.setIngredients(saved.value.id, linked.value));
+      if (!result.ok) return setBusy(false);
+      setSavedIngredients(result.value);
+      onIngredientsSaved(saved.value.id, result.value);
+    }
+    setBusy(false);
     notify.success(t("common.saved"));
     onOpenChange(false);
   }
@@ -289,7 +313,8 @@ function ItemDialog({
 
         <div role="tablist" aria-label={t("menu.item.tabsLabel")} className="flex flex-wrap gap-1.5 border-b border-border pb-2">
           {TABS.map((tabKey) => {
-            const hasError = (tabKey === "general" && (errors.nameEn || errors.nameAr || errors.tax)) || (tabKey === "sizes" && errors.sizes);
+            const hasError =
+              (tabKey === "general" && (errors.nameEn || errors.nameAr || errors.tax)) || (tabKey === "sizes" && errors.sizes) || (tabKey === "ingredients" && errors.ingredients);
             return (
               <Button
                 key={tabKey}
@@ -300,7 +325,7 @@ function ItemDialog({
                 onClick={() => setTab(tabKey)}
                 className={cn(touch.control, hasError && tab !== tabKey && "text-danger-foreground")}
               >
-                {t(`menu.item.tab.${tabKey}`)}
+                {tabKey === "ingredients" ? t("stock.ing.tab") : t(`menu.item.tab.${tabKey}`)}
               </Button>
             );
           })}
@@ -389,7 +414,18 @@ function ItemDialog({
                     <p className="text-xs text-muted-foreground">{t("menu.item.statusHint")}</p>
                   </div>
                   <Can check={can("menu.manage")}>
-                    <Button variant="outline" className={touch.control} onClick={() => set("isActive", !draft.isActive)}>
+                    <Button
+                      variant="outline"
+                      className={touch.control}
+                      onClick={() => {
+                        // POS-9.1: an item is activated only with its ingredients
+                        if (!draft.isActive && !fromIngredientsDraft(ing).ok) {
+                          setErrors((e) => ({ ...e, ingredients: "stock.ing.activateNeedsTab" }));
+                          return setTab("ingredients");
+                        }
+                        set("isActive", !draft.isActive);
+                      }}
+                    >
                       {draft.isActive ? t("common.deactivate") : t("common.activate")}
                     </Button>
                   </Can>
@@ -488,6 +524,19 @@ function ItemDialog({
               <p className="text-xs text-muted-foreground">{t("menu.item.stationNote")}</p>
             </>
           ) : null}
+
+          {tab === "ingredients" ? (
+            <IngredientsTab
+              draft={ing}
+              saved={savedIngredients}
+              canEdit={canEdit}
+              error={errors.ingredients}
+              onChange={(next) => {
+                setIng(next);
+                setErrors((e) => Object.fromEntries(Object.entries(e).filter(([field]) => field !== "ingredients")));
+              }}
+            />
+          ) : null}
         </fieldset>
 
         <DialogFooter>
@@ -574,11 +623,14 @@ function CategoryDialog({
 function ItemsCard({
   category,
   items,
+  ingredients,
   onToggle,
   onOpen,
 }: {
   category: MenuCategory;
   items: QueryState<MenuItem[]>;
+  /** By item id; undefined until it loads, so no item is marked by mistake. */
+  ingredients: Record<string, Ingredients> | undefined;
   onToggle: () => void;
   onOpen: (item: MenuItem | null) => void;
 }) {
@@ -631,7 +683,11 @@ function ItemsCard({
                   <TableBody>
                     {pageItems.map((item) => (
                       <TableRow key={item.id} className={cn("cursor-pointer", !item.isActive && "text-muted-foreground")} onClick={() => onOpen(item)}>
-                        <TableCell className="font-medium">{label(item)}</TableCell>
+                        <TableCell className="font-medium">
+                          <span className="flex flex-wrap items-center gap-2">
+                            {label(item)} {ingredients && !ingredients[item.id] ? <NeedsIngredients /> : null}
+                          </span>
+                        </TableCell>
                         <TableCell>
                           {item.sizes
                             .filter((s) => s.isActive)
@@ -667,6 +723,7 @@ export default function CategoriesPage() {
   const label = useLabel();
   const categories = useBranchQuery(menuApi.listCategories);
   const items = useBranchQuery(menuApi.listItems);
+  const ingredients = useBranchQuery(stockApi.listIngredients);
   const [picked, setPicked] = React.useState<string | null>(null);
   const [editing, setEditing] = React.useState<{ item: MenuItem | null } | null>(null);
   const [catOpen, setCatOpen] = React.useState(false);
@@ -751,7 +808,7 @@ export default function CategoriesPage() {
                 </CardContent>
               </Card>
 
-              <ItemsCard category={category} items={items} onToggle={() => toggleCategory(category)} onOpen={(item) => setEditing({ item })} />
+              <ItemsCard category={category} items={items} ingredients={ingredients.data} onToggle={() => toggleCategory(category)} onOpen={(item) => setEditing({ item })} />
             </div>
           ) : null
         }
@@ -763,8 +820,10 @@ export default function CategoriesPage() {
           item={editing.item}
           categoryId={category.id}
           categories={sorted}
+          ingredients={editing.item ? (ingredients.data?.[editing.item.id] ?? null) : null}
           onOpenChange={(open) => !open && setEditing(null)}
           onSaved={itemSaved}
+          onIngredientsSaved={(itemId, linked) => ingredients.setData({ ...ingredients.data, [itemId]: linked })}
         />
       ) : null}
       <CategoryDialog
