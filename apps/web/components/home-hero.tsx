@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import type { WebLanguage } from "@/lib/language";
 
@@ -108,6 +108,7 @@ export function HomeHero({
               <article
                 key={slide.title}
                 className={`hero-slide hero-slide--${i + 1}${i === index ? " hero-slide--active" : ""}`}
+                style={{ "--slide-offset": i - index } as CSSProperties}
                 aria-roledescription="slide"
                 aria-label={text.slideOf(i + 1, slides.length)}
                 aria-hidden={i !== index}
