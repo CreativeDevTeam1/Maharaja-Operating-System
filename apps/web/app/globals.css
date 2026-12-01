@@ -574,15 +574,21 @@ html[dir="rtl"] .hero-carousel__fill {
 }
 
 @media (max-width: 85.375rem) {
+  /* Dark behind the slides, and a 1px overlap between neighbours, so no light
+     seam shows between them while they move. */
+  .hero-carousel {
+    background: #120905;
+  }
+
   .hero-slide {
     min-height: clamp(24rem, 48svh, 34rem);
     opacity: 1;
-    transform: translateX(calc(var(--slide-offset) * 100%));
+    transform: translateX(calc(var(--slide-offset) * (100% - 1px)));
     transition: transform 550ms var(--ease), visibility 0s linear 550ms;
   }
 
   html[dir="rtl"] .hero-slide {
-    transform: translateX(calc(var(--slide-offset) * -100%));
+    transform: translateX(calc(var(--slide-offset) * (1px - 100%)));
   }
 
   .hero-slide--active {
