@@ -1376,7 +1376,7 @@ html[dir="rtl"] .lang-menu__list {
   justify-content: space-between;
   gap: 0.75rem;
   min-height: 72px;
-  padding-inline: var(--page-inset);
+  padding-inline: max(var(--page-inset), calc((100% - var(--content)) / 2));
   background: color-mix(in srgb, var(--canvas) 94%, transparent);
   backdrop-filter: saturate(1.4) blur(12px);
   color: var(--ink);
